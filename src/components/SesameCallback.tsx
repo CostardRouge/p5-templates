@@ -8,8 +8,9 @@ import {
   useEffect, useRef, useState
 } from "react";
 
+import SesameButton from "@/components/SesameButton";
 import {
-  completeSignIn
+  completeSignIn, signIn
 } from "@/lib/stockage/session";
 
 /**
@@ -48,6 +49,12 @@ export default function SesameCallback() {
         {problem && (
           <>
             <p className="text-sm text-foreground/70">{problem}</p>
+            {/* The house's button starts the round trip again, back to the studio's home. */}
+            <SesameButton
+              onClick={ () => void signIn( "/" ) }
+              size="lg"
+              wide
+            />
             <Link href="/" className="text-sm underline underline-offset-2">Back to Sketchbook</Link>
           </>
         )}

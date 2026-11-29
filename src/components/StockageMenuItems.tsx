@@ -5,8 +5,12 @@ import {
 } from "@headlessui/react";
 import clsx from "clsx";
 import {
-  Cloud, CloudOff, LogOut, RefreshCw
+  Cloud, LogOut, RefreshCw
 } from "lucide-react";
+
+import {
+  SesameArch
+} from "@/components/SesameButton";
 
 import {
   signIn, signOut
@@ -42,6 +46,8 @@ export function syncedAgo(
 
 /**
  * Menu › Connections › Cloud: sign in with Sésame to keep the gallery, the
+ * (signed out, the row is the house's pattern C — Sésame's arch and its
+ * words, « Sign in with Sésame », never a generic « sign in »)
  * Plan and the studio's settings in the shared store, and find them on
  * another device (`src/lib/stockage/`). Hidden while `NEXT_PUBLIC_STOCKAGE`
  * is off. The syncs themselves are driven by `useStockageSync` in the menu
@@ -74,9 +80,9 @@ export default function StockageMenuItems( {
             ) }
             title="Keep your gallery, Plan and settings in your storage, and find them on your other devices. The Postiz key stays in each browser."
           >
-            <CloudOff className="h-4 w-4 text-foreground/70" />
-            <span className="flex-1 text-left">Cloud</span>
-            <span className="font-mono text-[10px] text-label">sign in</span>
+            <SesameArch className="h-5 w-5 shrink-0" />
+            <span className="flex-1 text-left whitespace-nowrap">Sign in with Sésame</span>
+            <span className="font-mono text-[10px] text-label">cloud</span>
           </button>
         )}
       </MenuItem>
