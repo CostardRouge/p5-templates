@@ -11,6 +11,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Changed
 
+- Signing in to the cloud now reads « Sign in with Sésame » in the menu, with Sésame's arch, the same words every app
+  of the house uses; when a sign-in does not finish, its page offers the same button to try again.
 - Each series or recap reel keeps its own words: opening another reel no longer overwrites the caption of the one
   before.
 - Self-hosting: the Docker image `ghcr.io/costardrouge/p5-templates` is no longer published with each release.
