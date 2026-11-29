@@ -92,6 +92,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   with its own default settings instead of none. One sketch (36 Days of Type · 7) also failed as a scene for a
   reason of its own, fixed too.
 
+### Security
+
+- Next.js is updated to 16.4.6, which closes seven moderate security advisories in 16.4.3 (cache entries
+  leaking or poisoned across visitors, HttpOnly cookies exposed on Edge routes, an SVG check bypassed in image
+  optimisation, responses mixed between clients when forwarded).
+
 ## [1.4.0] - 2026-11-20 — Quadratrix
 
 ### Added
