@@ -11,6 +11,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Changed
 
+- Signing in to the cloud now reads « Sign in with Sésame » in the menu, with Sésame's arch, the same words every app
+  of the house uses; when a sign-in does not finish, its page offers the same button to try again.
 - Each series or recap reel keeps its own words: opening another reel no longer overwrites the caption of the one
   before.
 - Self-hosting: the Docker image `ghcr.io/costardrouge/p5-templates` is no longer published with each release.
@@ -28,6 +30,16 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   show which accounts that slot posts to and in which format (*Reel + Story → Instagram · Picture → X, Threads*); the
   When card's grid marks each slot's formats, and *Edit rhythm* opens the table without leaving the sketch. Menu ›
   Connections has a *Rhythm* line with your week at a glance.
+- **Your work on every device.** Sign in with Sésame (Menu › Cloud) and the gallery's pieces, the Plan, your
+  posts and sends, campaigns, results and export settings follow you to your iPhone, iPad or another computer:
+  they sync when a page opens, after a change and every few minutes, and a piece deleted on one device goes on
+  the others. Your Postiz API key never leaves the browser it was pasted in — the accounts and phrases arrive,
+  and Publishing asks for the key once per device.
+- **Move your studio to another device.** The gallery's *Export archive* now also carries the Plan, every
+  sketch's posts and sends, campaigns, post results, export lists and your Postiz accounts, handles, rhythm and
+  phrases — never the Postiz API key. *Import archive* on another device (an iPhone or iPad through AirDrop or
+  Files) adds the pieces and posts it lacks, keeps the settings it already has, and reloads; paste the API key in
+  *Publishing* and your accounts and phrases are back.
 - **A campaign per sketch.** On a line of the Plan, *Create its campaign* shows the posts that sketch would get
   over the coming weeks — its release, variations three days later, how it is made a week later, a comeback eight
   weeks later (a favourite and the last sketch of a series have their own lists) — each on a free slot of your
@@ -89,6 +101,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - Scenes of a reel no longer come out black: a sketch cut into a series, a recap or a reel you build now plays
   with its own default settings instead of none. One sketch (36 Days of Type · 7) also failed as a scene for a
   reason of its own, fixed too.
+
+### Security
+
+- Next.js is updated to 16.4.6, which closes seven moderate security advisories in 16.4.3 (cache entries
+  leaking or poisoned across visitors, HttpOnly cookies exposed on Edge routes, an SVG check bypassed in image
+  optimisation, responses mixed between clients when forwarded).
 
 ## [1.4.0] - 2026-11-20 — Quadratrix
 

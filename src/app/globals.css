@@ -738,3 +738,25 @@
 img[data-pin-nopin] {
     pointer-events: none;
 }
+
+/* « Sign in with Sésame » — copied VERBATIM from Sésame's reference (/brand on
+   Sésame, SIGN_IN_CSS in its src/lib/signin-button.ts): Sésame's ink and
+   paper, never the studio's tokens, so the button reads the same in every app
+   of the house. Change it there first, then copy it again
+   (src/components/SesameButton.tsx says the same of the markup). */
+.sesame-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; min-height: 44px; padding: 0 18px 0 14px; border: 1.5px solid #1b1813; border-radius: 10px; background: #1b1813; color: #f4f0e7; font: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.sesame-button:hover { background: #2e2a23; border-color: #2e2a23; }
+.sesame-button:focus-visible { outline: 2px solid #d9442a; outline-offset: 2px; }
+.sesame-button .sesame-arch { width: 22px; height: 22px; flex: none; }
+.sesame-button.paper { background: #f4f0e7; border-color: #f4f0e7; color: #1b1813; }
+.sesame-button.paper:hover { background: #e7e0d1; border-color: #e7e0d1; }
+.sesame-button.outline { background: transparent; border-color: currentColor; color: inherit; }
+.sesame-button.outline:hover { background: rgba(127, 127, 127, 0.12); }
+.sesame-button.lg { min-height: 52px; font-size: 16px; }
+.sesame-button.wide { width: 100%; }
+/* The studio's dark theme (the same selectors as its dark tokens) takes the
+   reference's PAPER plate, « on a dark page, or in the app's dark theme ». */
+.dark .sesame-button:not(.outline),
+[data-theme="dark"] .sesame-button:not(.outline) { background: #f4f0e7; border-color: #f4f0e7; color: #1b1813; }
+.dark .sesame-button:not(.outline):hover,
+[data-theme="dark"] .sesame-button:not(.outline):hover { background: #e7e0d1; border-color: #e7e0d1; }
