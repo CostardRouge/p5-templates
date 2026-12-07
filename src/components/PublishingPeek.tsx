@@ -13,6 +13,15 @@ import {
 } from "react";
 
 import {
+  RhythmWeekDots
+} from "@/components/RhythmDots";
+import {
+  wallClock
+} from "@/lib/postiz/rhythm";
+import {
+  connAccounts
+} from "@/lib/postiz/slotAsks";
+import {
   PROVIDER_GLYPH
 } from "@/components/ChannelChip";
 import {
@@ -99,6 +108,8 @@ export default function PublishingPeek( {
   );
 
   const tz = postiz.rhythm.timeZone;
+  // «Next post» and the rhythm's week are ONE line (lab 10, iteration 2, C): the week in dots, the next post's day circled.
+  const accounts = connAccounts( postiz );
   const now = peek?.now ?? 0;
   const next = peek?.next;
   const when = next
@@ -130,19 +141,21 @@ export default function PublishingPeek( {
             ) }
           >
             <CalendarClock className="h-4 w-4 text-foreground/70" />
-            <span className="flex-1 text-left">Next post</span>
-            <span className="flex items-center gap-1.5 font-mono text-[10px] text-label">
-              {peek === null ? "…" : when ?? "none planned"}
-              {next && (
-                <span className="flex gap-0.5">
-                  {next.providers.map( ( p ) => (
-                    <span key={ p } className="grid h-3.5 min-w-3.5 place-items-center rounded-[3px] bg-foreground px-0.5 text-[7px] font-bold text-background">
-                      {PROVIDER_GLYPH[ p ]}
-                    </span>
-                  ) )}
-                </span>
-              )}
+            <span className="flex min-w-0 flex-1 flex-col text-left">
+              This week
+              <span className="truncate font-mono text-[10px] text-label">
+                {peek === null ? "…" : when ? `next ${ when }` : "nothing planned"}
+                {next && ` · ${ next.providers.map( ( p ) => PROVIDER_GLYPH[ p ] ).join( " " ) }`}
+              </span>
             </span>
+            <RhythmWeekDots
+              accounts={ accounts }
+              ring={ next && next.at - now < 7 * 86_400_000 ? wallClock(
+                new Date( next.at ),
+                tz
+              ).wd : null }
+              className="[&>span]:h-5"
+            />
           </Link>
         )}
       </MenuItem>

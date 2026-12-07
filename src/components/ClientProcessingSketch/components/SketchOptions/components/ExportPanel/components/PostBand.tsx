@@ -35,10 +35,13 @@ import {
   openPublishing
 } from "@/lib/postiz/usePostiz";
 import RhythmDialog from "@/components/RhythmDialog";
-import SlotAsks from "@/components/SlotAsks";
+import type {
+  CarouselFrom
+} from "@/lib/postiz/accountRhythm";
 import {
-  connAccounts, sendAt
+  connAccounts
 } from "@/lib/postiz/slotAsks";
+import SlotSends from "./SlotSends";
 import WhenCard from "./WhenCard";
 import PillEditor, {
   type PillEditorHandle
@@ -216,7 +219,7 @@ function Count( {
  * its own words if he rewrites them, pills still live.
  */
 export default function PostBand( {
-  conn, plan, draft, when, taken, facts, disabled, onPatch, onWhen, onRemember
+  conn, plan, draft, when, taken, facts, disabled, onPatch, onWhen, onRemember, onAddFormat
 }: {
   conn: PostizConnection;
   plan: PostPlan;
@@ -229,6 +232,8 @@ export default function PostBand( {
   onWhen: ( next: When ) => void;
   /** Keep `format` as what this account usually takes. */
   onRemember: ( accountId: string, format: string ) => void;
+  /** Add the export variant a slot asks for (`SlotSends`). */
+  onAddFormat: ( format: string, from: CarouselFrom | undefined ) => void;
 } ) {
   const rootRef = useRef<HTMLElement | null>( null );
   const [
@@ -450,21 +455,14 @@ export default function PostBand( {
             warnings={ plan.warnings }
             onChoose={ onWhen }
           >
-            {plan.at instanceof Date && sendAt(
-              rhythmAccounts,
-              plan.at,
-              conn.rhythm.timeZone
-            ) && (
-              <div className="flex flex-col gap-1.5 border-t border-theme px-3 py-2" data-when-asks>
-                <span className="flex items-center justify-between gap-2">
-                  <span className={ LEGEND }>This slot asks for</span>
-                  <button type="button" className="text-[11px] text-label underline underline-offset-2 hover:text-foreground" onClick={ () => setRhythmOpen( true ) }>
-                    Edit rhythm
-                  </button>
-                </span>
-                <SlotAsks conn={ conn } at={ plan.at } variant="list" />
-              </div>
-            )}
+            <SlotSends
+              conn={ conn }
+              plan={ plan }
+              draft={ draft }
+              onPatch={ onPatch }
+              onAddFormat={ onAddFormat }
+              onEditRhythm={ () => setRhythmOpen( true ) }
+            />
           </WhenCard>
           <RhythmDialog open={ rhythmOpen } onClose={ () => setRhythmOpen( false ) } />
         </div>

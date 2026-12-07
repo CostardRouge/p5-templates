@@ -29,6 +29,9 @@ import type {
   StudioHandles
 } from "../agent/handles";
 import {
+  steerAt
+} from "../postiz/slotSteer";
+import {
   postizWindow
 } from "../gallery/calendar";
 import type {
@@ -254,7 +257,8 @@ export async function runLine(
   // — by the person or by an agent — and this line is not approved any more.
   if ( line.stamp === null || wordsStamp(
     draft,
-    conn
+    conn,
+    slot
   ) !== line.stamp ) {
     throw new LineError(
       "Its words changed after you approved them — read them and approve again.",
@@ -285,7 +289,8 @@ export async function runLine(
   }
   if ( !tickedAccounts(
     draft,
-    conn
+    conn,
+    slot
   ).length ) {
     throw new LineError( "No account is ticked for this post — tick one in Export › Publish." );
   }
@@ -330,7 +335,8 @@ export async function runLine(
     conn.usual,
     tickedAccounts(
       draft,
-      conn
+      conn,
+      slot
     ),
     spansOf( h ).map( ( v ) => variantFormat(
       postShape(
@@ -339,7 +345,11 @@ export async function runLine(
       ),
       v.size
     ) ),
-    h.exports.presets
+    h.exports.presets,
+    steerAt(
+      conn,
+      slot
+    )
   ) ) {
     const added = h.exports.add( wanted.preset );
 

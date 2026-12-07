@@ -7,8 +7,9 @@ import clsx from "clsx";
 import {
   CalendarDays, X
 } from "lucide-react";
+import type React from "react";
 import {
-  useMemo, useState
+  useMemo, useRef, useState
 } from "react";
 
 import {
@@ -18,7 +19,7 @@ import {
   FORMAT_GLYPH, FormatDot
 } from "@/components/RhythmDots";
 import {
-  accountWarnings, bySlot, countedSlots, fitFormat, FORMAT_LABEL, formatFromUsual, formatsFor, isRider, MAX_ACCOUNT_SLOTS, MAX_SENDS, seedAccounts, sendsOf, SLOT_FORMATS, weekSends, withAccounts, type AccountRhythms, type AccountSlot, type SlotFormat
+  accountWarnings, bySlot, CAROUSEL_FROM, CAROUSEL_FROM_LABEL, countedSlots, fitFormat, FORMAT_LABEL, formatFromUsual, formatsFor, isRider, MAX_ACCOUNT_SLOTS, MAX_SENDS, seedAccounts, sendsOf, SLOT_FORMATS, weekSends, withAccounts, type AccountRhythms, type AccountSlot, type CarouselFrom, type SlotFormat
 } from "@/lib/postiz/accountRhythm";
 import {
   PROVIDER_LABEL, providerOf, type PostizChannel, type Provider
@@ -187,6 +188,64 @@ function RhythmMatrix( {
     picked,
     setPicked
   ] = useState<Picked | null>( null );
+  // A send of the week shown across the accounts (its time clicked above a day).
+  const [
+    focus,
+    setFocus
+  ] = useState<{ day: number;
+    time: string } | null>( null );
+  // Moving a slot moves its whole send (every account at that instant) unless he unticks it.
+  const [
+    wholeSend,
+    setWholeSend
+  ] = useState( true );
+  // Where the editor opens: beside the chip it edits (from `sm` up).
+  const [
+    anchor,
+    setAnchor
+  ] = useState<{ left: number;
+    top: number;
+    maxHeight: number } | null>( null );
+  const areaRef = useRef<HTMLDivElement | null>( null );
+  const [
+    openDay,
+    setOpenDay
+  ] = useState<number | null>( null );
+  const pick = (
+    next: Picked | null, from?: HTMLElement
+  ) => {
+    setPicked( next );
+    const area = areaRef.current;
+
+    if ( !next || !from || !area ) {
+      setAnchor( null );
+
+      return;
+    }
+    const a = area.getBoundingClientRect();
+    const r = from.getBoundingClientRect();
+    const width = 320;
+    const right = r.right - a.left + 8;
+
+    setAnchor( {
+      left: right + width <= a.width ? right : Math.max(
+        0,
+        r.left - a.left - width - 8
+      ),
+      // Kept inside the visible area; taller than it, it scrolls inside.
+      top: Math.max(
+        area.scrollTop + 8,
+        Math.min(
+          r.top - a.top + area.scrollTop - 8,
+          area.scrollTop + area.clientHeight - 490
+        )
+      ),
+      maxHeight: Math.max(
+        240,
+        area.clientHeight - 16
+      )
+    } );
+  };
   const rowOf = ( id: string ) => rows.find( ( r ) => r.channel.id === id ) ?? null;
   const nameOf = ( id: string ) => {
     const r = rowOf( id );
@@ -250,7 +309,7 @@ function RhythmMatrix( {
   ) => sends.some( ( s ) => s.day === day && s.time === t );
 
   const add = (
-    id: string, day: number
+    id: string, day: number, at?: string, from?: HTMLElement
   ) => {
     const row = rowOf( id );
 
@@ -259,7 +318,7 @@ function RhythmMatrix( {
     }
     const mine = accounts[ id ]?.slots ?? [];
     const sameDay = sends.find( ( s ) => s.day === day )?.time;
-    const t = sameDay ?? mine.at( -1 )?.time ?? "12:00";
+    const t = at ?? sameDay ?? mine.at( -1 )?.time ?? "12:00";
     const counts = new Map<SlotFormat, number>();
 
     mine.filter( ( s ) => s.format !== "story" ).forEach( ( s ) => counts.set(
@@ -288,10 +347,17 @@ function RhythmMatrix( {
     change( ( d ) => {
       d[ id ].slots.push( slot );
     } );
-    setPicked( {
-      id,
-      slot
-    } );
+    if ( at ) {
+      // Joining a send is the whole gesture: no editor to close after it.
+      return;
+    }
+    pick(
+      {
+        id,
+        slot
+      },
+      from
+    );
   };
 
   const current = picked && accounts[ picked.id ]?.slots.find( ( s ) => same(
@@ -310,6 +376,19 @@ function RhythmMatrix( {
       return;
     }
     change( ( d ) => {
+      if ( wholeSend ) {
+        // Every account of the send moves with it, so the send stays one.
+        for ( const a of Object.values( d ) ) {
+          for ( const s of a.slots ) {
+            if ( s.day === p.slot.day && s.time === p.slot.time ) {
+              s.day = day;
+              s.time = t;
+            }
+          }
+        }
+
+        return;
+      }
       const a = d[ p.id ];
       const riders = p.slot.format === "story" ? [] : a.slots.filter( ( s ) => s.format === "story" && s.day === p.slot.day && s.time === p.slot.time );
 
@@ -332,6 +411,41 @@ function RhythmMatrix( {
         ...p.slot,
         day,
         time: t
+      }
+    } );
+    if ( focus && focus.day === p.slot.day && focus.time === p.slot.time ) {
+      setFocus( {
+        day,
+        time: t
+      } );
+    }
+  };
+
+  /** A carousel's content: six frames across the loop, the sketch's slides, or ask him. */
+  const setFrom = (
+    p: Picked, from: CarouselFrom
+  ) => {
+    change( ( d ) => {
+      const s = d[ p.id ].slots.find( ( x ) => same(
+        x,
+        p.slot
+      ) );
+
+      if ( s ) {
+        if ( from === "loop" ) {
+          delete s.from;
+        } else {
+          s.from = from;
+        }
+      }
+    } );
+    setPicked( {
+      id: p.id,
+      slot: {
+        ...p.slot,
+        ...( from === "loop" ? {} : {
+          from
+        } )
       }
     } );
   };
@@ -371,7 +485,7 @@ function RhythmMatrix( {
         p.slot
       ) && ( rider || p.slot.format === "story" || !( s.format === "story" && s.day === p.slot.day && s.time === p.slot.time ) ) );
     } );
-    setPicked( null );
+    pick( null );
   };
 
   /** Tick another account into the same send (in its own format), or take it out. */
@@ -407,7 +521,7 @@ function RhythmMatrix( {
   };
 
   const reset = () => {
-    setPicked( null );
+    pick( null );
     save( seedFor( DEFAULT_RHYTHM ) );
   };
 
@@ -449,11 +563,11 @@ function RhythmMatrix( {
       </div>
 
       <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_17rem] lg:overflow-hidden">
-        <div className="flex min-w-0 flex-col gap-3 p-4 lg:overflow-y-auto">
+        <div ref={ areaRef } className="relative flex min-w-0 flex-col gap-3 p-4 lg:overflow-y-auto">
           {rows.length === 0 ? (
             <p className="m-0 text-sm text-label">Your Postiz lists no account Sketchbook can post to.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full min-w-[36rem] table-fixed border-collapse sm:min-w-[40rem]" data-rhythm-matrix>
                 <thead>
                   <tr>
@@ -462,9 +576,36 @@ function RhythmMatrix( {
                       const n = sends.filter( ( s ) => s.day === day ).length;
 
                       return (
-                        <th key={ day } className="pb-1.5 text-center text-xs font-medium text-label">
+                        <th key={ day } className={ clsx(
+                          "rounded-t-lg pb-1.5 pt-1 text-center text-xs font-medium text-label",
+                          focus?.day === day && "bg-blue-500/10"
+                        ) }
+                        >
                           {DAYS[ day ]}
-                          <span className="block font-mono text-[10px] font-normal">{n ? `${ n } send${ n > 1 ? "s" : "" }` : "—"}</span>
+                          <span className="mt-1 flex flex-wrap justify-center gap-1">
+                            {n ? sends.filter( ( x ) => x.day === day ).map( ( x ) => {
+                              const on = focus?.day === day && focus.time === x.time;
+
+                              return (
+                                <button
+                                  key={ x.time }
+                                  type="button"
+                                  aria-pressed={ on }
+                                  title={ `Show who the ${ DAYS[ day ] } ${ time( x.time ) } send reaches` }
+                                  onClick={ () => setFocus( on ? null : {
+                                    day,
+                                    time: x.time
+                                  } ) }
+                                  className={ clsx(
+                                    "rounded-full border px-1.5 font-mono text-[10px] font-normal leading-4 transition-colors",
+                                    on ? "border-blue-600 bg-blue-600 text-white" : "border-theme bg-background text-label hover:text-foreground"
+                                  ) }
+                                >
+                                  {time( x.time )}
+                                </button>
+                              );
+                            } ) : <span className="font-mono text-[10px] font-normal">—</span>}
+                          </span>
                         </th>
                       );
                     } )}
@@ -493,7 +634,11 @@ function RhythmMatrix( {
                           const full = ( a?.slots.length ?? 0 ) >= MAX_ACCOUNT_SLOTS;
 
                           return (
-                            <td key={ day } className="group border-l border-dashed border-theme px-1 py-2 align-top">
+                            <td key={ day } className={ clsx(
+                              "group border-l border-dashed border-theme px-1 py-2 align-top",
+                              focus?.day === day && "bg-blue-500/10"
+                            ) }
+                            >
                               <div className="flex flex-col items-start gap-1">
                                 {here.map( ( s ) => {
                                   const rider = isRider(
@@ -504,6 +649,7 @@ function RhythmMatrix( {
                                     current.slot,
                                     s
                                   );
+                                  const inFocus = focus?.day === s.day && focus.time === s.time;
 
                                   return (
                                     <button
@@ -511,13 +657,17 @@ function RhythmMatrix( {
                                       type="button"
                                       aria-pressed={ on }
                                       title={ `${ channel.name } · ${ FORMAT_LABEL[ s.format ] } · ${ DAY_LONG[ s.day ] } ${ time( s.time ) }${ rider ? " — the Reel’s «+ Story»" : "" }` }
-                                      onClick={ () => setPicked( on ? null : {
-                                        id: channel.id,
-                                        slot: s
-                                      } ) }
+                                      onClick={ ( event ) => pick(
+                                        on ? null : {
+                                          id: channel.id,
+                                          slot: s
+                                        },
+                                        event.currentTarget
+                                      ) }
                                       className={ clsx(
                                         "inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 font-mono text-[11px] leading-5 transition-colors",
                                         rider ? "border-dashed" : "",
+                                        inFocus && !on && "ring-2 ring-blue-600",
                                         on ? "border-foreground bg-foreground text-background" : "border-theme bg-background text-foreground hover:bg-hover"
                                       ) }
                                     >
@@ -528,14 +678,37 @@ function RhythmMatrix( {
                                     </button>
                                   );
                                 } )}
+                                {!full && sends.filter( ( x ) => x.day === day && !here.some( ( s ) => s.time === x.time ) ).slice(
+                                  0,
+                                  2
+                                )
+                                  .map( ( x ) => (
+                                    <button
+                                      key={ x.time }
+                                      type="button"
+                                      title={ `Add ${ channel.name } to the ${ DAYS[ day ] } ${ time( x.time ) } send, in its usual format` }
+                                      aria-label={ `Add ${ channel.name } to the ${ DAY_LONG[ day ] } ${ time( x.time ) } send` }
+                                      onClick={ () => add(
+                                        channel.id,
+                                        day,
+                                        x.time
+                                      ) }
+                                      className="rounded-md border border-dashed border-foreground/20 px-1.5 font-mono text-[11px] leading-5 text-label/70 transition-colors hover:border-foreground hover:text-foreground"
+                                      data-rhythm-join
+                                    >
+                                      + {time( x.time )}
+                                    </button>
+                                  ) )}
                                 <button
                                   type="button"
                                   disabled={ full }
-                                  title={ full ? `${ MAX_ACCOUNT_SLOTS } slots is the most for one account` : undefined }
+                                  title={ full ? `${ MAX_ACCOUNT_SLOTS } slots is the most for one account` : `Add a slot at another time on ${ DAY_LONG[ day ] }` }
                                   aria-label={ `Add a slot on ${ DAY_LONG[ day ] } for ${ channel.name }` }
-                                  onClick={ () => add(
+                                  onClick={ ( event ) => add(
                                     channel.id,
-                                    day
+                                    day,
+                                    undefined,
+                                    event.currentTarget
                                   ) }
                                   className="rounded-md border border-dashed border-theme px-1.5 text-[11px] leading-5 text-label opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 disabled:hidden pointer-coarse:opacity-70"
                                 >
@@ -553,8 +726,50 @@ function RhythmMatrix( {
             </div>
           )}
 
+          {rows.length > 0 && (
+            <DayList
+              rows={ rows }
+              accounts={ accounts }
+              sends={ sends }
+              openDay={ openDay ?? sends[ 0 ]?.day ?? 1 }
+              onOpenDay={ setOpenDay }
+              onJoin={ (
+                id, day, t
+              ) => add(
+                id,
+                day,
+                t
+              ) }
+              onFormat={ (
+                id, slot, f
+              ) => f === null ? remove( {
+                id,
+                slot
+              } ) : setFormat(
+                {
+                  id,
+                  slot
+                },
+                f
+              ) }
+              canAddSend={ sends.length < MAX_SENDS }
+            />
+          )}
+
           {current ? (
             <SlotEditor
+              className="sm:absolute sm:z-20 sm:w-80 sm:overflow-y-auto sm:shadow-xl"
+              style={ anchor ? {
+                left: anchor.left,
+                top: anchor.top,
+                maxHeight: anchor.maxHeight
+              } : undefined }
+              wholeSend={ wholeSend }
+              onWholeSend={ setWholeSend }
+              onFrom={ ( from ) => setFrom(
+                current,
+                from
+              ) }
               picked={ current }
               row={ rowOf( current.id ) }
               rows={ rows }
@@ -577,12 +792,12 @@ function RhythmMatrix( {
                 id
               ) }
               onRemove={ () => remove( current ) }
-              onDone={ () => setPicked( null ) }
+              onDone={ () => pick( null ) }
             />
           ) : (
             <p className="m-0 text-xs text-label">
-              «+» adds a slot in the account’s usual format; pick a slot to change its format, day and time, or to send the same post to other accounts.
-              A story at the same time as a Reel is its «+ Story»: it does not count.
+              Click a time above a day to see who that send reaches; a dashed «+ 9:00» adds the account to that send. Pick a slot to change its format, day
+              and time, or to send the same post to other accounts. A story at the same time as a Reel is its «+ Story»: it does not count.
             </p>
           )}
         </div>
@@ -647,8 +862,13 @@ function RhythmMatrix( {
 }
 
 function SlotEditor( {
-  picked, row, rows, accounts, canAddSend, isSend, onFormat, onMove, onAlso, onRemove, onDone
+  picked, row, rows, accounts, canAddSend, isSend, onFormat, onMove, onAlso, onRemove, onDone, onFrom, wholeSend, onWholeSend, className, style
 }: {
+  className?: string;
+  style?: React.CSSProperties;
+  wholeSend: boolean;
+  onWholeSend: ( on: boolean ) => void;
+  onFrom: ( from: CarouselFrom ) => void;
   picked: Picked;
   row: Row | null;
   rows: Row[];
@@ -671,7 +891,11 @@ function SlotEditor( {
   );
 
   return (
-    <section aria-label="Edit slot" className="flex flex-col gap-3 rounded-xl border border-foreground p-3" data-rhythm-editor>
+    <section aria-label="Edit slot" style={ style } className={ clsx(
+      "flex flex-col gap-3 rounded-xl border border-foreground bg-background p-3",
+      className
+    ) } data-rhythm-editor
+    >
       <div className="flex items-center gap-2">
         <span className="min-w-0 truncate text-sm font-medium text-foreground">
           {row?.channel.name} · {DAY_LONG[ slot.day ]} {time( slot.time )}
@@ -714,6 +938,20 @@ function SlotEditor( {
         </div>
       </div>
 
+      {slot.format === "carousel" && (
+        <label className="flex flex-col gap-1.5">
+          <span className={ LEGEND }>Its slides</span>
+          <select
+            className={ CONTROL }
+            value={ slot.from ?? "loop" }
+            onChange={ ( event ) => onFrom( event.target.value as CarouselFrom ) }
+            data-rhythm-from
+          >
+            {CAROUSEL_FROM.map( ( f ) => <option key={ f } value={ f }>{CAROUSEL_FROM_LABEL[ f ]}</option> )}
+          </select>
+        </label>
+      )}
+
       <div className="flex flex-col gap-1.5">
         <span className={ LEGEND }>Day and time</span>
         <div className="flex flex-wrap items-center gap-2">
@@ -752,6 +990,15 @@ function SlotEditor( {
               event.target.value
             ) }
           />
+          <label className="inline-flex items-center gap-2 text-xs text-foreground">
+            <input
+              type="checkbox"
+              checked={ wholeSend }
+              onChange={ ( event ) => onWholeSend( event.target.checked ) }
+              className="h-4 w-4 accent-foreground"
+            />
+            Move the whole send
+          </label>
         </div>
       </div>
 
@@ -789,5 +1036,150 @@ function SlotEditor( {
         </button>
       </div>
     </section>
+  );
+}
+
+/**
+ * The rhythm on a phone (lab 10, iteration 2, B): the week day by day instead
+ * of a table that scrolls sideways — each day lists its sends, an open day
+ * shows each send's accounts with their format (a select, «Remove» last), and
+ * two gestures: add an account to a send, add a send on that day.
+ */
+function DayList( {
+  rows, accounts, sends, openDay, onOpenDay, onJoin, onFormat, canAddSend
+}: {
+  rows: Row[];
+  accounts: AccountRhythms;
+  sends: { day: number;
+    time: string }[];
+  openDay: number;
+  onOpenDay: ( day: number | null ) => void;
+  onJoin: ( id: string, day: number, t: string ) => void;
+  /** A slot's new format, or null to remove it. */
+  onFormat: ( id: string, slot: AccountSlot, format: SlotFormat | null ) => void;
+  canAddSend: boolean;
+} ) {
+  const [
+    newTime,
+    setNewTime
+  ] = useState( "12:00" );
+  const [
+    newId,
+    setNewId
+  ] = useState( rows[ 0 ]?.channel.id ?? "" );
+
+  return (
+    <div className="flex flex-col sm:hidden" data-rhythm-days>
+      {MONDAY_FIRST.map( ( day ) => {
+        const own = sends.filter( ( s ) => s.day === day );
+        const open = openDay === day;
+
+        return (
+          <div key={ day } className="border-b border-theme">
+            <button
+              type="button"
+              aria-expanded={ open }
+              onClick={ () => onOpenDay( open ? -1 : day ) }
+              className="flex min-h-12 w-full items-center gap-3 text-left"
+            >
+              <span className="w-10 text-sm font-semibold text-foreground">{DAYS[ day ]}</span>
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-label">
+                {own.length ? own.map( ( s ) => (
+                  <span key={ s.time } className="inline-flex items-center gap-1">
+                    {time( s.time )}
+                    {rows.flatMap( ( r ) => ( accounts[ r.channel.id ]?.slots ?? [] ).filter( ( x ) => x.day === day && x.time === s.time ).map( ( x ) => (
+                      <FormatDot key={ r.channel.id + x.format } format={ x.format } rider={ isRider(
+                        accounts[ r.channel.id ].slots,
+                        x
+                      ) }
+                      />
+                    ) ) )}
+                  </span>
+                ) ) : "nothing"}
+              </span>
+              <span aria-hidden="true" className="text-label">{open ? "⌃" : "⌄"}</span>
+            </button>
+            {open && (
+              <div className="flex flex-col gap-2 pb-3">
+                {own.map( ( s ) => {
+                  const inSend = rows.filter( ( r ) => ( accounts[ r.channel.id ]?.slots ?? [] ).some( ( x ) => x.day === day && x.time === s.time ) );
+                  const outside = rows.filter( ( r ) => !inSend.includes( r ) );
+
+                  return (
+                    <div key={ s.time } className="flex flex-col gap-2 rounded-xl border border-foreground p-3">
+                      <span className="flex items-baseline justify-between">
+                        <strong className="text-sm text-foreground">{time( s.time )}</strong>
+                        <span className="text-xs text-label">{inSend.length} account{inSend.length === 1 ? "" : "s"}</span>
+                      </span>
+                      {inSend.flatMap( ( r ) => ( accounts[ r.channel.id ]?.slots ?? [] ).filter( ( x ) => x.day === day && x.time === s.time ).map( ( x ) => (
+                        <label key={ r.channel.id + x.format } className="grid min-h-9 grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-2">
+                          <span aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-full bg-hover font-mono text-[9px] font-semibold">{PROVIDER_GLYPH[ r.provider ]}</span>
+                          <span className="truncate text-sm text-foreground">
+                            {r.channel.name}
+                            {isRider(
+                              accounts[ r.channel.id ].slots,
+                              x
+                            ) && <span className="ml-1.5 font-mono text-[10px] text-label">with the Reel</span>}
+                          </span>
+                          <select
+                            aria-label={ `${ r.channel.name } at ${ time( s.time ) }` }
+                            className={ CONTROL }
+                            value={ x.format }
+                            onChange={ ( event ) => onFormat(
+                              r.channel.id,
+                              x,
+                              event.target.value === "remove" ? null : event.target.value as SlotFormat
+                            ) }
+                          >
+                            {formatsFor( r.provider ).map( ( f ) => <option key={ f } value={ f }>{FORMAT_LABEL[ f ]}</option> )}
+                            <option value="remove">Remove</option>
+                          </select>
+                        </label>
+                      ) ) )}
+                      {outside.length > 0 && (
+                        <select
+                          aria-label={ `Add an account to ${ time( s.time ) }` }
+                          className={ clsx(
+                            CONTROL,
+                            "self-start border-dashed text-label"
+                          ) }
+                          value=""
+                          onChange={ ( event ) => event.target.value && onJoin(
+                            event.target.value,
+                            day,
+                            s.time
+                          ) }
+                        >
+                          <option value="">+ Add an account to {time( s.time )}</option>
+                          {outside.map( ( r ) => <option key={ r.channel.id } value={ r.channel.id }>{r.channel.name} · {PROVIDER_LABEL[ r.provider ]}</option> )}
+                        </select>
+                      )}
+                    </div>
+                  );
+                } )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <select aria-label="Account of the new send" className={ CONTROL } value={ newId } onChange={ ( event ) => setNewId( event.target.value ) }>
+                    {rows.map( ( r ) => <option key={ r.channel.id } value={ r.channel.id }>{r.channel.name} · {PROVIDER_GLYPH[ r.provider ]}</option> )}
+                  </select>
+                  <input type="time" aria-label="Time of the new send" className={ CONTROL } value={ newTime } onChange={ ( event ) => event.target.value && setNewTime( event.target.value ) } />
+                  <button
+                    type="button"
+                    className={ GHOST }
+                    disabled={ !canAddSend || !newId }
+                    onClick={ () => onJoin(
+                      newId,
+                      day,
+                      newTime
+                    ) }
+                  >
+                    + Add a send on {DAYS[ day ]}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      } )}
+    </div>
   );
 }

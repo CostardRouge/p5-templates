@@ -42,8 +42,32 @@ export const FORMAT_LABEL: Record<SlotFormat, string> = {
 };
 
 /** One account's slot: a weekday (0 = Sunday), a wall-clock time, a format. */
+/**
+ * What a carousel slot is made of (lab 10, iteration 2): six frames spread
+ * over the loop (his default, 2026-12-07), the sketch's own slides, or «ask
+ * me» — nothing rendered on its own, the line waits for him.
+ */
+export type CarouselFrom = "loop" | "slides" | "ask";
+
+export const CAROUSEL_FROM: readonly CarouselFrom[] = [
+  "loop",
+  "slides",
+  "ask"
+];
+
+export const CAROUSEL_FROM_LABEL: Record<CarouselFrom, string> = {
+  loop: "6 frames across the loop",
+  slides: "The sketch’s own slides",
+  ask: "Ask me each time"
+};
+
+/** How many frames a «loop» carousel takes. */
+export const LOOP_CAROUSEL_FRAMES = 6;
+
 export interface AccountSlot extends RhythmSlot {
   format: SlotFormat;
+  /** A carousel's content; absent = `loop`. Ignored on other formats. */
+  from?: CarouselFrom;
 }
 
 export interface AccountRhythm {
@@ -160,7 +184,10 @@ export function readAccountRhythms( raw: unknown ): AccountRhythms | null {
         {
           day: o.day as number,
           time: o.time,
-          format: o.format as SlotFormat
+          format: o.format as SlotFormat,
+          ...( o.format === "carousel" && ( o.from === "slides" || o.from === "ask" ) ? {
+            from: o.from
+          } : {} )
         }
       ];
     } )

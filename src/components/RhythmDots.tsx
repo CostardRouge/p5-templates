@@ -55,10 +55,12 @@ export function FormatDot( {
 
 /** The week in dots, Monday first — a column per day, a dot per slot, coloured by format. */
 export function RhythmWeekDots( {
-  accounts, className
+  accounts, className, ring = null
 }: {
   accounts: AccountRhythms | null;
   className?: string;
+  /** A weekday (0 = Sunday) to circle — the next post's, in the menu. */
+  ring?: number | null;
 } ) {
   return (
     <span aria-hidden="true" className={ clsx(
@@ -78,7 +80,11 @@ export function RhythmWeekDots( {
           : [];
 
         return (
-          <span key={ day } className="flex h-6 w-[7px] flex-col-reverse items-center gap-0.5 overflow-hidden border-b border-theme">
+          <span key={ day } className={ clsx(
+            "flex h-6 w-[7px] flex-col-reverse items-center gap-0.5 overflow-hidden border-b border-theme",
+            ring === day && "rounded-sm outline outline-[1.5px] outline-offset-1 outline-blue-600"
+          ) }
+          >
             {slots.slice(
               0,
               4

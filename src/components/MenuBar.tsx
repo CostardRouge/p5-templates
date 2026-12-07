@@ -9,7 +9,6 @@ import {
   BookOpen,
   Bot,
   BellOff,
-  CalendarDays,
   Check,
   ExternalLink,
   FileUp,
@@ -37,12 +36,6 @@ import StockageMenuItems from "@/components/StockageMenuItems";
 import {
   useStockageSync
 } from "@/lib/stockage/useStockage";
-import {
-  RhythmWeekDots
-} from "@/components/RhythmDots";
-import {
-  connAccounts
-} from "@/lib/postiz/slotAsks";
 import {
   usePathname, useSearchParams
 } from "next/navigation";
@@ -88,8 +81,6 @@ import sleep from "@/utils/sleep";
 const AgentGuideDialog = dynamic( () => import( "@/components/AgentGuideDialog" ) );
 // Same for Publishing (the person's own Postiz), opened here or from Export.
 const PublishingDialog = dynamic( () => import( "@/components/PublishingDialog" ) );
-// The rhythm account by account (lab 10's canvas ⑤): its week under Publishing, its matrix on a click.
-const RhythmDialog = dynamic( () => import( "@/components/RhythmDialog" ) );
 
 type MenuBarProps = {
   hasMissingThumbnails?: boolean;
@@ -248,10 +239,6 @@ function MenuBar( {
   const [
     publishingOpen,
     setPublishingOpen
-  ] = useState( false );
-  const [
-    rhythmOpen,
-    setRhythmOpen
   ] = useState( false );
   const postiz = usePostiz();
   const menuCovered = useMenuCovered();
@@ -890,27 +877,6 @@ function MenuBar( {
         </MenuItem>
         {/* What goes out next, and a failure if there is one — to the gallery (lab 3 Q2). */}
         {mounted && postiz && <PublishingPeek postiz={ postiz } />}
-        {mounted && postiz && (
-          <MenuItem>
-            {( {
-              focus
-            } ) => (
-              <button
-                type="button"
-                onClick={ () => setRhythmOpen( true ) }
-                data-menu-rhythm
-                className={ clsx(
-                  itemClass,
-                  focus && "bg-hover"
-                ) }
-              >
-                <CalendarDays className="h-4 w-4 text-foreground/70" />
-                <span className="flex-1 text-left">Rhythm</span>
-                <RhythmWeekDots accounts={ connAccounts( postiz ) } className="[&>span]:h-5" />
-              </button>
-            )}
-          </MenuItem>
-        )}
         {/* The person's shared storage, through Sésame: the gallery, the Plan
             and the settings found again on another device — src/lib/stockage/. */}
         <StockageMenuItems itemClass={ itemClass } mounted={ mounted } />
@@ -1016,12 +982,6 @@ function MenuBar( {
         <PublishingDialog
           open
           onClose={ () => setPublishingOpen( false ) }
-        />
-      )}
-      {rhythmOpen && (
-        <RhythmDialog
-          open
-          onClose={ () => setRhythmOpen( false ) }
         />
       )}
     </>

@@ -26,10 +26,17 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   they share the send, each in its own format; a story at the same time as a Reel rides on it. The side of the table
   says what each week gives and what breaks the rhythm. Your current rhythm opens spread over the accounts Export
   proposes, each in its usual format, and nothing changes until you edit it.
-- **Every slot says what it asks for.** Each line of the Plan and its sheet, and the *When* card of Export › Publish,
-  show which accounts that slot posts to and in which format (*Reel + Story → Instagram · Picture → X, Threads*); the
-  When card's grid marks each slot's formats, and *Edit rhythm* opens the table without leaving the sketch. Menu ›
-  Connections has a *Rhythm* line with your week at a glance.
+- **The slot decides the post.** Once your rhythm is set account by account, a post that goes out on one of its
+  slots goes to that slot's accounts, each in the format it asks for: a Reel, a picture, a video, a story, or a
+  carousel of six frames spread over the loop (or the sketch's own slides, or *ask me*). Export › Publish says, account
+  by account, what is ready and what is missing, with the button that adds it; *Render & schedule* renders what is
+  missing on its own, except a carousel you asked to choose. What you tick or pick yourself still wins, and *Follow the
+  slot* hands the post back to the rhythm. Off the rhythm, nothing changes.
+- **The week at a glance.** Above the Plan, the coming seven days of your rhythm, each send with the sketch planned on
+  it; each line of the Plan says what it will send and whether it is ready (✓), rendered on the way (↻) or waiting for
+  you (!). In the table, a click on a time above a day shows who that send reaches, a dashed *+ 9:00* adds an account
+  to it, the editor opens beside the slot and can move the whole send; on a phone the table becomes the week, day by
+  day. Menu › Connections shows *This week*, the next post's day circled.
 - **Your work on every device.** Sign in with Sésame (Menu › Cloud) and the gallery's pieces, the Plan, your
   posts and sends, campaigns, results and export settings follow you to your iPhone, iPad or another computer:
   they sync when a page opens, after a change and every few minutes, and a piece deleted on one device goes on
