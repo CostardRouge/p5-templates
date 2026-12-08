@@ -14,6 +14,9 @@
 import {
   DEFAULT_CAPTION
 } from "../postiz/caption";
+import {
+  steerAt
+} from "../postiz/slotSteer";
 import type {
   ExportVariant
 } from "../export/variants";
@@ -52,12 +55,16 @@ export function lineDraft(
 
 /** The accounts a draft goes to: its own ticks or the connection's defaults, an invited collaborator aside. Pure. */
 export function tickedAccounts(
-  draft: PostDraft, conn: PostizConnection
+  draft: PostDraft, conn: PostizConnection, at?: Date | string | null
 ): string[] {
   const invited = new Set( draft.collabAccounts );
   const live = new Set( conn.channels.map( ( c ) => c.id ) );
 
-  return ( draft.channelIds ?? conn.defaultChannelIds ).filter( ( id ) => live.has( id ) && !invited.has( id ) ).sort();
+  // On a send of the rhythm the slot's accounts are the ticked ones, unless he ticked his own (`slotSteer.ts`).
+  return ( draft.channelIds ?? steerAt(
+    conn,
+    at
+  )?.accounts ?? conn.defaultChannelIds ).filter( ( id ) => live.has( id ) && !invited.has( id ) ).sort();
 }
 
 function fnv( text: string ): string {
@@ -81,11 +88,12 @@ function fnv( text: string ): string {
  * could tell apart gives another.
  */
 export function wordsStamp(
-  draft: PostDraft, conn: PostizConnection
+  draft: PostDraft, conn: PostizConnection, at?: Date | string | null
 ): string {
   const ids = tickedAccounts(
     draft,
-    conn
+    conn,
+    at
   );
   const said = JSON.stringify( [
     draft.caption ?? DEFAULT_CAPTION,

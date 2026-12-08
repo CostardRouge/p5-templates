@@ -8,8 +8,17 @@ import {
 } from "next/navigation";
 import clsx from "clsx";
 import {
-  Star
+  Pencil, Star
 } from "lucide-react";
+
+import RhythmDialog from "@/components/RhythmDialog";
+import {
+  FormatDot
+} from "@/components/RhythmDots";
+import SlotAsks from "@/components/SlotAsks";
+import {
+  connAccounts, sendAt, shortNamer
+} from "@/lib/postiz/slotAsks";
 
 import {
   weekLabel
@@ -54,8 +63,14 @@ import {
   planFreeSlots
 } from "@/lib/planner/slots";
 import {
-  DEFAULT_RHYTHM, slotHead, weekOf, type Rhythm
+  DEFAULT_RHYTHM, slotHead, wallClock, weekOf, zonedInstant, type Rhythm
 } from "@/lib/postiz/rhythm";
+import {
+  FORMAT_LABEL, weekSends
+} from "@/lib/postiz/accountRhythm";
+import {
+  steerAt
+} from "@/lib/postiz/slotSteer";
 import {
   BeatDetail, CampaignMaker, CampaignTag, type CampaignContext
 } from "./CampaignPanel";
@@ -319,6 +334,211 @@ function beatBlock( slot: PlanSlot ): string | null {
     : null;
 }
 
+/**
+ * What a line will send, account by account, and whether it is ready (lab 10,
+ * iteration 2, D): ✓ the variant is there, ↻ the queue renders it on the way
+ * (a Reel, a picture, a carousel of frames), ! it waits for him (a carousel he
+ * asked to choose). With a rhythm never set account by account, or before the
+ * line's post is read, it only says what the slot asks (`SlotAsks`).
+ */
+function LineReady( {
+  conn, slot, post, className
+}: {
+  conn: PostizConnection;
+  slot: PlanSlot;
+  post: LinePost | null;
+  className?: string;
+} ) {
+  const steer = steerAt(
+    conn,
+    slot.at
+  );
+
+  if ( !steer || !post ) {
+    return <SlotAsks conn={ conn } at={ slot.at } className={ className } />;
+  }
+  const nameOf = shortNamer( conn.channels );
+  const groups = new Map<string, { mark: "✓" | "↻" | "!";
+    words: string;
+    names: string[] }>();
+
+  for ( const r of post.plan.routes ) {
+    const want = r.slot;
+    const mark = !want ? "✓" : !want.met ? "!" : r.variant.id.startsWith( "plan-" ) ? "↻" : "✓";
+    const format = steer.format[ r.channel.id ];
+    const words = format ? `${ FORMAT_LABEL[ format ] }${ r.story ? " + Story" : "" } ${ ( want?.want ?? r.format ).split( " " )[ 1 ] ?? "" }`.trim() : r.format;
+    const key = `${ mark }|${ words }`;
+    const g = groups.get( key ) ?? {
+      mark,
+      words,
+      names: []
+    };
+
+    g.names.push( nameOf( r.channel.id ) );
+    groups.set(
+      key,
+      g
+    );
+  }
+
+  return (
+    <span className={ clsx(
+      "flex min-w-0 flex-col gap-0.5",
+      className
+    ) } data-line-ready
+    >
+      {[
+        ...groups.values()
+      ].map( ( g ) => (
+        <span
+          key={ g.mark + g.words }
+          className={ clsx(
+            "flex min-w-0 items-center gap-1.5 font-mono text-[11px]",
+            g.mark === "✓" ? "text-emerald-700 dark:text-emerald-400" : g.mark === "!" ? "text-amber-700 dark:text-amber-400" : "text-foreground/65"
+          ) }
+          title={ g.mark === "✓" ? "Ready: the variant is there" : g.mark === "↻" ? "Rendered on the way by Render & schedule" : "Waits for you: open it in Publish" }
+        >
+          <span className="w-3 shrink-0 font-bold">{g.mark}</span>
+          <span className="min-w-0 truncate">{g.words} → {g.names.join( ", " )}</span>
+        </span>
+      ) )}
+    </span>
+  );
+}
+
+/**
+ * The coming seven days of the rhythm, above the Plan (lab 10, iteration 2,
+ * D): each send of a day with the sketch planned on it, a free send dashed;
+ * a click picks that line, the pencil opens the matrix.
+ */
+function WeekRibbon( {
+  conn, slots, now, picked, onPick, onEdit
+}: {
+  conn: PostizConnection;
+  slots: PlanSlot[] | null;
+  now: number;
+  picked: string | null;
+  onPick: ( slot: string ) => void;
+  onEdit: () => void;
+} ) {
+  const tz = conn.rhythm.timeZone;
+  const today = wallClock(
+    new Date( now ),
+    tz
+  );
+  const sends = weekSends( connAccounts( conn ) );
+  const days = Array.from(
+    {
+      length: 7
+    },
+    (
+      _, i
+    ) => {
+      const date = new Date( Date.UTC(
+        today.y,
+        today.mo - 1,
+        today.d + i
+      ) );
+      const wd = date.getUTCDay();
+
+      return {
+        key: date.toISOString().slice(
+          0,
+          10
+        ),
+        label: [
+          "Sun",
+          "Mon",
+          "Tue",
+          "Wed",
+          "Thu",
+          "Fri",
+          "Sat"
+        ][ wd ],
+        n: date.getUTCDate(),
+        sends: sends.filter( ( s ) => s.day === wd ).map( ( s ) => {
+          const [
+            h,
+            mi
+          ] = s.time.split( ":" ).map( Number );
+          const at = zonedInstant(
+            date.getUTCFullYear(),
+            date.getUTCMonth() + 1,
+            date.getUTCDate(),
+            h,
+            mi,
+            tz
+          );
+          const slot = slots?.find( ( x ) => Math.abs( x.at.getTime() - at.getTime() ) < 60_000 ) ?? null;
+
+          return {
+            send: s,
+            at,
+            slot,
+            gone: at.getTime() <= now
+          };
+        } )
+      };
+    }
+  );
+
+  return (
+    <section aria-label="The coming week of your rhythm" className="grid grid-cols-[repeat(7,minmax(0,1fr))_2.75rem] gap-1.5 max-md:overflow-x-auto max-md:[grid-template-columns:repeat(7,minmax(6.5rem,1fr))_2.75rem]" data-plan-ribbon>
+      {days.map( ( d ) => (
+        <div key={ d.key } className="flex min-h-[5.5rem] min-w-0 flex-col gap-1 rounded-lg border border-border p-1.5">
+          <span className="flex items-baseline justify-between text-[11px]">
+            <span className="font-semibold text-foreground">{d.label}</span>
+            <span className="font-mono text-[10px] text-foreground/55">{d.n}</span>
+          </span>
+          {d.sends.map( ( {
+            send, at, slot, gone
+          } ) => {
+            const filled = Boolean( slot?.proposal );
+
+            return (
+              <button
+                key={ send.time }
+                type="button"
+                disabled={ !slot }
+                onClick={ () => slot && onPick( slot.slot ) }
+                title={ `${ d.label } ${ send.time } — ${ send.routes.map( ( r ) => r.formats.map( ( f ) => FORMAT_LABEL[ f ] ).join( " + " ) ).join( " · " ) }${ slot?.proposal ? ` · ${ slot.proposal.title }` : gone ? " · gone" : " · free" }` }
+                className={ clsx(
+                  "grid min-w-0 grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-1.5 rounded-md border p-0.5 text-left transition-colors",
+                  filled ? "border-border hover:bg-hover" : "border-dashed border-foreground/30",
+                  picked && slot?.slot === picked && "ring-1 ring-foreground",
+                  gone && "opacity-45"
+                ) }
+              >
+                {slot ? <Cover slot={ slot } className="w-6 rounded-sm" /> : <span aria-hidden="true" className="block aspect-[4/5] w-6 rounded-sm bg-hover/60" />}
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-mono text-[10px] text-foreground">{send.time.replace(
+                    /^0/,
+                    ""
+                  )}</span>
+                  <span className="flex gap-0.5">
+                    {send.routes.flatMap( ( r ) => r.ids.map( ( id ) => <FormatDot key={ id + r.formats.join() } format={ r.formats[ 0 ] } /> ) )}
+                  </span>
+                </span>
+              </button>
+            );
+          } )}
+          {d.sends.length === 0 && <span className="text-[10px] text-foreground/40">—</span>}
+        </div>
+      ) )}
+      <button
+        type="button"
+        onClick={ onEdit }
+        aria-label="Edit your rhythm"
+        title="Your rhythm, account by account — slots and formats"
+        data-plan-rhythm
+        className="grid place-items-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-hover"
+      >
+        <Pencil className="h-4 w-4" />
+      </button>
+    </section>
+  );
+}
+
 /** What a slot proposes, its words, and the gestures on it. */
 function Detail( {
   slot, tz, conn, status, post, lines, running, onApprove, onOpen, onSheet, className, campaign
@@ -392,6 +612,16 @@ function Detail( {
       <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
         <dt className={ EYEBROW }>When</dt>
         <dd className="text-foreground">{when.day} · {when.time} <span className="text-foreground/50">{tz}</span></dd>
+        {conn && sendAt(
+          connAccounts( conn ),
+          slot.at,
+          tz
+        ) && (
+          <>
+            <dt className={ EYEBROW }>Asks</dt>
+            <dd><SlotAsks conn={ conn } at={ slot.at } variant="list" /></dd>
+          </>
+        )}
         {p && (
           <>
             <dt className={ EYEBROW }>Why</dt>
@@ -620,6 +850,10 @@ export default function PlanView( {
   ] = useState<Lines | null>( null );
   const active = rhythm ?? DEFAULT_RHYTHM;
   const tz = active.timeZone;
+  const [
+    rhythmOpen,
+    setRhythmOpen
+  ] = useState( false );
 
   useEffect(
     () => {
@@ -1017,6 +1251,16 @@ export default function PlanView( {
 
   return (
     <section aria-label="Plan" className="flex flex-col gap-3" data-plan-ready={ slots ? "true" : "false" } data-plan-words-ready={ !conn || ( lines && slots ) ? "true" : "false" }>
+      {conn && (
+        <WeekRibbon
+          conn={ conn }
+          slots={ slots }
+          now={ now }
+          picked={ picked }
+          onPick={ setPicked }
+          onEdit={ () => setRhythmOpen( true ) }
+        />
+      )}
       {/* Every width here is fixed or flexed; the summary truncates. */}
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
         <div role="radiogroup" aria-label="Mix" className="inline-flex h-9 shrink-0 items-center gap-0.5 self-start rounded-lg border border-border bg-hover/40 p-0.5">
@@ -1056,14 +1300,17 @@ export default function PlanView( {
               {GAP_WEEKS.map( ( w ) => <option key={ w } value={ w }>{w} weeks</option> )}
             </select>
           </label>
-          <button
-            type="button"
-            onClick={ onRhythm }
-            title={ rhythm ? "Your rhythm — change it in Publishing" : "The default rhythm — connect your Postiz in Publishing to use yours" }
-            className="min-w-0 truncate text-left font-mono text-[11px] text-foreground/55 underline-offset-2 hover:text-foreground hover:underline"
-          >
-            {active.slots.map( slotHead ).join( " · " )}{rhythm ? "" : " · default rhythm"}
-          </button>
+          {!conn && (
+            <button
+              type="button"
+              onClick={ onRhythm }
+              title="The default rhythm — connect your Postiz in Publishing to use yours"
+              className="min-w-0 truncate text-left font-mono text-[11px] text-foreground/55 underline-offset-2 hover:text-foreground hover:underline"
+            >
+              {active.slots.map( slotHead ).join( " · " )} · default rhythm
+            </button>
+          )}
+          <RhythmDialog open={ rhythmOpen } onClose={ () => setRhythmOpen( false ) } />
           {touched && (
             <button type="button" className={ `${ BUTTON } ml-auto shrink-0` } disabled={ running } onClick={ () => resetPlan() } title="Forget what was passed over, skipped, pinned and approved — what is already in Postiz stays">
               Reset
@@ -1130,6 +1377,7 @@ export default function PlanView( {
                         onClick={ () => setPicked( s.slot ) }
                         className={ clsx(
                           "grid h-16 w-full grid-cols-[4.75rem_2.5rem_minmax(0,1fr)] items-center gap-3 px-3 text-left transition-colors sm:grid-cols-[5.5rem_2.5rem_minmax(0,1fr)_auto]",
+                          conn && "xl:grid-cols-[5.5rem_2.5rem_minmax(0,1fr)_14rem_auto]",
                           on ? "bg-hover" : "hover:bg-hover/50"
                         ) }
                       >
@@ -1157,6 +1405,7 @@ export default function PlanView( {
                             <span className="truncate font-mono text-[11px] text-foreground/50" data-plan-line-words>{firstLine ?? s.proposal?.why ?? ""}</span>
                           </span>
                         </span>
+                        {conn && <LineReady conn={ conn } slot={ s } post={ post } className="max-xl:hidden" />}
                         <span className="max-sm:hidden"><StateWord slot={ s } status={ status } /></span>
                       </button>
                       {on && (

@@ -13,6 +13,9 @@ import clsx from "clsx";
 
 import PillEditor from "@/components/ClientProcessingSketch/components/SketchOptions/components/ExportPanel/components/PillEditor";
 import {
+  steerAt
+} from "@/lib/postiz/slotSteer";
+import {
   ensureVariants
 } from "@/lib/export/variantStore";
 import {
@@ -114,7 +117,8 @@ export function readLinePost(
     conn.usual,
     tickedAccounts(
       draft,
-      conn
+      conn,
+      slot.slot
     ),
     kept.map( ( v ) => variantFormat(
       postShape(
@@ -123,7 +127,11 @@ export function readLinePost(
       ),
       v.size
     ) ),
-    VARIANT_PRESETS
+    VARIANT_PRESETS,
+    steerAt(
+      conn,
+      slot.slot
+    )
   ).map( ( wanted ) => ( {
     ...makeVariant( VARIANT_PRESETS.find( ( preset ) => preset.key === wanted.preset )! ),
     ...wanted.patch,
@@ -149,7 +157,8 @@ export function readLinePost(
     plan,
     stamp: wordsStamp(
       draft,
-      conn
+      conn,
+      slot.slot
     ),
     template: draft.caption ?? DEFAULT_CAPTION,
     ctx: {

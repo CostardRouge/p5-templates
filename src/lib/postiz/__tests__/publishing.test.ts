@@ -781,6 +781,7 @@ describe(
           } as never,
           format: "",
           source: "first" as const,
+          slot: null,
           kind,
           story,
           words: {
