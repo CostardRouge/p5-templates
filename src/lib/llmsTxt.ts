@@ -111,6 +111,11 @@ export function buildLlmsTxt( {
       `Every sketch, by engine (${ ENGINE_CATALOG.map( ( e ) => e.label ).join( ", " ) }).`
     ),
     entry(
+      "Timeline",
+      `${ baseUrl }/timeline`,
+      "Every sketch on the day it was made: series born, iterated, forked and ported."
+    ),
+    entry(
       "Site map",
       `${ baseUrl }/sitemap`,
       "Every page in one list, sketches grouped by series."

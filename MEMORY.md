@@ -76,6 +76,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - A device-backed channel publishes nothing when it has no value, never a zero — which is what keeps a headless export from depending on hardware being plugged in → `interaction-bindings.md`.
 - A sketch declares which physical control drives a field (`binding: { control }`); the map is keyed on the MIDI PORT name, it resolves rather than mints channels, and a declared binding is rebuilt every frame instead of ever being written to the document → `interaction-midi.md`.
 - The home page documents the editor surface by surface with real screenshots of it, as a server component slotted into the client page → `home-and-seo.md`.
+- `/timeline` reads the catalogue as a chronology (births, versions, forks, ports, lineage) from `metadata.json` alone, and a day of ≥ 15 sketches is a day they were MOVED in, never shown as made → `home-and-seo.md`.
 - There are two site maps: `/sitemap.xml` for crawlers (`app/sitemap.ts`) and `/sitemap` for people (`app/sitemap/page.tsx`); Next resolves them independently → `home-and-seo.md`.
 - The canonical origin has a hardcoded production default (`SITE_URL`) because statically prerendered routes bake their URLs at build time, where a runtime env var is too late → `home-and-seo.md`.
 - An asset path is minted from the file's name, and a name is not an identity — every iOS camera-roll pick is `image.jpg` → `assets.md`.
