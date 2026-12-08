@@ -1,5 +1,7 @@
 import {
+  CreateBucketCommand,
   GetObjectCommand,
+  HeadBucketCommand,
   HeadObjectCommand,
   ObjectCannedACL,
   PutObjectCommand,
@@ -38,11 +40,55 @@ const s3clientPublic = new S3Client( {
   forcePathStyle: true
 } );
 
+/** Answers when the bucket can be reached with these credentials; throws otherwise. */
+export async function headBucket(): Promise<void> {
+  await s3client.send( new HeadBucketCommand( {
+    Bucket: process.env.S3_BUCKET!
+  } ) );
+}
+
+let bucketReady: Promise<void> | null = null;
+
+/**
+ * Create `S3_BUCKET` the first time something is written, if the store does
+ * not have it. Nothing else creates it: a fresh MinIO volume starts empty, and
+ * the first recording used to die at upload with NoSuchBucket. Remembered per
+ * process once it succeeds; a failure is retried on the next write.
+ */
+export function ensureBucket(): Promise<void> {
+  bucketReady ??= ( async() => {
+    try {
+      await headBucket();
+    } catch( error ) {
+      const status = ( error as {
+        $metadata?: {
+          httpStatusCode?: number;
+        };
+      } ).$metadata?.httpStatusCode;
+
+      if ( status !== 404 ) {
+        throw error;
+      }
+
+      await s3client.send( new CreateBucketCommand( {
+        Bucket: process.env.S3_BUCKET!
+      } ) );
+      console.log( `[S3] Created bucket ${ process.env.S3_BUCKET }` );
+    }
+  } )().catch( ( error ) => {
+    bucketReady = null;
+    throw error;
+  } );
+
+  return bucketReady;
+}
+
 export async function uploadArtifact(
   objectKey: string,
   fileStream: Buffer,
   contentType?: string
 ): Promise<string> {
+  await ensureBucket();
   await s3client.send( new PutObjectCommand( {
     Bucket: process.env.S3_BUCKET!,
     Key: objectKey,
