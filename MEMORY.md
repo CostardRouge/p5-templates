@@ -77,6 +77,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - A sketch declares which physical control drives a field (`binding: { control }`); the map is keyed on the MIDI PORT name, it resolves rather than mints channels, and a declared binding is rebuilt every frame instead of ever being written to the document → `interaction-midi.md`.
 - The home page documents the editor surface by surface with real screenshots of it, as a server component slotted into the client page → `home-and-seo.md`.
 - `/timeline` reads the catalogue as a chronology (births, versions, forks, ports, lineage) from `metadata.json` alone, and a day of ≥ 15 sketches is a day they were MOVED in, never shown as made → `home-and-seo.md`.
+- The year's recap is a SKETCH (`recap/recap-v1-year`) over a pure model (`src/lib/recap/recap.ts`): three views behind one select so slides make a carousel, thumbnails for tiles, « made » leaves arrival days out by the timeline's own rule, and a still needs `motion: still` → `recap.md`.
 - There are two site maps: `/sitemap.xml` for crawlers (`app/sitemap.ts`) and `/sitemap` for people (`app/sitemap/page.tsx`); Next resolves them independently → `home-and-seo.md`.
 - The canonical origin has a hardcoded production default (`SITE_URL`) because statically prerendered routes bake their URLs at build time, where a runtime env var is too late → `home-and-seo.md`.
 - An asset path is minted from the file's name, and a name is not an identity — every iOS camera-roll pick is `image.jpg` → `assets.md`.
@@ -203,6 +204,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 | `docs/memory/agent-commands.md` | The agent command registry, the MCP servers in `scripts/mcp/` (headless and the studio relay), the tab's commands in `src/lib/agent/`, or a route/page contract they call (`/embed`, `/api/sketches/form`, `/api/recordings/*`, `__sketchCapture`) |
 | `docs/memory/agent-roadmap.md` | Planning the next agent/MCP work or the browser-side snapshot gallery: what the studio MCP can do, its gaps in agreed order, the gallery proposal and its open points |
 | `docs/memory/cloud-sync.md` | Signing in with Sésame, the sync with the shared store (`src/lib/stockage/`), what leaves the browser, `/auth/sesame` |
+| `docs/memory/recap.md` | The recap sketch (`src/sketches/p5/sketches/recap/`), `src/lib/recap/`, an end-of-month or end-of-year post drawn from the catalogue |
 | `docs/memory/gallery.md` | The snapshot gallery: `src/lib/gallery/` (IndexedDB store, fingerprint, keep, archive), the `/gallery` page, the Keep button, keep-after-export, the `gallery.*` agent commands |
 | `docs/memory/campaigns.md` | A campaign per sketch: `src/lib/planner/campaign*.ts`, `beatStage.ts`, `beatVariant.ts`, `src/lib/variations/`, the variation mark on a kept piece, `CampaignPanel.tsx`, the `campaign.*` / `variations.*` / `process.build` commands |
 | `docs/memory/publishing.md` | Publishing through his Postiz: `src/lib/postiz/` (client, rhythm, stores, send), the Publishing dialog, Export's Publish mode, the `publish.*` commands |
