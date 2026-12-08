@@ -37,6 +37,11 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   you (!). In the table, a click on a time above a day shows who that send reaches, a dashed *+ 9:00* adds an account
   to it, the editor opens beside the slot and can move the whole send; on a phone the table becomes the week, day by
   day. Menu › Connections shows *This week*, the next post's day circled.
+- **The timeline** (Menu › Timeline, `/timeline`): every sketch on the day it was made, newest first, with each
+  series' birth, its versions, its forks (two sketches at one version) and its ports to another engine, and the
+  series it grew out of. A strip of months above shows how much was made when; the days sketches were moved into
+  the catalogue rather than made are drawn as such. A second view, *Series*, draws each series as a line across
+  time. Cards play their preview like the library's; *Favourites only* keeps your stars.
 - **Your work on every device.** Sign in with Sésame (Menu › Cloud) and the gallery's pieces, the Plan, your
   posts and sends, campaigns, results and export settings follow you to your iPhone, iPad or another computer:
   they sync when a page opens, after a change and every few minutes, and a piece deleted on one device goes on

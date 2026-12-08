@@ -259,6 +259,11 @@ export default async function SiteMapPage() {
               </Link>
             </li>
             <li>
+              <Link href="/timeline" className={ LINK_CLASS }>
+                Timeline
+              </Link>
+            </li>
+            <li>
               <Link href="/legal" className={ LINK_CLASS }>
                 Legal notice
               </Link>
