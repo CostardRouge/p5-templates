@@ -9,8 +9,11 @@ import {
 } from "lucide-react";
 import type React from "react";
 import {
-  useMemo, useRef, useState
+  useLayoutEffect, useMemo, useRef, useState
 } from "react";
+import {
+  createPortal
+} from "react-dom";
 
 import {
   PROVIDER_GLYPH
@@ -137,7 +140,7 @@ export default function RhythmDialog( {
         aria-hidden="true"
       />
       <div className="fixed inset-0 flex items-end justify-center sm:items-center sm:p-4">
-        <DialogPanel className="glass flex max-h-dvh w-full max-w-6xl flex-col overflow-hidden border border-theme shadow-lg sm:max-h-[92vh] sm:rounded-2xl">
+        <DialogPanel data-rhythm-panel className="glass relative flex max-h-dvh w-full max-w-6xl flex-col overflow-hidden border border-theme shadow-lg sm:max-h-[92vh] sm:rounded-2xl">
           {conn ? <RhythmMatrix conn={ conn } onClose={ onClose } /> : (
             <div className="flex flex-col gap-3 p-6">
               <DialogTitle className="m-0 text-sm font-medium text-foreground">Your rhythm</DialogTitle>
@@ -205,47 +208,101 @@ function RhythmMatrix( {
     setAnchor
   ] = useState<{ left: number;
     top: number;
-    maxHeight: number } | null>( null );
+    maxHeight: number;
+    /** The dialog panel the editor is portalled into. */
+    panel: HTMLElement } | null>( null );
   const areaRef = useRef<HTMLDivElement | null>( null );
   const [
     openDay,
     setOpenDay
   ] = useState<number | null>( null );
+  /**
+   * Where the editor stands, beside `from` (its chip), in the coordinates of
+   * the dialog panel it is portalled into — the panel does not scroll, so the
+   * editor never rides under the footer with the table's content (it did,
+   * 2026-12-08: placed inside the scrolling area, a scroll after the click
+   * carried it 36 px below the footer). Kept within the part of the table on
+   * screen; taller than that, it scrolls inside.
+   */
+  const place = ( from: HTMLElement ) => {
+    const area = areaRef.current;
+    const panel = area?.closest<HTMLElement>( "[data-rhythm-panel]" );
+
+    if ( !area || !panel ) {
+      return null;
+    }
+    const p = panel.getBoundingClientRect();
+    const a = area.getBoundingClientRect();
+    const r = from.getBoundingClientRect();
+    // The visible part of the table: the area when it scrolls (from `lg`), else the column that scrolls it.
+    const scroller = getComputedStyle( area ).overflowY === "visible" ? area.parentElement ?? area : area;
+    const v = scroller.getBoundingClientRect();
+    const visTop = Math.max(
+      v.top,
+      a.top
+    ) + 8;
+    const visBottom = Math.min(
+      v.bottom,
+      a.bottom
+    ) - 8;
+    const width = 320;
+    const top = Math.max(
+      visTop,
+      Math.min(
+        r.top - 8,
+        visBottom - 320
+      )
+    );
+
+    return {
+      left: Math.round( r.right + 8 + width <= p.right - 8 ? r.right + 8 - p.left : Math.max(
+        8,
+        r.left - 8 - width - p.left
+      ) ),
+      top: Math.round( top - p.top ),
+      maxHeight: Math.round( Math.max(
+        160,
+        visBottom - top
+      ) ),
+      panel
+    };
+  };
   const pick = (
     next: Picked | null, from?: HTMLElement
   ) => {
     setPicked( next );
-    const area = areaRef.current;
-
-    if ( !next || !from || !area ) {
-      setAnchor( null );
-
+    setAnchor( next && from ? place( from ) : null );
+  };
+  // The table scrolled under an open editor: follow its chip, or let go when it left the screen.
+  const follow = () => {
+    if ( !picked || !anchor ) {
       return;
     }
-    const a = area.getBoundingClientRect();
-    const r = from.getBoundingClientRect();
-    const width = 320;
-    const right = r.right - a.left + 8;
+    const chip = areaRef.current?.querySelector<HTMLElement>( `[data-rhythm-account="${ CSS.escape( picked.id ) }"] button[aria-pressed="true"]` );
 
-    setAnchor( {
-      left: right + width <= a.width ? right : Math.max(
-        0,
-        r.left - a.left - width - 8
-      ),
-      // Kept inside the visible area; taller than it, it scrolls inside.
-      top: Math.max(
-        area.scrollTop + 8,
-        Math.min(
-          r.top - a.top + area.scrollTop - 8,
-          area.scrollTop + area.clientHeight - 490
-        )
-      ),
-      maxHeight: Math.max(
-        240,
-        area.clientHeight - 16
-      )
-    } );
+    setAnchor( chip ? place( chip ) : null );
   };
+
+  // After every render the chip may have moved (a slot changed day or time, the table re-laid out): the editor follows it.
+  useLayoutEffect(
+    () => {
+      if ( !picked || !anchor ) {
+        return;
+      }
+      const chip = areaRef.current?.querySelector<HTMLElement>( `[data-rhythm-account="${ CSS.escape( picked.id ) }"] button[aria-pressed="true"]` );
+      const next = chip ? place( chip ) : null;
+
+      if ( !next || next.left !== anchor.left || next.top !== anchor.top || next.maxHeight !== anchor.maxHeight ) {
+        setAnchor( next );
+      }
+      // `place` reads the DOM, not React state: the rhythm changing is what moves a chip.
+    },
+    [
+      picked,
+      anchor,
+      conn.rhythm
+    ]
+  );
   const rowOf = ( id: string ) => rows.find( ( r ) => r.channel.id === id ) ?? null;
   const nameOf = ( id: string ) => {
     const r = rowOf( id );
@@ -520,6 +577,47 @@ function RhythmMatrix( {
     } );
   };
 
+  /** The slot editor for `p`: anchored beside its chip in the panel, or in the flow on a phone. */
+  const editorFor = ( p: Picked ) => (
+    <SlotEditor
+      className={ anchor ? "absolute z-20 w-80 overflow-y-auto shadow-xl" : undefined }
+      style={ anchor ? {
+        left: anchor.left,
+        top: anchor.top,
+        maxHeight: anchor.maxHeight
+      } : undefined }
+      wholeSend={ wholeSend }
+      onWholeSend={ setWholeSend }
+      onFrom={ ( from ) => setFrom(
+        p,
+        from
+      ) }
+      picked={ p }
+      row={ rowOf( p.id ) }
+      rows={ rows }
+      accounts={ accounts }
+      canAddSend={ sends.length < MAX_SENDS }
+      isSend={ isSend }
+      onFormat={ ( f ) => setFormat(
+        p,
+        f
+      ) }
+      onMove={ (
+        day, t
+      ) => move(
+        p,
+        day,
+        t
+      ) }
+      onAlso={ ( id ) => toggleAlso(
+        p,
+        id
+      ) }
+      onRemove={ () => remove( p ) }
+      onDone={ () => pick( null ) }
+    />
+  );
+
   const reset = () => {
     pick( null );
     save( seedFor( DEFAULT_RHYTHM ) );
@@ -562,8 +660,8 @@ function RhythmMatrix( {
         </button>
       </div>
 
-      <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_17rem] lg:overflow-hidden">
-        <div ref={ areaRef } className="relative flex min-w-0 flex-col gap-3 p-4 lg:overflow-y-auto">
+      <div onScroll={ follow } className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <div ref={ areaRef } onScroll={ follow } className="flex min-w-0 flex-col gap-3 p-4 lg:overflow-y-auto">
           {rows.length === 0 ? (
             <p className="m-0 text-sm text-label">Your Postiz lists no account Sketchbook can post to.</p>
           ) : (
@@ -756,45 +854,12 @@ function RhythmMatrix( {
             />
           )}
 
-          {current ? (
-            <SlotEditor
-              className="sm:absolute sm:z-20 sm:w-80 sm:overflow-y-auto sm:shadow-xl"
-              style={ anchor ? {
-                left: anchor.left,
-                top: anchor.top,
-                maxHeight: anchor.maxHeight
-              } : undefined }
-              wholeSend={ wholeSend }
-              onWholeSend={ setWholeSend }
-              onFrom={ ( from ) => setFrom(
-                current,
-                from
-              ) }
-              picked={ current }
-              row={ rowOf( current.id ) }
-              rows={ rows }
-              accounts={ accounts }
-              canAddSend={ sends.length < MAX_SENDS }
-              isSend={ isSend }
-              onFormat={ ( f ) => setFormat(
-                current,
-                f
-              ) }
-              onMove={ (
-                day, t
-              ) => move(
-                current,
-                day,
-                t
-              ) }
-              onAlso={ ( id ) => toggleAlso(
-                current,
-                id
-              ) }
-              onRemove={ () => remove( current ) }
-              onDone={ () => pick( null ) }
-            />
-          ) : (
+          {current && anchor && createPortal(
+            editorFor( current ),
+            anchor.panel
+          )}
+          {current && !anchor ? editorFor( current ) : (
+            // Kept while an anchored editor is open: taking it away shortened the table, its scroll snapped back and the chip slid away from its editor.
             <p className="m-0 text-xs text-label">
               Click a time above a day to see who that send reaches; a dashed «+ 9:00» adds the account to that send. Pick a slot to change its format, day
               and time, or to send the same post to other accounts. A story at the same time as a Reel is its «+ Story»: it does not count.
