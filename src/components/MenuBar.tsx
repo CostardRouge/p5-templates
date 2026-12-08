@@ -14,6 +14,7 @@ import {
   FileUp,
   Film,
   GalleryThumbnails,
+  History,
   Home,
   ImageIcon,
   ImagePlus,
@@ -493,6 +494,12 @@ function MenuBar( {
       href: "/gallery",
       label: "Gallery",
       Icon: Images
+    },
+    // Every sketch on the day it was made, read from the catalogue at build.
+    {
+      href: "/timeline",
+      label: "Timeline",
+      Icon: History
     }
   ];
 

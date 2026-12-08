@@ -43,6 +43,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.5
     },
+    // Every sketch on the day it was made: changes with each new sketch.
+    {
+      url: `${ baseUrl }/timeline`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.6
+    },
     // The legal notice: indexable, rarely changed, and nothing a visitor is
     // looking for first.
     {
