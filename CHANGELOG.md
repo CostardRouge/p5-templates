@@ -24,6 +24,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   wall of every sketch in the order it was made, one sketch a month, the year in four numbers — as a video that
   builds up and clears, or as a still. It counts what was made that year and leaves the days of moving sketches in
   out, unless you ask for them.
+- The recap sketch also shows the year by series: a cover per series, one series on its cover, every sketch of a
+  series, and where a series comes from. You choose the series, their order and their covers.
 - **The timeline** (Menu › Timeline, `/timeline`): every sketch on the day it was made, newest first, with each
   series' birth, its versions, its forks (two sketches at one version) and its ports to another engine, and the
   series it grew out of. A strip of months above shows how much was made when; the days sketches were moved into

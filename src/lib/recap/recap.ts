@@ -256,3 +256,196 @@ export function wallColumns(
 
   return best;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Series                                                             */
+/* ------------------------------------------------------------------ */
+
+export type RecapSeries = {
+  /** The series' key, as the timeline names it (`seriesOf`). */
+  name: string;
+  /** Its sketches in the recap, by version, then day, then name. */
+  sketches: RecapSketch[];
+  /** The one that stands for it: the override, else its last favourite, else its last sketch. */
+  cover: RecapSketch;
+  /** `YYYY-MM-DD` of its first and last sketch in the recap. */
+  first: string;
+  last: string;
+};
+
+export type RecapSeriesInput = {
+  /** Series to show, in this order; empty or absent: every series of the recap, oldest first. */
+  list?: readonly string[];
+  /** `series → sketch name` for a cover chosen by hand. */
+  covers?: Readonly<Record<string, string>>;
+  /** Series with fewer sketches in the recap are left out of the default list. */
+  min?: number;
+};
+
+function byVersion(
+  a: RecapSketch, b: RecapSketch
+): number {
+  const va = parseName( a.name ).version;
+  const vb = parseName( b.name ).version;
+
+  if ( va !== vb ) {
+    // Unversioned sketches come first: they are usually the series' origin.
+    return ( va ?? -1 ) - ( vb ?? -1 );
+  }
+
+  return compare(
+    a,
+    b
+  );
+}
+
+/** A series' name as words: `animated-text-points` → `Animated text points`. */
+export function seriesTitle( name: string ): string {
+  const words = name.replace(
+    /-/g,
+    " "
+  );
+
+  return words.charAt( 0 ).toUpperCase() + words.slice( 1 );
+}
+
+/** What a sketch is called inside its series: `v3 · letter orbit`, or its own words. */
+export function sketchLabel(
+  sketch: Pick<RecapSketch, "name" | "category">, series: string
+): string {
+  const {
+    version, variant
+  } = parseName( sketch.name );
+  const words = ( text: string ) => text.replace(
+    /-/g,
+    " "
+  );
+
+  if ( version !== null ) {
+    return variant ? `v${ version } · ${ words( variant ) }` : `v${ version }`;
+  }
+
+  return words( sketch.name.startsWith( `${ series }-` ) ? sketch.name.slice( series.length + 1 ) : sketch.name );
+}
+
+/**
+ * The series of a recap. A name in `list` that the recap does not hold is
+ * skipped, never invented: a typo shows one series fewer, not an empty tile.
+ */
+export function recapSeries(
+  recap: Pick<Recap, "sketches">, input: RecapSeriesInput = {}
+): RecapSeries[] {
+  const groups = new Map<string, RecapSketch[]>();
+
+  for ( const sketch of recap.sketches ) {
+    const series = seriesOf( sketch );
+
+    groups.set(
+      series,
+      [
+        ...( groups.get( series ) ?? [] ),
+        sketch
+      ]
+    );
+  }
+
+  const build = ( name: string ): RecapSeries | null => {
+    const members = groups.get( name );
+
+    if ( !members ) {
+      return null;
+    }
+
+    const sketches = [
+      ...members
+    ].sort( byVersion );
+    const days = members.map( ( sketch ) => sketch.createdAt ).sort();
+    const chosen = input.covers?.[ name ];
+    const favourites = sketches.filter( ( sketch ) => sketch.favorite );
+
+    return {
+      name,
+      sketches,
+      cover: sketches.find( ( sketch ) => sketch.name === chosen ) ?? favourites[ favourites.length - 1 ] ?? sketches[ sketches.length - 1 ],
+      first: days[ 0 ],
+      last: days[ days.length - 1 ]
+    };
+  };
+
+  const asked = ( input.list ?? [] ).filter( (
+    name, index, all
+  ) => name && all.indexOf( name ) === index );
+  const names = asked.length ? asked : [
+    ...groups.keys()
+  ].filter( ( name ) => ( groups.get( name )?.length ?? 0 ) >= ( input.min ?? 1 ) );
+  const series = names.map( build ).filter( ( entry ): entry is RecapSeries => entry !== null );
+
+  return asked.length ? series : series.sort( (
+    a, b
+  ) => ( a.first !== b.first ? ( a.first < b.first ? -1 : 1 ) : a.name < b.name ? -1 : 1 ) );
+}
+
+/**
+ * Where a series comes from and what grew out of it, among `names`: its
+ * ancestors oldest first, itself, then its children. The timeline's rule —
+ * `LINEAGE`, else the longest other series whose name is its prefix.
+ */
+export function seriesLineage(
+  name: string, names: readonly string[], lineage: Readonly<Record<string, string>>
+): { before: string[];
+  after: string[]; } {
+  const known = new Set( names );
+  const parentOf = ( series: string ): string | null => {
+    const named = lineage[ series ];
+
+    if ( named && known.has( named ) ) {
+      return named;
+    }
+
+    let best: string | null = null;
+
+    for ( const other of known ) {
+      if ( other !== series && series.startsWith( `${ other }-` ) && ( !best || other.length > best.length ) ) {
+        best = other;
+      }
+    }
+
+    return best;
+  };
+  const before: string[] = [];
+  let cursor = parentOf( name );
+
+  while ( cursor && !before.includes( cursor ) && cursor !== name ) {
+    before.unshift( cursor );
+    cursor = parentOf( cursor );
+  }
+
+  return {
+    before,
+    after: names.filter( ( other ) => other !== name && parentOf( other ) === name )
+  };
+}
+
+/** `"a, b ,c"` → `[ "a", "b", "c" ]`: how the sketch's form writes a list of series. */
+export function parseList( text: string | undefined ): string[] {
+  return ( text ?? "" ).split( /[,\n]/ ).map( ( part ) => part.trim() )
+    .filter( Boolean );
+}
+
+/** `"rings=rings-v5-constellation, flip=flip-v2-grid-cascade"` → a covers record. */
+export function parseCovers( text: string | undefined ): Record<string, string> {
+  const covers: Record<string, string> = {};
+
+  for ( const part of parseList( text ) ) {
+    const at = part.indexOf( "=" );
+
+    if ( at > 0 ) {
+      covers[ part.slice(
+        0,
+        at
+      ).trim() ] = part.slice( at + 1 ).trim();
+    }
+  }
+
+  return covers;
+}

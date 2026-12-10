@@ -1,7 +1,12 @@
 import metadata from "@/sketches/metadata.json";
 
 import {
-  arrivalDays, buildRecap, wallColumns, type RecapSketch
+  LINEAGE
+} from "@/lib/timeline/timeline";
+
+import {
+  arrivalDays, buildRecap, parseCovers, parseList, recapSeries, seriesLineage, seriesTitle, sketchLabel, wallColumns,
+  type RecapSketch
 } from "../recap";
 
 function sketch(
@@ -278,6 +283,206 @@ describe(
         expect( columns * tile + 4 * ( columns - 1 ) ).toBeLessThanOrEqual( 950 + 1e-6 );
 
         expect( rows * ( tile / 0.8 ) + 4 * ( rows - 1 ) ).toBeLessThanOrEqual( 1000 + 1e-6 );
+      }
+    );
+  }
+);
+
+describe(
+  "recapSeries",
+  () => {
+    const recap = buildRecap(
+      [
+        sketch(
+          "rings-v10-flyby",
+          "2026-07-20",
+          {
+            category: "rings"
+          }
+        ),
+        sketch(
+          "rings-v2-letters",
+          "2026-07-11",
+          {
+            category: "rings",
+            favorite: true
+          }
+        ),
+        sketch(
+          "rings-v1-flythrough",
+          "2026-07-11",
+          {
+            category: "rings",
+            favorite: true
+          }
+        ),
+        sketch(
+          "peaks-cone",
+          "2026-04-12",
+          {
+            category: "peaks"
+          }
+        ),
+        sketch(
+          "smoke",
+          "2026-11-11"
+        )
+      ],
+      {
+        year: 2026
+      }
+    );
+
+    it(
+      "groups by series oldest first, each by version, with a favourite as its cover",
+      () => {
+        const series = recapSeries( recap );
+
+        expect( series.map( ( s ) => s.name ) ).toEqual( [
+          "peaks",
+          "rings",
+          "smoke"
+        ] );
+        expect( series[ 1 ].sketches.map( ( s ) => s.name ) ).toEqual( [
+          "rings-v1-flythrough",
+          "rings-v2-letters",
+          "rings-v10-flyby"
+        ] );
+        expect( series[ 1 ].cover.name ).toBe( "rings-v2-letters" );
+        expect( series[ 1 ].first ).toBe( "2026-07-11" );
+        expect( series[ 1 ].last ).toBe( "2026-07-20" );
+        expect( series[ 0 ].cover.name ).toBe( "peaks-cone" );
+      }
+    );
+
+    it(
+      "keeps the order asked, skips a name it does not hold, and takes a cover chosen by hand",
+      () => {
+        const series = recapSeries(
+          recap,
+          {
+            list: [
+              "smoke",
+              "nope",
+              "rings",
+              "smoke"
+            ],
+            covers: {
+              rings: "rings-v10-flyby",
+              smoke: "not-a-sketch"
+            }
+          }
+        );
+
+        expect( series.map( ( s ) => s.name ) ).toEqual( [
+          "smoke",
+          "rings"
+        ] );
+        expect( series[ 1 ].cover.name ).toBe( "rings-v10-flyby" );
+        expect( series[ 0 ].cover.name ).toBe( "smoke" );
+      }
+    );
+
+    it(
+      "leaves small series out of the default list only",
+      () => {
+        expect( recapSeries(
+          recap,
+          {
+            min: 2
+          }
+        ).map( ( s ) => s.name ) ).toEqual( [
+          "rings"
+        ] );
+        expect( recapSeries(
+          recap,
+          {
+            min: 2,
+            list: [
+              "smoke"
+            ]
+          }
+        ) ).toHaveLength( 1 );
+      }
+    );
+
+    it(
+      "says a series and a sketch in words",
+      () => {
+        expect( seriesTitle( "animated-text-points" ) ).toBe( "Animated text points" );
+        expect( sketchLabel(
+          {
+            name: "rings-v3-letter-orbit",
+            category: "rings"
+          },
+          "rings"
+        ) ).toBe( "v3 · letter orbit" );
+        expect( sketchLabel(
+          {
+            name: "torsade-v0",
+            category: "torsade"
+          },
+          "torsade"
+        ) ).toBe( "v0" );
+        expect( sketchLabel(
+          {
+            name: "peaks-cone",
+            category: "peaks"
+          },
+          "peaks"
+        ) ).toBe( "cone" );
+      }
+    );
+
+    it(
+      "reads a lineage by the timeline's rule, on the real catalogue",
+      () => {
+        const names = recapSeries( buildRecap(
+          metadata as RecapSketch[],
+          {
+            year: 2026,
+            scope: "all"
+          }
+        ) ).map( ( s ) => s.name );
+
+        expect( seriesLineage(
+          "materials",
+          names,
+          LINEAGE
+        ).before ).toEqual( [
+          "peaks",
+          "peaks-shaders",
+          "iridescent"
+        ] );
+        expect( seriesLineage(
+          "peaks",
+          names,
+          LINEAGE
+        ).after ).toContain( "peaks-shaders" );
+        expect( seriesLineage(
+          "rings",
+          names,
+          LINEAGE
+        ) ).toEqual( {
+          before: [],
+          after: []
+        } );
+      }
+    );
+
+    it(
+      "parses the form's lists",
+      () => {
+        expect( parseList( " rings, flip ,,sculpt " ) ).toEqual( [
+          "rings",
+          "flip",
+          "sculpt"
+        ] );
+        expect( parseList( undefined ) ).toEqual( [] );
+        expect( parseCovers( "rings=rings-v5-constellation, flip = flip-v2-grid-cascade, broken" ) ).toEqual( {
+          rings: "rings-v5-constellation",
+          flip: "flip-v2-grid-cascade"
+        } );
       }
     );
   }

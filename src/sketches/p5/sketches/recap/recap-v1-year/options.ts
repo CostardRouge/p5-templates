@@ -4,6 +4,13 @@ export const formValues = {
   scope: "made",
   favoritesOnly: false,
   motion: "build",
+  series: {
+    list: "",
+    index: 0,
+    focus: "",
+    covers: "",
+    min: 2
+  },
   words: {
     title: "",
     caption: ""
@@ -41,6 +48,22 @@ export const formConfiguration: Record<string, any> = {
       {
         value: "numbers",
         label: "The numbers"
+      },
+      {
+        value: "series-grid",
+        label: "Series — a cover each"
+      },
+      {
+        value: "series-cover",
+        label: "One series — its cover"
+      },
+      {
+        value: "series-strip",
+        label: "One series — every sketch"
+      },
+      {
+        value: "lineage",
+        label: "One series — where it comes from"
       }
     ]
   },
@@ -86,6 +109,38 @@ export const formConfiguration: Record<string, any> = {
         label: "Complete on every frame (image)"
       }
     ]
+  },
+  series: {
+    component: "nested-object",
+    label: "Series",
+    fields: {
+      list: {
+        component: "text",
+        label: "Series shown, in order (comma-separated; empty: all)"
+      },
+      index: {
+        component: "slider",
+        label: "Which one (0: the newest)",
+        min: 0,
+        max: 40,
+        step: 1
+      },
+      focus: {
+        component: "text",
+        label: "Or by name (wins over the number)"
+      },
+      covers: {
+        component: "text",
+        label: "Covers by hand (series=sketch, …)"
+      },
+      min: {
+        component: "slider",
+        label: "Smallest series shown, when the list is empty",
+        min: 1,
+        max: 6,
+        step: 1
+      }
+    }
   },
   words: {
     component: "nested-object",
