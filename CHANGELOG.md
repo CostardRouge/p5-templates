@@ -96,6 +96,10 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - Scenes of a reel no longer come out black: a sketch cut into a series, a recap or a reel you build now plays
   with its own default settings instead of none. One sketch (36 Days of Type · 7) also failed as a scene for a
   reason of its own, fixed too.
+- Self-hosting the recording server works again: the Docker image could not start its browser, so every server
+  recording failed; `docker compose --profile backend up` now starts MinIO (its old image is gone from Docker
+  Hub) and pulls the image this repository publishes; the storage bucket is created on the first recording; and
+  `/api/health` says whether the database, Redis and the storage answer. `deploy/README.md` has the steps.
 
 ### Security
 
