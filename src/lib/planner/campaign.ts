@@ -49,7 +49,11 @@ export interface BeatSpec {
   /** A variations beat: how many accepted pieces it takes, and at most. */
   pieces?: { min: number;
     max: number };
-  /** Meant as a Trial Reel on Instagram (the person ticks it in Publish). */
+  /**
+   * Meant as a Trial Reel on Instagram. No template sets it since 2026-12-13:
+   * a Trial Reel sent through a scheduler measured far fewer views than one
+   * started in the Instagram app (`publishing-volume.md`).
+   */
   trial?: boolean;
 }
 
@@ -89,9 +93,8 @@ export const TEMPLATES: Record<CampaignTemplate, { label: string;
         id: "comeback",
         kind: "sketch",
         label: "Comeback",
-        what: "The same loop again, as a Trial Reel",
-        offset: 56,
-        trial: true
+        what: "The same loop again, months later",
+        offset: 56
       }
     ]
   },
@@ -103,9 +106,8 @@ export const TEMPLATES: Record<CampaignTemplate, { label: string;
         id: "release",
         kind: "sketch",
         label: "Comeback",
-        what: "The favourite again, as a Trial Reel and a Story",
-        offset: 0,
-        trial: true
+        what: "The favourite again, with a Story",
+        offset: 0
       },
       {
         id: "variations",
@@ -156,9 +158,8 @@ export const TEMPLATES: Record<CampaignTemplate, { label: string;
         id: "comeback",
         kind: "series",
         label: "Comeback",
-        what: "The series reel again, as a Trial Reel",
-        offset: 56,
-        trial: true
+        what: "The series reel again, months later",
+        offset: 56
       }
     ]
   }

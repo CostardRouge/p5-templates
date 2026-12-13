@@ -810,6 +810,11 @@ function AccountRow( {
                 Trial Reel — non-followers first
               </Toggle>
               {draft.trial && (
+                <p className="text-xs leading-snug opacity-70">
+                  Started from the Instagram app, a Trial Reel reached far more people than one sent by a scheduler (one study, December 2026).
+                </p>
+              )}
+              {draft.trial && (
                 <Segmented<"auto" | "manual">
                   label="Share it with your followers"
                   value={ draft.graduate }

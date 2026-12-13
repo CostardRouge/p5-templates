@@ -11,6 +11,10 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Changed
 
+- An Instagram caption keeps at most 5 hashtags, Instagram's limit since late 2025; the rest are dropped and the
+  caption says how many.
+- A campaign no longer schedules its comebacks as Trial Reels, and ticking Trial Reel by hand now says that one
+  started from the Instagram app reached far more people than one sent by a scheduler.
 - Signing in to the cloud now reads « Sign in with Sésame » in the menu, with Sésame's arch, the same words every app
   of the house uses; when a sign-in does not finish, its page offers the same button to try again.
 - Each series or recap reel keeps its own words: opening another reel no longer overwrites the caption of the one

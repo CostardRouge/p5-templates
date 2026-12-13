@@ -112,7 +112,7 @@ export const PILL_FAMILY_LABEL: Record<PillFamily, string> = {
 
 /** Hashtags each network keeps: Instagram's cap, YouTube ignores them all past 15, one topic on Threads, two on X by taste. */
 export const HASHTAG_CAP: Record<Provider, number> = {
-  instagram: 30,
+  instagram: 5,
   tiktok: Infinity,
   youtube: 15,
   threads: 1,
