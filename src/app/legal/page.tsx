@@ -257,7 +257,7 @@ export default function LegalPage() {
             Signing in with Sésame (Menu › Cloud), the publisher’s own sign-in, copies what this browser keeps to
             the publisher’s storage, so you find it on your other devices: the gallery’s pieces (their settings and
             thumbnail), the Plan, each sketch’s caption, sends and export settings, your campaigns and post results,
-            and your Postiz accounts and phrases — never the Postiz API key, which stays in each browser. It is kept
+            and your Postiz accounts and phrases — never what opens your Postiz (its sign-in or API key), which stays in each browser. It is kept
             per person and per app on Cloudflare (D1 and R2), and synced when a page opens, after a change, and
             every few minutes. Signing out stops the sync on this device and closes your Sésame sign-in too; what was
             copied stays in the storage.
@@ -295,9 +295,11 @@ export default function LegalPage() {
             <a href="https://postiz.com" className={ LINK_CLASS }>
               Postiz
             </a>{ " " }
-            (Menu › Publishing), the address you type and the API key you paste
-            are kept in your browser’s storage, on this device only, until you
-            press Forget, with your phrases and day 1 for captions; each
+            (Menu › Publishing), the address you type and what opens it — the
+            token your Postiz hands back when you sign in to it there, or an API
+            key you paste — are kept in your browser’s storage, on this device
+            only, until you press Forget (a sign-in is revoked in Postiz’s own
+            settings), with your phrases and day 1 for captions; each
             sketch’s caption, an account’s own words and your note on the
             sketch are kept there too, beside its export settings. Your browser then talks to that Postiz directly:
             asking which accounts it publishes to when you open Publishing,

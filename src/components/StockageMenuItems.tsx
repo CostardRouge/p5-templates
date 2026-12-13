@@ -135,7 +135,7 @@ export default function StockageMenuItems( {
         <p className="px-3 pb-2 text-xs text-foreground/60">Settings from another device arrived: click Cloud to reload.</p>
       )}
       {postizPending && (
-        <p className="px-3 pb-2 text-xs text-foreground/60">Your Postiz accounts arrived: paste the API key in Publishing to use them here.</p>
+        <p className="px-3 pb-2 text-xs text-foreground/60">Your Postiz accounts arrived: sign in to Postiz in Publishing to use them here.</p>
       )}
       <MenuItem>
         {( {

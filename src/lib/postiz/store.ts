@@ -1,8 +1,9 @@
 /**
  * The Postiz this browser has connected — ONE, kept in `localStorage` like
- * Atelier's (`src/shared/sources/postiz/store.ts`): the API's address, the API
- * key the person pasted (a key to their own scheduler, revoked in Postiz,
- * dropped here by Forget), the accounts it listed, the ones Export ticks by
+ * Atelier's (`src/shared/sources/postiz/store.ts`): the API's address, what
+ * opens it in `apiKey` — the `pos_` token a sign-in to that Postiz handed back
+ * (`oauth.ts`) or a key the person pasted; either is revoked in Postiz and
+ * dropped here by Forget — the accounts it listed, the ones Export ticks by
  * default, the collaborator it proposes, and the person's rhythm.
  *
  * Never sent to Sketchbook's server: this module makes no request, and the
