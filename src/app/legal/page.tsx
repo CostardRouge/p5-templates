@@ -259,7 +259,8 @@ export default function LegalPage() {
             thumbnail), the Plan, each sketch’s caption, sends and export settings, your campaigns and post results,
             and your Postiz accounts and phrases — never the Postiz API key, which stays in each browser. It is kept
             per person and per app on Cloudflare (D1 and R2), and synced when a page opens, after a change, and
-            every few minutes. Signing out stops the sync on this device; what was copied stays in the storage.
+            every few minutes. Signing out stops the sync on this device and closes your Sésame sign-in too; what was
+            copied stays in the storage.
             Without signing in, nothing is sent.
           </p>
         </Section>

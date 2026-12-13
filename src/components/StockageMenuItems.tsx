@@ -151,7 +151,7 @@ export default function StockageMenuItems( {
               itemClass,
               focus && "bg-hover"
             ) }
-            title="This browser stops syncing. Your gallery stays here and in your storage."
+            title="This browser stops syncing and Sésame signs you out. Your gallery stays here and in your storage."
           >
             <LogOut className="h-4 w-4 text-foreground/70" />
             <span className="flex-1 text-left">Sign out of the cloud</span>
