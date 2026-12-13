@@ -135,7 +135,7 @@ export default function StockageMenuItems( {
         <p className="px-3 pb-2 text-xs text-foreground/60">Settings from another device arrived: click Cloud to reload.</p>
       )}
       {postizPending && (
-        <p className="px-3 pb-2 text-xs text-foreground/60">Your Postiz accounts arrived: paste the API key in Publishing to use them here.</p>
+        <p className="px-3 pb-2 text-xs text-foreground/60">Your Postiz accounts arrived: sign in to Postiz in Publishing to use them here.</p>
       )}
       <MenuItem>
         {( {
@@ -151,7 +151,7 @@ export default function StockageMenuItems( {
               itemClass,
               focus && "bg-hover"
             ) }
-            title="This browser stops syncing. Your gallery stays here and in your storage."
+            title="This browser stops syncing and Sésame signs you out. Your gallery stays here and in your storage."
           >
             <LogOut className="h-4 w-4 text-foreground/70" />
             <span className="flex-1 text-left">Sign out of the cloud</span>

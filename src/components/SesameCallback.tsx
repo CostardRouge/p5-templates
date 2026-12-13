@@ -10,13 +10,15 @@ import {
 
 import SesameButton from "@/components/SesameButton";
 import {
-  completeSignIn, signIn
+  completeSignIn, completeSignOut, signIn
 } from "@/lib/stockage/session";
 
 /**
  * Finishes a Sésame sign-in in this tab — the code exchanged for tokens by
- * the page itself — then returns to where it started. Runs once, even under
- * StrictMode's double effect: a code is single use.
+ * the page itself — then returns to where it started. Also where Sésame's
+ * sign-out page sends the person back (its after-sign-out address), told
+ * apart by the sign-out this tab started. Runs once, even under StrictMode's
+ * double effect: a code is single use.
  */
 export default function SesameCallback() {
   const router = useRouter();
@@ -32,6 +34,14 @@ export default function SesameCallback() {
         return;
       }
       started.current = true;
+
+      const signedOut = completeSignOut();
+
+      if ( signedOut ) {
+        router.replace( signedOut );
+
+        return;
+      }
       completeSignIn( new URL( window.location.href ) ).then(
         ( back ) => router.replace( back ),
         ( error: unknown ) => setProblem( error instanceof Error ? error.message : String( error ) )

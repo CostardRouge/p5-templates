@@ -14,16 +14,19 @@ import {
 
 import ChannelChip from "@/components/ChannelChip";
 import {
-  OTHER_PROVIDER, PostizClient, findApi, postizHome, providerOf
+  OTHER_PROVIDER, PostizClient, PostizError, findApi, postizHome, providerOf
 } from "@/lib/postiz/client";
+import {
+  keepPostiz, signedIn, startPostizSignIn
+} from "@/lib/postiz/oauth";
 import {
   DEFAULT_RHYTHM
 } from "@/lib/postiz/rhythm";
 import {
-  DEFAULT_PHRASES, type Phrase
+  type Phrase
 } from "@/lib/postiz/pills";
 import {
-  cleanHandle, forgetPostiz, initialDefaults, putPostiz, updatePostiz, type PostizConnection
+  cleanHandle, forgetPostiz, updatePostiz, type PostizConnection
 } from "@/lib/postiz/store";
 import {
   usePostiz
@@ -37,7 +40,7 @@ import {
   connAccounts
 } from "@/lib/postiz/slotAsks";
 import {
-  clearPendingPostiz, pendingPostiz
+  pendingPostiz
 } from "@/lib/workspace/carry";
 
 /**
@@ -263,6 +266,9 @@ function PhrasesEditor( {
   );
 }
 
+/** A refusal is read by its status, never by its words: a sign-in that failed also names the API key. */
+const refused = ( error: unknown ) => error instanceof PostizError && ( error.status === 401 || error.status === 403 );
+
 export default function PublishingDialog( {
   open, onClose
 }: {
@@ -290,6 +296,11 @@ export default function PublishingDialog( {
     key,
     setKey
   ] = useState( "" );
+  // The API key is the way in when a Postiz does not take a sign-in from here.
+  const [
+    withKey,
+    setWithKey
+  ] = useState( false );
   const [
     confirmForget,
     setConfirmForget
@@ -332,10 +343,10 @@ export default function PublishingDialog( {
             return;
           }
 
-          const text = error instanceof Error ? error.message : String( error );
-
-          setHealth( /API key/.test( text ) ? "refused" : "down" );
-          setMessage( text );
+          setHealth( refused( error ) ? "refused" : "down" );
+          setMessage( refused( error ) && signedIn( conn.apiKey )
+            ? "Postiz no longer accepts this browser’s sign-in (it was revoked there): forget it and sign in again."
+            : error instanceof Error ? error.message : String( error ) );
         } );
 
       return () => {
@@ -369,6 +380,11 @@ export default function PublishingDialog( {
     ]
   );
 
+  const fail = ( error: unknown ) => {
+    setHealth( refused( error ) ? "refused" : "down" );
+    setMessage( error instanceof Error ? error.message : String( error ) );
+  };
+
   const connect = async() => {
     setHealth( "asking" );
     setMessage( null );
@@ -378,44 +394,35 @@ export default function PublishingDialog( {
         address,
         key.trim()
       );
-      const channels = await client.channels();
 
-      // A new key for the same Postiz keeps what was chosen; another Postiz starts over.
-      // Settings carried from another browser count as chosen here.
-      const before = conn ?? pending;
-      const same = before && before.apiBase === client.apiBase ? before : null;
-      const live = new Set( channels.map( ( c ) => c.id ) );
-
-      putPostiz( {
-        apiBase: client.apiBase,
-        apiKey: key.trim(),
-        channels,
-        defaultChannelIds: same ? same.defaultChannelIds.filter( ( id ) => live.has( id ) ) : initialDefaults( channels ),
-        collaborator: same ? same.collaborator : "",
-        handles: same ? same.handles : {},
-        usual: same ? same.usual : {},
-        rhythm: same ? same.rhythm : DEFAULT_RHYTHM,
-        // His phrases are his words, whatever Postiz they go through.
-        phrases: before?.phrases ?? DEFAULT_PHRASES.map( ( p ) => ( {
-          ...p
-        } ) ),
-        dayStart: before?.dayStart ?? null,
-        connectedAt: Date.now()
-      } );
-      clearPendingPostiz( typeof localStorage === "undefined" ? null : localStorage );
+      // Keeps what was chosen for this same Postiz, here or carried from another browser.
+      await keepPostiz(
+        client,
+        key.trim()
+      );
       setKey( "" );
       setHealth( "ok" );
     } catch( error ) {
-      const text = error instanceof Error ? error.message : String( error );
+      fail( error );
+    }
+  };
 
-      setHealth( /API key/.test( text ) ? "refused" : "down" );
-      setMessage( text );
+  // Leaves for the person's Postiz; it sends them back to /auth/postiz, which keeps the connection.
+  const signIn = async() => {
+    setHealth( "asking" );
+    setMessage( null );
+
+    try {
+      await startPostizSignIn( address );
+    } catch( error ) {
+      fail( error );
     }
   };
 
   const connected = Boolean( conn ) && health !== "refused";
   const ok = Boolean( conn ) && health === "ok";
   const ready = address.trim().length > 0 && key.trim().length > 0;
+  const hasAddress = address.trim().length > 0;
   const host = conn ? new URL( conn.apiBase ).host : null;
   const corsDone = ok || health === "refused";
   const defaults = new Set( conn?.defaultChannelIds ?? [] );
@@ -438,7 +445,7 @@ export default function PublishingDialog( {
     ok && conn
       ? `${ conn.channels.length } account${ conn.channels.length === 1 ? "" : "s" } · Export proposes ${ defaults.size ? conn.channels.filter( ( c ) => defaults.has( c.id ) ).map( ( c ) => c.name )
         .join( ", " ) : "none yet — tick them below" }.`
-      : health === "asking" ? "Asking your Postiz…" : "Paste your Postiz’s address and an API key below."
+      : health === "asking" ? "Asking your Postiz…" : "Type your Postiz’s address below and sign in to it."
   );
 
   return (
@@ -514,7 +521,7 @@ export default function PublishingDialog( {
                     GHOST,
                     "ml-auto"
                   ) }
-                  title="Drops the address and the API key from this browser. Nothing changes in Postiz."
+                  title="Drops the address and the sign-in or key from this browser. Nothing changes in Postiz: a sign-in is revoked there, in Settings."
                   onClick={ () => setConfirmForget( true ) }
                 >
                   Forget
@@ -535,7 +542,7 @@ export default function PublishingDialog( {
                   <Hint>It answers <code className="font-mono text-xs text-foreground">{origin}</code>.</Hint>
                 ) : (
                   <>
-                    <Hint>A Postiz only answers the websites it knows. Add this address to the origins it allows — the list Atelier is already on:</Hint>
+                    <Hint>A Postiz only answers the websites it knows. Add this address to the origins it allows, for its public API and its sign-in (<code className="font-mono text-xs text-foreground">/api/public/</code> and <code className="font-mono text-xs text-foreground">/api/oauth/</code>) — the list Atelier is already on:</Hint>
                     <div className="relative">
                       <pre aria-label="This site’s address" className="m-0 select-all break-all rounded-lg border border-theme bg-hover py-2.5 pl-3 pr-20 font-mono text-xs text-foreground">{origin}</pre>
                       <button
@@ -555,10 +562,10 @@ export default function PublishingDialog( {
                 )}
               </Step>
 
-              <Step n={ 2 } title="Paste its address and an API key" done={ ok } hot={ health === "refused" }>
+              <Step n={ 2 } title="Sign in to it" done={ ok } hot={ health === "refused" }>
                 {connected && conn ? (
                   <Hint>
-                    {host} · the key is kept in this browser ·{" "}
+                    {host} · {signedIn( conn.apiKey ) ? "signed in from this browser" : "the key is kept in this browser"} ·{" "}
                     <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={ () => setConfirmForget( true ) }>
                       use another
                     </button>
@@ -566,7 +573,7 @@ export default function PublishingDialog( {
                 ) : (
                   <>
                     {pending && !conn && (
-                      <Hint>Your accounts, handles, rhythm and phrases came from another browser: paste the API key and they apply here.</Hint>
+                      <Hint>Your accounts, handles, rhythm and phrases came from another browser: sign in to your Postiz and they apply here.</Hint>
                     )}
                     <input
                       id="postiz-address"
@@ -575,38 +582,63 @@ export default function PublishingDialog( {
                       className={ INPUT }
                       value={ address }
                       onChange={ ( event ) => setAddress( event.target.value ) }
+                      onKeyDown={ ( event ) => {
+                        if ( event.key === "Enter" && !withKey && hasAddress && health !== "asking" ) {
+                          void signIn();
+                        }
+                      } }
                       placeholder="https://postiz.example"
                       spellCheck={ false }
                       aria-label="Postiz address"
                     />
-                    <input
-                      id="postiz-key"
-                      type="password"
-                      className={ clsx(
-                        INPUT,
-                        "font-mono"
-                      ) }
-                      value={ key }
-                      onChange={ ( event ) => setKey( event.target.value ) }
-                      onKeyDown={ ( event ) => {
-                        if ( event.key === "Enter" && ready && health !== "asking" ) {
-                          void connect();
-                        }
-                      } }
-                      placeholder="API key"
-                      autoComplete="off"
-                      spellCheck={ false }
-                      aria-label="Postiz API key"
-                    />
-                    <div className="flex flex-wrap items-center gap-3">
-                      <button type="button" className={ INK } disabled={ !ready || health === "asking" } onClick={ () => void connect() }>
-                        {health === "asking" ? "Asking…" : "Connect Postiz"}
-                      </button>
-                      <span className="text-xs text-label">
-                        The key is in Postiz under <b className="font-medium text-foreground/80">Settings › Public API</b>. It stays in this browser;
-                        Sketchbook’s server never sees it.
-                      </span>
-                    </div>
+                    {withKey ? (
+                      <>
+                        <input
+                          id="postiz-key"
+                          type="password"
+                          className={ clsx(
+                            INPUT,
+                            "font-mono"
+                          ) }
+                          value={ key }
+                          onChange={ ( event ) => setKey( event.target.value ) }
+                          onKeyDown={ ( event ) => {
+                            if ( event.key === "Enter" && ready && health !== "asking" ) {
+                              void connect();
+                            }
+                          } }
+                          placeholder="API key"
+                          autoComplete="off"
+                          spellCheck={ false }
+                          aria-label="Postiz API key"
+                        />
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button type="button" className={ INK } disabled={ !ready || health === "asking" } onClick={ () => void connect() }>
+                            {health === "asking" ? "Asking…" : "Connect with the key"}
+                          </button>
+                          <button type="button" className={ GHOST } onClick={ () => setWithKey( false ) }>
+                            Sign in instead
+                          </button>
+                          <span className="basis-full text-xs text-label">
+                            The key is in Postiz under <b className="font-medium text-foreground/80">Settings › Public API</b>. It stays in this browser;
+                            Sketchbook’s server never sees it.
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button type="button" className={ INK } disabled={ !hasAddress || health === "asking" } onClick={ () => void signIn() }>
+                          {health === "asking" ? "Asking…" : "Sign in to Postiz"}
+                        </button>
+                        <button type="button" className={ GHOST } onClick={ () => setWithKey( true ) }>
+                          Use an API key
+                        </button>
+                        <span className="basis-full text-xs text-label">
+                          Postiz asks you to sign in there and to authorise Sketchbook, then sends you back here. What it hands back stays in this
+                          browser; Sketchbook’s server never sees it.
+                        </span>
+                      </div>
+                    )}
                   </>
                 )}
               </Step>
@@ -698,10 +730,11 @@ export default function PublishingDialog( {
             <div>
               <p className={ LEGEND }>Good to know</p>
               <div className="mt-1">
-                <Faq q="Where is my API key kept?">
+                <Faq q="Where is my sign-in kept?">
                   <p className="m-0">
-                    In this browser only (local storage), until you press Forget. Sketchbook has no account and its server
-                    never receives the key: this tab talks to your Postiz directly.
+                    In this browser only (local storage), until you press Forget: the token your Postiz hands back when you
+                    sign in, or the API key you pasted. Sketchbook’s server never receives it, and the cloud sync never
+                    carries it — each browser signs in once: this tab talks to your Postiz directly.
                   </p>
                 </Faq>
                 <Faq q="What does Sketchbook send, and when?">
@@ -733,7 +766,7 @@ export default function PublishingDialog( {
                   </p>
                 </Faq>
                 <Faq q="How do I remove it?">
-                  <p className="m-0">Press Forget above. Nothing changes in Postiz: revoke the key there to end it.</p>
+                  <p className="m-0">Press Forget above. Nothing changes in Postiz: revoke the sign-in or the key there, in its Settings, to end it.</p>
                 </Faq>
               </div>
             </div>

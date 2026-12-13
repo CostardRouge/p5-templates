@@ -11,6 +11,13 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Changed
 
+- **Connect your Postiz by signing in to it.** Menu › Publishing now asks only for your Postiz’s address: *Sign in
+  to Postiz* opens Postiz’s own page, where you sign in and authorise Sketchbook, and brings you back with your
+  accounts listed — no API key to find and copy. Each browser signs in once; on a new device whose Postiz accounts
+  arrived through the cloud, that one button is all it takes. *Use an API key* stays for a Postiz that does not
+  allow it.
+- *Sign out of the cloud* now signs you out of Sésame too, and brings you back to the page you were on: the next
+  sign-in asks for your passkey again, as in every app of the house.
 - Signing in to the cloud now reads « Sign in with Sésame » in the menu, with Sésame's arch, the same words every app
   of the house uses; when a sign-in does not finish, its page offers the same button to try again.
 - Each series or recap reel keeps its own words: opening another reel no longer overwrites the caption of the one
