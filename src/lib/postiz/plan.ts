@@ -37,6 +37,9 @@ import type {
   PostDraft, When
 } from "./publishStore";
 import {
+  steerAt
+} from "./slotSteer";
+import {
   nextFreeSlot, rhythmWarnings, slotLabel
 } from "./rhythm";
 import {
@@ -88,8 +91,17 @@ export interface PostRoute {
   shape: PostShape;
   /** `video 9:16` — what the account is remembered to take after this send. */
   format: string;
-  /** Why this variant: picked for this account, its usual format, or the first that fits. */
-  source: "picked" | "usual" | "first";
+  /** Why this variant: picked for this account, what its slot asks for, its usual format, or the first that fits. */
+  source: "picked" | "slot" | "usual" | "first";
+  /**
+   * What the rhythm's slot asks of this account (lab 10, iteration 2): the
+   * variant format it wants, whether the chosen variant is it, and whether
+   * it is a carousel he asked to choose himself. Null off the rhythm, or
+   * for an account the slot does not name.
+   */
+  slot: { want: string;
+    met: boolean;
+    ask: boolean } | null;
   /** Instagram's kind; null elsewhere. */
   kind: PostKind | null;
   /** Instagram: the same file also goes out as a story. */
@@ -201,7 +213,29 @@ export function planPost( {
       )
     };
   } );
-  const tickedIds = new Set( draft.channelIds ?? conn.defaultChannelIds );
+  const tz = conn.rhythm.timeZone;
+  const free = nextFreeSlot(
+    conn.rhythm,
+    planned,
+    now
+  );
+  let at: PostPlan[ "at" ];
+
+  if ( when.kind === "now" || when.kind === "draft" ) {
+    at = when.kind;
+  } else if ( when.kind === "at" ) {
+    const parsed = new Date( when.at );
+
+    at = Number.isNaN( parsed.getTime() ) ? null : parsed;
+  } else {
+    at = free ?? "draft";
+  }
+  // On a send of the rhythm, the slot decides — unless he ticked accounts himself.
+  const steer = at instanceof Date ? steerAt(
+    conn,
+    at
+  ) : null;
+  const tickedIds = new Set( draft.channelIds ?? steer?.accounts ?? conn.defaultChannelIds );
   // An account invited as a collaborator is not one the post goes to.
   const invitedIds = new Set( draft.collabAccounts );
 
@@ -238,6 +272,8 @@ export function planPost( {
 
     if ( ticked && !reason ) {
       const picked = fitting.find( ( v ) => v.variant.id === draft.variantFor[ channel.id ] );
+      const want = steer?.want[ channel.id ] ?? null;
+      const bySlot = want ? fitting.find( ( v ) => v.format === want ) : undefined;
       const byUsual = usual ? fitting.find( ( v ) => v.format === usual ) : undefined;
       const byMain = fitting.find( ( v ) => v.variant.id === draft.variantId );
       // With nothing picked nor usual, the short networks take a picture and
@@ -247,11 +283,11 @@ export function planPost( {
       const byNetwork = fitting.find( ( v ) => v.shape.media === ( short ? "image" : "video" ) );
       // A default variant (`PostDraft.variantId`, kept from the one-variant
       // days or set by an agent) yields to that rule on the short networks.
-      const chosen = picked ?? byUsual ?? ( short ? byNetwork : undefined ) ?? byMain ?? byNetwork ?? fitting[ 0 ];
-      const source: PostRoute[ "source" ] = picked ? "picked" : byUsual ? "usual" : "first";
+      const chosen = picked ?? bySlot ?? byUsual ?? ( short ? byNetwork : undefined ) ?? byMain ?? byNetwork ?? fitting[ 0 ];
+      const source: PostRoute[ "source" ] = picked ? "picked" : bySlot ? "slot" : byUsual ? "usual" : "first";
       const instagram = provider === "instagram";
       const kind = instagram ? fitKind(
-        draft.kindFor[ channel.id ] ?? draft.kind,
+        draft.kindFor[ channel.id ] ?? steer?.kind[ channel.id ] ?? draft.kind,
         chosen.shape
       ) : null;
       const storyAllowed = instagram && kind !== "story" && chosen.shape.files === 1;
@@ -264,7 +300,12 @@ export function planPost( {
         format: chosen.format,
         source,
         kind,
-        story: storyAllowed && draft.storyToo.includes( channel.id ),
+        story: storyAllowed && ( draft.storyToo.includes( channel.id ) || Boolean( steer?.story.includes( channel.id ) ) ),
+        slot: want ? {
+          want,
+          met: chosen.format === want,
+          ask: steer?.from[ channel.id ] === "ask"
+        } : null,
         // Filled once the instant is known (the date pills read it).
         words: {
           template: "",
@@ -344,24 +385,6 @@ export function planPost( {
     ) => n + ( v.shape.files ?? 0 ),
     0
   );
-
-  const tz = conn.rhythm.timeZone;
-  const free = nextFreeSlot(
-    conn.rhythm,
-    planned,
-    now
-  );
-  let at: PostPlan[ "at" ];
-
-  if ( when.kind === "now" || when.kind === "draft" ) {
-    at = when.kind;
-  } else if ( when.kind === "at" ) {
-    const parsed = new Date( when.at );
-
-    at = Number.isNaN( parsed.getTime() ) ? null : parsed;
-  } else {
-    at = free ?? "draft";
-  }
 
   const whenWords = at === "now" ? "now" : at === "draft" ? "a draft in Postiz" : at ? slotLabel(
     at,
