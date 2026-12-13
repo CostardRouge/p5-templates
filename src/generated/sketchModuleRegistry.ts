@@ -230,6 +230,7 @@ export const sketchModuleLoaders: Record<string, SketchModuleLoader> = {
   "p5:pulse/pulse-v8-mirror": () => import( "@/p5/sketches/pulse/pulse-v8-mirror/index.js" ),
   "p5:pulse/pulse-v8-quadra": () => import( "@/p5/sketches/pulse/pulse-v8-quadra/index.js" ),
   "p5:pulse/pulse-v9-curtain": () => import( "@/p5/sketches/pulse/pulse-v9-curtain/index.js" ),
+  "p5:recap/recap-v1-year": () => import( "@/p5/sketches/recap/recap-v1-year/index.js" ),
   "p5:ribbons/ribbons-v1-invisible-walls-purple": () => import( "@/p5/sketches/ribbons/ribbons-v1-invisible-walls-purple/index.js" ),
   "p5:ribbons/ribbons-v1-invisible-walls-rainbow": () => import( "@/p5/sketches/ribbons/ribbons-v1-invisible-walls-rainbow/index.js" ),
   "p5:ribbons/ribbons-v10-blurry-flower": () => import( "@/p5/sketches/ribbons/ribbons-v10-blurry-flower/index.js" ),

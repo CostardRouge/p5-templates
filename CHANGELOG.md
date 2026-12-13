@@ -50,6 +50,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   you (!). In the table, a click on a time above a day shows who that send reaches, a dashed *+ 9:00* adds an account
   to it, the editor opens beside the slot and can move the whole send; on a phone the table becomes the week, day by
   day. Menu › Connections shows *This week*, the next post's day circled.
+- A recap sketch, `recap-v1-year`: a year of the sketchbook on one sheet, read from the catalogue. Three views — a
+  wall of every sketch in the order it was made, one sketch a month, the year in four numbers — as a video that
+  builds up and clears, or as a still. It counts what was made that year and leaves the days of moving sketches in
+  out, unless you ask for them.
+- The recap sketch also shows the year by series: a cover per series, one series on its cover, every sketch of a
+  series, and where a series comes from. You choose the series, their order and their covers.
 - **The timeline** (Menu › Timeline, `/timeline`): every sketch on the day it was made, newest first, with each
   series' birth, its versions, its forks (two sketches at one version) and its ports to another engine, and the
   series it grew out of. A strip of months above shows how much was made when; the days sketches were moved into

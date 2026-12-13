@@ -8097,5 +8097,27 @@
     "createdAt": "2026-11-11",
     "mtime": "2026-11-11T21:59:49.991Z",
     "ctime": "2026-11-11T21:59:49.963Z"
+  },
+  {
+    "name": "recap-v1-year",
+    "engine": "p5",
+    "category": "recap",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": true,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "A year of the sketchbook on one sheet, read from the catalogue itself. Three views: a wall of every sketch in the order it was made, one sketch per month, and the year in four numbers. It builds up, holds, then clears.",
+    "tags": [
+      "grid",
+      "typography",
+      "flat"
+    ],
+    "createdAt": "2026-12-08",
+    "mtime": "2026-12-08T23:45:20.755Z",
+    "ctime": "2026-12-08T23:44:23.992Z"
   }
 ]
