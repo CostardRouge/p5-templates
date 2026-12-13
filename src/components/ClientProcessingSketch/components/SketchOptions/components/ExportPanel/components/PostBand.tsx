@@ -211,7 +211,7 @@ function Count( {
  * its own words if he rewrites them, pills still live.
  */
 export default function PostBand( {
-  conn, plan, draft, when, taken, facts, disabled, onPatch, onWhen, onRemember
+  conn, plan, draft, when, taken, facts, disabled, sound, onPatch, onWhen, onRemember
 }: {
   conn: PostizConnection;
   plan: PostPlan;
@@ -220,6 +220,8 @@ export default function PostBand( {
   taken: readonly Date[];
   facts: PillFacts;
   disabled: boolean;
+  /** The Sound section, between When and the words; absent when no route sends a video. */
+  sound?: React.ReactNode;
   onPatch: ( patch: Partial<PostDraft> ) => void;
   onWhen: ( next: When ) => void;
   /** Keep `format` as what this account usually takes. */
@@ -435,6 +437,8 @@ export default function PostBand( {
             onChoose={ onWhen }
           />
         </div>
+
+        {sound}
 
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

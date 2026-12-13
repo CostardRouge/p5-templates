@@ -92,7 +92,11 @@ export function wordsStamp(
     draft.shortCaption,
     draft.note,
     ids,
-    ids.map( ( id ) => draft.own[ id ] ?? null )
+    ids.map( ( id ) => draft.own[ id ] ?? null ),
+    // Only when one was chosen, so every stamp made before sounds existed still matches.
+    ...( draft.sound ? [
+      draft.sound
+    ] : [] )
   ] );
 
   return `${ said.length.toString( 36 ) }.${ fnv( said ) }.${ fnv( said.split( "" ).reverse()

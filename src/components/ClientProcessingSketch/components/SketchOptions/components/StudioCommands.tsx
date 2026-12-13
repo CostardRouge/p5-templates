@@ -590,7 +590,7 @@ export default function StudioCommands( {
             now().activeSlideIndex
           ),
           run: (
-            variants, onArtifacts, onProgress, signal
+            variants, onArtifacts, onProgress, signal, soundtrack
           ) => {
             const engine = now().state.engine;
 
@@ -606,7 +606,8 @@ export default function StudioCommands( {
               variants,
               onArtifacts,
               onProgress,
-              signal
+              signal,
+              soundtrack
             } );
           }
         },
