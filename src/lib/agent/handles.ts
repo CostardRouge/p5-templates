@@ -16,6 +16,9 @@ import type {
   ExportArtifact, ExportItemState
 } from "../export/runExportBatch";
 import type {
+  RecordingSoundtrack
+} from "../../engines/recording";
+import type {
   ExportVariant, ExportVariantPreset
 } from "../export/variants";
 import type {
@@ -130,7 +133,9 @@ export interface StudioHandles {
       variants: ExportVariant[],
       onArtifacts: ( variantId: string, artifacts: ExportArtifact[], bundleFileName: string ) => void,
       onProgress: ( items: ExportItemState[] ) => void,
-      signal: AbortSignal
+      signal: AbortSignal,
+      /** The videos' sound (`soundtrackFor` of a post's choice); absent = the sketch's own. */
+      soundtrack?: RecordingSoundtrack | "none"
     ) => Promise<ExportItemState[]>;
   };
   /**

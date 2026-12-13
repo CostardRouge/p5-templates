@@ -56,6 +56,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   out, unless you ask for them.
 - The recap sketch also shows the year by series: a cover per series, one series on its cover, every sketch of a
   series, and where a series comes from. You choose the series, their order and their covers.
+- **A sound under your Reels.** Export › Publish has a *Sound* section: keep the sketch's own sound, lay one of
+  *Your sounds* under the loop, or post with none. Add sound files once (they stay in this browser); each one says
+  where it stands — waiting, reading, decoding, ready, or failed and why. Drag the loop's window along the chosen
+  sound's waveform, press play to hear it over the sketch from the loop's start, and see what each account will
+  hear. The sound is mixed into the video file itself, so Instagram, Threads and TikTok all hear it; a browser
+  that cannot encode it says so instead of sending a silent video.
 - **The timeline** (Menu › Timeline, `/timeline`): every sketch on the day it was made, newest first, with each
   series' birth, its versions, its forks (two sketches at one version) and its ports to another engine, and the
   series it grew out of. A strip of months above shows how much was made when; the days sketches were moved into

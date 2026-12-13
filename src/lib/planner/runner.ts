@@ -22,6 +22,9 @@
 import type {
   ExportItemState
 } from "../export/runExportBatch";
+import {
+  soundtrackFor
+} from "../sound/soundtrack";
 import type {
   ExportVariant
 } from "../export/variants";
@@ -406,7 +409,8 @@ export async function runLine(
       "rendering",
       progressOf( states )
     ),
-    signal
+    signal,
+    await soundtrackFor( draft.sound )
   );
 
   if ( signal.aborted ) {
