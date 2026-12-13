@@ -21,6 +21,9 @@ import {
   type SaveOutcome
 } from "@/lib/export/delivery";
 import {
+  variantForFormat
+} from "@/lib/planner/usualVariants";
+import {
   addVariant,
   duplicateVariantById,
   ensureVariants,
@@ -1472,6 +1475,34 @@ export default function ExportPanel( {
                   [ accountId ]: format
                 }
               } ) }
+              onAddFormat={ (
+                format, from
+              ) => {
+                // The variant a slot of the rhythm asks for (lab 10, iteration 2): added like the + menu's, then shaped.
+                const wanted = variantForFormat(
+                  format,
+                  from,
+                  VARIANT_PRESETS
+                );
+                const preset = wanted && VARIANT_PRESETS.find( ( p ) => p.key === wanted.preset );
+
+                if ( !wanted || !preset ) {
+                  return;
+                }
+                addVariant(
+                  sketchKey,
+                  preset
+                );
+                const added = getVariantSnapshot( sketchKey ).variants.at( -1 );
+
+                if ( added && Object.keys( wanted.patch ).length ) {
+                  patchVariant(
+                    sketchKey,
+                    added.id,
+                    wanted.patch
+                  );
+                }
+              } }
             />
           </div>
         )}

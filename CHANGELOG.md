@@ -20,6 +20,23 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Added
 
+- **Your rhythm, account by account.** *Rhythm* in the gallery's Plan (or *Edit* in Menu › Publishing) opens one
+  table: a row per account, a column per day. Each slot says what it posts — a Reel, a carousel, a picture, a story or
+  a video, only what that network takes. Tick other accounts on a slot and
+  they share the send, each in its own format; a story at the same time as a Reel rides on it. The side of the table
+  says what each week gives and what breaks the rhythm. Your current rhythm opens spread over the accounts Export
+  proposes, each in its usual format, and nothing changes until you edit it.
+- **The slot decides the post.** Once your rhythm is set account by account, a post that goes out on one of its
+  slots goes to that slot's accounts, each in the format it asks for: a Reel, a picture, a video, a story, or a
+  carousel of six frames spread over the loop (or the sketch's own slides, or *ask me*). Export › Publish says, account
+  by account, what is ready and what is missing, with the button that adds it; *Render & schedule* renders what is
+  missing on its own, except a carousel you asked to choose. What you tick or pick yourself still wins, and *Follow the
+  slot* hands the post back to the rhythm. Off the rhythm, nothing changes.
+- **The week at a glance.** Above the Plan, the coming seven days of your rhythm, each send with the sketch planned on
+  it; each line of the Plan says what it will send and whether it is ready (✓), rendered on the way (↻) or waiting for
+  you (!). In the table, a click on a time above a day shows who that send reaches, a dashed *+ 9:00* adds an account
+  to it, the editor opens beside the slot and can move the whole send; on a phone the table becomes the week, day by
+  day. Menu › Connections shows *This week*, the next post's day circled.
 - A recap sketch, `recap-v1-year`: a year of the sketchbook on one sheet, read from the catalogue. Three views — a
   wall of every sketch in the order it was made, one sketch a month, the year in four numbers — as a video that
   builds up and clears, or as a still. It counts what was made that year and leaves the days of moving sketches in
