@@ -34,6 +34,14 @@ import type {
 import {
   openPublishing
 } from "@/lib/postiz/usePostiz";
+import RhythmDialog from "@/components/RhythmDialog";
+import type {
+  CarouselFrom
+} from "@/lib/postiz/accountRhythm";
+import {
+  connAccounts
+} from "@/lib/postiz/slotAsks";
+import SlotSends from "./SlotSends";
 import WhenCard from "./WhenCard";
 import PillEditor, {
   type PillEditorHandle
@@ -211,7 +219,7 @@ function Count( {
  * its own words if he rewrites them, pills still live.
  */
 export default function PostBand( {
-  conn, plan, draft, when, taken, facts, disabled, onPatch, onWhen, onRemember
+  conn, plan, draft, when, taken, facts, disabled, onPatch, onWhen, onRemember, onAddFormat
 }: {
   conn: PostizConnection;
   plan: PostPlan;
@@ -224,8 +232,20 @@ export default function PostBand( {
   onWhen: ( next: When ) => void;
   /** Keep `format` as what this account usually takes. */
   onRemember: ( accountId: string, format: string ) => void;
+  /** Add the export variant a slot asks for (`SlotSends`). */
+  onAddFormat: ( format: string, from: CarouselFrom | undefined ) => void;
 } ) {
   const rootRef = useRef<HTMLElement | null>( null );
+  const [
+    rhythmOpen,
+    setRhythmOpen
+  ] = useState( false );
+  const rhythmAccounts = useMemo(
+    () => connAccounts( conn ),
+    [
+      conn
+    ]
+  );
   const [
     narrow,
     setNarrow
@@ -427,13 +447,24 @@ export default function PostBand( {
           <span className={ LEGEND }>When</span>
           <WhenCard
             rhythm={ conn.rhythm }
+            accounts={ rhythmAccounts }
             taken={ taken }
             when={ when }
             at={ plan.at }
             free={ plan.free }
             warnings={ plan.warnings }
             onChoose={ onWhen }
-          />
+          >
+            <SlotSends
+              conn={ conn }
+              plan={ plan }
+              draft={ draft }
+              onPatch={ onPatch }
+              onAddFormat={ onAddFormat }
+              onEditRhythm={ () => setRhythmOpen( true ) }
+            />
+          </WhenCard>
+          <RhythmDialog open={ rhythmOpen } onClose={ () => setRhythmOpen( false ) } />
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">
