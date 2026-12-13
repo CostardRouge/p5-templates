@@ -20,7 +20,7 @@ import {
   DEFAULT_RHYTHM
 } from "../../postiz/rhythm";
 import {
-  wordsStamp
+  lineDraft, wordsStamp
 } from "../../planner/approval";
 import {
   planSlots
@@ -37,12 +37,39 @@ import {
 import {
   getDraft, patchDraft, resetPublishStore
 } from "../../postiz/publishStore";
+import {
+  postKeyOfProposal
+} from "../../postiz/postKey";
 import type {
   PostizConnection
 } from "../../postiz/store";
 import {
   fakeHandles
 } from "./fakeHandles";
+
+/*
+ * The suite plans on a FIXED clock. On the wall clock it broke every year from
+ * mid-December to mid-January: the year's recap (`rendezvous`) lands on the
+ * last slot from 15 December on, or the first of January, and took a line the
+ * assertions expect to be a sketch. `planner.test.ts` covers the rendezvous;
+ * here it must stay out of the window. Only `Date` is faked: the render test
+ * waits on a real timer.
+ */
+jest.useFakeTimers( {
+  now: new Date( "2026-06-10T10:00:00Z" ),
+  doNotFake: [
+    "setTimeout",
+    "clearTimeout",
+    "setInterval",
+    "clearInterval",
+    "setImmediate",
+    "clearImmediate",
+    "queueMicrotask",
+    "nextTick",
+    "hrtime",
+    "performance"
+  ]
+} );
 
 const day = ( offset: number ) => new Date( Date.now() + offset * 86_400_000 ).toISOString()
   .slice(
@@ -110,6 +137,7 @@ const RINGS = [
 
 interface Plan {
   slots: { at: string;
+    key?: string;
     state: string;
     sketch?: string;
     pillar?: string;
@@ -581,24 +609,34 @@ describe(
         ) ).rejects.toThrow( /nothing is approved.*No command approves/ );
 
         // The person approves the first line (the gallery's gesture, `holdLine`).
-        const first = ( await fake.get() ).slots[ 0 ];
+        // The proposal is the one the plan SHOWS on that slot: planned over all
+        // of the plan's slots, never over that one alone — the last slot from
+        // 15 December on is the year's recap (`rendezvous`), so a one-slot plan
+        // proposed a reel there while the plan showed a sketch. The stamp is
+        // taken as Approve takes it: on the line's post key, from `lineDraft`.
+        const plan = await fake.get();
+        const first = plan.slots[ 0 ];
         const proposal = planSlots( {
           catalogue: CATALOGUE,
-          slots: [
-            new Date( first.at )
-          ],
+          slots: plan.slots.map( ( s ) => new Date( s.at ) ),
           posted: [],
           choices: getChoices(),
-          now: Date.now()
-        } )[ 0 ].proposal!;
+          now: Date.now(),
+          timeZone: DEFAULT_RHYTHM.timeZone
+        } ).find( ( s ) => s.slot === first.at )!.proposal!;
+        const postKey = postKeyOfProposal( proposal );
 
+        expect( proposal.key ).toBe( first.key );
         holdLine(
           first.at,
           {
             proposal,
-            postKey: proposal.sketchKey,
+            postKey,
             stamp: wordsStamp(
-              getDraft( proposal.sketchKey ),
+              lineDraft(
+                proposal,
+                getDraft( postKey )
+              ),
               conn
             )
           }
@@ -610,7 +648,7 @@ describe(
 
         // An agent rewords the post: the approval is gone, and stays gone.
         patchDraft(
-          proposal.sketchKey,
+          postKey,
           {
             caption: "{title}\nReworded by an agent"
           }
@@ -620,7 +658,7 @@ describe(
           approved: false
         } );
         patchDraft(
-          proposal.sketchKey,
+          postKey,
           {
             caption: null
           }
@@ -636,9 +674,12 @@ describe(
           first.at,
           {
             proposal,
-            postKey: proposal.sketchKey,
+            postKey,
             stamp: wordsStamp(
-              getDraft( proposal.sketchKey ),
+              lineDraft(
+                proposal,
+                getDraft( postKey )
+              ),
               conn
             )
           }
