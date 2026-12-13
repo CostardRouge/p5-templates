@@ -24,3 +24,15 @@ Ten minutes a week cannot read twenty captions nor approve thirty sends one by o
 ## Not decided
 
 A number of posts per day per network (the canvas of 2026-12-13, https://claude.ai/artifact/537H1m7UBwTWRppcTJmXCB, screen 4, PROPOSES Instagram 1, Threads 2, TikTok following Instagram — not his answer); whether a month is approved in one gesture or week by week; where a note written through the MCP is kept (a browser store does not reach a cloud session, `sketch.json` is public and a contract with steevepommier.com — `sketches.md`).
+
+## What the networks reward and allow, read 2026-12-13 (web research, not measured on his accounts)
+
+A sourced report was handed to him (`Bonnes pratiques réseaux 2026`, deep-research, four researchers; not committed). What changes the plan, each to re-check before building on it:
+- **TikTok through Postiz is PRIVATE until his own TikTok app passes TikTok's audit**: an unaudited Content Posting API client can only post `SELF_ONLY` to a private account (developers.tiktok.com, «Get started»). The alternative is the inbox upload (a draft he finishes in the app within 24 h). So «TikTok follows Instagram» is not automatable today: audit, inbox, or pause TikTok.
+- **Trial Reels**: need a professional account with 1,000+ followers; a vendor study (Zernio, 2026-12-01, ~2.7 M posts, biased) measured ~−78 % views for Trial Reels published by API against in-app. Start them in the app, not from the Plan.
+- **Instagram hashtags are capped at 5 per post since Dec 2025** and Mosseri says they do not add reach; `HASHTAG_CAP.instagram` in `pills.ts` is still 30 — lower it. Keywords in the first line and alt text matter more (public creator posts are indexed by Google since July 2025).
+- **AI labels apply to realistic AI imagery only; stylised digital art is exempt** (Instagram 2026-12-02, TikTok). Never set `is_ai_generated` / `is_made_with_ai` / `is_aigc`; `client.ts` already sends `video_made_with_ai: false` and X `made_with_ai: false`. No network requires disclosing an AI-assisted caption.
+- **Frequency and time**: Instagram 3–5 posts a week and never an empty week (Buffer, 2.1 M posts); Threads weekday mornings best, evenings worst (Buffer 2026-02-04) — the canvas's 18:40 Threads slot is the weak one; TikTok 2–5 a week, timing studies disagree.
+- **Originality** (Instagram since 2026-04-30, TikTok guidelines 2026-09-24) only demotes accounts that mostly repost OTHERS' work; upload the master render to TikTok, never an Instagram download, and never pad a short loop to 60 s.
+- **API reach**: no official penalty; the only large study is a vendor's (≈ −9 % Instagram feed, −11 % TikTok under 1 k followers). Replying to comments correlates with +42 % engagement on Threads (Buffer) — the one human gesture worth his minutes. Realistic growth for a 1–5 k Instagram account: ~+20–40 % followers a year (Socialinsider, brand data).
+
