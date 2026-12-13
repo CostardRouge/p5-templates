@@ -186,7 +186,8 @@ export async function readPlan( h: StudioHandles ): Promise<Reading> {
         line.proposal,
         getDraft( line.postKey )
       ),
-      conn
+      conn,
+      slot.slot
     ) : null;
     const standing = lineStatus(
       slot,
