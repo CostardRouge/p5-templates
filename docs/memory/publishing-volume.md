@@ -11,7 +11,8 @@ His ask: publish in volume, morning / noon / evening depending on the network, w
 - **Networks**: Instagram first, then Threads; TikTok is secondary (he will set it so). He did not know what a «daily ceiling» meant — no per-network number was given: propose one, do not assume one.
 - **Language**: English only for captions («peut-être une partie en français, mais je pense que non»).
 - **Words**: both — Claude may PROPOSE words, and his own phrases are used. Proposing is not approving: `publish.approve` and the Plan's stamp stay his.
-- **Variants**: a variant may be a post of its own. How often the same sketch may come back: he does not know — the Plan's gap stays the rule until he says.
+- **Variants**: a variant may be a post of its own.
+- **2026-12-13 — X and Bluesky stay OFF** (no slot, no route by default; their clients stay in the code) **and the same sketch comes back after 8 weeks** (the Plan's `DEFAULT_GAP_WEEKS`, now his word, not a default). His stated goal the same day: «gonfler le compte et l'automatiser un maximum».
 - **Origin notes**: from him, from the repository and through the MCP, sometimes written on the spot while he supervises one publication. So notes are optional and occasional: a post must stand without one.
 - **What an agent may do alone**: pin, create a campaign, launch the renders of an APPROVED week. Nothing here lifts the rule that only he approves, accepts a variation or publishes now.
 - **His time**: «le moins possible» — 30 minutes at most, perhaps 30 minutes for the whole MONTH, under 10 minutes a week.
@@ -22,4 +23,4 @@ Ten minutes a week cannot read twenty captions nor approve thirty sends one by o
 
 ## Not decided
 
-A number of posts per day per network; how often one sketch may return; whether a month is approved in one gesture or week by week; where a note written through the MCP is kept (a browser store does not reach a cloud session, `sketch.json` is public and a contract with steevepommier.com — `sketches.md`).
+A number of posts per day per network (the canvas of 2026-12-13, https://claude.ai/artifact/537H1m7UBwTWRppcTJmXCB, screen 4, PROPOSES Instagram 1, Threads 2, TikTok following Instagram — not his answer); whether a month is approved in one gesture or week by week; where a note written through the MCP is kept (a browser store does not reach a cloud session, `sketch.json` is public and a contract with steevepommier.com — `sketches.md`).
