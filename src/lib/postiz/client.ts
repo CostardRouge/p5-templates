@@ -293,8 +293,9 @@ export interface PostChoices {
 
 /**
  * The `settings` of one account's entry: Instagram's post type, trial and
- * collaborators; TikTok's required switches (direct post, nobody may duet or
- * stitch a loop, comments open, no added music); YouTube's title and
+ * collaborators; TikTok's required switches (sent as a draft to the app's
+ * inbox, nobody may duet or stitch a loop, comments open, no added music);
+ * YouTube's title and
  * visibility. The shapes are Postiz's own schemas (`integrationSchema`).
  */
 export function channelSettings(
@@ -337,7 +338,10 @@ export function channelSettings(
         autoAddMusic: "no",
         brand_content_toggle: false,
         brand_organic_toggle: false,
-        content_posting_method: "DIRECT_POST"
+        // A DRAFT in his TikTok app's inbox, finished there by hand (2026-12-13,
+        // his choice): TikTok keeps an unaudited app's direct posts private,
+        // and its audit excludes an app for one's own accounts.
+        content_posting_method: "UPLOAD"
       }
     );
 

@@ -11,7 +11,7 @@ import ChannelChip, {
   PROVIDER_GLYPH
 } from "@/components/ChannelChip";
 import {
-  PROVIDER_LABEL, providerOf, type PostKind, type TikTokPrivacy, type YouTubeVisibility
+  PROVIDER_LABEL, providerOf, type PostKind, type YouTubeVisibility
 } from "@/lib/postiz/client";
 import {
   DEFAULT_CAPTION
@@ -56,20 +56,6 @@ const KINDS: PostKind[] = [
   "post",
   "carousel",
   "story"
-];
-const TIKTOK: [TikTokPrivacy, string][] = [
-  [
-    "PUBLIC_TO_EVERYONE",
-    "Everyone"
-  ],
-  [
-    "MUTUAL_FOLLOW_FRIENDS",
-    "Friends"
-  ],
-  [
-    "SELF_ONLY",
-    "Only me"
-  ]
 ];
 const YOUTUBE: [YouTubeVisibility, string][] = [
   [
@@ -841,6 +827,11 @@ function AccountRow( {
                 Trial Reel — non-followers first
               </Toggle>
               {draft.trial && (
+                <p className="text-xs leading-snug opacity-70">
+                  Started from the Instagram app, a Trial Reel reached far more people than one sent by a scheduler (one study, December 2026).
+                </p>
+              )}
+              {draft.trial && (
                 <Segmented<"auto" | "manual">
                   label="Share it with your followers"
                   value={ draft.graduate }
@@ -893,20 +884,9 @@ function AccountRow( {
           )}
 
           {provider === "tiktok" && (
-            <Segmented<TikTokPrivacy>
-              label="TikTok privacy"
-              value={ draft.tiktokPrivacy }
-              options={ TIKTOK.map( ( [
-                id,
-                label
-              ] ) => ( {
-                id,
-                label
-              } ) ) }
-              onChange={ ( tiktokPrivacy ) => onPatch( {
-                tiktokPrivacy
-              } ) }
-            />
+            <p className="m-0 text-xs leading-snug text-label">
+              Sent as a draft to your TikTok app at this time. Open TikTok, pick the privacy and post it there within 24 hours.
+            </p>
           )}
 
           {provider === "youtube" && (

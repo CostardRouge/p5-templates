@@ -197,7 +197,12 @@ describe(
           t,
           ctx(),
           "instagram"
-        ).text ).toBe( "#iridescent #3d #mesh #geometry #orbit #colourful #p5js #generativeart #creativecoding" );
+        ) ).toMatchObject( {
+          text: "#iridescent #3d #mesh #geometry #orbit",
+          notes: [
+            "5 of 9 hashtags"
+          ]
+        } );
         expect( composeCaption(
           t,
           ctx(),
