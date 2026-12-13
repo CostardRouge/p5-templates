@@ -11,6 +11,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Changed
 
+- A post to TikTok now arrives as a draft in your TikTok app, to finish and post there within a day: TikTok keeps
+  posts sent directly by a personal app private.
 - An Instagram caption keeps at most 5 hashtags, Instagram's limit since late 2025; the rest are dropped and the
   caption says how many.
 - A campaign no longer schedules its comebacks as Trial Reels, and ticking Trial Reel by hand now says that one

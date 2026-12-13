@@ -421,7 +421,7 @@ export function PublishSent( {
                         <a href={ live } target="_blank" rel="noreferrer" className="font-mono text-[10px] text-emerald-500 underline">published</a>
                       ) : (
                         <span className={ `font-mono text-[10px] ${ state === "error" ? "text-red-500" : state === "draft" || state === "unknown" ? "text-label" : "text-emerald-500" }` }>
-                          {state === "queue" && publication.target === "now" ? "publishing" : STATE_WORD[ state ]}
+                          {state === "published" && providerOf( channel.identifier ) === "tiktok" ? "in your TikTok drafts" : state === "queue" && publication.target === "now" ? "publishing" : STATE_WORD[ state ]}
                         </span>
                       )}
                     </span>

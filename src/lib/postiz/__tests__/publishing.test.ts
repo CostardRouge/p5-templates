@@ -132,7 +132,7 @@ describe(
           autoAddMusic: "no",
           brand_content_toggle: false,
           brand_organic_toggle: false,
-          content_posting_method: "DIRECT_POST",
+          content_posting_method: "UPLOAD",
           video_made_with_ai: false
         } );
         expect( posts[ 2 ].settings ).toEqual( {
