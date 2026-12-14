@@ -17,7 +17,7 @@ import {
   OTHER_PROVIDER, PostizClient, PostizError, findApi, postizHome, providerOf
 } from "@/lib/postiz/client";
 import {
-  keepPostiz, signedIn, startPostizSignIn
+  clearPostizProblem, keepPostiz, postizProblem, signedIn, startPostizSignIn
 } from "@/lib/postiz/oauth";
 import {
   DEFAULT_RHYTHM
@@ -276,22 +276,27 @@ export default function PublishingDialog( {
   onClose: () => void;
 } ) {
   const conn = usePostiz();
+  // A sign-in started from the menu or right after a Sésame sign-in that could not leave for Postiz: said here, once.
+  const [
+    problem
+  ] = useState( () => conn ? null : postizProblem() );
   const [
     health,
     setHealth
-  ] = useState<Health>( conn ? "asking" : "off" );
+  ] = useState<Health>( conn ? "asking" : problem ? "down" : "off" );
   const [
     message,
     setMessage
-  ] = useState<string | null>( null );
-  // Settings carried from another browser (the gallery archive) wait for a key here.
+  ] = useState<string | null>( problem );
+  // Settings carried from another browser (the cloud sync, the gallery archive) wait for a sign-in here.
   const [
     pending
   ] = useState( () => conn ? null : pendingPostiz( typeof localStorage === "undefined" ? null : localStorage ) );
+  // Prefilled with the Postiz already known, so signing in again (a revoked access) types nothing.
   const [
     address,
     setAddress
-  ] = useState( () => pending ? postizHome( pending.apiBase ) : "" );
+  ] = useState( () => conn ? postizHome( conn.apiBase ) : pending ? postizHome( pending.apiBase ) : "" );
   const [
     key,
     setKey
@@ -312,6 +317,12 @@ export default function PublishingDialog( {
   const [
     origin
   ] = useState( () => typeof window === "undefined" ? OFFICIAL_ORIGIN : window.location.origin );
+
+  // Read above and dropped here, not in the initialiser: StrictMode runs that one twice.
+  useEffect(
+    clearPostizProblem,
+    []
+  );
 
   // Opening re-asks whether the kept Postiz still answers, and refreshes its accounts.
   useEffect(
@@ -345,7 +356,7 @@ export default function PublishingDialog( {
 
           setHealth( refused( error ) ? "refused" : "down" );
           setMessage( refused( error ) && signedIn( conn.apiKey )
-            ? "Postiz no longer accepts this browser’s sign-in (it was revoked there): forget it and sign in again."
+            ? "Postiz no longer accepts this browser’s sign-in (it was revoked there): sign in again below — your accounts, rhythm and phrases are kept."
             : error instanceof Error ? error.message : String( error ) );
         } );
 
@@ -431,7 +442,7 @@ export default function PublishingDialog( {
     off: "Not connected",
     asking: "Asking…",
     ok: "Reachable",
-    refused: "Key refused",
+    refused: conn && signedIn( conn.apiKey ) ? "Sign-in refused" : "Key refused",
     down: "No answer"
   }[ health ];
   const dot = {
@@ -573,7 +584,7 @@ export default function PublishingDialog( {
                 ) : (
                   <>
                     {pending && !conn && (
-                      <Hint>Your accounts, handles, rhythm and phrases came from another browser: sign in to your Postiz and they apply here.</Hint>
+                      <Hint>Your accounts, handles, rhythm and phrases came from another device: sign in to your Postiz and they apply here.</Hint>
                     )}
                     <input
                       id="postiz-address"
@@ -628,7 +639,7 @@ export default function PublishingDialog( {
                     ) : (
                       <div className="flex flex-wrap items-center gap-3">
                         <button type="button" className={ INK } disabled={ !hasAddress || health === "asking" } onClick={ () => void signIn() }>
-                          {health === "asking" ? "Asking…" : "Sign in to Postiz"}
+                          {health === "asking" ? "Asking…" : conn ? "Sign in again" : "Sign in to Postiz"}
                         </button>
                         <button type="button" className={ GHOST } onClick={ () => setWithKey( true ) }>
                           Use an API key
@@ -739,7 +750,8 @@ export default function PublishingDialog( {
                 </Faq>
                 <Faq q="What does Sketchbook send, and when?">
                   <p className="m-0">
-                    Nothing at load. Opening this window asks your Postiz which accounts it has; opening Export reads the
+                    Nothing at load. Signing in with Sésame on a browser your Postiz is not open in goes on to your
+                    Postiz’s own page, to authorise this browser. Opening this window asks your Postiz which accounts it has; opening Export reads the
                     coming weeks’ posts, to mark the slots taken. With Results on (off by default), opening the Gallery
                     or a sketch’s sheet also asks it for the figures of your posts that are out — a few posts at a time. Files and the caption leave only when you press Schedule,
                     Publish now or Send as a draft — or when you ask Claude to.

@@ -9,7 +9,7 @@ import {
   getSession, type SesameSession, subscribeSession
 } from "./session";
 import {
-  lastSyncedAt, syncNow
+  lastSyncedAt, type SyncResult, syncNow
 } from "./sync";
 
 /**
@@ -38,7 +38,6 @@ let state: SyncState = {
   at: null
 };
 let reloadWanted = false;
-let postizPending = false;
 const listeners = new Set<() => void>();
 
 function set( next: SyncState ): void {
@@ -56,9 +55,10 @@ function subscribe( listener: () => void ): () => void {
   };
 }
 
-export async function runSync( opening = false ): Promise<void> {
+/** Sync and say so on the menu's Cloud line. Answers what the sync did; null when signed out or when it failed. */
+export async function runSync( opening = false ): Promise<SyncResult | null> {
   if ( !getSession() ) {
-    return;
+    return null;
   }
   set( {
     phase: "syncing",
@@ -67,9 +67,6 @@ export async function runSync( opening = false ): Promise<void> {
   try {
     const result = await syncNow();
 
-    if ( result?.postizPending ) {
-      postizPending = true;
-    }
     if ( result?.reload ) {
       let reloaded = false;
 
@@ -85,7 +82,7 @@ export async function runSync( opening = false ): Promise<void> {
       if ( opening && !reloaded ) {
         window.location.reload();
 
-        return;
+        return result;
       }
       reloadWanted = true;
     }
@@ -93,12 +90,16 @@ export async function runSync( opening = false ): Promise<void> {
       phase: "idle",
       at: Date.now()
     } );
+
+    return result;
   } catch( error ) {
     set( {
       phase: "error",
       at: state.at,
       message: error instanceof Error ? error.message : String( error )
     } );
+
+    return null;
   }
 }
 
@@ -113,8 +114,6 @@ export interface Stockage {
   sync: SyncState;
   /** Settings from another device were written: a reload shows them. */
   reloadWanted: boolean;
-  /** Postiz settings arrived without a key: paste it in Publishing. */
-  postizPending: boolean;
 }
 
 export function useStockage(): Stockage {
@@ -133,8 +132,7 @@ export function useStockage(): Stockage {
     enabled: STOCKAGE_ENABLED,
     session,
     sync,
-    reloadWanted,
-    postizPending
+    reloadWanted
   };
 }
 

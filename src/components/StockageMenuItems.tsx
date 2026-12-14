@@ -58,7 +58,7 @@ export default function StockageMenuItems( {
 }: { itemClass: string;
   mounted: boolean } ) {
   const {
-    enabled, session, sync, reloadWanted, postizPending
+    enabled, session, sync, reloadWanted
   } = useStockage();
 
   if ( !enabled ) {
@@ -78,7 +78,7 @@ export default function StockageMenuItems( {
               itemClass,
               focus && "bg-hover"
             ) }
-            title="Keep your gallery, Plan and settings in your storage, and find them on your other devices. The Postiz key stays in each browser."
+            title="Keep your gallery, Plan and settings in your storage, and find them on your other devices. A Postiz connected on another device comes too: the sign-in goes on to it."
           >
             <SesameArch className="h-5 w-5 shrink-0" />
             <span className="flex-1 text-left whitespace-nowrap">Sign in with Sésame</span>
@@ -133,9 +133,6 @@ export default function StockageMenuItems( {
       )}
       {reloadWanted && (
         <p className="px-3 pb-2 text-xs text-foreground/60">Settings from another device arrived: click Cloud to reload.</p>
-      )}
-      {postizPending && (
-        <p className="px-3 pb-2 text-xs text-foreground/60">Your Postiz accounts arrived: sign in to Postiz in Publishing to use them here.</p>
       )}
       <MenuItem>
         {( {
