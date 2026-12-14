@@ -13,6 +13,19 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Changed
 
+- **Connect your Postiz by signing in to it.** Menu › Publishing now asks only for your Postiz’s address: *Sign in
+  to Postiz* opens Postiz’s own page, where you sign in and authorise Sketchbook, and brings you back with your
+  accounts listed — no API key to find and copy. Each browser signs in once; on a new device whose Postiz accounts
+  arrived through the cloud, that one button is all it takes. *Use an API key* stays for a Postiz that does not
+  allow it.
+- *Sign out of the cloud* now signs you out of Sésame too, and brings you back to the page you were on: the next
+  sign-in asks for your passkey again, as in every app of the house.
+- A post to TikTok now arrives as a draft in your TikTok app, to finish and post there within a day: TikTok keeps
+  posts sent directly by a personal app private.
+- An Instagram caption keeps at most 5 hashtags, Instagram's limit since late 2025; the rest are dropped and the
+  caption says how many.
+- A campaign no longer schedules its comebacks as Trial Reels, and ticking Trial Reel by hand now says that one
+  started from the Instagram app reached far more people than one sent by a scheduler.
 - Signing in to the cloud now reads « Sign in with Sésame » in the menu, with Sésame's arch, the same words every app
   of the house uses; when a sign-in does not finish, its page offers the same button to try again.
 - Each series or recap reel keeps its own words: opening another reel no longer overwrites the caption of the one
@@ -21,6 +34,16 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   1.4.0 is the last one built automatically; build your own from the repository, or ask for a build of a release.
 
 ### Added
+
+- **Several posts a day, one piece a day.** With your rhythm set account by account, a day may hold several sends —
+  Threads in the morning, Instagram at noon, TikTok in the evening — and the Plan gives that day ONE sketch,
+  unrolled over all its sends: one approval covers the day, and *Render & schedule* renders each file once and sends
+  each send at its own time. A post elsewhere that day no longer closes it; only the send it sits on.
+- **New things a slot can post**: a *Detail* (a square picture of the piece), a *Line* (words alone on Threads, X or
+  Bluesky, no file), a story five minutes after its Instagram post, and a TikTok slot that goes out only on a day
+  Instagram posts a Reel.
+- The rhythm's panel warns when an account posts more a day than its network takes well (Instagram 1, Threads 2,
+  TikTok 1) — a warning, never a limit.
 
 - **Your rhythm, account by account.** *Rhythm* in the gallery's Plan (or *Edit* in Menu › Publishing) opens one
   table: a row per account, a column per day. Each slot says what it posts — a Reel, a carousel, a picture, a story or
@@ -39,6 +62,18 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   you (!). In the table, a click on a time above a day shows who that send reaches, a dashed *+ 9:00* adds an account
   to it, the editor opens beside the slot and can move the whole send; on a phone the table becomes the week, day by
   day. Menu › Connections shows *This week*, the next post's day circled.
+- A recap sketch, `recap-v1-year`: a year of the sketchbook on one sheet, read from the catalogue. Three views — a
+  wall of every sketch in the order it was made, one sketch a month, the year in four numbers — as a video that
+  builds up and clears, or as a still. It counts what was made that year and leaves the days of moving sketches in
+  out, unless you ask for them.
+- The recap sketch also shows the year by series: a cover per series, one series on its cover, every sketch of a
+  series, and where a series comes from. You choose the series, their order and their covers.
+- **A sound under your Reels.** Export › Publish has a *Sound* section: keep the sketch's own sound, lay one of
+  *Your sounds* under the loop, or post with none. Add sound files once (they stay in this browser); each one says
+  where it stands — waiting, reading, decoding, ready, or failed and why. Drag the loop's window along the chosen
+  sound's waveform, press play to hear it over the sketch from the loop's start, and see what each account will
+  hear. The sound is mixed into the video file itself, so Instagram, Threads and TikTok all hear it; a browser
+  that cannot encode it says so instead of sending a silent video.
 - **The timeline** (Menu › Timeline, `/timeline`): every sketch on the day it was made, newest first, with each
   series' birth, its versions, its forks (two sketches at one version) and its ports to another engine, and the
   series it grew out of. A strip of months above shows how much was made when; the days sketches were moved into
@@ -111,6 +146,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   sketches.
 
 ### Fixed
+
+- A phrase you deleted no longer goes out as raw `{phrase:…}` text in a post's words.
 
 - Scenes of a reel no longer come out black: a sketch cut into a series, a recap or a reel you build now plays
   with its own default settings instead of none. One sketch (36 Days of Type · 7) also failed as a scene for a

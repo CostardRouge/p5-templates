@@ -87,6 +87,19 @@ describe(
     );
 
     it(
+      "says nothing for a phrase he deleted, in the words that go out",
+      () => {
+        expect( composeCaption(
+          "{title} {phrase:house}",
+          ctx( {
+            phrases: []
+          } ),
+          "instagram"
+        ).text ).toBe( "Iridescent · Peaks shell" );
+      }
+    );
+
+    it(
       "keeps the templates written before the pills",
       () => {
         expect( composeCaption(
@@ -197,7 +210,12 @@ describe(
           t,
           ctx(),
           "instagram"
-        ).text ).toBe( "#iridescent #3d #mesh #geometry #orbit #colourful #p5js #generativeart #creativecoding" );
+        ) ).toMatchObject( {
+          text: "#iridescent #3d #mesh #geometry #orbit",
+          notes: [
+            "5 of 9 hashtags"
+          ]
+        } );
         expect( composeCaption(
           t,
           ctx(),

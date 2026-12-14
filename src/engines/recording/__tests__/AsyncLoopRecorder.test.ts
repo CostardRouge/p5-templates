@@ -239,3 +239,65 @@ describe(
     );
   }
 );
+
+describe(
+  "AsyncLoopRecorder soundtrack",
+  () => {
+    test(
+      "lays the chosen soundtrack, rendered at the clip's exact length, before finalizing",
+      async() => {
+        const calls: string[] = [];
+        const host = makeHost(
+          90,
+          30,
+          calls
+        );
+        const fake = {
+          tag: "soundtrack"
+        } as unknown as AudioBuffer;
+        const added: AudioBuffer[] = [];
+        const durations: number[] = [];
+        const recorder = new AsyncLoopRecorder(
+          host,
+          "mp4",
+          () => ( {
+            format: "mp4",
+            mimeType: "video/mp4",
+            fileExtension: "mp4",
+            hasAudioTrack: true,
+            addFrame: async() => undefined,
+            addAudioBuffer: async( buffer ) => {
+              added.push( buffer );
+              calls.push( "audio" );
+            },
+            finalize: async() => {
+              calls.push( "finalize" );
+
+              return {} as unknown as Blob;
+            },
+            dispose: () => undefined
+          } ),
+          {
+            numberOfChannels: 2,
+            render: async( duration ) => {
+              durations.push( duration );
+
+              return fake;
+            }
+          }
+        );
+
+        await recorder.start();
+        await recorder.stop();
+
+        expect( durations ).toEqual( [
+          3
+        ] );
+        expect( added ).toEqual( [
+          fake
+        ] );
+        expect( calls.indexOf( "audio" ) ).toBeLessThan( calls.indexOf( "finalize" ) );
+      }
+    );
+  }
+);

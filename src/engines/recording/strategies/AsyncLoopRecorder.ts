@@ -10,7 +10,8 @@ import type {
   FrameEncoderFactory,
   RecorderHost,
   RecorderResult,
-  RecordingFormat
+  RecordingFormat,
+  RecordingSoundtrack
 } from "../types";
 
 /**
@@ -40,7 +41,8 @@ export class AsyncLoopRecorder extends BaseRecorder {
   constructor(
     private host: RecorderHost,
     public readonly format: RecordingFormat,
-    private encoderFactory: FrameEncoderFactory
+    private encoderFactory: FrameEncoderFactory,
+    private soundtrack?: RecordingSoundtrack
   ) {
     super();
   }
@@ -172,7 +174,25 @@ export class AsyncLoopRecorder extends BaseRecorder {
       // and hand it to the encoder before finalize. Same audio voice
       // routines as live playback, so the muxed sound matches what
       // realtime recording would have captured — only now sample-accurate.
-      if (
+      // A chosen soundtrack replaces the sketch's own sound: the engine was
+      // still put in capture mode above, so nothing played live meanwhile.
+      // A sound he chose must never be dropped quietly: an encoder that ended
+      // up without an audio track (no codec for this container here) fails
+      // the run with the reason instead of handing over a silent video.
+      if ( this.soundtrack && this.format !== "gif" && !this.encoder?.hasAudioTrack ) {
+        throw new Error( `This browser cannot encode sound into ${ this.format === "mp4" ? "an mp4 (no AAC encoder)" : "a webm (no Opus encoder)" }: the video would go out silent.` );
+      }
+
+      if ( this.soundtrack && this.encoder?.hasAudioTrack && this.encoder.addAudioBuffer ) {
+        const audioBuffer = await this.soundtrack.render( totalFrames / this.host.frameRate );
+
+        if ( this.audioCaptureActive ) {
+          getAudioBridge()?.endCapture();
+          this.audioCaptureActive = false;
+        }
+
+        await this.encoder.addAudioBuffer( audioBuffer );
+      } else if (
         this.audioCaptureActive &&
         this.encoder?.hasAudioTrack &&
         this.encoder.addAudioBuffer

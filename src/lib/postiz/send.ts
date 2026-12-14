@@ -115,11 +115,16 @@ export interface SendRoutes {
   signal?: AbortSignal;
   /** Before each file leaves: its place, of how many. */
   onFile?: ( n: number, of: number ) => void;
+  /**
+   * Media already uploaded, by variant id — a piece's day (lab 11) sends the
+   * same Reel at noon and to TikTok at six: it leaves once. Filled as it goes.
+   */
+  uploaded?: Map<string, PostizMedia[]>;
 }
 
 /** Why these routes cannot go with these files, or null — said before a byte leaves. Pure. */
 export function routesProblem(
-  routes: readonly Pick<PostRoute, "channel" | "provider" | "kind" | "variant">[],
+  routes: readonly ( Pick<PostRoute, "channel" | "provider" | "kind" | "variant"> & { text?: boolean } )[],
   files: ReadonlyMap<string, readonly { type: string;
     size: number;
     name: string }[]>
@@ -129,6 +134,10 @@ export function routesProblem(
   }
 
   for ( const route of routes ) {
+    // A line (words alone) takes no file.
+    if ( route.text ) {
+      continue;
+    }
     const own = files.get( route.variant.id ) ?? [];
     const problem = ( route.kind ? postProblem(
       route.kind,
@@ -165,7 +174,7 @@ export async function sendRoutes( s: SendRoutes ): Promise<Publication> {
   }
 
   const used = [
-    ...new Set( s.routes.map( ( r ) => r.variant.id ) )
+    ...new Set( s.routes.filter( ( r ) => !r.text ).map( ( r ) => r.variant.id ) )
   ];
   const total = used.reduce(
     (
@@ -177,6 +186,15 @@ export async function sendRoutes( s: SendRoutes ): Promise<Publication> {
   let n = 0;
 
   for ( const id of used ) {
+    const before = s.uploaded?.get( id );
+
+    if ( before ) {
+      media.set(
+        id,
+        before
+      );
+      continue;
+    }
     const uploaded: PostizMedia[] = [];
 
     for ( const file of s.files.get( id ) ?? [] ) {
@@ -194,6 +212,10 @@ export async function sendRoutes( s: SendRoutes ): Promise<Publication> {
       id,
       uploaded
     );
+    s.uploaded?.set(
+      id,
+      uploaded
+    );
   }
 
   const entry = (
@@ -207,8 +229,8 @@ export async function sendRoutes( s: SendRoutes ): Promise<Publication> {
     } : route.choices,
     // Each account its own words: the shared ones fitted to its network, or its own (`planPost`).
     caption: route.words.text,
-    media: media.get( route.variant.id ) ?? [],
-    video: ( s.files.get( route.variant.id ) ?? [] ).some( ( f ) => f.type.startsWith( "video/" ) )
+    media: route.text ? [] : media.get( route.variant.id ) ?? [],
+    video: !route.text && ( s.files.get( route.variant.id ) ?? [] ).some( ( f ) => f.type.startsWith( "video/" ) )
   } );
 
   const ids = await s.client.createPost(
@@ -234,16 +256,36 @@ export async function sendRoutes( s: SendRoutes ): Promise<Publication> {
     channelId: s.routes[ i ]?.channel.id ?? "",
     story: false
   } ) );
-  const stories = s.routes.filter( ( r ) => r.story );
+  // Stories in one request per delay (lab 11: a story may follow its Reel by a few minutes).
+  const byDelay = new Map<number, PostRoute[]>();
 
-  if ( stories.length ) {
+  for ( const r of s.routes.filter( ( route ) => route.story ) ) {
+    const delay = s.at instanceof Date ? r.storyAfter ?? 0 : 0;
+
+    byDelay.set(
+      delay,
+      [
+        ...( byDelay.get( delay ) ?? [] ),
+        r
+      ]
+    );
+  }
+
+  for ( const [
+    delay,
+    stories
+  ] of [
+      ...byDelay
+    ].sort( (
+      a, b
+    ) => a[ 0 ] - b[ 0 ] ) ) {
     const storyIds = await s.client.createPost(
       {
         entries: stories.map( ( r ) => entry(
           r,
           true
         ) ),
-        at: s.at
+        at: delay && s.at instanceof Date ? new Date( s.at.getTime() + delay * 60_000 ) : s.at
       },
       s.signal
     );

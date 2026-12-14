@@ -22,7 +22,7 @@ import {
   FORMAT_GLYPH, FormatDot
 } from "@/components/RhythmDots";
 import {
-  accountWarnings, bySlot, CAROUSEL_FROM, CAROUSEL_FROM_LABEL, countedSlots, fitFormat, FORMAT_LABEL, formatFromUsual, formatsFor, isRider, MAX_ACCOUNT_SLOTS, MAX_SENDS, seedAccounts, sendsOf, SLOT_FORMATS, weekSends, withAccounts, type AccountRhythms, type AccountSlot, type CarouselFrom, type SlotFormat
+  accountWarnings, bySlot, DAILY_CAP_WORDS, RIDER_MINUTES, riderBase, slotLive, CAROUSEL_FROM, CAROUSEL_FROM_LABEL, countedSlots, fitFormat, FORMAT_LABEL, formatFromUsual, formatsFor, isRider, MAX_ACCOUNT_SLOTS, MAX_SENDS, seedAccounts, sendsOf, SLOT_FORMATS, weekSends, withAccounts, type AccountRhythms, type AccountSlot, type CarouselFrom, type SlotFormat
 } from "@/lib/postiz/accountRhythm";
 import {
   PROVIDER_LABEL, providerOf, type PostizChannel, type Provider
@@ -113,6 +113,31 @@ interface Picked {
 const same = (
   a: AccountSlot, b: AccountSlot
 ) => a.day === b.day && a.time === b.time && a.format === b.format;
+
+/** The story riding on an Instagram post: none, at its instant, or a few minutes after (`RIDER_MINUTES`). */
+type StoryMode = "none" | "same" | "after";
+
+/** `09:00` + 5 → `09:05`, kept within the day. */
+function plusMinutes(
+  time: string, minutes: number
+): string {
+  const [
+    h,
+    mi
+  ] = time.split( ":" ).map( Number );
+  const total = Math.min(
+    23 * 60 + 59,
+    h * 60 + mi + minutes
+  );
+
+  return `${ String( Math.floor( total / 60 ) ).padStart(
+    2,
+    "0"
+  ) }:${ String( total % 60 ).padStart(
+    2,
+    "0"
+  ) }`;
+}
 
 /**
  * The rhythm, account by account (lab 10, his choice: the matrix B, opened
@@ -432,34 +457,83 @@ function RhythmMatrix( {
     ) && sends.length >= MAX_SENDS ) {
       return;
     }
+    // A story riding a few minutes after its post keeps that gap (lab 11).
+    const gapOf = (
+      rider: AccountSlot, base: AccountSlot
+    ) => plusMinutes(
+      t,
+      Number( rider.time.slice(
+        0,
+        2
+      ) ) * 60 + Number( rider.time.slice( 3 ) ) - ( Number( base.time.slice(
+        0,
+        2
+      ) ) * 60 + Number( base.time.slice( 3 ) ) )
+    );
+
     change( ( d ) => {
       if ( wholeSend ) {
         // Every account of the send moves with it, so the send stays one.
         for ( const a of Object.values( d ) ) {
+          const later = a.slots.flatMap( ( s ) => {
+            const base = riderBase(
+              a.slots,
+              s
+            );
+
+            return base && base.time !== s.time && base.day === p.slot.day && base.time === p.slot.time ? [
+              {
+                s,
+                time: gapOf(
+                  s,
+                  base
+                )
+              }
+            ] : [];
+          } );
+
           for ( const s of a.slots ) {
             if ( s.day === p.slot.day && s.time === p.slot.time ) {
               s.day = day;
               s.time = t;
             }
           }
+          for ( const l of later ) {
+            l.s.day = day;
+            l.s.time = l.time;
+          }
         }
 
         return;
       }
       const a = d[ p.id ];
-      const riders = p.slot.format === "story" ? [] : a.slots.filter( ( s ) => s.format === "story" && s.day === p.slot.day && s.time === p.slot.time );
+      const base = a.slots.find( ( s ) => same(
+        s,
+        p.slot
+      ) );
+      const riders = p.slot.format === "story" || !base ? [] : a.slots.filter( ( s ) => riderBase(
+        a.slots,
+        s
+      ) === base ).map( ( s ) => ( {
+        s,
+        time: gapOf(
+          s,
+          base
+        )
+      } ) );
 
       for ( const s of a.slots ) {
         if ( same(
           s,
           p.slot
-        ) || riders.some( ( r ) => same(
-          r,
-          s
-        ) ) ) {
+        ) ) {
           s.day = day;
           s.time = t;
         }
+      }
+      for ( const r of riders ) {
+        r.s.day = day;
+        r.s.time = r.time;
       }
     } );
     setPicked( {
@@ -507,6 +581,62 @@ function RhythmMatrix( {
     } );
   };
 
+  /**
+   * The story riding on an Instagram post (lab 11): none, at the same instant
+   * (the old «+ Story»), or `RIDER_MINUTES` after it.
+   */
+  const setStory = (
+    p: Picked, mode: StoryMode
+  ) => {
+    const later = plusMinutes(
+      p.slot.time,
+      RIDER_MINUTES
+    );
+
+    change( ( d ) => {
+      const a = d[ p.id ];
+
+      a.slots = a.slots.filter( ( s ) => !( s.format === "story" && s.day === p.slot.day && ( s.time === p.slot.time || s.time === later ) ) );
+      if ( mode !== "none" ) {
+        a.slots.push( {
+          day: p.slot.day,
+          time: mode === "after" ? later : p.slot.time,
+          format: "story"
+        } );
+        a.slots.sort( bySlot );
+      }
+    } );
+  };
+
+  /** A TikTok slot that goes out only on a day Instagram posts a Reel (lab 11). */
+  const setFollows = (
+    p: Picked, on: boolean
+  ) => {
+    change( ( d ) => {
+      const s = d[ p.id ].slots.find( ( x ) => same(
+        x,
+        p.slot
+      ) );
+
+      if ( s ) {
+        if ( on ) {
+          s.follows = "instagram";
+        } else {
+          delete s.follows;
+        }
+      }
+    } );
+    setPicked( {
+      id: p.id,
+      slot: {
+        ...p.slot,
+        ...( on ? {
+          follows: "instagram" as const
+        } : {} )
+      }
+    } );
+  };
+
   const setFormat = (
     p: Picked, format: SlotFormat
   ) => {
@@ -537,10 +667,20 @@ function RhythmMatrix( {
         p.slot
       );
 
+      // A post takes its riding story with it, at its instant or a few minutes later.
+      const base = a.slots.find( ( s ) => same(
+        s,
+        p.slot
+      ) );
+      const riders = new Set( rider || p.slot.format === "story" ? [] : a.slots.filter( ( s ) => base && riderBase(
+        a.slots,
+        s
+      ) === base ) );
+
       a.slots = a.slots.filter( ( s ) => !same(
         s,
         p.slot
-      ) && ( rider || p.slot.format === "story" || !( s.format === "story" && s.day === p.slot.day && s.time === p.slot.time ) ) );
+      ) && !riders.has( s ) && ( rider || p.slot.format === "story" || !( s.format === "story" && s.day === p.slot.day && s.time === p.slot.time ) ) );
     } );
     pick( null );
   };
@@ -615,6 +755,14 @@ function RhythmMatrix( {
       ) }
       onRemove={ () => remove( p ) }
       onDone={ () => pick( null ) }
+      onStory={ ( mode ) => setStory(
+        p,
+        mode
+      ) }
+      onFollows={ ( on ) => setFollows(
+        p,
+        on
+      ) }
     />
   );
 
@@ -632,7 +780,8 @@ function RhythmMatrix( {
   ];
   const warnings = accountWarnings(
     accounts,
-    nameOf
+    nameOf,
+    ( id ) => rowOf( id )?.provider ?? null
   );
   const week = weekSends( accounts );
   const slotCount = Object.values( accounts ).reduce(
@@ -748,13 +897,18 @@ function RhythmMatrix( {
                                     s
                                   );
                                   const inFocus = focus?.day === s.day && focus.time === s.time;
+                                  // TikTok that follows Instagram, on a day without a Reel: kept, but no send.
+                                  const idle = !slotLive(
+                                    accounts,
+                                    s
+                                  );
 
                                   return (
                                     <button
                                       key={ `${ s.time }-${ s.format }` }
                                       type="button"
                                       aria-pressed={ on }
-                                      title={ `${ channel.name } · ${ FORMAT_LABEL[ s.format ] } · ${ DAY_LONG[ s.day ] } ${ time( s.time ) }${ rider ? " — the Reel’s «+ Story»" : "" }` }
+                                      title={ `${ channel.name } · ${ FORMAT_LABEL[ s.format ] } · ${ DAY_LONG[ s.day ] } ${ time( s.time ) }${ rider ? " — rides on the post just before it" : "" }${ idle ? " — follows Instagram, which posts no Reel that day: it does not go out" : s.follows ? " — follows Instagram’s Reel" : "" }` }
                                       onClick={ ( event ) => pick(
                                         on ? null : {
                                           id: channel.id,
@@ -765,6 +919,7 @@ function RhythmMatrix( {
                                       className={ clsx(
                                         "inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 font-mono text-[11px] leading-5 transition-colors",
                                         rider ? "border-dashed" : "",
+                                        idle && "opacity-45 line-through",
                                         inFocus && !on && "ring-2 ring-blue-600",
                                         on ? "border-foreground bg-foreground text-background" : "border-theme bg-background text-foreground hover:bg-hover"
                                       ) }
@@ -862,7 +1017,7 @@ function RhythmMatrix( {
             // Kept while an anchored editor is open: taking it away shortened the table, its scroll snapped back and the chip slid away from its editor.
             <p className="m-0 text-xs text-label">
               Click a time above a day to see who that send reaches; a dashed «+ 9:00» adds the account to that send. Pick a slot to change its format, day
-              and time, or to send the same post to other accounts. A story at the same time as a Reel is its «+ Story»: it does not count.
+              and time, or to send the same post to other accounts. A story at the same time as a post, or up to five minutes after it, rides on it: it does not count. Several sends a day make one piece’s day in the Plan.
             </p>
           )}
         </div>
@@ -890,7 +1045,7 @@ function RhythmMatrix( {
           <ul className="m-0 mt-auto flex list-none flex-col gap-1 border-t border-theme p-0 pt-2.5 text-xs" data-rhythm-warnings>
             {warnings.length
               ? warnings.map( ( w ) => <li key={ w } className="text-red-600 dark:text-red-400">{w}</li> )
-              : <li className="text-label">One post a day at most on every account.</li>}
+              : <li className="text-label">{DAILY_CAP_WORDS}.</li>}
           </ul>
         </aside>
       </div>
@@ -927,8 +1082,10 @@ function RhythmMatrix( {
 }
 
 function SlotEditor( {
-  picked, row, rows, accounts, canAddSend, isSend, onFormat, onMove, onAlso, onRemove, onDone, onFrom, wholeSend, onWholeSend, className, style
+  picked, row, rows, accounts, canAddSend, isSend, onFormat, onMove, onAlso, onRemove, onDone, onFrom, onStory, onFollows, wholeSend, onWholeSend, className, style
 }: {
+  onStory: ( mode: StoryMode ) => void;
+  onFollows: ( on: boolean ) => void;
   className?: string;
   style?: React.CSSProperties;
   wholeSend: boolean;
@@ -950,10 +1107,20 @@ function SlotEditor( {
     slot
   } = picked;
   const allowed = row ? formatsFor( row.provider ) : [];
+  const own = accounts[ picked.id ]?.slots ?? [];
   const rider = isRider(
-    accounts[ picked.id ]?.slots ?? [],
+    own,
     slot
   );
+  const base = own.find( ( s ) => same(
+    s,
+    slot
+  ) ) ?? slot;
+  const riding = own.find( ( s ) => riderBase(
+    own,
+    s
+  ) === base );
+  const storyMode: StoryMode = !riding ? "none" : riding.time === slot.time ? "same" : "after";
 
   return (
     <section aria-label="Edit slot" style={ style } className={ clsx(
@@ -1015,6 +1182,39 @@ function SlotEditor( {
             {CAROUSEL_FROM.map( ( f ) => <option key={ f } value={ f }>{CAROUSEL_FROM_LABEL[ f ]}</option> )}
           </select>
         </label>
+      )}
+
+      {row?.provider === "instagram" && slot.format !== "story" && (
+        <label className="flex flex-col gap-1.5">
+          <span className={ LEGEND }>A story with it</span>
+          <select
+            className={ CONTROL }
+            value={ storyMode }
+            onChange={ ( event ) => onStory( event.target.value as StoryMode ) }
+            data-rhythm-story
+          >
+            <option value="none">No story</option>
+            <option value="same">A story at the same time</option>
+            <option value="after">{`A story ${ RIDER_MINUTES } minutes later`}</option>
+          </select>
+        </label>
+      )}
+
+      {row?.provider === "tiktok" && (
+        <label className="inline-flex items-center gap-2 text-xs text-foreground">
+          <input
+            type="checkbox"
+            checked={ slot.follows === "instagram" }
+            onChange={ ( event ) => onFollows( event.target.checked ) }
+            className="h-4 w-4 accent-foreground"
+            data-rhythm-follows
+          />
+          Only on a day Instagram posts a Reel
+        </label>
+      )}
+
+      {slot.format === "line" && (
+        <p className="m-0 text-[11px] leading-snug text-label">A line is words alone: the post’s words go out with no file.</p>
       )}
 
       <div className="flex flex-col gap-1.5">

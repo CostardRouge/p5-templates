@@ -1,4 +1,4 @@
-import * as oauth from "oauth4webapi";
+import type * as OAuth from "oauth4webapi";
 
 import {
   CALLBACK_PATH, SCOPE, SESAME_CLIENT_ID, SESAME_ISSUER, STOCKAGE_URL
@@ -21,10 +21,15 @@ import {
  * and ROTATES on every use, so two tabs must never refresh at once — a reused
  * refresh token makes Sésame revoke the whole grant. Refreshing therefore
  * runs under a Web Lock and re-reads the stored tokens inside it.
+ *
+ * Atelier has the same session (CostardRouge/atelier,
+ * `src/shared/sources/stockage/session.ts`): a fix to one belongs in the
+ * other.
  */
 
 const KEY = "sketchbook.sesame.v1";
 const PENDING_KEY = "sketchbook.sesame.pending";
+const LEAVING_KEY = "sketchbook.sesame.leaving";
 const LOCK = "sketchbook-sesame-refresh";
 /** Refresh a little before the hour is up, never in the last seconds of a request. */
 const MARGIN_MS = 60_000;
@@ -45,12 +50,31 @@ interface Pending {
   returnTo: string;
 }
 
-const client: oauth.Client = {
+const client: OAuth.Client = {
   client_id: SESAME_CLIENT_ID
 };
-const clientAuth = oauth.None();
+
+/**
+ * The protocol's library, fetched on the first sign-in, refresh or sign-out:
+ * the menu imports this module on every page, and most visits never speak to
+ * Sésame. Loaded lazily, it also leaves the pure helpers below importable by
+ * the specs (the library is ESM only).
+ */
+let library: Promise<typeof OAuth> | null = null;
+
+export function oauthLibrary(): Promise<typeof OAuth> {
+  if ( !library ) {
+    library = import( "oauth4webapi" ).catch( ( error: unknown ) => {
+      // A chunk that did not come (offline, a deploy) is asked again next time.
+      library = null;
+      throw error;
+    } );
+  }
+
+  return library;
+}
 const listeners = new Set<() => void>();
-let server: Promise<oauth.AuthorizationServer> | null = null;
+let server: Promise<OAuth.AuthorizationServer> | null = null;
 let cache: SesameSession | null | undefined;
 
 function storage( kind: "local" | "session" ): Storage | null {
@@ -147,11 +171,11 @@ export function subscribeSession( listener: () => void ): () => void {
   };
 }
 
-function authorizationServer(): Promise<oauth.AuthorizationServer> {
+function authorizationServer(): Promise<OAuth.AuthorizationServer> {
   if ( !server ) {
     const issuer = new URL( SESAME_ISSUER );
 
-    server = oauth.discoveryRequest(
+    server = oauthLibrary().then( ( oauth ) => oauth.discoveryRequest(
       issuer,
       {
         algorithm: "oidc"
@@ -159,7 +183,7 @@ function authorizationServer(): Promise<oauth.AuthorizationServer> {
     ).then( ( response ) => oauth.processDiscoveryResponse(
       issuer,
       response
-    ) );
+    ) ) );
     // A failed discovery (Sésame down) must not stick for the page's life.
     server.catch( () => {
       server = null;
@@ -173,12 +197,17 @@ function redirectUri(): string {
   return `${ window.location.origin }${ CALLBACK_PATH }`;
 }
 
+/** Where to land afterwards: a path of this site, never another origin handed in a state. Pure. */
+export function safeReturn( raw: unknown ): string {
+  return typeof raw === "string" && raw.startsWith( "/" ) && !raw.startsWith( "//" ) ? raw : "/";
+}
+
 const resource = (): Record<string, string> => ( {
   resource: STOCKAGE_URL
 } );
 
 function sessionFrom(
-  tokens: oauth.TokenEndpointResponse, previous: SesameSession | null
+  oauth: typeof OAuth, tokens: OAuth.TokenEndpointResponse, previous: SesameSession | null
 ): SesameSession {
   const claims = oauth.getValidatedIdTokenClaims( tokens );
   const sub = claims?.sub ?? previous?.sub;
@@ -203,6 +232,7 @@ function sessionFrom(
 /** Leave for Sésame; it sends the person back to `CALLBACK_PATH`, then to `returnTo`. */
 export async function signIn( returnTo: string = window.location.pathname + window.location.search ): Promise<void> {
   const as = await authorizationServer();
+  const oauth = await oauthLibrary();
   const verifier = oauth.generateRandomCodeVerifier();
   const state = oauth.generateRandomState();
   const endpoint = as.authorization_endpoint;
@@ -254,6 +284,7 @@ export async function completeSignIn( current: URL ): Promise<string> {
   }
 
   const as = await authorizationServer();
+  const oauth = await oauthLibrary();
   const params = oauth.validateAuthResponse(
     as,
     client,
@@ -263,7 +294,7 @@ export async function completeSignIn( current: URL ): Promise<string> {
   const response = await oauth.authorizationCodeGrantRequest(
     as,
     client,
-    clientAuth,
+    oauth.None(),
     params,
     redirectUri(),
     pending.verifier,
@@ -278,12 +309,12 @@ export async function completeSignIn( current: URL ): Promise<string> {
   );
 
   save( sessionFrom(
+    oauth,
     tokens,
     null
   ) );
 
-  // Only a path of this site, never another origin handed in the state.
-  return pending.returnTo.startsWith( "/" ) && !pending.returnTo.startsWith( "//" ) ? pending.returnTo : "/";
+  return safeReturn( pending.returnTo );
 }
 
 async function refresh(): Promise<SesameSession | null> {
@@ -307,10 +338,11 @@ async function refresh(): Promise<SesameSession | null> {
   }
 
   const as = await authorizationServer();
+  const oauth = await oauthLibrary();
   const response = await oauth.refreshTokenGrantRequest(
     as,
     client,
-    clientAuth,
+    oauth.None(),
     stored.refreshToken,
     {
       additionalParameters: resource()
@@ -319,6 +351,7 @@ async function refresh(): Promise<SesameSession | null> {
 
   try {
     const next = sessionFrom(
+      oauth,
       await oauth.processRefreshTokenResponse(
         as,
         client,
@@ -369,23 +402,142 @@ export async function accessToken(): Promise<string | null> {
   return ( await refreshing )?.accessToken ?? null;
 }
 
-/** Forget the session here, and ask Sésame to forget its refresh token. Sésame's own sign-in stays. */
-export async function signOut(): Promise<void> {
+interface Leaving {
+  state: string;
+  /** The path to land on when Sésame sends the person back. */
+  returnTo: string;
+}
+
+/**
+ * Sésame's page that closes its own sign-in, then sends the person back to
+ * `postLogout` (registered on the app as an after-sign-out address, as the
+ * redirect is) with `state`. No `id_token_hint`: none is kept, and Sésame takes
+ * the app's `client_id` instead. Pure.
+ */
+export function endSessionUrl(
+  endpoint: string, postLogout: string, state: string
+): string {
+  const url = new URL( endpoint );
+
+  url.searchParams.set(
+    "client_id",
+    SESAME_CLIENT_ID
+  );
+  url.searchParams.set(
+    "post_logout_redirect_uri",
+    postLogout
+  );
+  url.searchParams.set(
+    "state",
+    state
+  );
+
+  return url.toString();
+}
+
+/**
+ * Where to land on the load that follows a sign-out sent through Sésame: the
+ * path it started from, when the query carries no code and either no state or
+ * this one; null otherwise (a sign-in's return). Pure on its input.
+ */
+export function signOutLanding(
+  search: string, leavingRaw: string | null
+): string | null {
+  if ( !leavingRaw ) {
+    return null;
+  }
+
+  let leaving: Partial<Leaving> | null;
+
+  try {
+    leaving = JSON.parse( leavingRaw ) as Partial<Leaving> | null;
+  } catch {
+    return null;
+  }
+
+  const params = new URLSearchParams( search );
+
+  if ( params.has( "code" ) || params.has( "error" ) ) {
+    return null;
+  }
+
+  const state = params.get( "state" );
+
+  if ( state !== null && state !== leaving?.state ) {
+    return null;
+  }
+
+  return safeReturn( leaving?.returnTo );
+}
+
+/**
+ * Sign out: forget the session here, revoke its refresh token, then leave for
+ * Sésame so its own sign-in closes too — the next sign-in asks for the passkey
+ * again. A Sésame that cannot be reached, or names no such page, leaves the
+ * person signed out here only.
+ */
+export async function signOut( returnTo: string = window.location.pathname + window.location.search ): Promise<void> {
   const current = getSession();
 
   save( null );
+
+  let as: OAuth.AuthorizationServer;
+
+  try {
+    as = await authorizationServer();
+  } catch {
+    // Signed out here all the same.
+    return;
+  }
   if ( current?.refreshToken ) {
     try {
-      const as = await authorizationServer();
+      const oauth = await oauthLibrary();
 
       await oauth.processRevocationResponse( await oauth.revocationRequest(
         as,
         client,
-        clientAuth,
+        oauth.None(),
         current.refreshToken
       ) );
     } catch {
       // Signed out here all the same; the token dies with Sésame's session.
     }
   }
+  if ( !as.end_session_endpoint ) {
+    return;
+  }
+
+  const leaving: Leaving = {
+    state: `signout.${ crypto.randomUUID() }`,
+    returnTo: safeReturn( returnTo )
+  };
+
+  storage( "session" )?.setItem(
+    LEAVING_KEY,
+    JSON.stringify( leaving )
+  );
+  window.location.assign( endSessionUrl(
+    as.end_session_endpoint,
+    redirectUri(),
+    leaving.state
+  ) );
+}
+
+/**
+ * On the callback page, before anything else: back from Sésame's sign-out
+ * page, the path to return to; null on any other load (a sign-in's return).
+ */
+export function completeSignOut(): string | null {
+  const leavingRaw = storage( "session" )?.getItem( LEAVING_KEY ) ?? null;
+
+  if ( !leavingRaw ) {
+    return null;
+  }
+
+  storage( "session" )?.removeItem( LEAVING_KEY );
+
+  return signOutLanding(
+    window.location.search,
+    leavingRaw
+  );
 }

@@ -667,7 +667,7 @@ export default function GalleryPage( {
         parseArchiveLocal( text )
       );
       const settings = carried.written.length
-        ? ` Settings restored${ carried.postizPending ? " — paste your Postiz key in menu › Publishing to finish" : "" }; reloading…`
+        ? ` Settings restored${ carried.postizPending ? " — sign in to your Postiz in menu › Publishing to finish" : "" }; reloading…`
         : "";
 
       setToast( {

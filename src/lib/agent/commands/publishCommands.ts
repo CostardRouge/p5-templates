@@ -49,6 +49,9 @@ import type {
 import type {
   ExportArtifact
 } from "../../export/runExportBatch";
+import {
+  soundtrackFor
+} from "../../sound/soundtrack";
 import type {
   StudioHandles
 } from "../handles";
@@ -842,7 +845,8 @@ export function publishCommands( h: StudioHandles ): CommandSpec[] {
               );
             },
             () => undefined,
-            controller.signal
+            controller.signal,
+            await soundtrackFor( draft.sound )
           );
           const failed = items.find( ( item ) => item.status !== "done" );
 
