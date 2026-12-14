@@ -9,6 +9,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14 — Rhodonea
+
 ### Changed
 
 - **Connect your Postiz by signing in to it.** Menu › Publishing now asks only for your Postiz’s address: *Sign in
