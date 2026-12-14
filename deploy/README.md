@@ -31,6 +31,46 @@ Two moving parts replace the old "Watchtower polls Docker Hub every minute":
 
 ---
 
+## 0. Run the recording backend on your own machine
+
+The public site (Cloudflare) has no backend. To record on a server — for you
+alone, on your machine or your LAN — run the full image with the `backend`
+profile and open the studio **that container serves**, not `p5.steeve.website`.
+No Watchtower, no tunnel: sections 1–5 below are only for a NAS that should
+redeploy itself.
+
+1. **An image.** Either pull the published one (GHCR, public) — run *Build &
+   Push Docker Image* by hand first if you want today's `main` rather than the
+   last build — or build it from this checkout with `docker compose build`
+   (`BACKEND_RECORDING=true` in `.env`, so the studio shows the server actions).
+2. **A `.env`** next to `docker-compose.yml` (start from `.env.example`). What
+   matters: `BACKEND_RECORDING=true`; `S3_BUCKET`, `S3_ACCESS_KEY`,
+   `S3_SECRET_KEY` (they also become MinIO's root user); `POSTGRES_DB`,
+   `POSTGRES_USER`, `POSTGRES_PASSWORD`; optionally `APP_IMAGE` to pin a release
+   (`ghcr.io/costardrouge/p5-templates:1.4.0`) and `S3_PUBLIC_ENDPOINT` to the
+   address your browser reaches MinIO at (`http://<machine>:9000`), which the
+   download links are signed for.
+3. **Start it:** `docker compose --profile backend up -d` (or
+   `make dc-up-backend`). The app waits for the three services, applies the
+   migrations, then serves on `:3000`. The bucket is created on the first
+   write; nothing to do in MinIO's console.
+4. **Check it:** `curl http://<machine>:3000/api/health` answers
+   `"backend": { "ready": true, "database": "ok", "redis": "ok", "storage": "ok" }`.
+   Any `down` names the service to look at (`docker compose logs <service>`).
+   Then record something from the studio's Export menu and watch
+   `/recordings`.
+
+Rendering is software WebGL (SwiftShader) whatever the machine:
+`src/utils/createBrowserPage.ts` forces it. A 2D sketch records fine; a shader
+sketch takes about a second a frame at half size (`docs/memory/recording.md`).
+Using a GPU means changing those flags and passing `/dev/dri` to the app
+container — not done yet.
+
+Every API route is unauthenticated (`docs/memory/security.md`): keep `:3000`,
+`:9000` and the database ports on your machine or LAN, never on the internet.
+
+---
+
 ## 1. Make the GHCR image pullable from the NAS
 
 Pick one:

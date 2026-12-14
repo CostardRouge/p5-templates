@@ -99,6 +99,16 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 
+# Playwright whole, over the traced copy. Next's file tracing keeps the modules
+# it sees `require`d and drops the rest, and playwright-core reads
+# `browsers.json` by a path it computes at runtime: the traced copy lacked it,
+# so the first recording died with "Cannot find module
+# …/playwright-core/browsers.json" (found 2026-12-08, the first time the image
+# ran a job since the front went static). scripts/__tests__/dockerfile.test.ts
+# holds these two lines.
+COPY --from=builder /app/node_modules/playwright-core ./node_modules/playwright-core
+COPY --from=builder /app/node_modules/playwright ./node_modules/playwright
+
 # Prisma schema + migrations (read by `migrate deploy`) and the generated
 # Rust-free client (the app server queries through the @prisma/adapter-pg driver
 # adapter bundled into the standalone output). prisma.config.ts carries the
