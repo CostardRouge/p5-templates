@@ -22,6 +22,9 @@
 import type {
   ExportItemState
 } from "../export/runExportBatch";
+import {
+  soundtrackFor
+} from "../sound/soundtrack";
 import type {
   ExportVariant
 } from "../export/variants";
@@ -35,7 +38,7 @@ import {
   postizWindow
 } from "../gallery/calendar";
 import type {
-  PostizClient, PostizPost
+  PostizClient, PostizMedia, PostizPost
 } from "../postiz/client";
 import {
   plannedInstants, type VariantSpan
@@ -53,7 +56,7 @@ import {
   markBeatOpened
 } from "./campaignStore";
 import {
-  slotLabel
+  slotLabel, slotsWithState
 } from "../postiz/rhythm";
 import {
   mimeOf, sendRoutes
@@ -62,7 +65,7 @@ import type {
   PostizConnection
 } from "../postiz/store";
 import {
-  lineDraft, linePlan, tickedAccounts, wordsStamp
+  lineDraft, linePlan, pieceDay, sendDraft, tickedAccounts, wordsStamp
 } from "./approval";
 import {
   getChoices, markOpened, patchLine
@@ -255,10 +258,17 @@ export async function runLine(
 
   // The approval covers the words as they were shown. Anything changed since
   // — by the person or by an agent — and this line is not approved any more.
+  // The piece's day (lab 11): every send it goes out on, read from the rhythm
+  // alone — the slot itself on the one-for-all rhythm.
+  const day = pieceDay(
+    conn,
+    slot
+  );
+
   if ( line.stamp === null || wordsStamp(
     draft,
     conn,
-    slot
+    day
   ) !== line.stamp ) {
     throw new LineError(
       "Its words changed after you approved them — read them and approve again.",
@@ -290,7 +300,7 @@ export async function runLine(
   if ( !tickedAccounts(
     draft,
     conn,
-    slot
+    day
   ).length ) {
     throw new LineError( "No account is ticked for this post — tick one in Export › Publish." );
   }
@@ -299,81 +309,138 @@ export async function runLine(
 
   let posts = await readCalendar(
     client,
-    slot
+    day[ day.length - 1 ]
   );
+  const done = new Set( line.sent ?? [] );
+  const ids = [
+    ...( line.postIds ?? [] )
+  ];
 
-  // A run cut between the post request and its answer may have sent this
-  // line: a post standing on its exact instant is that post, never a reason
-  // to send a second one.
+  // A run cut between a post request and its answer may have sent that send:
+  // a post standing on its exact instant is that post, never a reason to send
+  // a second one.
   if ( line.sending ) {
-    const there = postsOnSlot(
-      posts,
-      slot
-    );
+    for ( const at of day ) {
+      const there = done.has( at ) ? [] : postsOnSlot(
+        posts,
+        at
+      );
 
-    if ( there.length ) {
+      if ( there.length ) {
+        done.add( at );
+        ids.push( ...there );
+      }
+    }
+    if ( done.size === day.length ) {
       return {
-        postIds: there,
+        postIds: ids,
         recovered: true
       };
     }
   }
 
-  const before = slotProblem(
+  // What still has to go: the sends not made yet, still ahead, that no other
+  // post took meanwhile. The first one missing fails the line before anything
+  // is sent; a later send another post took is left out.
+  const todo = sendsToGo(
     conn,
     posts,
-    slot,
+    day,
+    done,
     new Date()
   );
 
-  if ( before ) {
-    throw new LineError( before );
+  if ( !todo.length ) {
+    if ( done.size ) {
+      return {
+        postIds: ids,
+        recovered: true
+      };
+    }
+    throw new LineError( sendProblem(
+      conn,
+      posts,
+      day,
+      slot,
+      done,
+      new Date()
+    ) ?? "Nothing is left to send on this day." );
   }
 
-  // Each account's usual format, when this sketch has no variant of it yet.
-  for ( const wanted of wantedVariants(
-    conn.usual,
-    tickedAccounts(
+  // Each send's draft and the variants its accounts ask for, added once.
+  const drafts = new Map( todo.map( ( at ) => [
+    at,
+    sendDraft(
       draft,
       conn,
-      slot
-    ),
-    spansOf( h ).map( ( v ) => variantFormat(
-      postShape(
-        v.variant,
-        v.slideSpan
-      ),
-      v.size
-    ) ),
-    h.exports.presets,
-    steerAt(
-      conn,
-      slot
+      at,
+      day.length
     )
-  ) ) {
-    const added = h.exports.add( wanted.preset );
+  ] ) );
 
-    if ( Object.keys( wanted.patch ).length ) {
-      h.exports.patch(
-        added.id,
-        wanted.patch
-      );
+  for ( const at of todo ) {
+    for ( const wanted of wantedVariants(
+      conn.usual,
+      tickedAccounts(
+        drafts.get( at )!,
+        conn,
+        at
+      ),
+      spansOf( h ).map( ( v ) => variantFormat(
+        postShape(
+          v.variant,
+          v.slideSpan
+        ),
+        v.size
+      ) ),
+      h.exports.presets,
+      steerAt(
+        conn,
+        at
+      )
+    ) ) {
+      const added = h.exports.add( wanted.preset );
+
+      if ( Object.keys( wanted.patch ).length ) {
+        h.exports.patch(
+          added.id,
+          wanted.patch
+        );
+      }
     }
   }
 
-  const plan = linePlan( {
-    conn,
-    proposal: line.proposal,
-    draft,
-    slot,
-    spans: spansOf( h ),
-    facts: h.publish.facts(),
-    planned: plannedInstants( posts )
-  } );
+  const plans = todo.map( ( at ) => ( {
+    at,
+    plan: linePlan( {
+      conn,
+      proposal: line.proposal,
+      draft: drafts.get( at )!,
+      slot: at,
+      spans: spansOf( h ),
+      facts: h.publish.facts(),
+      planned: plannedInstants( posts )
+    } )
+  } ) ).filter( ( p ) => p.plan.routes.length || p.plan.blocked );
 
-  if ( plan.blocked || !plan.routes.length || !( plan.at instanceof Date ) ) {
-    throw new LineError( plan.blocked ?? "Nothing can be posted as this post stands." );
+  for ( const {
+    plan
+  } of plans ) {
+    if ( plan.blocked || !plan.routes.length || !( plan.at instanceof Date ) ) {
+      throw new LineError( plan.blocked ?? "Nothing can be posted as this post stands." );
+    }
   }
+  if ( !plans.length ) {
+    throw new LineError( "Nothing can be posted as this post stands." );
+  }
+
+  // Every variant the day needs, rendered once.
+  const variants = [
+    ...new Map( plans.flatMap( ( p ) => p.plan.variants ).map( ( v ) => [
+      v.id,
+      v
+    ] ) ).values()
+  ];
 
   report(
     "rendering",
@@ -381,8 +448,9 @@ export async function runLine(
   );
 
   const produced = new Map<string, File[]>();
-  const items = await h.exports.run(
-    plan.variants as ExportVariant[],
+  // A day of lines alone (words only) renders nothing.
+  const items = !variants.length ? [] : await h.exports.run(
+    variants as ExportVariant[],
     (
       variantId, artifacts
     ) => {
@@ -406,7 +474,8 @@ export async function runLine(
       "rendering",
       progressOf( states )
     ),
-    signal
+    signal,
+    await soundtrackFor( draft.sound )
   );
 
   if ( signal.aborted ) {
@@ -415,7 +484,7 @@ export async function runLine(
 
   const failed = items.find( ( item ) => item.status !== "done" );
 
-  if ( failed || plan.variants.some( ( v ) => !produced.get( v.id )?.length ) ) {
+  if ( failed || variants.some( ( v ) => !produced.get( v.id )?.length ) ) {
     throw new LineError( `The render did not finish${ failed?.error ? `: ${ failed.error }` : "" }.` );
   }
 
@@ -436,71 +505,178 @@ export async function runLine(
     );
   }
 
-  // The render took its time: the slot is asked for again right before the send.
-  report( "checking the slot again" );
-  posts = await readCalendar(
-    client,
-    slot
-  );
+  let sentNow = 0;
+  // Each file leaves once for the whole day.
+  const uploaded = new Map<string, PostizMedia[]>();
 
-  const after = slotProblem(
-    conn,
-    posts,
-    slot,
-    new Date()
-  );
-
-  if ( after ) {
-    throw new LineError( after );
-  }
-  if ( signal.aborted ) {
-    throw new LineError( "Stopped before it was sent." );
-  }
-
-  report( "sending" );
-  patchLine(
-    slot,
-    {
-      sending: true
-    }
-  );
-
-  let publication;
-
-  try {
-    publication = await sendRoutes( {
+  for ( const {
+    at, plan
+  } of plans ) {
+    // The render took its time: each send is asked for again right before it leaves.
+    report( plans.length > 1 ? `checking ${ slotLabel(
+      new Date( at ),
+      conn.rhythm.timeZone
+    ) }` : "checking the slot again" );
+    posts = await readCalendar(
       client,
-      routes: plan.routes,
-      files,
-      at: plan.at,
-      signal
-    } );
-  } catch( caught ) {
-    // Postiz said no (or the request never left): nothing of this line is out.
-    if ( !( caught instanceof TypeError ) ) {
+      at
+    );
+
+    const after = sendProblem(
+      conn,
+      posts,
+      day,
+      at,
+      done,
+      new Date()
+    );
+
+    if ( after ) {
+      // Nothing of the day is out yet: the line fails whole, as one post always did.
+      if ( !done.size ) {
+        throw new LineError( after );
+      }
+      continue;
+    }
+    if ( signal.aborted ) {
+      throw new LineError( "Stopped before it was sent." );
+    }
+
+    report( plans.length > 1 ? `sending ${ slotLabel(
+      new Date( at ),
+      conn.rhythm.timeZone
+    ) }` : "sending" );
+    patchLine(
+      slot,
+      {
+        sending: true
+      }
+    );
+
+    let publication;
+
+    try {
+      publication = await sendRoutes( {
+        client,
+        routes: plan.routes,
+        files,
+        at: plan.at as Date,
+        signal,
+        uploaded
+      } );
+    } catch( caught ) {
+      // Postiz said no (or the request never left): nothing of this send is out.
+      if ( !( caught instanceof TypeError ) ) {
+        patchLine(
+          slot,
+          {
+            sending: undefined
+          }
+        );
+      }
+      const said = caught instanceof Error ? caught.message : String( caught );
+
+      throw new LineError( done.size ? `${ said } — ${ done.size } of the day's ${ day.length } sends are already in Postiz; running the line again sends the rest.` : said );
+    }
+
+    addPublication(
+      line.postKey,
+      publication
+    );
+    h.publish.remember( Object.fromEntries( plan.routes.map( ( r ) => [
+      r.channel.id,
+      r.format
+    ] ) ) );
+    done.add( at );
+    ids.push( ...publication.postIds );
+    sentNow += 1;
+    if ( day.length > 1 ) {
       patchLine(
         slot,
         {
-          sending: undefined
+          sent: [
+            ...done
+          ],
+          postIds: [
+            ...ids
+          ]
         }
       );
     }
-    throw new LineError( caught instanceof Error ? caught.message : String( caught ) );
   }
 
-  addPublication(
-    line.postKey,
-    publication
-  );
-  h.publish.remember( Object.fromEntries( plan.routes.map( ( r ) => [
-    r.channel.id,
-    r.format
-  ] ) ) );
-
   return {
-    postIds: publication.postIds,
-    recovered: false
+    postIds: ids,
+    recovered: sentNow === 0
   };
+}
+
+/** The sends of `day` still to make: not done, still ahead, no OTHER post on them. Pure. */
+export function sendsToGo(
+  conn: Pick<PostizConnection, "rhythm">,
+  posts: readonly { publishDate: string;
+    state: string }[],
+  day: readonly string[],
+  done: ReadonlySet<string>,
+  now: Date
+): string[] {
+  return day.filter( ( at ) => !done.has( at ) && !sendProblem(
+    conn,
+    posts,
+    day,
+    at,
+    done,
+    now
+  ) );
+}
+
+/**
+ * Why one send of a piece's day can no longer go, or null. The one-for-all
+ * rhythm asks the plan's own rule (`slotProblem`); a day of several sends asks
+ * that the send is ahead and that no post — but the day's own sends already
+ * made — holds it. Pure.
+ */
+export function sendProblem(
+  conn: Pick<PostizConnection, "rhythm">,
+  posts: readonly { publishDate: string;
+    state: string }[],
+  day: readonly string[],
+  at: string,
+  done: ReadonlySet<string>,
+  now: Date
+): string | null {
+  if ( day.length < 2 ) {
+    return slotProblem(
+      conn,
+      posts,
+      at,
+      now
+    );
+  }
+  const instant = new Date( at );
+
+  if ( !( instant.getTime() > now.getTime() ) ) {
+    return "Its slot went by before it could be sent.";
+  }
+  const own = new Set( [
+    ...done
+  ].map( ( d ) => Date.parse( d ) ) );
+  const others = plannedInstants( posts ).filter( ( p ) => !own.has( p.getTime() ) );
+  // From a day before, so a post between two sends is weighed against both.
+  const taken = slotsWithState(
+    conn.rhythm,
+    others,
+    new Date( instant.getTime() - 86_400_000 ),
+    3 * Math.max(
+      1,
+      conn.rhythm.slots.length
+    )
+  ).find( ( s ) => s.at.getTime() === instant.getTime() );
+
+  return taken?.taken ? `Another post took ${ slotLabel(
+    instant,
+    conn.rhythm.timeZone
+  ) } meanwhile — nothing was sent there.` : null;
 }
 
 /** The first line of the run, from `index` on, that still waits to be rendered. */

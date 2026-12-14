@@ -19,6 +19,20 @@ import {
 
 export type DeliverMode = "save" | "publish";
 
+/**
+ * The sound under a post's videos. `null` (the default, and every draft
+ * before 2026-12-13) is the sketch's own, as an export always had it; a file
+ * is one of «Your sounds» (`lib/sound/library.ts`), by id, from `start`
+ * seconds — the window he dragged on its waveform.
+ */
+export type PostSound =
+  | { source: "none" }
+  | { source: "file";
+    id: string;
+    /** Kept to say which sound it was when the file is gone from this browser. */
+    name: string;
+    start: number };
+
 export interface PostDraft {
   /** Save or Publish, the footer's switch — Publish first, then the last one used. */
   mode: DeliverMode;
@@ -63,6 +77,8 @@ export interface PostDraft {
   /** null is the sketch's title. */
   youtubeTitle: string | null;
   youtubeVisibility: YouTubeVisibility;
+  /** The videos' sound; null is the sketch's own. Changing it takes the approval back. */
+  sound: PostSound | null;
 }
 
 export type When =
@@ -123,7 +139,8 @@ export const DEFAULT_DRAFT: PostDraft = {
   collabAccounts: [],
   tiktokPrivacy: "PUBLIC_TO_EVERYONE",
   youtubeTitle: null,
-  youtubeVisibility: "public"
+  youtubeVisibility: "public",
+  sound: null
 };
 
 const PREFIX = "sketchbook.publish.v1";
@@ -238,8 +255,34 @@ export function readDraft( raw: unknown ): PostDraft {
         "private"
       ] as const,
       "public"
-    )
+    ),
+    sound: readSound( r.sound )
   };
+}
+
+/** A stored sound choice, or null (the sketch's own) for anything unreadable. */
+export function readSound( raw: unknown ): PostSound | null {
+  const r = ( raw && typeof raw === "object" ? raw : {} ) as Record<string, unknown>;
+
+  if ( r.source === "none" ) {
+    return {
+      source: "none"
+    };
+  }
+
+  if ( r.source === "file" && typeof r.id === "string" && r.id ) {
+    return {
+      source: "file",
+      id: r.id,
+      name: typeof r.name === "string" ? r.name.slice(
+        0,
+        200
+      ) : "",
+      start: typeof r.start === "number" && Number.isFinite( r.start ) && r.start > 0 ? r.start : 0
+    };
+  }
+
+  return null;
 }
 
 function stringRecord( raw: unknown ): Record<string, string> {
@@ -268,7 +311,7 @@ export function patchedDraft(
     ...patch
   };
 
-  const newWords = ( "caption" in patch && patch.caption !== draft.caption ) || ( "shortCaption" in patch && patch.shortCaption !== draft.shortCaption ) || ( "own" in patch && JSON.stringify( patch.own ) !== JSON.stringify( draft.own ) ) || ( "note" in patch && patch.note !== draft.note );
+  const newWords = ( "caption" in patch && patch.caption !== draft.caption ) || ( "shortCaption" in patch && patch.shortCaption !== draft.shortCaption ) || ( "own" in patch && JSON.stringify( patch.own ) !== JSON.stringify( draft.own ) ) || ( "note" in patch && patch.note !== draft.note ) || ( "sound" in patch && JSON.stringify( patch.sound ?? null ) !== JSON.stringify( draft.sound ?? null ) );
 
   if ( newWords && !( "approved" in patch ) ) {
     next.approved = false;

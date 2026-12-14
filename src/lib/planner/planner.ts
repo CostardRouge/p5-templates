@@ -191,6 +191,11 @@ export interface HeldLine {
   sending?: boolean;
   /** Postiz's ids, once planned. */
   postIds?: string[];
+  /**
+   * The sends of the piece's day already in Postiz, ISO (`daySends`): a run
+   * cut between two sends resumes on the next one and never sends one twice.
+   */
+  sent?: string[];
   /** How long its render and send took, ms. */
   ms?: number;
   /**

@@ -339,8 +339,51 @@ describe(
           },
           ( id ) => id.toUpperCase()
         ) ).toEqual( [
-          "IG: 2 posts on Tuesday.",
-          "2 sends on Tuesday: Export and the Plan take one post a day, so the 18:00 one stays empty."
+          "IG: 2 posts on Tuesday."
+        ] );
+      }
+    );
+
+    it(
+      "warns past each network's daily cap, never about several sends a day",
+      () => {
+        const accounts: AccountRhythms = {
+          ig: {
+            slots: [
+              {
+                day: 2,
+                time: "09:00",
+                format: "reel"
+              },
+              {
+                day: 2,
+                time: "18:00",
+                format: "picture"
+              }
+            ]
+          },
+          th: {
+            slots: [
+              {
+                day: 2,
+                time: "09:10",
+                format: "picture"
+              },
+              {
+                day: 2,
+                time: "11:40",
+                format: "picture"
+              }
+            ]
+          }
+        };
+
+        expect( accountWarnings(
+          accounts,
+          ( id ) => id.toUpperCase(),
+          ( id ) => id === "ig" ? "instagram" : "threads"
+        ) ).toEqual( [
+          "IG: 2 posts on Tuesday — Instagram takes 1 a day well."
         ] );
       }
     );

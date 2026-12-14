@@ -63,7 +63,7 @@ import {
   planFreeSlots
 } from "@/lib/planner/slots";
 import {
-  DEFAULT_RHYTHM, slotHead, wallClock, weekOf, zonedInstant, type Rhythm
+  DEFAULT_RHYTHM, localDay, manySendsADay, slotHead, timeOf, wallClock, weekOf, zonedInstant, type Rhythm
 } from "@/lib/postiz/rhythm";
 import {
   FORMAT_LABEL, weekSends
@@ -358,27 +358,42 @@ function LineReady( {
     return <SlotAsks conn={ conn } at={ slot.at } className={ className } />;
   }
   const nameOf = shortNamer( conn.channels );
+  const many = post.sends.length > 1;
   const groups = new Map<string, { mark: "✓" | "↻" | "!";
     words: string;
     names: string[] }>();
 
-  for ( const r of post.plan.routes ) {
-    const want = r.slot;
-    const mark = !want ? "✓" : !want.met ? "!" : r.variant.id.startsWith( "plan-" ) ? "↻" : "✓";
-    const format = steer.format[ r.channel.id ];
-    const words = format ? `${ FORMAT_LABEL[ format ] }${ r.story ? " + Story" : "" } ${ ( want?.want ?? r.format ).split( " " )[ 1 ] ?? "" }`.trim() : r.format;
-    const key = `${ mark }|${ words }`;
-    const g = groups.get( key ) ?? {
-      mark,
-      words,
-      names: []
-    };
-
-    g.names.push( nameOf( r.channel.id ) );
-    groups.set(
-      key,
-      g
+  // A piece's day (lab 11): one group per send and format, its time first.
+  for ( const send of post.sends ) {
+    const here = steerAt(
+      conn,
+      send.at
     );
+
+    for ( const r of send.plan.routes ) {
+      const want = r.slot;
+      const mark = !want ? "✓" : !want.met ? "!" : r.variant.id.startsWith( "plan-" ) ? "↻" : "✓";
+      const format = here?.format[ r.channel.id ];
+      const what = format ? `${ FORMAT_LABEL[ format ] }${ r.story ? " + Story" : "" } ${ ( want?.want ?? r.format ).split( " " )[ 1 ] ?? "" }`.trim() : r.format;
+      // A day of several sends keeps the row's fixed height: one line per
+      // mark, its sends side by side (the sheet lists them in full).
+      const words = many ? `${ timeOf(
+        send.at,
+        conn.rhythm.timeZone
+      ) } ${ what } → ${ nameOf( r.channel.id ) }` : what;
+      const key = many ? mark : `${ mark }|${ words }`;
+      const g = groups.get( key ) ?? {
+        mark,
+        words: many ? "" : words,
+        names: []
+      };
+
+      g.names.push( many ? words : nameOf( r.channel.id ) );
+      groups.set(
+        key,
+        g
+      );
+    }
   }
 
   return (
@@ -399,7 +414,9 @@ function LineReady( {
           title={ g.mark === "✓" ? "Ready: the variant is there" : g.mark === "↻" ? "Rendered on the way by Render & schedule" : "Waits for you: open it in Publish" }
         >
           <span className="w-3 shrink-0 font-bold">{g.mark}</span>
-          <span className="min-w-0 truncate">{g.words} → {g.names.join( ", " )}</span>
+          {many
+            ? <span className="min-w-0 truncate" title={ g.names.join( "\n" ) }>{g.names.join( " · " )}</span>
+            : <span className="min-w-0 truncate">{g.words} → {g.names.join( ", " )}</span>}
         </span>
       ) )}
     </span>
@@ -469,7 +486,14 @@ function WeekRibbon( {
             mi,
             tz
           );
-          const slot = slots?.find( ( x ) => Math.abs( x.at.getTime() - at.getTime() ) < 60_000 ) ?? null;
+          // A piece's day (lab 11): a later send of the day carries that day's line.
+          const slot = slots?.find( ( x ) => Math.abs( x.at.getTime() - at.getTime() ) < 60_000 ) ?? ( manySendsADay( conn.rhythm ) ? slots?.find( ( x ) => x.proposal && x.at.getTime() < at.getTime() && localDay(
+            x.at,
+            tz
+          ) === localDay(
+            at,
+            tz
+          ) ) : null ) ?? null;
 
           return {
             send: s,
@@ -619,7 +643,24 @@ function Detail( {
         ) && (
           <>
             <dt className={ EYEBROW }>Asks</dt>
-            <dd><SlotAsks conn={ conn } at={ slot.at } variant="list" /></dd>
+            <dd>
+              {post && post.sends.length > 1
+                ? (
+                  // A piece's day (lab 11): what each of its sends asks, at its time.
+                  <span className="flex flex-col gap-1" data-plan-day-asks>
+                    {post.sends.map( ( send ) => (
+                      <span key={ send.at.getTime() } className="flex items-start gap-2">
+                        <span className="w-10 shrink-0 font-mono text-[10.5px] tabular-nums text-foreground/55">{timeOf(
+                          send.at,
+                          tz
+                        )}</span>
+                        <SlotAsks conn={ conn } at={ send.at } variant="list" />
+                      </span>
+                    ) )}
+                  </span>
+                )
+                : <SlotAsks conn={ conn } at={ slot.at } variant="list" />}
+            </dd>
           </>
         )}
         {p && (

@@ -23,14 +23,22 @@ import type {
   Rhythm, RhythmSlot
 } from "./rhythm";
 
-export type SlotFormat = "reel" | "carousel" | "picture" | "story" | "video";
+/**
+ * `detail` and `line` came with publishing in volume (lab 11, 2026-12-13): a
+ * detail is a square picture of the piece (`picture 1:1`, a closer framing
+ * than the 4:5), a line is words alone — a short text post on Threads, X or
+ * Bluesky, carrying no file.
+ */
+export type SlotFormat = "reel" | "carousel" | "picture" | "story" | "video" | "detail" | "line";
 
 export const SLOT_FORMATS: readonly SlotFormat[] = [
   "reel",
   "carousel",
   "picture",
   "story",
-  "video"
+  "video",
+  "detail",
+  "line"
 ];
 
 export const FORMAT_LABEL: Record<SlotFormat, string> = {
@@ -38,7 +46,9 @@ export const FORMAT_LABEL: Record<SlotFormat, string> = {
   carousel: "Carousel",
   picture: "Picture",
   story: "Story",
-  video: "Video"
+  video: "Video",
+  detail: "Detail",
+  line: "Line"
 };
 
 /** One account's slot: a weekday (0 = Sunday), a wall-clock time, a format. */
@@ -68,6 +78,12 @@ export interface AccountSlot extends RhythmSlot {
   format: SlotFormat;
   /** A carousel's content; absent = `loop`. Ignored on other formats. */
   from?: CarouselFrom;
+  /**
+   * A TikTok slot that FOLLOWS Instagram (lab 11): it goes out only on a day
+   * an Instagram account's rhythm posts a Reel — the same 9:16 file, at its
+   * own time. Ignored elsewhere.
+   */
+  follows?: "instagram";
 }
 
 export interface AccountRhythm {
@@ -87,7 +103,8 @@ const FORMATS_BY_PROVIDER: Record<Provider, readonly SlotFormat[]> = {
     "reel",
     "carousel",
     "picture",
-    "story"
+    "story",
+    "detail"
   ],
   tiktok: [
     "video"
@@ -97,15 +114,21 @@ const FORMATS_BY_PROVIDER: Record<Provider, readonly SlotFormat[]> = {
   ],
   x: [
     "picture",
-    "video"
+    "video",
+    "detail",
+    "line"
   ],
   threads: [
     "picture",
-    "video"
+    "video",
+    "detail",
+    "line"
   ],
   bluesky: [
     "picture",
-    "video"
+    "video",
+    "detail",
+    "line"
   ],
   other: []
 };
@@ -122,6 +145,12 @@ export function fitFormat(
 
   if ( ok.includes( want ) ) {
     return want;
+  }
+  if ( want === "detail" && ok.includes( "picture" ) ) {
+    return "picture";
+  }
+  if ( want === "line" ) {
+    return null;
   }
   const moving = want === "reel" || want === "video" || want === "story";
   const pick = moving
@@ -187,6 +216,9 @@ export function readAccountRhythms( raw: unknown ): AccountRhythms | null {
           format: o.format as SlotFormat,
           ...( o.format === "carousel" && ( o.from === "slides" || o.from === "ask" ) ? {
             from: o.from
+          } : {} ),
+          ...( o.format === "video" && o.follows === "instagram" ? {
+            follows: "instagram" as const
           } : {} )
         }
       ];
@@ -206,12 +238,27 @@ export function readAccountRhythms( raw: unknown ): AccountRhythms | null {
   return Object.keys( out ).length ? out : null;
 }
 
+/**
+ * Whether a slot goes out at all: a TikTok slot that FOLLOWS Instagram only on
+ * a weekday some account posts a Reel (only Instagram takes a Reel).
+ */
+export function slotLive(
+  accounts: AccountRhythms, slot: AccountSlot
+): boolean {
+  return slot.follows !== "instagram" || Object.values( accounts ).some( ( a ) => a.slots.some( ( s ) => s.day === slot.day && s.format === "reel" ) );
+}
+
 /** The distinct instants of every account's slots — the sends — Monday first. */
 export function sendsOf( accounts: AccountRhythms ): RhythmSlot[] {
   const seen = new Map<string, RhythmSlot>();
 
   for ( const a of Object.values( accounts ) ) {
-    for ( const s of a.slots ) {
+    // A story riding on a post a few minutes before goes out with that send;
+    // a TikTok slot that follows Instagram on a day with no Reel is no send.
+    for ( const s of countedSlots( a ).filter( ( slot ) => slotLive(
+      accounts,
+      slot
+    ) ) ) {
       seen.set(
         `${ s.day }|${ s.time }`,
         {
@@ -295,11 +342,55 @@ export function seedAccounts(
   return out;
 }
 
-/** A story at the same instant as another format on its account: that post's «+ Story», counted with it. */
+/**
+ * How long after its post a story may follow and still ride on it (lab 11,
+ * his canvas: the story five minutes after its Reel, so the two do not land
+ * on top of each other in his followers' feeds).
+ */
+export const RIDER_MINUTES = 5;
+
+const minutesOf = ( time: string ) => {
+  const [
+    h,
+    mi
+  ] = time.split( ":" ).map( Number );
+
+  return h * 60 + mi;
+};
+
+/**
+ * The post a story rides on: another format of its account at the same
+ * instant, or up to `RIDER_MINUTES` before it on the same day — the nearest.
+ * Null for a story standing alone, or a slot that is no story.
+ */
+export function riderBase(
+  slots: readonly AccountSlot[], slot: AccountSlot
+): AccountSlot | null {
+  if ( slot.format !== "story" ) {
+    return null;
+  }
+  const at = minutesOf( slot.time );
+  let best: AccountSlot | null = null;
+
+  for ( const o of slots ) {
+    const gap = at - minutesOf( o.time );
+
+    if ( o !== slot && o.day === slot.day && o.format !== "story" && gap >= 0 && gap <= RIDER_MINUTES && ( !best || gap < at - minutesOf( best.time ) ) ) {
+      best = o;
+    }
+  }
+
+  return best;
+}
+
+/** A story riding on another format of its account (`riderBase`): that post's «+ Story», counted with it. */
 export function isRider(
   slots: readonly AccountSlot[], slot: AccountSlot
 ): boolean {
-  return slot.format === "story" && slots.some( ( o ) => o !== slot && o.day === slot.day && o.time === slot.time && o.format !== "story" );
+  return riderBase(
+    slots,
+    slot
+  ) !== null;
 }
 
 /** The slots of an account that count as posts: every one but a story riding on another. */
@@ -326,7 +417,18 @@ export function weekSends( accounts: AccountRhythms ): WeekSend[] {
       id,
       a
     ] of Object.entries( accounts ) ) {
-      const formats = a.slots.filter( ( s ) => s.day === send.day && s.time === send.time ).map( ( s ) => s.format )
+      const formats = a.slots.filter( ( s ) => slotLive(
+        accounts,
+        s
+      ) ).filter( ( s ) => {
+        const base = riderBase(
+          a.slots,
+          s
+        ) ?? s;
+
+        return base.day === send.day && base.time === send.time;
+      } )
+        .map( ( s ) => s.format )
         .sort( (
           x, y
         ) => Number( x === "story" ) - Number( y === "story" ) || SLOT_FORMATS.indexOf( x ) - SLOT_FORMATS.indexOf( y ) );
@@ -365,9 +467,34 @@ const DAY_LONG = [
   "Saturday"
 ];
 
-/** What the rhythm breaks, said plainly per account (by `nameOf`) — never a refusal. */
+/**
+ * How many posts a day each network takes well (lab 11, «publier en volume»,
+ * 2026-12-13): Instagram splits its reach past one a day, Threads rewards a
+ * second short post, TikTok and YouTube want one. A WARNING only, said in the
+ * matrix's panel — never a refusal nor a per-account counter (he had the
+ * «− 3 + a week» stepper removed, 2026-11-25).
+ */
+export const DAILY_CAP: Record<Provider, number> = {
+  instagram: 1,
+  threads: 2,
+  tiktok: 1,
+  youtube: 1,
+  x: 3,
+  bluesky: 3,
+  other: 1
+};
+
+/** `Instagram 1 · Threads 2 · TikTok 1 a day` — the caps the panel says when nothing breaks them. */
+export const DAILY_CAP_WORDS = "Instagram 1 · Threads 2 · TikTok 1 a day at most";
+
+/**
+ * What the rhythm breaks, said plainly per account (by `nameOf`) — never a
+ * refusal: an account past its network's daily cap (`DAILY_CAP`; one a day
+ * when `providerOf` cannot tell). Several sends a day are fine: the Plan
+ * unrolls one piece over them (`planner/slots.ts`).
+ */
 export function accountWarnings(
-  accounts: AccountRhythms, nameOf: ( id: string ) => string
+  accounts: AccountRhythms, nameOf: ( id: string ) => string, providerOf?: ( id: string ) => Provider | null
 ): string[] {
   const out: string[] = [];
 
@@ -376,25 +503,29 @@ export function accountWarnings(
     a
   ] of Object.entries( accounts ) ) {
     const counted = countedSlots( a );
+    const provider = providerOf?.( id ) ?? null;
+    const cap = provider ? DAILY_CAP[ provider ] : 1;
 
     for ( let day = 0; day < 7; day++ ) {
       const n = counted.filter( ( s ) => s.day === day ).length;
 
-      if ( n > 1 ) {
-        out.push( `${ nameOf( id ) }: ${ n } posts on ${ DAY_LONG[ day ] }.` );
+      if ( n > cap ) {
+        out.push( provider
+          ? `${ nameOf( id ) }: ${ n } posts on ${ DAY_LONG[ day ] } — ${ PROVIDER_NAME[ provider ] } takes ${ cap } a day well.`
+          : `${ nameOf( id ) }: ${ n } posts on ${ DAY_LONG[ day ] }.` );
       }
-    }
-  }
-  const sends = sendsOf( accounts );
-
-  for ( let day = 0; day < 7; day++ ) {
-    const times = sends.filter( ( s ) => s.day === day );
-
-    if ( times.length > 1 ) {
-      out.push( `${ times.length } sends on ${ DAY_LONG[ day ] }: Export and the Plan take one post a day, so the ${ times.slice( 1 ).map( ( s ) => s.time )
-        .join( ", " ) } ${ times.length > 2 ? "ones stay" : "one stays" } empty.` );
     }
   }
 
   return out;
 }
+
+const PROVIDER_NAME: Record<Provider, string> = {
+  instagram: "Instagram",
+  threads: "Threads",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  x: "X",
+  bluesky: "Bluesky",
+  other: "this network"
+};

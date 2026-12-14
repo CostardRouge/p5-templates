@@ -15,7 +15,7 @@
  */
 
 import {
-  type CarouselFrom, type SlotFormat
+  isRider, riderBase, type CarouselFrom, type SlotFormat
 } from "./accountRhythm";
 import {
   providerOf, type PostKind
@@ -36,16 +36,29 @@ export interface SlotSteer {
   format: Record<string, SlotFormat>;
   /** Instagram's kind for each Instagram account of the send. */
   kind: Record<string, PostKind>;
-  /** Accounts whose post carries a story at the same instant. */
+  /** Accounts whose post carries a story (at the same instant, or `storyAfter` minutes later). */
   story: string[];
+  /** Minutes after the post its riding story goes out (`RIDER_MINUTES` at most); absent = the same instant. */
+  storyAfter: Record<string, number>;
+  /** Accounts whose slot is a LINE: words alone, no file (lab 11). */
+  text: string[];
   /** A carousel's source, by account. */
   from: Record<string, CarouselFrom>;
 }
+
+/** What a LINE asks for: no variant at all — the route carries words alone. */
+export const TEXT_FORMAT = "text";
 
 /** The variant format a slot format asks of an account, its usual format filling the ratio when it is of the same kind. */
 export function wantedFormat(
   format: SlotFormat, usual: string | undefined
 ): string {
+  if ( format === "line" ) {
+    return TEXT_FORMAT;
+  }
+  if ( format === "detail" ) {
+    return "picture 1:1";
+  }
   if ( format === "reel" || format === "story" ) {
     return "video 9:16";
   }
@@ -89,11 +102,22 @@ export function steerAt(
     format: {},
     kind: {},
     story: [],
+    storyAfter: {},
+    text: [],
     from: {}
   };
+  // TikTok that FOLLOWS Instagram goes out only on a day an Instagram account posts a Reel.
+  const reelDay = conn.channels.some( ( c ) => providerOf( c.identifier ) === "instagram" && ( accounts[ c.id ]?.slots ?? [] ).some( ( s ) => s.day === w.wd && s.format === "reel" ) );
 
   for ( const channel of conn.channels ) {
-    const slots = ( accounts[ channel.id ]?.slots ?? [] ).filter( ( s ) => s.day === w.wd && s.time === time );
+    const own = accounts[ channel.id ]?.slots ?? [];
+    const slots = own.filter( ( s ) => s.day === w.wd && s.time === time && !( isRider(
+      own,
+      s
+    ) && riderBase(
+      own,
+      s
+    )?.time !== time ) && !( s.follows === "instagram" && !reelDay ) );
 
     if ( !slots.length ) {
       continue;
@@ -110,8 +134,27 @@ export function steerAt(
     if ( instagram ) {
       out.kind[ channel.id ] = main.format === "reel" ? "reel" : main.format === "carousel" ? "carousel" : main.format === "story" ? "story" : "post";
     }
-    if ( instagram && main.format !== "story" && slots.some( ( s ) => s.format === "story" ) ) {
+    // A story at the same instant, or riding a few minutes later (`riderBase`).
+    const rider = own.find( ( s ) => s.format === "story" && riderBase(
+      own,
+      s
+    ) === main );
+
+    if ( instagram && main.format !== "story" && rider ) {
       out.story.push( channel.id );
+
+      const [
+        h,
+        mi
+      ] = rider.time.split( ":" ).map( Number );
+      const after = h * 60 + mi - ( w.h * 60 + w.mi );
+
+      if ( after > 0 ) {
+        out.storyAfter[ channel.id ] = after;
+      }
+    }
+    if ( main.format === "line" ) {
+      out.text.push( channel.id );
     }
     if ( main.format === "carousel" ) {
       out.from[ channel.id ] = main.from ?? "loop";

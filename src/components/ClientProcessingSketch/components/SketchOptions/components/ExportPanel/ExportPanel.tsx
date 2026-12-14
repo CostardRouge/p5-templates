@@ -14,6 +14,16 @@ import {
   runExportBatch, type ExportArtifact, type ExportItemState
 } from "@/lib/export/runExportBatch";
 import {
+  soundtrackFor
+} from "@/lib/sound/soundtrack";
+import {
+  findSketchMeta
+} from "@/engines/metadata";
+import {
+  resolveAnimation
+} from "@/lib/animationConfig";
+import SoundSection from "./components/SoundSection";
+import {
   downloadArtifacts,
   isDelivered,
   saveArtifacts,
@@ -967,12 +977,14 @@ export default function ExportPanel( {
     deferredRef.current = null;
 
     try {
+      const soundtrack = await soundtrackFor( draft.sound );
       const results = await runExportBatch( {
         engine,
         options,
         sketchName: name,
         activeSlideIndex,
         variants: plan.variants,
+        soundtrack,
         signal: controller.signal,
         onProgress: setItems,
         onArtifacts: (
@@ -1459,6 +1471,24 @@ export default function ExportPanel( {
               taken={ taken }
               facts={ facts }
               disabled={ running }
+              sound={ plan.routes.some( ( r ) => r.variant.kind === "video" && r.variant.format !== "gif" ) ? (
+                <SoundSection
+                  sound={ draft.sound }
+                  loopSeconds={ resolveAnimation( ( options as { animation?: { duration?: number;
+                    framerate?: number } } ).animation ).duration }
+                  sketchMakesSound={ Boolean( findSketchMeta(
+                    name,
+                    engineId
+                  )?.tags?.includes( "sound" ) ) }
+                  routes={ plan.routes }
+                  onChange={ ( next ) => patchDraft(
+                    postKey,
+                    {
+                      sound: next
+                    }
+                  ) }
+                />
+              ) : undefined }
               onPatch={ ( patch ) => patchDraft(
                 postKey,
                 patch

@@ -184,6 +184,18 @@ export interface Recorder {
 }
 
 /**
+ * A sound chosen for the whole clip, laid in place of what the sketch's own
+ * audio engine would have played (a file of his under a Reel). The recorder
+ * asks for it once, after the last frame, at the clip's exact length.
+ */
+export interface RecordingSoundtrack {
+  /** Channels of the buffer `render` returns (1 or 2). */
+  numberOfChannels: number;
+  /** One clip of sound, `duration` seconds at 48 kHz. */
+  render( duration: number ): Promise<AudioBuffer>;
+}
+
+/**
  * Per-format encoder. Strategies (realtime/deterministic) instantiate
  * one of these and push frames or stream data into it.
  */

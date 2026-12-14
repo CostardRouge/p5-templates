@@ -85,6 +85,9 @@ export function readHeld( raw: unknown ): HeldLine | null {
     ...( strings( line.postIds ).length ? {
       postIds: strings( line.postIds )
     } : {} ),
+    ...( strings( line.sent ).length ? {
+      sent: strings( line.sent )
+    } : {} ),
     ...( typeof line.ms === "number" ? {
       ms: line.ms
     } : {} ),

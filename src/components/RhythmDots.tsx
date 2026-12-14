@@ -23,7 +23,9 @@ const FORMAT_DOT: Record<SlotFormat, string> = {
   carousel: "bg-blue-600 dark:bg-blue-400",
   picture: "bg-amber-600 dark:bg-amber-400",
   story: "border-[1.5px] border-violet-600 dark:border-violet-400",
-  video: "bg-teal-600 dark:bg-teal-400"
+  video: "bg-teal-600 dark:bg-teal-400",
+  detail: "bg-orange-800 dark:bg-orange-300",
+  line: "bg-slate-500 dark:bg-slate-300"
 };
 
 export const FORMAT_GLYPH: Record<SlotFormat, string> = {
@@ -31,7 +33,9 @@ export const FORMAT_GLYPH: Record<SlotFormat, string> = {
   carousel: "▦",
   picture: "■",
   story: "○",
-  video: "▷"
+  video: "▷",
+  detail: "◪",
+  line: "—"
 };
 
 export function FormatDot( {

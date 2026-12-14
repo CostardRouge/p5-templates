@@ -22,7 +22,7 @@ import {
   postKeyOfProposal, REEL_HOST_KEY, setCurrentReel, stageReel
 } from "../../postiz/postKey";
 import {
-  lineDraft, lineStatus, queueable, wordsStamp, type LineStatus
+  lineDraft, lineStatus, pieceDay, queueable, wordsStamp, type LineStatus
 } from "../../planner/approval";
 import {
   cancelRun, claimRun, getRun, runAlive, runInterrupted, startRun, updateRun
@@ -187,7 +187,10 @@ export async function readPlan( h: StudioHandles ): Promise<Reading> {
         getDraft( line.postKey )
       ),
       conn,
-      slot.slot
+      pieceDay(
+        conn,
+        slot.slot
+      )
     ) : null;
     const standing = lineStatus(
       slot,

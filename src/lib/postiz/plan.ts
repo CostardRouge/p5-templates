@@ -106,6 +106,10 @@ export interface PostRoute {
   kind: PostKind | null;
   /** Instagram: the same file also goes out as a story. */
   story: boolean;
+  /** Minutes after the post that story goes out (lab 11: five after its Reel); absent = the same instant. */
+  storyAfter?: number;
+  /** A LINE (lab 11): words alone — the route carries no file, its variant is not rendered for it. */
+  text?: boolean;
   /** The words this account receives. */
   words: RouteWords;
   choices: PostChoices;
@@ -291,6 +295,8 @@ export function planPost( {
         chosen.shape
       ) : null;
       const storyAllowed = instagram && kind !== "story" && chosen.shape.files === 1;
+      const text = Boolean( steer?.text.includes( channel.id ) ) && !picked;
+      const steeredStory = Boolean( steer?.story.includes( channel.id ) );
 
       route = {
         channel,
@@ -300,10 +306,16 @@ export function planPost( {
         format: chosen.format,
         source,
         kind,
-        story: storyAllowed && ( draft.storyToo.includes( channel.id ) || Boolean( steer?.story.includes( channel.id ) ) ),
+        story: storyAllowed && ( draft.storyToo.includes( channel.id ) || steeredStory ),
+        ...( storyAllowed && steeredStory && steer?.storyAfter[ channel.id ] ? {
+          storyAfter: steer.storyAfter[ channel.id ]
+        } : {} ),
+        ...( text ? {
+          text: true
+        } : {} ),
         slot: want ? {
           want,
-          met: chosen.format === want,
+          met: text || chosen.format === want,
           ask: steer?.from[ channel.id ] === "ask"
         } : null,
         // Filled once the instant is known (the date pills read it).
@@ -377,7 +389,8 @@ export function planPost( {
     };
   }
 
-  const used = new Set( routes.map( ( r ) => r.variant.id ) );
+  // A line carries no file: its variant is rendered only if another route takes it.
+  const used = new Set( routes.filter( ( r ) => !r.text ).map( ( r ) => r.variant.id ) );
   const renderList = variants.map( ( v ) => v.variant ).filter( ( v ) => used.has( v.id ) );
   const files = shaped.filter( ( v ) => used.has( v.variant.id ) ).reduce(
     (
@@ -487,6 +500,9 @@ export function planPost( {
 
 /** `Reel · mp4`, `Picture · jpg`, `Carousel · 4 jpg` — what a route sends, said short. */
 export function routeWords( route: PostRoute ): string {
+  if ( route.text ) {
+    return "Line · words only";
+  }
   const what = route.kind ? {
     reel: "Reel",
     post: "Post",
@@ -496,5 +512,5 @@ export function routeWords( route: PostRoute ): string {
   const files = route.shape.files ?? 0;
   const ext = route.shape.media === "video" ? "mp4" : "jpg";
 
-  return `${ what }${ route.story ? " + Story" : "" } · ${ files > 1 ? `${ files } ${ ext }` : ext }`;
+  return `${ what }${ route.story ? route.storyAfter ? ` + Story ${ route.storyAfter } min later` : " + Story" : "" } · ${ files > 1 ? `${ files } ${ ext }` : ext }`;
 }
