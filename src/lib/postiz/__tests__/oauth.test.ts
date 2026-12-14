@@ -2,7 +2,7 @@ import type {
   PostizChannel
 } from "../client";
 import {
-  connectionFrom, postizHomeOf, postizServer, safePath, signedIn
+  connectionFrom, postizHomeOf, postizOffer, postizServer, safePath, signedIn
 } from "../oauth";
 import {
   DEFAULT_RHYTHM
@@ -189,6 +189,54 @@ describe(
           phrases: kept.phrases,
           dayStart: "2026-01-01"
         } );
+      }
+    );
+  }
+);
+
+describe(
+  "a Postiz known from another device",
+  () => {
+    it(
+      "is offered by its own address when none is open here",
+      () => {
+        expect( postizOffer(
+          false,
+          {
+            apiBase: "https://postiz.example/api/public/v1"
+          }
+        ) ).toEqual( {
+          home: "https://postiz.example",
+          host: "postiz.example"
+        } );
+      }
+    );
+
+    it(
+      "is not offered once a Postiz is open here, nor when nothing came",
+      () => {
+        expect( postizOffer(
+          true,
+          {
+            apiBase: "https://postiz.example/api/public/v1"
+          }
+        ) ).toBeNull();
+        expect( postizOffer(
+          false,
+          null
+        ) ).toBeNull();
+      }
+    );
+
+    it(
+      "is not offered at an address a sign-in could not start from",
+      () => {
+        expect( postizOffer(
+          false,
+          {
+            apiBase: "http://postiz.example/api/public/v1"
+          }
+        ) ).toBeNull();
       }
     );
   }

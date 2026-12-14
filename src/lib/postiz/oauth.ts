@@ -48,6 +48,7 @@ import {
 export const POSTIZ_CALLBACK_PATH = "/auth/postiz";
 
 const PENDING_KEY = "sketchbook.postiz.signin";
+const PROBLEM_KEY = "sketchbook.postiz.problem";
 
 interface Pending {
   home: string;
@@ -305,6 +306,61 @@ export async function keepPostiz(
     Date.now()
   ) );
   clearPendingPostiz( local() );
+}
+
+/**
+ * A Postiz this browser knows without being able to open it: connected on
+ * another device, its address and choices came through the cloud sync
+ * (`carry.ts`), what opens it never does. One sign-in to it and it is live
+ * here — the menu offers that, and a Sésame sign-in goes on to it by itself
+ * (`src/lib/stockage/afterSignIn.ts`).
+ */
+export interface PostizOffer {
+  /** The Postiz's own address, where its sign-in page is. */
+  home: string;
+  host: string;
+}
+
+/** What to offer, or null: nothing came, or a Postiz is already open here. Pure. */
+export function postizOffer(
+  connected: boolean, pending: Pick<CarriedPostiz, "apiBase"> | null
+): PostizOffer | null {
+  if ( connected || !pending ) {
+    return null;
+  }
+
+  try {
+    const home = postizHomeOf( pending.apiBase );
+
+    return {
+      home,
+      host: new URL( home ).host
+    };
+  } catch {
+    // An address a sign-in could not start from is not offered.
+    return null;
+  }
+}
+
+/**
+ * Why a sign-in started outside Publishing did not leave for Postiz (the
+ * menu's line, the step after a Sésame sign-in): kept for the tab, across a
+ * reload, until Publishing opens and says it. Atelier's `postizProblem`.
+ */
+export function notePostizProblem( error: unknown ): void {
+  session()?.setItem(
+    PROBLEM_KEY,
+    error instanceof Error ? error.message : String( error )
+  );
+}
+
+export function postizProblem(): string | null {
+  return session()?.getItem( PROBLEM_KEY ) || null;
+}
+
+/** Publishing has said it: it is not said twice. */
+export function clearPostizProblem(): void {
+  session()?.removeItem( PROBLEM_KEY );
 }
 
 /** A connection opened by signing in, rather than by a pasted key: Postiz's tokens say so. Pure. */

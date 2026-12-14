@@ -24,7 +24,6 @@ import {
   Moon,
   Paintbrush,
   PanelsLeftRight,
-  Send,
   Wrench,
   Share2,
   Sun,
@@ -32,6 +31,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import PublishingMenuItems from "@/components/PublishingMenuItems";
 import PublishingPeek from "@/components/PublishingPeek";
 import StockageMenuItems from "@/components/StockageMenuItems";
 import {
@@ -71,7 +71,10 @@ import {
   connectBridge, disconnectBridge, getBridgeStatus, subscribeBridge, type BridgeStatus
 } from "@/lib/agent/studioBridge";
 import {
-  onOpenPublishing, usePostiz
+  postizProblem
+} from "@/lib/postiz/oauth";
+import {
+  onOpenPublishing, openPublishing, usePostiz
 } from "@/lib/postiz/usePostiz";
 import {
   useMenuCovered
@@ -251,6 +254,17 @@ function MenuBar( {
   // Export's "accounts" link (and anything else) opens Publishing through here.
   useEffect(
     () => onOpenPublishing( () => setPublishingOpen( true ) ),
+    []
+  );
+
+  // A sign-in to Postiz that could not start before this page loaded (the step
+  // after a Sésame sign-in): Publishing opens and says why.
+  useEffect(
+    () => {
+      if ( postizProblem() ) {
+        openPublishing();
+      }
+    },
     []
   );
 
@@ -856,32 +870,13 @@ function MenuBar( {
           )}
         </MenuItem>
         {/* The person's own Postiz: publish or schedule an export from the
-            Export dialog — components/PublishingDialog.tsx. */}
-        <MenuItem>
-          {( {
-            focus
-          } ) => (
-            <button
-              type="button"
-              onClick={ () => setPublishingOpen( true ) }
-              className={ clsx(
-                itemClass,
-                focus && "bg-hover"
-              ) }
-            >
-              <Send className="h-4 w-4 text-foreground/70" />
-              <span className="flex-1 text-left">Publishing</span>
-              <span className="flex items-center gap-1.5 font-mono text-[10px] text-label">
-                {mounted && postiz ? (
-                  <>
-                    <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    {postiz.channels.length} account{postiz.channels.length === 1 ? "" : "s"}
-                  </>
-                ) : "set up"}
-              </span>
-            </button>
-          )}
-        </MenuItem>
+            Export dialog — components/PublishingDialog.tsx. One connected on
+            another device is offered a one-click sign-in here. */}
+        <PublishingMenuItems
+          itemClass={ itemClass }
+          mounted={ mounted }
+          onOpen={ () => setPublishingOpen( true ) }
+        />
         {/* What goes out next, and a failure if there is one — to the gallery (lab 3 Q2). */}
         {mounted && postiz && <PublishingPeek postiz={ postiz } />}
         {/* The person's shared storage, through Sésame: the gallery, the Plan
