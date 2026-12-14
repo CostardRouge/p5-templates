@@ -733,9 +733,13 @@ function fill(
     );
 
     if ( !def ) {
-      lines[ lines.length - 1 ].push( {
-        text: `{${ s.pill }}`
-      } );
+      // A phrase he deleted says nothing in the words that go out; any other
+      // unknown pill stays visible as written.
+      if ( !s.pill.startsWith( "phrase:" ) ) {
+        lines[ lines.length - 1 ].push( {
+          text: `{${ s.pill }}`
+        } );
+      }
 
       continue;
     }

@@ -87,6 +87,19 @@ describe(
     );
 
     it(
+      "says nothing for a phrase he deleted, in the words that go out",
+      () => {
+        expect( composeCaption(
+          "{title} {phrase:house}",
+          ctx( {
+            phrases: []
+          } ),
+          "instagram"
+        ).text ).toBe( "Iridescent · Peaks shell" );
+      }
+    );
+
+    it(
       "keeps the templates written before the pills",
       () => {
         expect( composeCaption(

@@ -145,6 +145,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A phrase you deleted no longer goes out as raw `{phrase:…}` text in a post's words.
+
 - Scenes of a reel no longer come out black: a sketch cut into a series, a recap or a reel you build now plays
   with its own default settings instead of none. One sketch (36 Days of Type · 7) also failed as a scene for a
   reason of its own, fixed too.
