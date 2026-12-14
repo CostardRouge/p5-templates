@@ -33,6 +33,16 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Added
 
+- **Several posts a day, one piece a day.** With your rhythm set account by account, a day may hold several sends —
+  Threads in the morning, Instagram at noon, TikTok in the evening — and the Plan gives that day ONE sketch,
+  unrolled over all its sends: one approval covers the day, and *Render & schedule* renders each file once and sends
+  each send at its own time. A post elsewhere that day no longer closes it; only the send it sits on.
+- **New things a slot can post**: a *Detail* (a square picture of the piece), a *Line* (words alone on Threads, X or
+  Bluesky, no file), a story five minutes after its Instagram post, and a TikTok slot that goes out only on a day
+  Instagram posts a Reel.
+- The rhythm's panel warns when an account posts more a day than its network takes well (Instagram 1, Threads 2,
+  TikTok 1) — a warning, never a limit.
+
 - **Your rhythm, account by account.** *Rhythm* in the gallery's Plan (or *Edit* in Menu › Publishing) opens one
   table: a row per account, a column per day. Each slot says what it posts — a Reel, a carousel, a picture, a story or
   a video, only what that network takes. Tick other accounts on a slot and

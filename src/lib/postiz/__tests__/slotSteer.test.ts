@@ -246,6 +246,8 @@ describe(
             ig: "carousel"
           },
           story: [],
+          storyAfter: {},
+          text: [],
           from: {
             ig: "loop"
           }

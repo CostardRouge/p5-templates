@@ -2,7 +2,8 @@
  * The person's publishing RHYTHM — ported unchanged from Atelier
  * (`src/shared/sources/postiz/rhythm.ts`, its lab 12): the week's slots
  * (Tuesday 9:00, Friday 19:00, Sunday 10:00 in Paris by default), a ceiling
- * of posts a week, never two the same day. Export proposes the next free slot
+ * of posts a week, never two the same day (a rhythm set account by account
+ * lifts that rule: `manySendsADay`). Export proposes the next free slot
  * and SAYS when a choice breaks the rhythm; it never forbids it. Posts made
  * from Atelier on the same Postiz take their slots here too.
  *
@@ -281,21 +282,100 @@ export function upcomingSlots(
   );
 }
 
+/**
+ * The day of a piece (lab 11, «publier en volume»): on a rhythm set account
+ * by account, every send of `at`'s local day from `at` on — Threads 9:10,
+ * 11:40, Instagram 12:30, TikTok 18:00 — read from the rhythm alone, so what
+ * a line covers never moves when another post lands; elsewhere `at` alone.
+ */
+export function daySends(
+  rhythm: Rhythm, at: Date | string
+): Date[] {
+  const start = typeof at === "string" ? new Date( at ) : at;
+
+  if ( !manySendsADay( rhythm ) || Number.isNaN( start.getTime() ) ) {
+    return [
+      start
+    ];
+  }
+  const day = localDay(
+    start,
+    rhythm.timeZone
+  );
+
+  return [
+    start,
+    ...upcomingSlots(
+      rhythm,
+      start,
+      Math.max(
+        1,
+        rhythm.slots.length
+      )
+    ).filter( ( s ) => localDay(
+      s,
+      rhythm.timeZone
+    ) === day )
+  ];
+}
+
+/** `9:10` — an instant's wall-clock time in `timeZone`. */
+export function timeOf(
+  at: Date, timeZone: string
+): string {
+  const w = wallClock(
+    at,
+    timeZone
+  );
+
+  return `${ w.h }:${ String( w.mi ).padStart(
+    2,
+    "0"
+  ) }`;
+}
+
 /** A slot is TAKEN when a post already goes out within this many minutes of it. */
 const TAKEN_MIN = 90;
+
+/**
+ * A rhythm set account by account plans several sends on one day on purpose
+ * (lab 11, «publier en volume»: Threads in the morning, Instagram at noon,
+ * TikTok in the evening — one piece unrolled over its day). Such a rhythm
+ * drops the old «never two the same day» rule, and a planned post takes only
+ * the send NEAREST to it, so sends 50 minutes apart do not take each other.
+ * The one-for-all rhythm keeps both old rules exactly.
+ */
+export function manySendsADay( rhythm: Pick<Rhythm, "accounts"> ): boolean {
+  return Boolean( rhythm.accounts );
+}
 
 /** The slots of the rhythm from `from` on, each marked taken when a planned post already sits on it. */
 export function slotsWithState(
   rhythm: Rhythm, planned: readonly Date[], from: Date, n = 6
 ): { at: Date;
   taken: boolean }[] {
-  return upcomingSlots(
+  const all = upcomingSlots(
     rhythm,
     from,
     n + planned.length
-  ).map( ( at ) => ( {
+  );
+  const near = (
+    p: Date, at: Date
+  ) => Math.abs( p.getTime() - at.getTime() ) <= TAKEN_MIN * 60_000;
+  const nearest = ( p: Date ) => all.reduce(
+    (
+      best, at
+    ) => Math.abs( p.getTime() - at.getTime() ) < Math.abs( p.getTime() - best.getTime() ) ? at : best,
+    all[ 0 ]
+  );
+  const many = manySendsADay( rhythm );
+
+  return all.map( ( at ) => ( {
     at,
-    taken: planned.some( ( p ) => Math.abs( p.getTime() - at.getTime() ) <= TAKEN_MIN * 60_000 )
+    taken: planned.some( ( p ) => near(
+      p,
+      at
+    ) && ( !many || nearest( p ).getTime() === at.getTime() ) )
   } ) )
     .slice(
       0,
@@ -303,7 +383,7 @@ export function slotsWithState(
     );
 }
 
-/** The first slot no planned post holds, nor its day. */
+/** The first slot no planned post holds, nor its day (that day only on the one-for-all rhythm). */
 export function nextFreeSlot(
   rhythm: Rhythm, planned: readonly Date[], from: Date
 ): Date | null {
@@ -316,7 +396,7 @@ export function nextFreeSlot(
     if ( s.taken ) {
       continue;
     }
-    if ( planned.some( ( p ) => localDay(
+    if ( !manySendsADay( rhythm ) && planned.some( ( p ) => localDay(
       p,
       rhythm.timeZone
     ) === localDay(
@@ -466,7 +546,11 @@ export function rhythmWarnings(
     rhythm.timeZone
   );
 
-  if ( planned.some( ( p ) => localDay(
+  if ( manySendsADay( rhythm ) ) {
+    if ( planned.some( ( p ) => Math.abs( p.getTime() - at.getTime() ) <= TAKEN_MIN * 60_000 ) ) {
+      out.push( `Another post already goes out within ${ TAKEN_MIN } minutes.` );
+    }
+  } else if ( planned.some( ( p ) => localDay(
     p,
     rhythm.timeZone
   ) === day ) ) {

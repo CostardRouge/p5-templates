@@ -9,7 +9,7 @@
  */
 
 import {
-  localDay, slotsWithState, weekOf, zonedInstant, type Rhythm
+  localDay, manySendsADay, slotsWithState, weekOf, zonedInstant, type Rhythm
 } from "@/lib/postiz/rhythm";
 import {
   plannedInstants
@@ -255,7 +255,9 @@ export function freeSlots(
     s.at,
     tz
   ) === monday );
-  const busy = new Set( live.map( ( at ) => localDay(
+  // The one-for-all rhythm closes a day that already has a post; a rhythm set
+  // account by account plans several sends a day and closes only the taken send.
+  const busy = new Set( manySendsADay( rhythm ) ? [] : live.map( ( at ) => localDay(
     at,
     tz
   ) ) );

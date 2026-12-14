@@ -17,6 +17,9 @@ import {
 import {
   steerAt
 } from "../postiz/slotSteer";
+import {
+  daySends
+} from "../postiz/rhythm";
 import type {
   ExportVariant
 } from "../export/variants";
@@ -53,17 +56,90 @@ export function lineDraft(
   } : draft;
 }
 
-/** The accounts a draft goes to: its own ticks or the connection's defaults, an invited collaborator aside. Pure. */
+/**
+ * The sends a line's piece goes out on (lab 11), ISO: the day's sends read
+ * from the rhythm (`daySends`) that some account takes — the slot itself on
+ * the one-for-all rhythm. What an approval covers and what the queue sends.
+ */
+export function pieceDay(
+  conn: PostizConnection, slot: Date | string
+): string[] {
+  const day = daySends(
+    conn.rhythm,
+    slot
+  ).map( ( at ) => at.toISOString() );
+
+  return day.length < 2 ? day : day.filter( (
+    at, i
+  ) => i === 0 || steerAt(
+    conn,
+    at
+  ) );
+}
+
+/**
+ * The draft one send of a piece's day goes out with (lab 11): on a day of
+ * several sends, the accounts he ticked himself keep only those this send
+ * names — otherwise every send would go to every ticked account. One send, or
+ * no ticks of his own: the draft as it is. Pure.
+ */
+export function sendDraft(
+  draft: PostDraft, conn: PostizConnection, at: Date | string, sends: number
+): PostDraft {
+  if ( sends < 2 || !draft.channelIds ) {
+    return draft;
+  }
+  const here = new Set( steerAt(
+    conn,
+    at
+  )?.accounts ?? [] );
+
+  return {
+    ...draft,
+    channelIds: draft.channelIds.filter( ( id ) => here.has( id ) )
+  };
+}
+
+/**
+ * The accounts a draft goes to: its own ticks or the connection's defaults, an
+ * invited collaborator aside. `at` may be every send of a piece's day
+ * (`daySends`): then the accounts of all of them. Pure.
+ */
 export function tickedAccounts(
-  draft: PostDraft, conn: PostizConnection, at?: Date | string | null
+  draft: PostDraft, conn: PostizConnection, at?: Date | string | null | readonly ( Date | string )[]
 ): string[] {
   const invited = new Set( draft.collabAccounts );
   const live = new Set( conn.channels.map( ( c ) => c.id ) );
 
+  if ( Array.isArray( at ) ) {
+    const list = at as readonly ( Date | string )[];
+
+    if ( list.length !== 1 ) {
+      return [
+        ...new Set( list.flatMap( ( one ) => tickedAccounts(
+          sendDraft(
+            draft,
+            conn,
+            one,
+            list.length
+          ),
+          conn,
+          one
+        ) ) )
+      ].sort();
+    }
+
+    return tickedAccounts(
+      draft,
+      conn,
+      list[ 0 ]
+    );
+  }
+
   // On a send of the rhythm the slot's accounts are the ticked ones, unless he ticked his own (`slotSteer.ts`).
   return ( draft.channelIds ?? steerAt(
     conn,
-    at
+    at as Date | string | null | undefined
   )?.accounts ?? conn.defaultChannelIds ).filter( ( id ) => live.has( id ) && !invited.has( id ) ).sort();
 }
 
@@ -88,7 +164,7 @@ function fnv( text: string ): string {
  * could tell apart gives another.
  */
 export function wordsStamp(
-  draft: PostDraft, conn: PostizConnection, at?: Date | string | null
+  draft: PostDraft, conn: PostizConnection, at?: Date | string | null | readonly ( Date | string )[]
 ): string {
   const ids = tickedAccounts(
     draft,
