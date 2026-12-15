@@ -14,8 +14,11 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - **One sign-in brings your Postiz too.** Signing in with Sésame on a new device now fetches your work at once,
   then goes on to the Postiz you connected on another device: its page asks you to authorise this browser and
   brings you back with your accounts, rhythm and phrases — no address to type, nothing to look for in Publishing.
-- On a device already signed in, the menu says it: *Sign in to Postiz*, with your Postiz’s address, connects it in
-  one click. The Publishing line reads *connect Postiz* until one is connected.
+- On a device already signed in, the menu’s Publishing line says *sign in* when your Postiz is waiting from another
+  device, and one tap on it goes straight to that Postiz. It reads *connect Postiz* until one is connected.
+- Publishing opens on *Sign in to your Postiz*: the address field and the sign-in button come first, and the
+  button no longer looks unavailable before an address is typed. Letting your Postiz answer this site is a fold
+  under it, which opens by itself when your Postiz does not answer.
 - When your Postiz has revoked a browser’s sign-in, Publishing offers *Sign in again* with the address filled in,
   and keeps your accounts, rhythm and phrases.
 

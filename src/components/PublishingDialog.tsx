@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import {
-  useEffect, useState
+  useEffect, useRef, useState
 } from "react";
 
 import ChannelChip from "@/components/ChannelChip";
@@ -297,6 +297,7 @@ export default function PublishingDialog( {
     address,
     setAddress
   ] = useState( () => conn ? postizHome( conn.apiBase ) : pending ? postizHome( pending.apiBase ) : "" );
+  const addressRef = useRef<HTMLInputElement>( null );
   const [
     key,
     setKey
@@ -548,32 +549,7 @@ export default function PublishingDialog( {
             </div>
 
             <ol className="m-0 flex list-none flex-col gap-5 p-0">
-              <Step n={ 1 } title="Let your Postiz answer this site" done={ corsDone } hot={ health === "down" }>
-                {corsDone ? (
-                  <Hint>It answers <code className="font-mono text-xs text-foreground">{origin}</code>.</Hint>
-                ) : (
-                  <>
-                    <Hint>A Postiz only answers the websites it knows. Add this address to the origins it allows, for its public API and its sign-in (<code className="font-mono text-xs text-foreground">/api/public/</code> and <code className="font-mono text-xs text-foreground">/api/oauth/</code>) — the list Atelier is already on:</Hint>
-                    <div className="relative">
-                      <pre aria-label="This site’s address" className="m-0 select-all break-all rounded-lg border border-theme bg-hover py-2.5 pl-3 pr-20 font-mono text-xs text-foreground">{origin}</pre>
-                      <button
-                        type="button"
-                        onClick={ () => void navigator.clipboard?.writeText( origin ).then(
-                          () => setCopied( true ),
-                          () => setCopied( false )
-                        ) }
-                        aria-label={ copied ? "Address copied" : "Copy the address" }
-                        className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md border border-theme bg-background px-2 py-1 text-xs text-label transition-colors hover:text-foreground"
-                      >
-                        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                        {copied ? "Copied" : "Copy"}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </Step>
-
-              <Step n={ 2 } title="Sign in to it" done={ ok } hot={ health === "refused" }>
+              <Step n={ 1 } title="Sign in to your Postiz" done={ ok } hot={ health === "refused" || health === "down" }>
                 {connected && conn ? (
                   <Hint>
                     {host} · {signedIn( conn.apiKey ) ? "signed in from this browser" : "the key is kept in this browser"} ·{" "}
@@ -588,6 +564,7 @@ export default function PublishingDialog( {
                     )}
                     <input
                       id="postiz-address"
+                      ref={ addressRef }
                       type="url"
                       inputMode="url"
                       className={ INPUT }
@@ -638,7 +615,12 @@ export default function PublishingDialog( {
                       </>
                     ) : (
                       <div className="flex flex-wrap items-center gap-3">
-                        <button type="button" className={ INK } disabled={ !hasAddress || health === "asking" } onClick={ () => void signIn() }>
+                        <button
+                          type="button"
+                          className={ INK }
+                          disabled={ health === "asking" }
+                          onClick={ () => hasAddress ? void signIn() : addressRef.current?.focus() }
+                        >
                           {health === "asking" ? "Asking…" : conn ? "Sign in again" : "Sign in to Postiz"}
                         </button>
                         <button type="button" className={ GHOST } onClick={ () => setWithKey( true ) }>
@@ -652,9 +634,38 @@ export default function PublishingDialog( {
                     )}
                   </>
                 )}
+                {!corsDone && (
+                  <details
+                    open={ health === "down" }
+                    className="group rounded-lg border border-theme px-3 py-2"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-medium text-label hover:text-foreground">
+                      First time here? Let your Postiz answer this site
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <div className="mt-2 flex flex-col gap-2">
+                      <Hint>A Postiz only answers the websites it knows. Add this address to the origins it allows, for its public API and its sign-in (<code className="font-mono text-xs text-foreground">/api/public/</code> and <code className="font-mono text-xs text-foreground">/api/oauth/</code>) — the list Atelier is already on:</Hint>
+                      <div className="relative">
+                        <pre aria-label="This site’s address" className="m-0 select-all break-all rounded-lg border border-theme bg-hover py-2.5 pl-3 pr-20 font-mono text-xs text-foreground">{origin}</pre>
+                        <button
+                          type="button"
+                          onClick={ () => void navigator.clipboard?.writeText( origin ).then(
+                            () => setCopied( true ),
+                            () => setCopied( false )
+                          ) }
+                          aria-label={ copied ? "Address copied" : "Copy the address" }
+                          className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md border border-theme bg-background px-2 py-1 text-xs text-label transition-colors hover:text-foreground"
+                        >
+                          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                          {copied ? "Copied" : "Copy"}
+                        </button>
+                      </div>
+                    </div>
+                  </details>
+                )}
               </Step>
 
-              <Step n={ 3 } title="Choose where posts go">
+              <Step n={ 2 } title="Choose where posts go">
                 {!conn ? (
                   <Hint>Once your Postiz answers, its accounts appear here: tick the ones Export proposes by default.</Hint>
                 ) : (
