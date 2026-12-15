@@ -5,7 +5,7 @@ import {
 } from "@/lib/workspace/carry";
 
 import {
-  PostizClient, PostizError, postizHome
+  PostizClient, PostizError, postizHome, refuseOwnAddress
 } from "./client";
 import {
   DEFAULT_PHRASES
@@ -76,8 +76,10 @@ function local(): Storage | null {
 
 const isLoopback = ( url: URL ) => url.hostname === "localhost" || url.hostname === "127.0.0.1";
 
-/** The Postiz itself from what the person typed: its page, or its API's address. Pure. */
-export function postizHomeOf( raw: string ): string {
+/** The Postiz itself from what the person typed: its page, or its API's address; never `here`, this page's origin. Pure. */
+export function postizHomeOf(
+  raw: string, here?: string
+): string {
   let url: URL;
 
   try {
@@ -88,6 +90,10 @@ export function postizHomeOf( raw: string ): string {
   if ( url.protocol !== "https:" && !isLoopback( url ) ) {
     throw new PostizError( "A Postiz must be reached over https." );
   }
+  refuseOwnAddress(
+    raw,
+    here
+  );
 
   return postizHome( `${ url.origin }${ url.pathname }`.replace(
     /\/+$/,
@@ -127,7 +133,10 @@ const insecure = (
 export async function startPostizSignIn(
   address: string, returnTo: string = window.location.pathname + window.location.search
 ): Promise<void> {
-  const home = postizHomeOf( address );
+  const home = postizHomeOf(
+    address,
+    window.location.origin
+  );
   const oauth = await import( "oauth4webapi" );
   const as = postizServer( home );
   let registered: Response;
@@ -162,8 +171,9 @@ export async function startPostizSignIn(
   try {
     clientId = ( await oauth.processDynamicClientRegistrationResponse( registered ) ).client_id;
   } catch {
-    throw new PostizError( registered.status === 404
-      ? "No sign-in at that address: this Postiz is too old for it, or it is not one. An API key may still work."
+    // 404 / 405: something answers there, but it takes no sign-in — a wrong address far more often than an old Postiz.
+    throw new PostizError( registered.status === 404 || registered.status === 405
+      ? `No Postiz sign-in at that address (${ registered.status }): check it is your Postiz’s — or it is too old for a sign-in, and an API key works.`
       : `This Postiz refused to let Sketchbook sign in (${ registered.status }). An API key works meanwhile.` );
   }
 

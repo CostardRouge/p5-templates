@@ -562,6 +562,7 @@ export default function PublishingDialog( {
                     {pending && !conn && (
                       <Hint>Your accounts, handles, rhythm and phrases came from another device: sign in to your Postiz and they apply here.</Hint>
                     )}
+                    <label htmlFor="postiz-address" className={ LEGEND }>Your Postiz address</label>
                     <input
                       id="postiz-address"
                       ref={ addressRef }
@@ -577,7 +578,6 @@ export default function PublishingDialog( {
                       } }
                       placeholder="https://postiz.example"
                       spellCheck={ false }
-                      aria-label="Postiz address"
                     />
                     {withKey ? (
                       <>

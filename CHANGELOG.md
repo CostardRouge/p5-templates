@@ -24,6 +24,10 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- Pasting Sketchbook’s own address into Publishing’s Postiz field, where the setup shows it, is now refused with a
+  word saying so, instead of a confusing «refused to let Sketchbook sign in (405)». The field is labelled *Your
+  Postiz address*, and an address that is not a Postiz says to check it.
+
 - After signing in with Sésame, the gallery and settings no longer wait several minutes for their first sync.
 - The reminder that your Postiz accounts had arrived from another device vanished as the page reloaded; it now
   stays in the menu until this browser is signed in to Postiz.

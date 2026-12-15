@@ -73,6 +73,15 @@ describe(
       () => {
         expect( () => postizHomeOf( "postiz.example" ) ).toThrow( /https/ );
         expect( () => postizHomeOf( "http://postiz.example" ) ).toThrow( /https/ );
+        // The setup shows this site's address to copy: pasted into the Postiz field, it is refused.
+        expect( () => postizHomeOf(
+          "https://p5.steeve.website/",
+          "https://p5.steeve.website"
+        ) ).toThrow( /Sketchbook’s own address/ );
+        expect( postizHomeOf(
+          "https://postiz.example",
+          "https://p5.steeve.website"
+        ) ).toBe( "https://postiz.example" );
       }
     );
 
