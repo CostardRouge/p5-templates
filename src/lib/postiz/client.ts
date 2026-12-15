@@ -873,10 +873,37 @@ export class PostizClient {
 }
 
 /** The first of `candidates` whose `/is-connected` answers with this key — the API's base, or the reason none did. */
+/**
+ * Refuses Sketchbook's own address typed as the Postiz's: the setup shows this
+ * site's address to copy into Postiz, and a phone pastes it into the wrong
+ * field (2026-12-15). `here` is this page's origin. Pure.
+ */
+export function refuseOwnAddress(
+  raw: string, here: string | undefined
+): void {
+  let origin: string;
+
+  try {
+    origin = new URL( raw.trim() ).origin;
+  } catch {
+    return;
+  }
+  if ( here && origin === here ) {
+    throw new PostizError( "That is Sketchbook’s own address. Type your Postiz’s — the one you open to use Postiz." );
+  }
+}
+
+const pageOrigin = () => typeof window === "undefined" ? undefined : window.location.origin;
+
 export async function findApi(
   raw: string, apiKey: string, fetchImpl?: FetchLike
 ): Promise<PostizClient> {
   let last: unknown = null;
+
+  refuseOwnAddress(
+    raw,
+    pageOrigin()
+  );
 
   for ( const base of apiCandidates( raw ) ) {
     const client = new PostizClient(
