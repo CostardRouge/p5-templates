@@ -252,7 +252,7 @@ Keeping these so they are not re-proposed:
 - [x] **GSAP integration** — optional GSAP animation library for templates; `useGsap` hook providing a timeline synced to the recording frame clock
 - [ ] **Lottie support** — load and play Lottie JSON animations frame-by-frame in sync with recording; `LottieLayer` component or P5 utility
 - [ ] **Animated HTML templates** — templates built with HTML + CSS animations (or GSAP/Lottie) recorded the same way as P5 sketches; requires generic engine handler first
-- [ ] **Cavalry integration** — research spike: can Cavalry export to a web-renderable format the engine can consume?
+- [x] **Cavalry integration** — research spike: can Cavalry export to a web-renderable format the engine can consume? Answered 2026-12-22: only through its Web Player, which Cavalry has put on hold; the engine written for it is closed (`docs/memory/closed-branches.md`)
 - [ ] **Code editor** — embed Monaco in the sketch page for live template editing; changes hot-reload the sketch; draft / save / version controls needed
 
 ---
