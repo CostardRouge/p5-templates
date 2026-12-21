@@ -47,6 +47,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   radius needs. In the breakdown, bars and colour chips now sit level with the letters, and a group too big for the
   canvas is set smaller instead of running off it.
 - The breakdown's *Roll* and *Rise* value styles no longer stop a 3D sketch.
+- The trace-vectors sketches no longer stop while a breakdown or a montage plays through their number of steps.
 - Switching a setting between two kinds and back (a sound's *Repeat*, a sequence's transition…) finds what you had set
   for each, instead of starting from its defaults again.
 - Pasting Sketchbook’s own address into Publishing’s Postiz field, where the setup shows it, is now refused with a
