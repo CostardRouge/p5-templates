@@ -21,7 +21,6 @@ describe(
       status: string = "active"
     ): JobModel => ( {
       id: "test-job",
-      snapshotId: null,
       progress,
       status: status as any,
       sketch: "test-sketch",
@@ -32,6 +31,7 @@ describe(
       recordingStartAt: null,
       recordingEndAt: null,
       recordingDuration: null,
+      error: null,
       options: {},
       createdAt: new Date(),
       updatedAt: new Date()

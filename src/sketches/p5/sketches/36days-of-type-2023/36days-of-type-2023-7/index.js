@@ -13,6 +13,10 @@ import animation from "@/p5/utils/animation.js";
 import string from "@/p5/utils/string.js";
 
 import addScreenPositionFunction from "@/utils/addScreenPositionFunction.js";
+import {
+  paintBackground,
+  resolveBackground
+} from "@/p5/utils/background.js";
 
 const sketchState = sketch.state( () => ( {
   interactive: {
@@ -40,16 +44,23 @@ sketch.setup( async( {
 } ) => {
   const p = getP5();
 
-  _loadedP5Class = await loadP5Class();
-
-  sketchState.shape.graphics = p.createGraphics(
+  // Everything that is THIS run's — its surface, its state — is taken before
+  // the first await. Run as a layer (a scene of a reel), the surface and the
+  // per-instance state point at the layer only for the synchronous head of
+  // setup (`nestedSketch.js`): after an await they are the host page's again,
+  // and the buffer made there landed in the page's state — the layer's own
+  // stayed null and its draw threw, a black scene.
+  const graphics = p.createGraphics(
     p.width,
     p.height,
     "webgl"
   );
 
-  p.background( ...getBackgroundColor() );
-  await addScreenPositionFunction( sketchState.shape.graphics );
+  sketchState.shape.graphics = graphics;
+  paintBackground( getBackgroundColor() );
+
+  _loadedP5Class = await loadP5Class();
+  await addScreenPositionFunction( graphics );
 } );
 
 // Multi-layer boolean mask delegated to the shared gridMask utility. Each font
@@ -104,11 +115,17 @@ function createGridAlphaPoints(
 }
 
 const getBackgroundColor = () =>
-  options.sketch?.backgroundColor ?? [
-    246,
-    235,
-    225
-  ];
+  resolveBackground(
+    options.sketch?.backgroundColor,
+    {
+      fallback: [
+        246,
+        235,
+        225
+      ],
+      palette: options.sketch.colors?.palette
+    }
+  );
 
 // Where the interactive "cursor" is this frame, in canvas pixels: the mouse,
 // or a scripted lissajous sweep. Null in the non-interactive wave modes.
@@ -155,7 +172,7 @@ sketch.draw( () => {
   const p = getP5();
 
   p.clear();
-  p.background( ...getBackgroundColor() );
+  paintBackground( getBackgroundColor() );
 
   const size = options.sketch?.shape?.size * p.width ?? p.width;
   const sampleFactor = options.sketch?.shape?.sampleFactor ?? 0.1;
@@ -279,7 +296,7 @@ sketch.draw( () => {
     const hueMultiplier = options.sketch?.color?.hueMultiplier ?? 2;
     const opacityFactor = options.sketch?.color?.opacityFactor ?? 1.5;
 
-    const tint = colors.rainbow( {
+    const tint = colors.palette( options.sketch.colors?.palette )( {
       hueOffset: animation.circularProgression,
       hueIndex:
         sketchState.shape.graphics.map(

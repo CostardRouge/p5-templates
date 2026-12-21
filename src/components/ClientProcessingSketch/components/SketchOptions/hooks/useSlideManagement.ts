@@ -12,8 +12,14 @@ import {
 import deepClone from "@/utils/deepClone";
 import makeSlideId from "@/utils/makeSlideId";
 import {
+  effectiveSlideInteractive
+} from "@/utils/migrateInteractiveOptions";
+import {
   indexToLetters, makeCopyName, nextSlideLetter
 } from "@/utils/slideNaming";
+import {
+  isSlideFramePending, showSlide
+} from "@/lib/slideFrame";
 import makeDefaultSlide from "../utils/makeDefaultSlide";
 import type {
   CaptureThumbnailOptions
@@ -41,6 +47,8 @@ type UseSlideManagementProps = {
   ) => Promise<void>;
   copyThumbnail?: ( fromSlideId: string, toSlideId: string ) => void;
   enableThumbnails: boolean;
+  /** The loop is stopped: a slide switched to is not drawn by itself. */
+  paused?: boolean;
   pendingThumbnailCaptureRef: React.MutableRefObject<number | null>;
 };
 
@@ -57,6 +65,7 @@ export function useSlideManagement( {
   captureThumbnail,
   copyThumbnail,
   enableThumbnails,
+  paused = false,
   pendingThumbnailCaptureRef
 }: UseSlideManagementProps ) {
   const [
@@ -75,13 +84,17 @@ export function useSlideManagement( {
   // return click. `null` = no deferred switch pending.
   const pendingSwitchTargetRef = useRef<{ index: number | undefined } | null>( null );
   const onActiveSlideChangeRef = useRef( onActiveSlideChange );
+  // Read when a switch lands, up to 350 ms after the click that asked for it.
+  const pausedRef = useRef( paused );
 
   useEffect(
     () => {
       onActiveSlideChangeRef.current = onActiveSlideChange;
+      pausedRef.current = paused;
     },
     [
-      onActiveSlideChange
+      onActiveSlideChange,
+      paused
     ]
   );
 
@@ -117,9 +130,10 @@ export function useSlideManagement( {
       setActiveSlideIndex( nextIndex );
       notifyActiveSlideChange( nextIndex );
 
-      if ( typeof window.setSlide === "function" ) {
-        window.setSlide( nextIndex ?? 0 );
-      }
+      showSlide(
+        nextIndex ?? 0,
+        pausedRef.current
+      );
     },
     [
       slideFields.length,
@@ -158,14 +172,17 @@ export function useSlideManagement( {
         setActiveSlideIndex( index );
         notifyActiveSlideChange( index );
 
-        if ( typeof window.setSlide === "function" ) {
-          window.setSlide( index ?? 0 );
-        }
+        showSlide(
+          index ?? 0,
+          pausedRef.current
+        );
 
         // Capture the incoming slide's thumbnail after it finishes rendering.
         // Skip if a pending add/duplicate capture is already scheduled — that
-        // effect owns the capture for newly created slides.
+        // effect owns the capture for newly created slides. Skip a slide whose
+        // frame is still to come too: SketchOptions captures it when it does.
         if (
+          !isSlideFramePending() &&
           enableThumbnails &&
           captureThumbnail &&
           index !== undefined &&
@@ -299,6 +316,18 @@ export function useSlideManagement( {
           : undefined;
       const inheritedSketch =
         activeSketch ?? currentGlobalSketch ?? sketchFormValues;
+      // The modulation on screen comes along for the same reason. A slide
+      // created without it kept PLAYING the root's bindings (the engine reads
+      // a slide's `interactive` key by key over the root's) while the editor,
+      // which only reads the slide's own namespace, showed every pastille dark
+      // — and the first binding added there replaced the root's list
+      // wholesale, silently stopping the rest.
+      const inheritedInteractive = effectiveSlideInteractive(
+        getValues( "interactive" ),
+        effectiveActiveIndex !== undefined
+          ? getValues( `slides.${ effectiveActiveIndex }.interactive` )
+          : undefined
+      );
 
       // The next free letter, skipping numbered copies so they never inflate
       // the count (A, A-1, B, B-1, B-2 → "C", not "F").
@@ -314,7 +343,8 @@ export function useSlideManagement( {
         size: currentGlobalSize ? deepClone( currentGlobalSize ) : currentGlobalSize,
         animation: currentGlobalAnimation
           ? deepClone( currentGlobalAnimation )
-          : currentGlobalAnimation
+          : currentGlobalAnimation,
+        interactive: inheritedInteractive
       } );
 
       appendSlide( newSlide );
@@ -482,24 +512,19 @@ export function useSlideManagement( {
         }
 
         // Interactive bindings: the slide namespace overrode the root one
-        // key-by-key at runtime (see migrateInteractiveOptions) — keep that
-        // outcome by merging with the slide's keys winning.
+        // key-by-key at runtime (see effectiveSlideInteractive) — keep that
+        // outcome, the slide's keys winning.
         const slideInteractive = lastSlide?.interactive as
           | Record<string, unknown>
           | undefined;
 
         if ( slideInteractive ) {
-          const rootInteractive = ( getValues( "interactive" ) ?? {} ) as Record<
-            string,
-            unknown
-          >;
-
           setValue(
             "interactive",
-            deepClone( {
-              ...rootInteractive,
-              ...slideInteractive
-            } )
+            effectiveSlideInteractive(
+              getValues( "interactive" ),
+              slideInteractive
+            )
           );
         }
       }

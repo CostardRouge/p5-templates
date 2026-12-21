@@ -1,18 +1,26 @@
 # Deploy — event-driven redeploy
 
-How a push to `main` ends up running on the NAS, instantly and without polling
-Docker Hub.
+How a release ends up running on the NAS, instantly and without polling
+Docker Hub. (The public front no longer goes through here: it is a static
+export Cloudflare deploys on every push to `main` — `docs/memory/deployment.md`,
+"The front is static".)
 
 ```
-push main ─▶ GitHub Actions ─▶ build + push image to GHCR
-                             └▶ POST /v1/update ─▶ Watchtower (on the NAS)
-                                                   └▶ re-pull image + recreate app
+Run workflow (on a tag vX.Y.Z or main) ─▶ docker-build.yml ─▶ build + push image to GHCR
+                                                             └▶ POST /v1/update ─▶ Watchtower (on the NAS)
+                                                                                   └▶ re-pull image + recreate app
 ```
+
+No push and no release builds an image any more (2026-11-20: no server runs it).
+"Run workflow" on *Build & Push Docker Image*, with a release tag picked in its
+menu, builds `:X.Y.Z`, `:X.Y` and `:latest`; on `main` it builds `:main` and
+`:latest`.
 
 Two moving parts replace the old "Watchtower polls Docker Hub every minute":
 
 - **Registry:** images are published to **GHCR** (`ghcr.io/costardrouge/p5-templates`)
-  with a moving `:main` tag plus an immutable `:sha-<short>` tag for rollbacks.
+  with moving `:main` / `:latest` tags plus immutable `:X.Y.Z`, `:X.Y` and `:sha-<short>`
+  tags for rollbacks.
   No Docker Hub pull rate-limit.
 - **Trigger:** **Watchtower in HTTP API mode** — it waits for an authenticated
   POST instead of polling. The build calls it the moment the image is pushed.
@@ -20,6 +28,46 @@ Two moving parts replace the old "Watchtower polls Docker Hub every minute":
 > The original `containrrr/watchtower` image was archived in Dec 2025. Use the
 > maintained `nickfedor/watchtower` fork (already set in
 > [`watchtower.compose.yml`](./watchtower.compose.yml)).
+
+---
+
+## 0. Run the recording backend on your own machine
+
+The public site (Cloudflare) has no backend. To record on a server — for you
+alone, on your machine or your LAN — run the full image with the `backend`
+profile and open the studio **that container serves**, not `p5.steeve.website`.
+No Watchtower, no tunnel: sections 1–5 below are only for a NAS that should
+redeploy itself.
+
+1. **An image.** Either pull the published one (GHCR, public) — run *Build &
+   Push Docker Image* by hand first if you want today's `main` rather than the
+   last build — or build it from this checkout with `docker compose build`
+   (`BACKEND_RECORDING=true` in `.env`, so the studio shows the server actions).
+2. **A `.env`** next to `docker-compose.yml` (start from `.env.example`). What
+   matters: `BACKEND_RECORDING=true`; `S3_BUCKET`, `S3_ACCESS_KEY`,
+   `S3_SECRET_KEY` (they also become MinIO's root user); `POSTGRES_DB`,
+   `POSTGRES_USER`, `POSTGRES_PASSWORD`; optionally `APP_IMAGE` to pin a release
+   (`ghcr.io/costardrouge/p5-templates:1.4.0`) and `S3_PUBLIC_ENDPOINT` to the
+   address your browser reaches MinIO at (`http://<machine>:9000`), which the
+   download links are signed for.
+3. **Start it:** `docker compose --profile backend up -d` (or
+   `make dc-up-backend`). The app waits for the three services, applies the
+   migrations, then serves on `:3000`. The bucket is created on the first
+   write; nothing to do in MinIO's console.
+4. **Check it:** `curl http://<machine>:3000/api/health` answers
+   `"backend": { "ready": true, "database": "ok", "redis": "ok", "storage": "ok" }`.
+   Any `down` names the service to look at (`docker compose logs <service>`).
+   Then record something from the studio's Export menu and watch
+   `/recordings`.
+
+Rendering is software WebGL (SwiftShader) whatever the machine:
+`src/utils/createBrowserPage.ts` forces it. A 2D sketch records fine; a shader
+sketch takes about a second a frame at half size (`docs/memory/recording.md`).
+Using a GPU means changing those flags and passing `/dev/dri` to the app
+container — not done yet.
+
+Every API route is unauthenticated (`docs/memory/security.md`): keep `:3000`,
+`:9000` and the database ports on your machine or LAN, never on the internet.
 
 ---
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, {
-  useCallback, useEffect, useState
+  useCallback, useEffect, useRef, useState
 } from "react";
 import dynamic from "next/dynamic";
 import clsx from "clsx";
@@ -18,6 +18,9 @@ import type {
 import {
   useDevActions
 } from "@/hooks/useDevActions";
+import {
+  coverMenu
+} from "@/lib/menuCover";
 
 // Same chunking rationale as SketchOptions: the recording subtree (mediabunny
 // + gif.js encoders, the action buttons, VideoPreviewModal) only compiles when
@@ -110,9 +113,22 @@ export default function CaptureDialog( {
     ]
   );
 
+  const dialogRef = useRef<HTMLDivElement | null>( null );
+
   const hasFooterActions =
     capture.backendRecording ||
       ( devActionsVisible && capture.browserRecordingSupported );
+
+  // Full screen, this dialog owns the whole surface: the global menu button
+  // (fixed top-left, in the root layout) would sit over its title, so it steps
+  // away while the dialog is open.
+  useEffect(
+    () => open && fullScreen ? coverMenu() : undefined,
+    [
+      open,
+      fullScreen
+    ]
+  );
 
   useEffect(
     () => {
@@ -121,9 +137,20 @@ export default function CaptureDialog( {
       }
 
       const handleKeyDown = ( event: KeyboardEvent ) => {
-        if ( event.key === "Escape" ) {
-          requestClose();
+        if ( event.key !== "Escape" ) {
+          return;
         }
+
+        // An Escape meant for a dialog opened OVER this one (Publishing,
+        // from the Post band's "accounts") closes that one only — it used to
+        // close Export too, and with it a finished, unsaved export.
+        const owner = event.target instanceof Element ? event.target.closest( "[role=\"dialog\"]" ) : null;
+
+        if ( owner && owner !== dialogRef.current ) {
+          return;
+        }
+
+        requestClose();
       };
 
       document.addEventListener(
@@ -145,11 +172,15 @@ export default function CaptureDialog( {
   return (
     <div
       className={ clsx(
-        "absolute inset-0 z-[70] flex justify-center",
+        "absolute inset-0 z-70 flex justify-center",
         fullScreen ? "items-stretch" : "items-center p-4",
         !open && "pointer-events-none"
       ) }
       aria-hidden={ !open }
+      // Stays mounted while closed (autosave handle, a running recording), so
+      // inert is what keeps its buttons out of the tab order and the
+      // accessibility tree — aria-hidden alone left them focusable.
+      inert={ !open }
     >
       {/* Backdrop: only painted (and clickable) while open, so the mounted-but-
           hidden dialog never swallows pointer events over the sketch. It is not
@@ -159,7 +190,7 @@ export default function CaptureDialog( {
       {!fullScreen && (
         <div
           className={ clsx(
-            "absolute inset-0 bg-background/60 backdrop-blur-sm transition-opacity",
+            "absolute inset-0 bg-background/60 backdrop-blur-xs transition-opacity",
             open ? "opacity-100" : "opacity-0"
           ) }
           onClick={ requestClose }
@@ -167,6 +198,7 @@ export default function CaptureDialog( {
       )}
 
       <div
+        ref={ dialogRef }
         role="dialog"
         aria-modal={ open }
         aria-label="Export"
@@ -183,7 +215,9 @@ export default function CaptureDialog( {
             // The export table needs room the old 320px card never did, so the
             // centred shape is a wide dialog rather than a narrow one.
             : clsx(
-              "glass w-full max-w-3xl max-h-full rounded-2xl border border-theme shadow-lg transition-opacity",
+              // Publish adds the Post panel beside the table (lab 6): the
+              // dialog widens while Export › Publish is shown, never in Save.
+              "glass w-full max-w-3xl max-h-full rounded-2xl border border-theme shadow-lg transition-[opacity,max-width] has-[[data-publish]]:max-w-[74rem] motion-reduce:transition-none",
               open ? "opacity-100" : "opacity-0"
             )
         ) }

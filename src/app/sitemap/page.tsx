@@ -52,7 +52,7 @@ export const metadata: Metadata = {
  * keep the default.
  *
  * Sketches are listed under the same rules as the gallery
- * (`filterSketchesForGallery`): in production the `.hidden-template` ones are
+ * (`filterSketchesForGallery`): in production the `hiddenFromGallery` ones are
  * dropped, in development they stay so a new sketch shows up here immediately.
  */
 
@@ -68,7 +68,7 @@ const LINK_GRID =
   "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1";
 
 const LINK_CLASS =
-  "block rounded px-1 py-0.5 text-sm text-foreground/80 hover:text-foreground hover:bg-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40 transition-colors";
+  "block rounded-sm px-1 py-0.5 text-sm text-foreground/80 hover:text-foreground hover:bg-hover/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/40 transition-colors";
 
 type CategoryGroup = {
   /** `null` for sketches that sit directly under their engine. */
@@ -251,6 +251,21 @@ export default async function SiteMapPage() {
             <li>
               <Link href="/sitemap" className={ LINK_CLASS }>
                 Site map
+              </Link>
+            </li>
+            <li>
+              <Link href="/gallery" className={ LINK_CLASS }>
+                Gallery
+              </Link>
+            </li>
+            <li>
+              <Link href="/timeline" className={ LINK_CLASS }>
+                Timeline
+              </Link>
+            </li>
+            <li>
+              <Link href="/legal" className={ LINK_CLASS }>
+                Legal notice
               </Link>
             </li>
             { showRecordings && (

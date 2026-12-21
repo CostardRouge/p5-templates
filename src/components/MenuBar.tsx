@@ -6,14 +6,19 @@ import {
 import clsx from "clsx";
 import {
   Bell,
+  BookOpen,
+  Bot,
   BellOff,
   Check,
   ExternalLink,
   FileUp,
   Film,
+  GalleryThumbnails,
+  History,
   Home,
   ImageIcon,
   ImagePlus,
+  Images,
   Menu as MenuIcon,
   Monitor,
   Moon,
@@ -24,7 +29,14 @@ import {
   Sun,
   Video
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import PublishingMenuItems from "@/components/PublishingMenuItems";
+import PublishingPeek from "@/components/PublishingPeek";
+import StockageMenuItems from "@/components/StockageMenuItems";
+import {
+  useStockageSync
+} from "@/lib/stockage/useStockage";
 import {
   usePathname, useSearchParams
 } from "next/navigation";
@@ -33,15 +45,12 @@ import {
 } from "next-themes";
 import type React from "react";
 import {
-  useCallback, useEffect, useState
+  useCallback, useEffect, useState, useSyncExternalStore
 } from "react";
 import {
   createPortal
 } from "react-dom";
 import Github from "@/components/ui/GithubIcon";
-import {
-  subscribeUser, unsubscribeUser
-} from "@/app/actions/notifications";
 import {
   pauseSketchForNav
 } from "@/lib/navigationPauseSignal";
@@ -55,10 +64,29 @@ import {
 import {
   useDevActions
 } from "@/hooks/useDevActions";
+import {
+  useLiveSlideThumbnail
+} from "@/hooks/useLiveSlideThumbnail";
+import {
+  connectBridge, disconnectBridge, getBridgeStatus, subscribeBridge, type BridgeStatus
+} from "@/lib/agent/studioBridge";
+import {
+  postizProblem
+} from "@/lib/postiz/oauth";
+import {
+  onOpenPublishing, openPublishing, usePostiz
+} from "@/lib/postiz/usePostiz";
+import {
+  useMenuCovered
+} from "@/lib/menuCover";
 import sleep from "@/utils/sleep";
 
+// The agent setup guide only compiles when it is first opened.
+const AgentGuideDialog = dynamic( () => import( "@/components/AgentGuideDialog" ) );
+// Same for Publishing (the person's own Postiz), opened here or from Export.
+const PublishingDialog = dynamic( () => import( "@/components/PublishingDialog" ) );
+
 type MenuBarProps = {
-  showRecordings?: boolean;
   hasMissingThumbnails?: boolean;
   hasMissingPreviews?: boolean;
 };
@@ -72,6 +100,28 @@ type NavLink = {
 };
 
 const BACKEND_RECORDING = process.env.NEXT_PUBLIC_BACKEND_RECORDING === "true";
+
+/* Push subscriptions live on the full server (api/push/*); the menu only
+   offers them when it was built with the backend and notifications on. */
+async function postPush(
+  url: string, body: unknown
+) {
+  const response = await fetch(
+    url,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify( body )
+    }
+  );
+
+  if ( !response.ok ) {
+    throw new Error( `${ url } answered ${ response.status }` );
+  }
+}
+
 const NOTIFICATIONS_ENABLED = process.env.NEXT_PUBLIC_NOTIFICATIONS === "true";
 const SHOW_NOTIFICATIONS = BACKEND_RECORDING && NOTIFICATIONS_ENABLED;
 const GITHUB_REPO_URL = process.env.NEXT_PUBLIC_GITHUB_REPO_URL;
@@ -147,8 +197,22 @@ function Divider() {
 
 const itemClass = "flex w-full items-center gap-3 px-4 py-2.5 text-sm transition-colors disabled:opacity-50";
 
+const OFF_BRIDGE: BridgeStatus = {
+  state: "off"
+};
+
+function bridgeLabel( bridge: BridgeStatus ): string {
+  switch ( bridge.state ) {
+    case "connected":
+      return "Agent connected — disconnect";
+    case "connecting":
+      return "Connecting an agent…";
+    default:
+      return "Connect an agent";
+  }
+}
+
 function MenuBar( {
-  showRecordings = false,
   hasMissingThumbnails = false,
   hasMissingPreviews = false
 }: MenuBarProps ) {
@@ -162,6 +226,47 @@ function MenuBar( {
     mounted,
     setMounted
   ] = useState( false );
+
+  // `BACKEND_RECORDING` (server env) can't be reflected as a build-time
+  // constant or a static layout prop without baking last build's value into
+  // the prerendered shell, so it's fetched from a force-dynamic route at
+  // runtime instead.
+  const [
+    showRecordings,
+    setShowRecordings
+  ] = useState( false );
+
+  const [
+    agentGuideOpen,
+    setAgentGuideOpen
+  ] = useState( false );
+  const [
+    publishingOpen,
+    setPublishingOpen
+  ] = useState( false );
+  const postiz = usePostiz();
+  const menuCovered = useMenuCovered();
+
+  // The cloud sync runs from here, mounted on every page — not from its menu
+  // lines, which exist only while the menu is open.
+  useStockageSync();
+
+  // Export's "accounts" link (and anything else) opens Publishing through here.
+  useEffect(
+    () => onOpenPublishing( () => setPublishingOpen( true ) ),
+    []
+  );
+
+  // A sign-in to Postiz that could not start before this page loaded (the step
+  // after a Sésame sign-in): Publishing opens and says why.
+  useEffect(
+    () => {
+      if ( postizProblem() ) {
+        openPublishing();
+      }
+    },
+    []
+  );
 
   const [
     generatingThumbnails,
@@ -185,22 +290,46 @@ function MenuBar( {
     setPushLoading
   ] = useState( false );
 
-  // Master toggle for the editor's docked workspace layout. Only meaningful
-  // on the desktop editor — the section is hidden on other pages and on
-  // mobile (where the studio drawer replaces the panels).
+  // The studio's Workspace section. "Docked layout" is only meaningful on the
+  // desktop editor (on mobile the studio drawer replaces the panels); the live
+  // slide thumbnail applies to the filmstrip on every screen. The section is
+  // hidden outside the sketch editor.
   const {
     docked, toggleDocked
   } = usePanelDock();
+  const {
+    liveSlideThumbnail, toggleLiveSlideThumbnail
+  } = useLiveSlideThumbnail();
   const isDesktop = useMediaQuery( "(min-width: 768px)" );
   const isSketchEditor = /^\/sketches\/[^/]+\/.+/.test( pathname );
   // In docked mode the menu button portals into the editor's top bar, where
   // the bar supplies the surface — so drop the floating island chrome.
   const menuInDockedBar =
-    docked && isDesktop && isSketchEditor && Boolean( slot?.slotEl && slot.inlineVisible );
+    mounted && docked && isDesktop && isSketchEditor && Boolean( slot?.slotEl && slot.inlineVisible );
 
   useEffect(
     () => {
       setMounted( true );
+    },
+    []
+  );
+
+  useEffect(
+    () => {
+      let cancelled = false;
+
+      fetch( "/api/config" )
+        .then( ( res ) => res.json() )
+        .then( ( data ) => {
+          if ( !cancelled ) {
+            setShowRecordings( Boolean( data.backendRecording ) );
+          }
+        } )
+        .catch( () => {} );
+
+      return () => {
+        cancelled = true;
+      };
     },
     []
   );
@@ -296,7 +425,10 @@ function MenuBar( {
         } );
 
         setPushSubscription( sub );
-        await subscribeUser( JSON.parse( JSON.stringify( sub ) ) );
+        await postPush(
+          "/api/push/subscribe",
+          sub.toJSON()
+        );
       } catch( error ) {
         console.error(
           "Error subscribing to push:",
@@ -320,7 +452,12 @@ function MenuBar( {
 
       try {
         await pushSubscription.unsubscribe();
-        await unsubscribeUser( pushSubscription.endpoint );
+        await postPush(
+          "/api/push/unsubscribe",
+          {
+            endpoint: pushSubscription.endpoint
+          }
+        );
         setPushSubscription( null );
       } catch( error ) {
         console.error(
@@ -342,6 +479,14 @@ function MenuBar( {
     devActionsVisible, devActionsAvailable, toggleDevActions
   } = useDevActions();
 
+  // The agent relay (MCP level 1). Shown whenever it is on: a tab an agent
+  // can write to must never look like one it cannot.
+  const bridge = useSyncExternalStore(
+    subscribeBridge,
+    getBridgeStatus,
+    () => OFF_BRIDGE
+  );
+
   if ( searchParams.get( "capturing" ) === "" ) {
     return null;
   }
@@ -356,6 +501,19 @@ function MenuBar( {
       href: "/sketches",
       label: "Sketches",
       Icon: Paintbrush
+    },
+    // The browser-side archive of kept pieces: no server behind it, so it is
+    // there on every deployment, unlike /recordings below.
+    {
+      href: "/gallery",
+      label: "Gallery",
+      Icon: Images
+    },
+    // Every sketch on the day it was made, read from the catalogue at build.
+    {
+      href: "/timeline",
+      label: "Timeline",
+      Icon: History
     }
   ];
 
@@ -412,7 +570,12 @@ function MenuBar( {
   const hasPendingActions =
     devActionsVisible && ( hasMissingThumbnails || hasMissingPreviews );
 
-  const renderInline = Boolean( slot?.slotEl && slot.inlineVisible );
+  // Never inline before this component has mounted: the layout's Suspense
+  // boundary around the menu can hydrate AFTER the page registered its slot
+  // and the slot's observer said it is visible, and rendering inline then
+  // mismatched the server's floating button (React #418 on /gallery, whose
+  // heavier page hydrates longer). Mounted first, then moved into the slot.
+  const renderInline = mounted && Boolean( slot?.slotEl && slot.inlineVisible );
 
   const menuNode = (
     <Menu as="div" className="relative">
@@ -433,11 +596,17 @@ function MenuBar( {
             className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-red-500 border-2 border-background animate-pulse-soft"
           />
         )}
+        {bridge.state === "connected" && (
+          <span
+            title="An agent is connected to this tab"
+            className="absolute -bottom-1 -right-1 h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-background"
+          />
+        )}
       </MenuButton>
 
       <MenuItems
         anchor="bottom start"
-        className="z-[70] w-60 border border-border rounded-xl bg-background/95 backdrop-blur-xl shadow-xl overflow-hidden focus:outline-none [--anchor-gap:0.5rem]"
+        className="z-70 w-60 border border-border rounded-xl bg-background/95 backdrop-blur-xl shadow-xl overflow-hidden focus:outline-hidden [--anchor-gap:0.5rem]"
       >
         <SectionLabel>Navigate</SectionLabel>
         {navLinks.map( ( {
@@ -596,25 +765,49 @@ function MenuBar( {
           </>
         )}
 
-        {isDesktop && isSketchEditor && (
+        {isSketchEditor && (
           <>
             <Divider />
             <SectionLabel>Workspace</SectionLabel>
+            {isDesktop && (
+              <MenuItem>
+                {( {
+                  focus
+                } ) => (
+                  <button
+                    type="button"
+                    onClick={ toggleDocked }
+                    className={ clsx(
+                      itemClass,
+                      focus && "bg-hover"
+                    ) }
+                  >
+                    <PanelsLeftRight className="h-4 w-4 text-foreground/70" />
+                    <span className="flex-1 text-left">Docked layout</span>
+                    {docked && (
+                      <Check className="h-4 w-4 text-foreground" />
+                    )}
+                  </button>
+                )}
+              </MenuItem>
+            )}
+            {/* The active slide's filmstrip tile mirrors the canvas while it
+                plays. On by default; off, every tile is a still. */}
             <MenuItem>
               {( {
                 focus
               } ) => (
                 <button
                   type="button"
-                  onClick={ toggleDocked }
+                  onClick={ toggleLiveSlideThumbnail }
                   className={ clsx(
                     itemClass,
                     focus && "bg-hover"
                   ) }
                 >
-                  <PanelsLeftRight className="h-4 w-4 text-foreground/70" />
-                  <span className="flex-1 text-left">Docked layout</span>
-                  {docked && (
+                  <GalleryThumbnails className="h-4 w-4 text-foreground/70" />
+                  <span className="flex-1 text-left">Live slide thumbnail</span>
+                  {mounted && liveSlideThumbnail && (
                     <Check className="h-4 w-4 text-foreground" />
                   )}
                 </button>
@@ -623,10 +816,78 @@ function MenuBar( {
           </>
         )}
 
+        <Divider />
+        <SectionLabel>Connections</SectionLabel>
+        {/* Connect this tab to a Sketchbook studio relay running on this
+            machine, so an agent (Claude, any MCP client) can drive the studio
+            — scripts/mcp/studioRelay.ts, served at /mcp/sketchbook-studio-mcp.mjs. */}
+        <MenuItem>
+          {( {
+            focus
+          } ) => (
+            <button
+              type="button"
+              onClick={ () => bridge.state === "connected" || bridge.state === "connecting"
+                ? disconnectBridge()
+                : connectBridge() }
+              className={ clsx(
+                itemClass,
+                focus && "bg-hover"
+              ) }
+            >
+              <Bot className="h-4 w-4 text-foreground/70" />
+              <span className="flex-1 text-left">
+                {bridgeLabel( bridge )}
+              </span>
+              {bridge.state === "connected" && (
+                <Check className="h-4 w-4 text-emerald-500" />
+              )}
+            </button>
+          )}
+        </MenuItem>
+        {bridge.state === "error" && (
+          <p className="px-3 pb-2 text-xs text-foreground/60">
+            {bridge.message}
+          </p>
+        )}
+        {/* How to install the relay in Claude Desktop / Claude Code and what to
+            ask — the step the connect item above cannot explain. */}
+        <MenuItem>
+          {( {
+            focus
+          } ) => (
+            <button
+              type="button"
+              onClick={ () => setAgentGuideOpen( true ) }
+              className={ clsx(
+                itemClass,
+                focus && "bg-hover"
+              ) }
+            >
+              <BookOpen className="h-4 w-4 text-foreground/70" />
+              <span className="flex-1 text-left">Agent setup guide</span>
+            </button>
+          )}
+        </MenuItem>
+        {/* The person's own Postiz: publish or schedule an export from the
+            Export dialog — components/PublishingDialog.tsx. One connected on
+            another device is offered a one-click sign-in here. */}
+        <PublishingMenuItems
+          itemClass={ itemClass }
+          mounted={ mounted }
+          onOpen={ () => setPublishingOpen( true ) }
+        />
+        {/* What goes out next, and a failure if there is one — to the gallery (lab 3 Q2). */}
+        {mounted && postiz && <PublishingPeek postiz={ postiz } />}
+        {/* The person's shared storage, through Sésame: the gallery, the Plan
+            and the settings found again on another device — src/lib/stockage/. */}
+        <StockageMenuItems itemClass={ itemClass } mounted={ mounted } />
+
         {/* The studio's dev affordances — the pending badge, the Debug section,
             the inspector's save-defaults / thumbnail / preview trio and the
             export dialog's preview recorder — are hidden by default so the app
             reads (and screenshots) as the shipped product. */}
+        {devActionsAvailable && <Divider />}
         {devActionsAvailable && (
           <MenuItem>
             {( {
@@ -711,17 +972,52 @@ function MenuBar( {
     </Menu>
   );
 
+  const agentGuide = (
+    <>
+      {agentGuideOpen && (
+        <AgentGuideDialog
+          open
+          onClose={ () => setAgentGuideOpen( false ) }
+        />
+      )}
+      {publishingOpen && (
+        <PublishingDialog
+          open
+          onClose={ () => setPublishingOpen( false ) }
+        />
+      )}
+    </>
+  );
+
   if ( renderInline && slot?.slotEl ) {
-    return createPortal(
-      menuNode,
-      slot.slotEl
+    return (
+      <>
+        {createPortal(
+          menuNode,
+          slot.slotEl
+        )}
+        {agentGuide}
+      </>
     );
   }
 
   return (
-    <div className="fixed top-2 left-2 md:top-4 md:left-4 z-[70] md:z-50">
-      {menuNode}
-    </div>
+    <>
+      {/* Hidden — never unmounted — while a full-screen surface covers it (the
+          phone's Export dialog): it sat over that dialog's title, and this
+          component also owns the dialogs the Export dialog opens. */}
+      <div
+        className={ clsx(
+          "fixed top-2 left-2 md:top-4 md:left-4 z-70 md:z-50",
+          menuCovered && "invisible"
+        ) }
+        aria-hidden={ menuCovered || undefined }
+        inert={ menuCovered }
+      >
+        {menuNode}
+      </div>
+      {agentGuide}
+    </>
   );
 }
 

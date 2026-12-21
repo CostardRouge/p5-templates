@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import {
+  FavoriteStar
+} from "@/components/Favorites/FavoritesEditor";
+import {
   useEffect, useMemo, useRef, useState
 } from "react";
 import {
@@ -18,6 +21,9 @@ import {
 import type {
   SketchItem
 } from "@/app/sketches/getSketchesData";
+import {
+  SOURCE_URL
+} from "@/config/site";
 
 type HomePageProps = {
   sketches: SketchItem[];
@@ -29,11 +35,14 @@ type HomePageProps = {
    * component would ship the whole thing to the browser.
    */
   studioFeatures?: React.ReactNode;
+  /**
+   * The build's version, read by the server page and handed down as a string:
+   * importing `@/lib/version` from this client component would ship the whole
+   * package.json, every dependency included, in its chunk (measured).
+   */
+  version: string;
 };
 
-// Still the p5-templates slug until the repo itself is renamed (see TODO.md,
-// "Rename follow-ups") — GitHub will redirect the old URL afterwards.
-const GITHUB_URL = "https://github.com/CostardRouge/p5-templates";
 const LATEST_COUNT = 8;
 const RANDOM_COUNT = 4;
 
@@ -209,6 +218,7 @@ function SketchCard( {
           paddingTop: "125%"
         } }
       >
+        { sketch.favorite ? <FavoriteStar /> : null }
         {/* The picture is decorative: the card prints the sketch's name right
             under it, inside the same link, so alt text repeating it would make
             a screen reader say the name twice (axe `image-redundant-alt`). */}
@@ -251,14 +261,15 @@ function SketchCard( {
 export default function HomePage( {
   sketches,
   engineLabels,
-  studioFeatures
+  studioFeatures,
+  version
 }: HomePageProps ) {
   const [
     query,
     setQuery
   ] = useState( "" );
 
-  // `.hidden-home` entries stay searchable but never appear in the
+  // `hiddenFromHome` entries stay searchable but never appear in the
   // latest/random sections.
   const homePool = useMemo(
     () => sketches.filter( ( t ) => !t.hiddenFromHome ),
@@ -389,13 +400,13 @@ export default function HomePage( {
             <span>open source</span>
           </p>
 
-          <h1 className="font-black text-4xl sm:text-6xl lg:text-7xl tracking-[-0.04em] leading-[0.95] [text-wrap:balance]">
+          <h1 className="font-black text-4xl sm:text-6xl lg:text-7xl tracking-[-0.04em] leading-[0.95] text-balance">
             a studio for{ " " }
             <span className="italic font-extralight">creative-coding</span>{ " " }
             visuals<span className="text-fuchsia-500">.</span>
           </h1>
 
-          <p className="mt-5 sm:mt-6 max-w-[60ch] text-sm sm:text-base text-label leading-relaxed [text-wrap:pretty]">
+          <p className="mt-5 sm:mt-6 max-w-[60ch] text-sm sm:text-base text-label leading-relaxed text-pretty">
             Customizable sketches built on{ " " }
             <span className="text-foreground font-medium">p5.js</span>,{ " " }
             <span className="text-foreground font-medium">gsap</span> and{ " " }
@@ -410,11 +421,12 @@ export default function HomePage( {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/40" />
               <input
                 type="text"
+                aria-label="Search sketches"
                 value={ query }
                 onChange={ ( e ) => setQuery( e.target.value ) }
                 placeholder={ `Search ${ sketches.length } sketches...` }
                 autoComplete="off"
-                className={ `pl-11 py-3 rounded-xl w-full bg-background border border-border hover:border-foreground/30 focus:border-foreground/50 focus:outline-none focus:ring-2 focus:ring-foreground/10 transition-all text-sm placeholder:text-foreground/40 ${
+                className={ `pl-11 py-3 rounded-xl w-full bg-background border border-border hover:border-foreground/30 focus:border-foreground/50 focus:outline-hidden focus:ring-2 focus:ring-foreground/10 transition-all text-sm placeholder:text-foreground/40 ${
                   query ? "pr-11" : "pr-4"
                 }` }
               />
@@ -433,7 +445,7 @@ export default function HomePage( {
 
             <Link
               href="/sketches"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-foreground text-background px-5 py-3 text-sm font-semibold hover:scale-[1.02] active:scale-[0.98] transition-transform flex-shrink-0"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-foreground text-background px-5 py-3 text-sm font-semibold hover:scale-[1.02] active:scale-[0.98] transition-transform shrink-0"
             >
               <span>Open the library</span>
               <ArrowUpRight className="w-4 h-4" />
@@ -454,7 +466,7 @@ export default function HomePage( {
             >
               <Link
                 href={ libraryHref }
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-label hover:text-foreground transition-colors flex-shrink-0"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-label hover:text-foreground transition-colors shrink-0"
               >
                 <span>Open in library</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -517,7 +529,7 @@ export default function HomePage( {
                 <SectionHeader label="/latest" title="Recently added">
                   <Link
                     href="/sketches"
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-label hover:text-foreground transition-colors flex-shrink-0"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-label hover:text-foreground transition-colors shrink-0"
                   >
                     <span>View all { sketches.length }</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -545,7 +557,7 @@ export default function HomePage( {
                   <button
                     type="button"
                     onClick={ reroll }
-                    className="group inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs sm:text-sm font-medium text-foreground/70 hover:text-foreground hover:border-foreground/30 hover:bg-hover/50 transition-colors flex-shrink-0"
+                    className="group inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs sm:text-sm font-medium text-foreground/70 hover:text-foreground hover:border-foreground/30 hover:bg-hover/50 transition-colors shrink-0"
                   >
                     <Shuffle className="w-3.5 h-3.5 transition-transform duration-500 group-hover:rotate-180" />
                     <span>Shuffle</span>
@@ -592,7 +604,7 @@ export default function HomePage( {
                     { feature.href ? (
                       <a
                         href={ feature.href }
-                        className="block p-5 rounded-xl sm:rounded-2xl hover:bg-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40 transition-colors"
+                        className="block p-5 rounded-xl sm:rounded-2xl hover:bg-hover/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/40 transition-colors"
                       >
                         { body }
                       </a>
@@ -629,7 +641,7 @@ export default function HomePage( {
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
               <a
-                href={ GITHUB_URL }
+                href={ SOURCE_URL }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-sm font-semibold text-foreground/80 hover:text-foreground hover:border-foreground/30 hover:bg-hover/50 transition-colors"
@@ -646,7 +658,18 @@ export default function HomePage( {
               >
                 site map
               </Link>
+              { " · " }
+              <Link
+                href="/legal"
+                className="hover:text-foreground transition-colors"
+              >
+                legal
+              </Link>
               { " · mit license · " }
+              <span className="normal-case tabular-nums">
+                v{ version }
+              </span>
+              { " · " }
               { new Date().getFullYear() }
             </p>
           </footer>

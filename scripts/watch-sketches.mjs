@@ -1,9 +1,19 @@
 #!/usr/bin/env node
+import {
+  execFileSync
+} from "child_process";
 import fs from "fs";
 import path from "path";
 import {
   fileURLToPath
 } from "url";
+
+import {
+  BIRTH_LOG_ARGS,
+  birthDates,
+  SKETCH_FILE,
+  readSketchFile
+} from "./sketch-file.mjs";
 
 const __dirname = path.dirname( fileURLToPath( import.meta.url ) );
 const ROOT_DIR = path.join(
@@ -89,12 +99,13 @@ function hasAsyncDraw(
 /**
  * Build the metadata + registry record for a single sketch directory.
  *
- * Visibility markers (touch one of these files inside the sketch dir):
- *   .hidden-home      → hide from the home page showcase
- *   .hidden-template  → hide from the /sketches gallery (forward-looking)
- *
- * Markers are committed to git like any other source file; they survive
- * metadata regenerations because watch-sketches.mjs reads them on every scan.
+ * What the files show (an options form, a thumbnail, an async draw) is read
+ * off the disk; what the sketch says about itself — description, tags,
+ * `favorite`, `hiddenFromHome` (off the home page showcase),
+ * `hiddenFromGallery` (off the /sketches gallery in production), a
+ * `createdAt` override — comes from its optional `sketch.json`
+ * (scripts/sketch-file.mjs). Both are read on every scan, so the catalogue
+ * survives a regeneration.
  */
 function buildRecord(
   sketchDir, name, engineId, category
@@ -109,6 +120,7 @@ function buildRecord(
     sketchDir,
     "options.ts"
   ) );
+  const about = readSketchFile( sketchDir );
 
   const meta = {
     name,
@@ -123,18 +135,28 @@ function buildRecord(
       assetsBase,
       "preview.webm"
     ) ),
-    hiddenFromHome: fs.existsSync( path.join(
-      sketchDir,
-      ".hidden-home"
+    // The larger encode of the same loop, rendered for some sketches only: a
+    // reader outside this repo (steevepommier.com/motion) cannot stat the file.
+    hasPreviewMd: fs.existsSync( path.join(
+      assetsBase,
+      "preview-md.webm"
     ) ),
-    hiddenFromGallery: fs.existsSync( path.join(
-      sketchDir,
-      ".hidden-template"
-    ) ),
+    hiddenFromHome: about.hiddenFromHome,
+    hiddenFromGallery: about.hiddenFromGallery,
+    favorite: about.favorite,
     asyncDraw: hasAsyncDraw(
       sketchDir,
       entryFile
     ),
+    ...( about.description === undefined ? {} : {
+      description: about.description
+    } ),
+    ...( about.tags === undefined ? {} : {
+      tags: about.tags
+    } ),
+    // Filled by generate(): the override below, else the recorded day, else
+    // the first commit, else today.
+    createdAt: about.createdAt,
     mtime: stats.mtime.toISOString(),
     ctime: stats.birthtime?.toISOString() || stats.ctime.toISOString()
   };
@@ -142,6 +164,7 @@ function buildRecord(
   return {
     meta,
     // Registry-only fields (never written to metadata.json).
+    createdAtOverride: about.createdAt !== undefined,
     engine: engineId,
     sketchPath: category ? `${ category }/${ name }` : name,
     entryFile,
@@ -368,8 +391,8 @@ ${ renderLoaderEntries( formEntries ) }
 /* ---- Output ------------------------------------------------------ */
 
 /**
- * Read the `mtime`/`ctime` already recorded in metadata.json, keyed by
- * `<engine>:<name>`.
+ * Read the `mtime`/`ctime`/`createdAt` already recorded in metadata.json,
+ * keyed by `<engine>:<name>`.
  *
  * These timestamps come from the filesystem, which resets them on every fresh
  * clone/checkout — so regenerating from raw `fs.stat` would rewrite every entry
@@ -396,7 +419,8 @@ function readExistingTimestamps() {
           `${ entry.engine }:${ entry.name }`,
           {
             mtime: entry.mtime,
-            ctime: entry.ctime
+            ctime: entry.ctime,
+            createdAt: entry.createdAt
           }
         );
       }
@@ -408,21 +432,89 @@ function readExistingTimestamps() {
   return map;
 }
 
+/**
+ * First commit day of every sketch, from this clone's history — or an empty
+ * map where there is none to read (the Docker build has no `.git`, CI clones
+ * one commit deep, which would date every sketch to that commit).
+ */
+function readBirthDates( names ) {
+  try {
+    const git = ( args ) => execFileSync(
+      "git",
+      [
+        "-C",
+        ROOT_DIR,
+        ...args
+      ],
+      {
+        encoding: "utf8",
+        maxBuffer: 1 << 28,
+        stdio: [
+          "ignore",
+          "pipe",
+          "ignore"
+        ]
+      }
+    );
+
+    if ( git( [
+      "rev-parse",
+      "--is-shallow-repository"
+    ] ).trim() !== "false" ) {
+      return new Map();
+    }
+
+    return birthDates(
+      git( BIRTH_LOG_ARGS ),
+      names
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+/** Today as `YYYY-MM-DD`, in the machine's own time zone — a commit's author day. */
+function today() {
+  const now = new Date();
+  const pad = ( n ) => String( n ).padStart(
+    2,
+    "0"
+  );
+
+  return `${ now.getFullYear() }-${ pad( now.getMonth() + 1 ) }-${ pad( now.getDate() ) }`;
+}
+
 function generate() {
   const records = scanAll();
   const preserved = readExistingTimestamps();
+  // `createdAt` is the day the sketch was first committed. Like the two
+  // timestamps it is RECORDED once and reused: git is only asked when an entry
+  // has no day yet (a new sketch, or a catalogue rebuilt from nothing), so a
+  // clone without history regenerates the same file. A sketch not committed
+  // yet is born today. `sketch.json` overrides it for work older than the repo.
+  let births = null;
 
   const meta = records
     .map( ( record ) => {
       const prev = preserved.get( `${ record.meta.engine }:${ record.meta.name }` );
+      let createdAt = record.createdAtOverride ? record.meta.createdAt : prev?.createdAt;
+
+      if ( !createdAt ) {
+        births ??= readBirthDates( new Set( records.map( ( r ) => r.meta.name ) ) );
+        createdAt = births.get( record.meta.name ) ?? today();
+      }
 
       return prev
         ? {
           ...record.meta,
+          createdAt,
           mtime: prev.mtime,
           ctime: prev.ctime
         }
-        : record.meta;
+        : {
+          ...record.meta,
+          createdAt
+        };
     } )
     .sort( (
       a, b
@@ -528,24 +620,18 @@ if ( !ONCE ) {
     }
   );
 
-  const VISIBILITY_MARKERS = new Set( [
-    ".hidden-home",
-    ".hidden-template"
-  ] );
-
   // Adding/removing these to an existing sketch dir changes the generated
   // registries (entry module or option files), so they must trigger a regen
   // even though no directory was added/removed.
   const REGISTRY_FILES = new Set( [
     ...ENTRY_FILES,
     "options.ts",
-    "options.json"
+    "options.json",
+    SKETCH_FILE
   ] );
 
   function shouldRegenerate( filePath ) {
-    const base = path.basename( filePath );
-
-    return VISIBILITY_MARKERS.has( base ) || REGISTRY_FILES.has( base );
+    return REGISTRY_FILES.has( path.basename( filePath ) );
   }
 
   watcher
@@ -581,6 +667,17 @@ if ( !ONCE ) {
       ( filePath ) => {
         if ( shouldRegenerate( filePath ) ) {
           console.log( `➖ Sketch file removed: ${ filePath }` );
+          generate();
+        }
+      }
+    )
+    .on(
+      "change",
+      ( filePath ) => {
+        // Only sketch.json carries CONTENT into the catalogue; the other
+        // registry files matter by their presence alone.
+        if ( path.basename( filePath ) === SKETCH_FILE ) {
+          console.log( `✏️  Sketch settings changed: ${ filePath }` );
           generate();
         }
       }

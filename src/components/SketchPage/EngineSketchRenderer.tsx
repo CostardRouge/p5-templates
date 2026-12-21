@@ -3,7 +3,7 @@
 import "@/engines/index"; // ensure all engines are registered in the browser bundle
 
 import React, {
-  useEffect, useRef
+  useEffect, useRef, useState
 } from "react";
 import {
   getEngine
@@ -16,6 +16,7 @@ import useSketch from "../ClientProcessingSketch/components/SketchProvider/hooks
 import {
   registerNavigationPause
 } from "@/lib/navigationPauseSignal";
+import SketchFailureNotice from "./SketchFailureNotice";
 
 /**
  * Engine-agnostic sketch renderer.
@@ -24,8 +25,15 @@ import {
  * mounts it into a container div, and dispatches the engine instance
  * + loaded state into SketchContext so sibling components (controls,
  * capture actions) can interact with it.
+ *
+ * `overlayRef` receives a layer lying exactly over the canvas, for what the
+ * studio draws on it from another tree (the paused slide's miniature).
  */
-export default function EngineSketchRenderer() {
+export default function EngineSketchRenderer( {
+  overlayRef
+}: {
+  overlayRef?: React.Ref<HTMLDivElement>;
+} = {} ) {
   const [
     {
       options, name, engineId
@@ -34,6 +42,11 @@ export default function EngineSketchRenderer() {
   ] = useSketch();
   const containerRef = useRef<HTMLDivElement | null>( null );
   const engineRef = useRef<SketchEngine | null>( null );
+
+  const [
+    failure,
+    setFailure
+  ] = useState<Error | null>( null );
 
   const mountOptionsRef = useRef( options );
 
@@ -96,6 +109,16 @@ export default function EngineSketchRenderer() {
         handleLoading
       );
 
+      // An engine that cannot run says so once (no WebGL context, a sketch
+      // module that failed to load); the page shows it rather than an empty
+      // canvas.
+      const handleError = ( error: Error ) => setFailure( error );
+
+      instance.on(
+        "error",
+        handleError
+      );
+
       instance
         .init(
           containerRef.current,
@@ -119,6 +142,11 @@ export default function EngineSketchRenderer() {
           "loading",
           handleLoading
         );
+        instance.off(
+          "error",
+          handleError
+        );
+        setFailure( null );
         instance.destroy();
         dispatch( {
           type: "SET_LOADING_PROGRESS",
@@ -142,5 +170,13 @@ export default function EngineSketchRenderer() {
     ]
   );
 
-  return <div ref={ containerRef } className="sketch-canvas-container" />;
+  return (
+    <>
+      <div className="relative">
+        <div ref={ containerRef } className="sketch-canvas-container" />
+        <div ref={ overlayRef } className="pointer-events-none absolute inset-0" />
+      </div>
+      <SketchFailureNotice error={ failure } />
+    </>
+  );
 }

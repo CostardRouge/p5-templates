@@ -1,10 +1,11 @@
 "use client";
 
+import clsx from "clsx";
 import React, {
   useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 } from "react";
 import {
-  Plus
+  ChevronUp, History, Plus
 } from "lucide-react";
 import {
   Menu, MenuButton, MenuItem, MenuItems
@@ -13,12 +14,25 @@ import {
   runExportBatch, type ExportArtifact, type ExportItemState
 } from "@/lib/export/runExportBatch";
 import {
+  soundtrackFor
+} from "@/lib/sound/soundtrack";
+import {
+  findSketchMeta
+} from "@/engines/metadata";
+import {
+  resolveAnimation
+} from "@/lib/animationConfig";
+import SoundSection from "./components/SoundSection";
+import {
   downloadArtifacts,
   isDelivered,
   saveArtifacts,
   shouldDeferDelivery,
   type SaveOutcome
 } from "@/lib/export/delivery";
+import {
+  variantForFormat
+} from "@/lib/planner/usualVariants";
 import {
   addVariant,
   duplicateVariantById,
@@ -33,14 +47,77 @@ import {
   nativeFramerateFor,
   nativeSizeFor,
   resolveSlideIndices,
+  resolveRunSize,
   slugify,
   VARIANT_PRESETS,
   type ExportVariant
 } from "@/lib/export/variants";
+import {
+  PROVIDER_GLYPH
+} from "@/components/ChannelChip";
+import {
+  keepPiece
+} from "@/lib/gallery/keep";
+import {
+  getGalleryStore
+} from "@/lib/gallery/store";
+import {
+  captureGalleryThumbnail
+} from "@/lib/gallery/thumbnail";
+import {
+  PostizClient, postizHome, type PostizPost
+} from "@/lib/postiz/client";
+import {
+  publishFacts, withSends
+} from "@/lib/postiz/facts";
+import SketchSheetLoader from "@/components/GalleryPage/SketchSheetLoader";
+import {
+  postedLine
+} from "@/lib/gallery/sends";
+import {
+  planPost, plannedInstants, routeWords, type PostPlan
+} from "@/lib/postiz/plan";
+import {
+  postShape
+} from "@/lib/postiz/postShape";
+import {
+  updatePostiz
+} from "@/lib/postiz/store";
+import {
+  DEFAULT_DRAFT,
+  addPublication,
+  dropPublication,
+  allPublications,
+  getDraft,
+  getPublications,
+  getWhen,
+  patchDraft,
+  setWhen,
+  subscribePublish,
+  type DeliverMode,
+  type Publication,
+  type When
+} from "@/lib/postiz/publishStore";
+import {
+  activePostKey, subscribeReel
+} from "@/lib/postiz/postKey";
+import {
+  mimeOf, postableFile, sendRoutes
+} from "@/lib/postiz/send";
+import {
+  failedChannels, mergeResend, outcomeWindow, type AccountOutcome
+} from "@/lib/postiz/outcome";
+import {
+  usePostiz
+} from "@/lib/postiz/usePostiz";
 import useSketch from "../../../SketchProvider/hooks/useSketch";
+import PostBand from "./components/PostBand";
+import {
+  PublishReview, PublishSent
+} from "./components/PublishScreens";
 import ExportPreview from "./components/ExportPreview";
 import VariantTableRow, {
-  VARIANT_GRID
+  NARROW_HIDDEN, VARIANT_GRID
 } from "./components/VariantTableRow";
 import type {
   RecordingFormat
@@ -69,6 +146,52 @@ const FALLBACK_FORMATS: RecordingFormat[] = [
   "webm",
   "gif"
 ];
+
+/** How far ahead Postiz's planned posts are read, to mark the rhythm's slots taken. */
+const AHEAD_DAYS = 42;
+const NEXT: When = {
+  kind: "next"
+};
+
+/** An artifact as a typed File: the recorder may hand back an untyped blob, and Postiz needs the type. */
+function artifactFile( artifact: ExportArtifact ): File {
+  return new File(
+    [
+      artifact.blob
+    ],
+    artifact.fileName,
+    {
+      type: mimeOf(
+        artifact.fileName,
+        artifact.blob.type
+      )
+    }
+  );
+}
+
+/** What a publish run hands from the render to the send: the plan as it was pressed. */
+/** The server's snapshot of a sketch's sends: none, one stable array. */
+const NO_PUBLICATIONS: Publication[] = [];
+
+type PublishSnapshot = {
+  plan: PostPlan;
+  target: Date | "now" | "draft";
+  /** The gallery piece this run kept, so the gallery's card knows its posts. */
+  pieceId?: string;
+};
+
+/** Publish's screens, in the table's place like the preview. */
+type PublishView =
+  | { kind: "review";
+    /** Each variant's files, by variant id. */
+    files: Map<string, File[]>;
+    snapshot: PublishSnapshot }
+  | { kind: "sent";
+    files: File[];
+    publication: Publication;
+    /** What was sent, kept for *Send again*: the plan and each variant's postable files. */
+    snapshot: PublishSnapshot;
+    postable: Map<string, File[]> };
 
 const HEAD_CELL =
   "px-2.5 text-left text-[9.5px] font-semibold uppercase tracking-[0.09em] text-label";
@@ -113,11 +236,18 @@ export default function ExportPanel( {
 }: ExportPanelProps ) {
   const [
     {
-      engine, engineId
+      engine, engineId, category
     }
   ] = useSketch();
 
   const sketchKey = `${ engineId }/${ name }`;
+  // A reel's words live under its own key (`postKey.ts`): the empty host
+  // sketch is shared by every series and recap.
+  const postKey = useSyncExternalStore(
+    subscribeReel,
+    () => activePostKey( sketchKey ),
+    () => sketchKey
+  );
 
   // Seed before the first subscription read so the table is never momentarily
   // empty on open.
@@ -167,6 +297,146 @@ export default function ExportPanel( {
   ] = useState<string | null>( null );
   const abortRef = useRef<AbortController | null>( null );
   const scrollRef = useRef<HTMLDivElement | null>( null );
+  // Publish lays the table and the Post panel side by side when the dialog
+  // has the room (lab 6), as two tabs when it does not (a phone).
+  const layoutRef = useRef<HTMLDivElement | null>( null );
+  // A first guess from the window (the panel mounts with the open dialog), corrected once measured.
+  const [
+    sideBySide,
+    setSideBySide
+  ] = useState( () => typeof window !== "undefined" && window.innerWidth >= 1040 );
+  const [
+    publishTab,
+    setPublishTab
+  ] = useState<"variants" | "post">( "post" );
+
+  useEffect(
+    () => {
+      const el = layoutRef.current;
+
+      if ( !el ) {
+        return;
+      }
+
+      const observer = new ResizeObserver( ( [
+        e
+      ] ) => setSideBySide( e.contentRect.width >= 960 ) );
+
+      observer.observe( el );
+
+      return () => observer.disconnect();
+    },
+    []
+  );
+
+  // ---- Export › Publish (lab 1, docs/memory/publishing.md) ----
+  const postiz = usePostiz();
+  const canPublish = Boolean( postiz && postiz.channels.length > 0 );
+  const draft = useSyncExternalStore(
+    subscribePublish,
+    () => getDraft( postKey ),
+    () => DEFAULT_DRAFT
+  );
+  const when = useSyncExternalStore(
+    subscribePublish,
+    () => getWhen( postKey ),
+    () => NEXT
+  );
+  const publishMode = canPublish && draft.mode === "publish";
+  const publications = useSyncExternalStore(
+    subscribePublish,
+    () => getPublications( postKey ),
+    () => NO_PUBLICATIONS
+  );
+  const postedWords = postiz ? postedLine(
+    publications,
+    postiz.channels,
+    postiz.rhythm.timeZone,
+    // eslint-disable-next-line react-hooks/purity -- a day-precision label, re-read with the store
+    Date.now()
+  ) : null;
+  const [
+    sheetOpen,
+    setSheetOpen
+  ] = useState( false );
+  const [
+    planned,
+    setPlanned
+  ] = useState<PostizPost[] | null>( null );
+  const [
+    publishView,
+    setPublishView
+  ] = useState<PublishView | null>( null );
+  const [
+    sending,
+    setSending
+  ] = useState<string | null>( null );
+  const [
+    verbMenu,
+    setVerbMenu
+  ] = useState( false );
+  /** Set while a run renders for Publish: its files are not delivered, they are sent. */
+  const publishingRef = useRef( false );
+  const client = useMemo(
+    () => postiz ? new PostizClient(
+      postiz.apiBase,
+      postiz.apiKey
+    ) : null,
+    [
+      postiz
+    ]
+  );
+
+  // Postiz's coming posts, read once when Export opens (and after a send):
+  // they mark the rhythm's slots taken — Atelier's posts on the same Postiz too.
+  // Unreadable (offline, CORS): the slots are simply not marked.
+  const readPlanned = useCallback(
+    async(): Promise<PostizPost[]> => {
+      if ( !client ) {
+        return [];
+      }
+
+      const now = Date.now();
+
+      return client.posts(
+        new Date( now - 86400000 ),
+        new Date( now + AHEAD_DAYS * 86400000 )
+      ).catch( () => [] );
+    },
+    [
+      client
+    ]
+  );
+  const refreshPlanned = useCallback(
+    async() => setPlanned( await readPlanned() ),
+    [
+      readPlanned
+    ]
+  );
+
+  useEffect(
+    () => {
+      if ( !canPublish ) {
+        return;
+      }
+
+      let alive = true;
+
+      void readPlanned().then( ( posts ) => {
+        if ( alive ) {
+          setPlanned( posts );
+        }
+      } );
+
+      return () => {
+        alive = false;
+      };
+    },
+    [
+      canPublish,
+      readPlanned
+    ]
+  );
 
   /**
    * Publish how much of the table is off to the sides, as a `data-more`
@@ -279,6 +549,100 @@ export default function ExportPanel( {
     0
   );
 
+  const facts = useMemo(
+    () => withSends(
+      publishFacts(
+        name,
+        engineId,
+        ( options as { animation?: { duration?: number;
+          framerate?: number } } ).animation,
+        Math.max(
+          1,
+          slideCount
+        )
+      ),
+      sketchKey,
+      draft.note,
+      allPublications()
+    ),
+    // `publications` re-reads the kept sends after one of this sketch's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      name,
+      engineId,
+      options,
+      sketchKey,
+      draft.note,
+      publications
+    ]
+  );
+  const taken = useMemo(
+    () => plannedInstants( planned ?? [] ),
+    [
+      planned
+    ]
+  );
+  const plan = postiz && canPublish
+    ? planPost( {
+      conn: postiz,
+      draft,
+      when,
+      variants: snapshot.variants.map( ( variant ) => ( {
+        variant,
+        slideSpan: slidesOf( variant ).length,
+        size: variant.size ?? resolveRunSize(
+          variant,
+          options,
+          slidesOf( variant )
+        ) ?? nativeSizeFor(
+          options,
+          activeSlideIndex
+        )
+      } ) ),
+      facts,
+      planned: taken
+    } )
+    : null;
+
+  /**
+   * What a row sends, and to whom: `Reel → IG`, `Picture → TH X BS`; a
+   * variant no account takes says so, one nothing can take says why.
+   */
+  const postsAsFor = ( variant: ExportVariant ) => {
+    const shape = postShape(
+      variant,
+      slidesOf( variant ).length
+    );
+
+    if ( shape.files === null ) {
+      return {
+        chosen: false,
+        postsAs: null,
+        reason: shape.reason
+      };
+    }
+
+    const routes = plan?.routes.filter( ( r ) => r.variant.id === variant.id ) ?? [];
+
+    if ( !routes.length ) {
+      return {
+        chosen: false,
+        postsAs: "not sent",
+        reason: "No account ticked takes this variant — pick it for one in the Post band"
+      };
+    }
+
+    const what = routeWords( routes[ 0 ] ).split( " · " )[ 0 ];
+
+    return {
+      chosen: true,
+      postsAs: `${ what } → ${ [
+        ...new Set( routes.map( ( r ) => PROVIDER_GLYPH[ r.provider ] ) )
+      ].join( " " ) }`,
+      reason: routes.map( ( r ) => `${ r.channel.name }: ${ routeWords( r ) }` ).join( "\n" )
+    };
+  };
+
   /** Produced, but not yet anywhere the user can reach. */
   const unsaved = snapshot.variants
     .map( ( variant ) => ( {
@@ -335,6 +699,12 @@ export default function ExportPanel( {
       }
     } ) );
 
+    // A publish run's files are sent to Postiz, not saved: they stay in hand
+    // for the preview and a later Save, never downloaded on their own.
+    if ( publishingRef.current ) {
+      return;
+    }
+
     if ( deferredRef.current === null ) {
       deferredRef.current = shouldDeferDelivery( produced );
     }
@@ -352,6 +722,36 @@ export default function ExportPanel( {
       ],
       outcome
     ) );
+  };
+
+  /** Keep the exported piece in the gallery — its id, for the send that follows; a failure there never reads as an export failure. */
+  const keepExported = async(): Promise<string | undefined> => {
+    if ( !engine ) {
+      return undefined;
+    }
+
+    try {
+      const kept = await keepPiece(
+        getGalleryStore(),
+        {
+          engine: engineId,
+          category,
+          name,
+          options,
+          origin: "export",
+          thumbnail: await captureGalleryThumbnail( engine )
+        }
+      );
+
+      return kept.entry.id;
+    } catch( galleryError ) {
+      console.warn(
+        "[gallery] the export was not kept:",
+        galleryError
+      );
+
+      return undefined;
+    }
   };
 
   const handleExport = async() => {
@@ -373,7 +773,7 @@ export default function ExportPanel( {
     deferredRef.current = null;
 
     try {
-      await runExportBatch( {
+      const results = await runExportBatch( {
         engine,
         options,
         sketchName: name,
@@ -383,6 +783,16 @@ export default function ExportPanel( {
         onProgress: setItems,
         onArtifacts: handleArtifacts
       } );
+
+      // A piece that was exported whole is worth finding again: keep its
+      // document and a thumbnail in the browser's gallery (/gallery). Not on
+      // a cancelled or partly failed run, and never twice for the same
+      // document — keepPiece answers the existing entry then. A gallery
+      // failure (quota, a locked-down browser) must not read as an export
+      // failure: the files are already delivered, so it only logs.
+      if ( !controller.signal.aborted && results.every( ( item ) => item.status === "done" ) ) {
+        await keepExported();
+      }
     } catch( caught ) {
       // A cancel is a normal outcome, not a failure worth shouting about —
       // the per-row states already say what happened.
@@ -430,6 +840,288 @@ export default function ExportPanel( {
     }
   };
 
+  /**
+   * Send rendered files to Postiz — the one path (`sendRoutes`) the Publish
+   * button and `publish.schedule` share: each variant's files made postable
+   * (a PNG as the JPEG Instagram requires; the files in hand stay as
+   * rendered), uploaded once, one entry per account.
+   */
+  const sendToPostiz = async(
+    snap: PublishSnapshot, rendered: Map<string, File[]>
+  ) => {
+    if ( !client || !snap.plan.routes.length ) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    abortRef.current = controller;
+    setRunning( true );
+    setError( null );
+    setSending( "Preparing the files" );
+
+    try {
+      const postable = new Map<string, File[]>();
+
+      for ( const [
+        id,
+        files
+      ] of rendered ) {
+        const out: File[] = [];
+
+        for ( const file of files ) {
+          out.push( await postableFile( file ) );
+        }
+        postable.set(
+          id,
+          out
+        );
+      }
+
+      const publication = {
+        ...await sendRoutes( {
+          client,
+          routes: snap.plan.routes,
+          files: postable,
+          at: snap.target,
+          signal: controller.signal,
+          onFile: (
+            n, of
+          ) => setSending( `Sending ${ n } / ${ of } to Postiz` )
+        } ),
+        pieceId: snap.pieceId
+      };
+
+      addPublication(
+        postKey,
+        publication
+      );
+      setWhen(
+        postKey,
+        NEXT
+      );
+      // Each account's format becomes what it usually takes.
+      updatePostiz( {
+        usual: {
+          ...( postiz?.usual ?? {} ),
+          ...Object.fromEntries( snap.plan.routes.map( ( r ) => [
+            r.channel.id,
+            r.format
+          ] ) )
+        }
+      } );
+      // Sent is delivered: closing the dialog no longer warns about these files.
+      markSaved(
+        snap.plan.variants.map( ( v ) => v.id ),
+        "shared"
+      );
+      setPublishView( {
+        kind: "sent",
+        files: postable.get( snap.plan.routes[ 0 ].variant.id ) ?? [],
+        publication,
+        snapshot: snap,
+        postable
+      } );
+      void refreshPlanned();
+    } catch( caught ) {
+      if ( !( caught instanceof DOMException && caught.name === "AbortError" ) ) {
+        setError( caught instanceof Error ? caught.message : String( caught ) );
+      }
+    } finally {
+      abortRef.current = null;
+      setRunning( false );
+      setSending( null );
+    }
+  };
+
+  /**
+   * Publish's verb: render each variant the accounts take (once), then send — at once for a
+   * schedule or a draft, after the review screen for Publish now (the one
+   * send that cannot be taken back). Pressing it approves the caption read.
+   */
+  const handlePublish = async( as?: "now" | "draft" ) => {
+    setVerbMenu( false );
+
+    // Now and Draft need no time, so a time-only refusal does not hold them back.
+    const timeOnly = plan?.blocked === "Choose when it goes out." || Boolean( plan?.blocked?.startsWith( "That time is past" ) );
+
+    if ( running || !engine || !plan || !plan.routes.length || ( plan.blocked && !( as && timeOnly ) ) ) {
+      return;
+    }
+
+    const target = as ?? plan.at ?? "draft";
+    const snap: PublishSnapshot = {
+      plan,
+      target
+    };
+
+    patchDraft(
+      postKey,
+      {
+        approved: true
+      }
+    );
+
+    const controller = new AbortController();
+    const produced = new Map<string, File[]>();
+
+    abortRef.current = controller;
+    publishingRef.current = true;
+    setRunning( true );
+    setError( null );
+    setNotice( null );
+    setPreviewing( null );
+    setPublishView( null );
+    setOutputs( {} );
+    setSaved( {} );
+    deferredRef.current = null;
+
+    try {
+      const soundtrack = await soundtrackFor( draft.sound );
+      const results = await runExportBatch( {
+        engine,
+        options,
+        sketchName: name,
+        activeSlideIndex,
+        variants: plan.variants,
+        soundtrack,
+        signal: controller.signal,
+        onProgress: setItems,
+        onArtifacts: (
+          variantId, artifacts, bundleFileName
+        ) => {
+          produced.set(
+            variantId,
+            artifacts.map( artifactFile )
+          );
+          handleArtifacts(
+            variantId,
+            artifacts,
+            bundleFileName
+          );
+        }
+      } );
+      const failed = results.find( ( item ) => item.status !== "done" );
+
+      if ( failed || plan.variants.some( ( v ) => !produced.get( v.id )?.length ) ) {
+        throw new Error( failed?.error ?? "The render produced no file." );
+      }
+
+      snap.pieceId = await keepExported();
+    } catch( caught ) {
+      if ( !( caught instanceof DOMException && caught.name === "AbortError" ) ) {
+        setError( caught instanceof Error ? caught.message : String( caught ) );
+      }
+
+      return;
+    } finally {
+      publishingRef.current = false;
+      abortRef.current = null;
+      setRunning( false );
+    }
+
+    if ( target === "now" ) {
+      setPublishView( {
+        kind: "review",
+        files: produced,
+        snapshot: snap
+      } );
+
+      return;
+    }
+
+    await sendToPostiz(
+      snap,
+      produced
+    );
+  };
+
+  const takeBack = async( publication: Publication ) => {
+    if ( !client ) {
+      throw new Error( "Postiz is not connected." );
+    }
+
+    for ( const id of publication.postIds ) {
+      await client.deletePost( id );
+      dropPublication(
+        postKey,
+        id
+      );
+    }
+
+    void refreshPlanned();
+  };
+
+  /**
+   * The failed accounts sent the same files again: their routes from the
+   * snapshot (a story again only where the story failed), now unless the
+   * slot is still ahead; once Postiz took them, the failed posts are deleted
+   * there (nothing of theirs went out) and the screen follows the new ones.
+   */
+  const sendAgain = async(
+    view: Extract<PublishView, { kind: "sent" }>, failed: AccountOutcome[]
+  ) => {
+    if ( !client ) {
+      throw new Error( "Postiz is not connected." );
+    }
+
+    const routes = view.snapshot.plan.routes.flatMap( ( r ) => {
+      const mine = failed.filter( ( o ) => o.channelId === r.channel.id );
+
+      return mine.some( ( o ) => !o.story ) ? [
+        {
+          ...r,
+          story: r.story && mine.some( ( o ) => o.story )
+        }
+      ] : [];
+    } );
+
+    if ( !routes.length ) {
+      return;
+    }
+
+    const target = view.snapshot.target instanceof Date && view.snapshot.target.getTime() > Date.now() + 60_000
+      ? view.snapshot.target
+      : view.snapshot.target === "draft" ? "draft" : "now";
+    const resent = {
+      ...await sendRoutes( {
+        client,
+        routes,
+        files: view.postable,
+        at: target
+      } ),
+      pieceId: view.snapshot.pieceId
+    };
+
+    addPublication(
+      postKey,
+      resent
+    );
+
+    for ( const post of failed ) {
+      try {
+        await client.deletePost( post.postId );
+      } catch {
+        // Left in Postiz as an error; nothing of it went out.
+      }
+
+      dropPublication(
+        postKey,
+        post.postId
+      );
+    }
+
+    setPublishView( {
+      ...view,
+      publication: mergeResend(
+        view.publication,
+        failedChannels( failed ),
+        resent
+      )
+    } );
+    void refreshPlanned();
+  };
+
   const stateFor = ( id: string ) => items.find( ( item ) => item.variantId === id );
 
   /**
@@ -454,6 +1146,69 @@ export default function ExportPanel( {
   );
 
   const previewed = previewing ? outputs[ previewing ] : undefined;
+
+  // Publish's screens take the table's place too, as the preview does.
+  if ( publishView?.kind === "review" ) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <PublishReview
+          files={ [
+            ...publishView.files.values()
+          ].flat() }
+          caption={ publishView.snapshot.plan.routes[ 0 ]?.words.text ?? publishView.snapshot.plan.caption.text }
+          targets={ publishView.snapshot.plan.targets }
+          sending={ running }
+          onConfirm={ () => void sendToPostiz(
+            publishView.snapshot,
+            publishView.files
+          ) }
+          onBack={ () => setPublishView( null ) }
+        />
+        {( error || sending ) && (
+          <p className="m-0 border-t border-theme px-3 py-2 text-[10px] text-label" role="status">
+            {error ? <span className="text-red-500">{error}</span> : sending}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if ( publishView?.kind === "sent" && postiz ) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <PublishSent
+          publication={ publishView.publication }
+          channels={ postiz.channels.filter( ( c ) => publishView.publication.channelIds.includes( c.id ) ) }
+          files={ publishView.files }
+          timeZone={ postiz.rhythm.timeZone }
+          postizUrl={ postizHome( postiz.apiBase ) }
+          onCheck={ () => {
+            const span = outcomeWindow( publishView.publication );
+
+            return client ? client.posts(
+              span.from,
+              span.to
+            ) : Promise.reject( new Error( "Postiz is not connected." ) );
+          } }
+          onSendAgain={ client ? ( failed ) => sendAgain(
+            publishView,
+            failed
+          ) : null }
+          onChooseAgain={ ( channelIds ) => {
+            patchDraft(
+              postKey,
+              {
+                channelIds
+              }
+            );
+            setPublishView( null );
+          } }
+          onTakeBack={ () => takeBack( publishView.publication ) }
+          onBack={ () => setPublishView( null ) }
+        />
+      </div>
+    );
+  }
 
   // The preview takes over the list's region rather than opening a second
   // modal: on a phone the dialog already owns the whole screen, and stacking a
@@ -505,6 +1260,7 @@ export default function ExportPanel( {
       ? () => setPreviewing( variant.id )
       : undefined,
     removable: snapshot.variants.length > 1,
+    publish: publishMode && plan ? postsAsFor( variant ) : undefined,
     onPatch: ( patch: Partial<ExportVariant> ) => patchVariant(
       sketchKey,
       variant.id,
@@ -520,13 +1276,67 @@ export default function ExportPanel( {
     )
   } );
 
+  const twoTabs = publishMode && !sideBySide;
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {/* Opaque, unlike the dialog's glass chrome around it: a table of small
+    // `data-publish` widens the dialog (CaptureDialog's `has-` rule): Publish
+    // ADDS a panel, Save stays the dialog it always was.
+    <div ref={ layoutRef } data-publish={ publishMode ? "" : undefined } className="flex min-h-0 flex-1 flex-col">
+      {twoTabs && (
+        <div role="tablist" aria-label="Export" className="grid shrink-0 grid-cols-2 border-b border-theme bg-background">
+          {( [
+            [
+              "variants",
+              "Variants",
+              `${ snapshot.variants.length }`
+            ],
+            [
+              "post",
+              "Post",
+              plan ? `${ plan.routes.length } account${ plan.routes.length === 1 ? "" : "s" }` : ""
+            ]
+          ] as const ).map( ( [
+            id,
+            label,
+            note
+          ] ) => (
+            <button
+              key={ id }
+              type="button"
+              role="tab"
+              aria-selected={ publishTab === id }
+              onClick={ () => setPublishTab( id ) }
+              className={ clsx(
+                "min-h-11 border-b-2 px-3 text-xs font-medium",
+                publishTab === id ? "border-foreground text-foreground" : "border-transparent text-label hover:text-foreground"
+              ) }
+            >
+              {label}
+              {note && <span className="ml-1.5 font-mono text-[10px] text-label">{note}</span>}
+            </button>
+          ) )}
+        </div>
+      )}
+      {/* In Publish the table (with its add row and what the sketch already
+          sent) and the Post panel each scroll on their own, side by side or
+          as two tabs; in Save both wrappers are `contents` and the layout is
+          exactly as it was. */}
+      <div className={ publishMode ? clsx(
+        "min-h-0 flex-1 bg-background",
+        sideBySide ? "grid grid-cols-[minmax(0,1fr)_minmax(0,600px)]" : "flex flex-col"
+      ) : "contents" }
+      >
+        <div className={ publishMode ? clsx(
+          "@container/vt flex min-h-0 flex-col overflow-y-auto",
+          sideBySide ? "border-r border-theme" : publishTab !== "variants" && "hidden",
+          !sideBySide && "flex-1"
+        ) : "contents" }
+        >
+          {/* Opaque, unlike the dialog's glass chrome around it: a table of small
           mono values with a sketch showing through is unreadable, and this is
           the region you actually read. The glass stays on the title bar and
           the footer, where it still frames the dialog against the canvas. */}
-      {/* The one table, every viewport. A phone scrolls it sideways rather
+          {/* The one table, every viewport. A phone scrolls it sideways rather
           than folding it into cards: the six settings are the same on both,
           and the edge fades say when more of them are off to the side — which
           is the part a bare sideways scroll never admitted to.
@@ -535,84 +1345,197 @@ export default function ExportPanel( {
           an absolutely positioned child of a scroll container is placed
           against that container's UNSCROLLED origin, so it would slide away
           with the content it is meant to be marking. */}
-      <div className="relative flex min-h-0 flex-1">
-        <div
-          ref={ scrollRef }
-          data-more="none"
-          className="peer min-h-0 flex-1 overflow-auto bg-background"
-        >
-          <div role="table" aria-label="Export variants" className="min-w-[700px]">
+          <div className={ publishMode ? "relative flex shrink-0" : "relative flex min-h-0 flex-1" }>
             <div
-              role="row"
-              className={ `${ VARIANT_GRID } sticky top-0 z-10 h-8 items-center border-b border-theme bg-background` }
+              ref={ scrollRef }
+              data-more="none"
+              className="peer min-h-0 flex-1 overflow-auto bg-background"
             >
-              <div role="columnheader" className={ HEAD_CELL }>Variant</div>
-              <div role="columnheader" className={ HEAD_CELL }>Size</div>
-              <div role="columnheader" className={ HEAD_CELL }>Output</div>
-              <div role="columnheader" className={ HEAD_CELL }>Rate</div>
-              <div role="columnheader" className={ HEAD_CELL }>Slides</div>
-              <div role="columnheader" className={ `${ HEAD_CELL } text-right` }>
-                Delivers
-              </div>
-              <div role="columnheader" className="px-2">
-                <span className="sr-only">Row actions</span>
+              <div role="table" aria-label="Export variants" className="min-w-[700px] @max-[40rem]/vt:min-w-[500px]">
+                <div
+                  role="row"
+                  className={ `${ VARIANT_GRID } sticky top-0 z-10 h-8 items-center border-b border-theme bg-background` }
+                >
+                  <div role="columnheader" className={ HEAD_CELL }>Variant</div>
+                  <div role="columnheader" className={ HEAD_CELL }>Size</div>
+                  <div role="columnheader" className={ HEAD_CELL }>Output</div>
+                  <div role="columnheader" className={ clsx(
+                    HEAD_CELL,
+                    NARROW_HIDDEN
+                  ) }
+                  >
+                    Rate
+                  </div>
+                  <div role="columnheader" className={ clsx(
+                    HEAD_CELL,
+                    NARROW_HIDDEN
+                  ) }
+                  >
+                    Slides
+                  </div>
+                  <div role="columnheader" className={ `${ HEAD_CELL } text-right` }>
+                    {publishMode ? "Posts as" : "Delivers"}
+                  </div>
+                  <div role="columnheader" className="px-2">
+                    <span className="sr-only">Row actions</span>
+                  </div>
+                </div>
+
+                {snapshot.variants.map( ( variant ) => (
+                  <VariantTableRow key={ variant.id } { ...rowProps( variant ) } />
+                ) )}
               </div>
             </div>
 
-            {snapshot.variants.map( ( variant ) => (
-              <VariantTableRow key={ variant.id } { ...rowProps( variant ) } />
-            ) )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-linear-to-r from-background to-transparent opacity-0 transition-opacity motion-reduce:transition-none peer-data-[more=both]:opacity-100 peer-data-[more=left]:opacity-100"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-linear-to-l from-background to-transparent opacity-0 transition-opacity motion-reduce:transition-none peer-data-[more=both]:opacity-100 peer-data-[more=right]:opacity-100"
+            />
           </div>
-        </div>
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-background to-transparent opacity-0 transition-opacity motion-reduce:transition-none peer-data-[more=both]:opacity-100 peer-data-[more=left]:opacity-100"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-background to-transparent opacity-0 transition-opacity motion-reduce:transition-none peer-data-[more=both]:opacity-100 peer-data-[more=right]:opacity-100"
-        />
-      </div>
-
-      {/* Adding a variant starts from a preset, never a blank row: a new
+          {/* Adding a variant starts from a preset, never a blank row: a new
           variant needing four fields filled in before it does anything is not
           a starting point. Kept out of the scrolling region so it stays put
           while the table is scrolled sideways. */}
-      <div className="border-t border-dashed border-theme">
-        <Menu as="div" className="relative">
-          <MenuButton
-            disabled={ running }
-            className="flex min-h-[44px] w-full items-center gap-1.5 px-2.5 py-2 text-left text-[11px] text-label transition-colors hover:bg-hover hover:text-foreground disabled:opacity-40 md:min-h-0"
+          <div className="border-t border-dashed border-theme">
+            <Menu as="div" className="relative">
+              <MenuButton
+                disabled={ running }
+                className="flex min-h-[44px] w-full items-center gap-1.5 px-2.5 py-2 text-left text-[11px] text-label transition-colors hover:bg-hover hover:text-foreground disabled:opacity-40 md:min-h-0"
+              >
+                <Plus className="h-3 w-3 shrink-0" />
+                Add a variant
+              </MenuButton>
+              <MenuItems
+                anchor="bottom start"
+                className="z-110 w-56 rounded-xl border border-theme bg-background p-1 shadow-lg focus:outline-hidden"
+              >
+                {VARIANT_PRESETS.map( ( preset ) => (
+                  <MenuItem key={ preset.key }>
+                    <button
+                      type="button"
+                      onClick={ () => addVariant(
+                        sketchKey,
+                        preset
+                      ) }
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-foreground data-focus:bg-hover"
+                    >
+                      <span className="truncate">{preset.label}</span>
+                      {preset.size && (
+                        <span className="shrink-0 font-mono text-[10px] tabular-nums text-label">
+                          {preset.size.width}×{preset.size.height}
+                        </span>
+                      )}
+                    </button>
+                  </MenuItem>
+                ) )}
+              </MenuItems>
+            </Menu>
+          </div>
+
+          {/* What this sketch already sent (lab 3 Q5): one line, opening the gallery's sheet. */}
+          {publishMode && postiz && postedWords && (
+            <button
+              type="button"
+              data-posted-line
+              onClick={ () => setSheetOpen( true ) }
+              className="flex w-full items-center gap-2 border-t border-theme px-3 py-2 text-left text-xs text-foreground/80 hover:bg-hover"
+            >
+              <History className="h-3.5 w-3.5 shrink-0 text-label" />
+              <span className="min-w-0 flex-1 truncate">{postedWords}</span>
+              <span className="shrink-0 font-mono text-[10px] text-label">its posts ›</span>
+            </button>
+          )}
+          {sheetOpen && (
+            <SketchSheetLoader sketchKey={ sketchKey } onClose={ () => setSheetOpen( false ) } />
+          )}
+
+        </div>
+
+        {publishMode && postiz && plan && (
+          <div className={ clsx(
+            "min-h-0 overflow-y-auto",
+            !sideBySide && publishTab !== "post" && "hidden",
+            !sideBySide && "flex-1"
+          ) }
           >
-            <Plus className="h-3 w-3 shrink-0" />
-            Add a variant
-          </MenuButton>
-          <MenuItems
-            anchor="bottom start"
-            className="z-[110] w-56 rounded-xl border border-theme bg-background p-1 shadow-lg focus:outline-none"
-          >
-            {VARIANT_PRESETS.map( ( preset ) => (
-              <MenuItem key={ preset.key }>
-                <button
-                  type="button"
-                  onClick={ () => addVariant(
-                    sketchKey,
-                    preset
+            <PostBand
+              conn={ postiz }
+              plan={ plan }
+              draft={ draft }
+              when={ when }
+              taken={ taken }
+              facts={ facts }
+              disabled={ running }
+              sound={ plan.routes.some( ( r ) => r.variant.kind === "video" && r.variant.format !== "gif" ) ? (
+                <SoundSection
+                  sound={ draft.sound }
+                  loopSeconds={ resolveAnimation( ( options as { animation?: { duration?: number;
+                    framerate?: number } } ).animation ).duration }
+                  sketchMakesSound={ Boolean( findSketchMeta(
+                    name,
+                    engineId
+                  )?.tags?.includes( "sound" ) ) }
+                  routes={ plan.routes }
+                  onChange={ ( next ) => patchDraft(
+                    postKey,
+                    {
+                      sound: next
+                    }
                   ) }
-                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-foreground data-focus:bg-hover"
-                >
-                  <span className="truncate">{preset.label}</span>
-                  {preset.size && (
-                    <span className="shrink-0 font-mono text-[10px] tabular-nums text-label">
-                      {preset.size.width}×{preset.size.height}
-                    </span>
-                  )}
-                </button>
-              </MenuItem>
-            ) )}
-          </MenuItems>
-        </Menu>
+                />
+              ) : undefined }
+              onPatch={ ( patch ) => patchDraft(
+                postKey,
+                patch
+              ) }
+              onWhen={ ( next ) => setWhen(
+                postKey,
+                next
+              ) }
+              onRemember={ (
+                accountId, format
+              ) => updatePostiz( {
+                usual: {
+                  ...postiz.usual,
+                  [ accountId ]: format
+                }
+              } ) }
+              onAddFormat={ (
+                format, from
+              ) => {
+                // The variant a slot of the rhythm asks for (lab 10, iteration 2): added like the + menu's, then shaped.
+                const wanted = variantForFormat(
+                  format,
+                  from,
+                  VARIANT_PRESETS
+                );
+                const preset = wanted && VARIANT_PRESETS.find( ( p ) => p.key === wanted.preset );
+
+                if ( !wanted || !preset ) {
+                  return;
+                }
+                addVariant(
+                  sketchKey,
+                  preset
+                );
+                const added = getVariantSnapshot( sketchKey ).variants.at( -1 );
+
+                if ( added && Object.keys( wanted.patch ).length ) {
+                  patchVariant(
+                    sketchKey,
+                    added.id,
+                    wanted.patch
+                  );
+                }
+              } }
+            />
+          </div>
+        )}
       </div>
 
       {/* The batch's own progress, along the footer's top edge: a row says how
@@ -629,21 +1552,79 @@ export default function ExportPanel( {
         />
       </div>
 
-      <div className="flex items-center gap-2 border-t border-theme px-3 py-2">
-        <span className="min-w-0 flex-1 truncate text-[10px] text-label">
+      <div className={ clsx(
+        "flex items-center gap-2 border-t border-theme px-3 py-2",
+        canPublish && "max-md:flex-wrap"
+      ) }
+      >
+        {canPublish && !running && (
+          <div
+            role="radiogroup"
+            aria-label="Deliver to"
+            className="grid shrink-0 grid-flow-col gap-0.5 rounded-lg border border-theme p-0.5"
+          >
+            {( [
+              [
+                "save",
+                "Save"
+              ],
+              [
+                "publish",
+                "Publish"
+              ]
+            ] as [DeliverMode, string][] ).map( ( [
+              id,
+              label
+            ] ) => (
+              <button
+                key={ id }
+                type="button"
+                role="radio"
+                aria-checked={ draft.mode === id }
+                onClick={ () => patchDraft(
+                  postKey,
+                  {
+                    mode: id
+                  }
+                ) }
+                className={ clsx(
+                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9",
+                  draft.mode === id ? "bg-foreground text-background" : "text-label hover:bg-hover hover:text-foreground"
+                ) }
+              >
+                {label}
+              </button>
+            ) )}
+          </div>
+        )}
+        <span className={ clsx(
+          "min-w-0 flex-1 truncate text-[10px] text-label",
+          canPublish && "max-md:order-2 max-md:basis-full"
+        ) }
+        >
+          {publishMode && !error && !notice && ( sending || running ) && (
+            <span className="tabular-nums text-foreground/80">
+              {sending ?? `Rendering ${ plan?.variants.map( ( v ) => v.name ).join( " + " ) ?? "" } — then it goes to Postiz`}
+            </span>
+          )}
+          {publishMode && !error && !notice && !sending && !running && plan && (
+            plan.blocked
+              ? <span className="text-red-500">{plan.blocked}</span>
+              : `Renders ${ plan.variants.map( ( v ) => v.name ).join( " + " ) }, sends ${ plan.files } file${ plan.files === 1 ? "" : "s" } to ${ plan.targets.length } account${ plan.targets.length === 1 ? "" : "s" } · caption ${ draft.approved ? "approved" : "not approved yet" }`
+          )}
           {error && <span className="text-red-500">{error}</span>}
           {!error && notice && <span className="text-red-500">{notice}</span>}
-          {!error && !notice && running && (
+          {!publishMode && !error && !notice && running && (
             <span className="tabular-nums text-foreground/80">
               Variant {runningIndex + 1} of {snapshot.variants.length}
             </span>
           )}
-          {!error && !notice && !running && unsavedFileCount > 0 && (
+          {!publishMode && !error && !notice && !running && unsavedFileCount > 0 && (
             <span className="text-foreground/80">
               {unsavedFileCount} file{unsavedFileCount === 1 ? "" : "s"} ready · not saved yet
             </span>
           )}
-          {!error && !notice && !running && unsavedFileCount === 0 && (
+          {!publishMode && !error && !notice && !running && unsavedFileCount === 0 && (
             `${ snapshot.variants.length } variant${ snapshot.variants.length === 1 ? "" : "s" } · ${ fileCount } file${ fileCount === 1 ? "" : "s" }`
           )}
         </span>
@@ -660,6 +1641,70 @@ export default function ExportPanel( {
             />
             Stop
           </button>
+        ) : publishMode && plan ? (
+          <div className="relative flex shrink-0 max-md:order-3 max-md:basis-full">
+            <button
+              type="button"
+              onClick={ () => void handlePublish() }
+              disabled={ !engine || Boolean( plan.blocked ) }
+              className="min-w-0 flex-1 truncate rounded-l-lg border border-transparent bg-foreground px-3 py-1.5 text-xs font-medium text-background tabular-nums transition-opacity hover:opacity-85 disabled:opacity-40 max-md:min-h-11 max-md:text-sm"
+            >
+              {plan.verb}
+            </button>
+            <button
+              type="button"
+              aria-label="Other ways to send"
+              aria-haspopup="menu"
+              aria-expanded={ verbMenu }
+              disabled={ !engine }
+              onClick={ () => setVerbMenu( ( open ) => !open ) }
+              className="rounded-r-lg border border-transparent border-l-background/30 bg-foreground px-1.5 text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+            >
+              <ChevronUp className="h-3.5 w-3.5" />
+            </button>
+            {verbMenu && (
+              <div
+                role="menu"
+                className="absolute bottom-[calc(100%+6px)] right-0 z-120 flex w-64 flex-col rounded-xl border border-theme bg-background p-1 shadow-lg"
+              >
+                {when.kind !== "next" && plan.free && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={ () => {
+                      setWhen(
+                        postKey,
+                        NEXT
+                      );
+                      setVerbMenu( false );
+                    } }
+                    className="flex flex-col items-start rounded-lg px-2.5 py-2 text-left text-xs text-foreground hover:bg-hover"
+                  >
+                    The next free slot
+                    <span className="text-[11px] text-label">Back to your rhythm</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={ () => void handlePublish( "now" ) }
+                  className="flex flex-col items-start rounded-lg px-2.5 py-2 text-left text-xs text-foreground hover:bg-hover"
+                >
+                  Publish now…
+                  <span className="text-[11px] text-label">You see the file first — it cannot be taken back</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={ () => void handlePublish( "draft" ) }
+                  className="flex flex-col items-start rounded-lg px-2.5 py-2 text-left text-xs text-foreground hover:bg-hover"
+                >
+                  Send as a draft
+                  <span className="text-[11px] text-label">Kept in Postiz, unsent, to finish there</span>
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           <>
             {/* Re-exporting stays reachable while files are held, but it is no

@@ -105,11 +105,24 @@ export function formatCounter(
   return `${ index + 1 }/${ total }`;
 }
 
+// Tenths alone land on round values — 60 → 120 reads 66, 72, 78 — and miss the
+// decimals every other frame shows ("66.44"), so each tenth is also sampled a
+// little past itself.
+const OFF_GRID = 0.0373;
+const SAMPLE_POINTS = Array.from(
+  {
+    length: 21
+  },
+  (
+    _, i
+  ) => Math.floor( i / 2 ) / 10 + ( i % 2 ) * OFF_GRID
+);
+
 /**
- * Every text a lerping value can render as, sampled at t = 0, 0.1 … 1.
+ * Every text a lerping value can render as, sampled along t = 0 … 1.
  * The overlay reserves its value column at the WIDEST of these — measuring
  * only the endpoints under-reserves ("5.13" between "2" and "8") and the
- * panel overflows mid-lerp. Lerps are monotone per component, so a 0.1 grid
+ * panel overflows mid-lerp. Lerps are monotone per component, so this grid
  * bounds the real maximum. Snapping values only ever show their endpoints.
  */
 export function sampleValueTexts(
@@ -138,9 +151,7 @@ export function sampleValueTexts(
 
   const texts = [];
 
-  for ( let i = 0; i <= 10; i++ ) {
-    const t = i / 10;
-
+  for ( const t of SAMPLE_POINTS ) {
     let value;
 
     if ( typeof start === "number" ) {

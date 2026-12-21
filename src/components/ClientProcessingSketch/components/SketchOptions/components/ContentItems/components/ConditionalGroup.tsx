@@ -20,6 +20,9 @@ import {
 import {
   BarLabelSegment
 } from "./ControlChrome";
+import {
+  contentItemPathOf, recallBranch, rememberBranch
+} from "../../../utils/branchMemory";
 
 function getDefaultValueForFieldConfig( config: any ): any {
   // A field config can pin its own default (e.g. a checkbox that should
@@ -83,7 +86,7 @@ export default function ConditionalGroup( {
   config
 }: ConditionalGroupProps ) {
   const {
-    control, setValue, unregister, clearErrors
+    control, setValue, getValues, unregister, clearErrors
   } = useFormContext();
 
   const {
@@ -105,6 +108,18 @@ export default function ConditionalGroup( {
 
   const handleTypeChange = ( e: React.ChangeEvent<HTMLSelectElement> ) => {
     const newType = e.target.value;
+    const itemPath = contentItemPathOf( basePath );
+    const owner = itemPath ? String( getValues( `${ itemPath }.type` ) ?? "" ) : "";
+
+    if ( watchedValue ) {
+      rememberBranch(
+        control,
+        basePath,
+        owner,
+        String( watchedValue ),
+        getValues( basePath )
+      );
+    }
 
     if ( newType === "" ) {
       setValue(
@@ -117,6 +132,24 @@ export default function ConditionalGroup( {
       );
       unregister( basePath );
       clearErrors( basePath );
+      return;
+    }
+
+    const recalled = recallBranch(
+      control,
+      basePath,
+      owner,
+      newType
+    );
+
+    if ( recalled !== undefined ) {
+      setValue(
+        basePath,
+        recalled,
+        {
+          shouldValidate: true
+        }
+      );
       return;
     }
 
@@ -152,6 +185,12 @@ export default function ConditionalGroup( {
 
   const conditionalFieldName = `${ basePath }.${ conditionalOn }`;
   const activeConfig = configs[ watchedValue as keyof typeof configs ];
+  const selectedLabel = typeSelector.options.find( ( option ) => option.value === watchedValue )?.label;
+  // In a list of look-alike rows (a sequence's scenes) the header names the
+  // variant, so a shut row still says what it is.
+  const headerLabel = config.headerShowsValue && selectedLabel
+    ? `${ config.label ?? "" } · ${ selectedLabel }`
+    : config.label;
 
   return (
     <CollapsibleItem
@@ -172,7 +211,7 @@ export default function ConditionalGroup( {
             } }
           />
           <span className="truncate">
-            {config.label}
+            {headerLabel}
           </span>
         </div>
       ) }

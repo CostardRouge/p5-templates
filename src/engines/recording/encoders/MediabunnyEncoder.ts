@@ -35,6 +35,12 @@ export type MediabunnyAudioOptions = {
   sampleRate: number;
   numberOfChannels: number;
   bitrate?: number;
+  /**
+   * Fall back on the WASM AAC encoder when the browser has none. Only for a
+   * sound he chose (`RecordingSoundtrack`): a plain export keeps going
+   * video-only there, as it always did, without fetching the encoder.
+   */
+  wasmAacFallback?: boolean;
 };
 
 async function pickCodec(
@@ -58,15 +64,54 @@ async function pickCodec(
   return codec;
 }
 
+let aacFallback: Promise<void> | null = null;
+
+/**
+ * Register the WASM AAC encoder (FFmpeg's, `@mediabunny/aac-encoder`) for a
+ * browser whose WebCodecs has none — Chrome and Chromium on Linux, Firefox.
+ * Loaded only then, so a Mac or an iPhone, which encode AAC natively, never
+ * download it.
+ */
+function registerAacFallback(): Promise<void> {
+  aacFallback ??= import( "@mediabunny/aac-encoder" ).then( ( m ) => {
+    m.registerAacEncoder();
+  } )
+    .catch( ( error ) => {
+      aacFallback = null;
+      throw error;
+    } );
+
+  return aacFallback;
+}
+
 async function pickAudioCodec(
   format: RecordingFormat,
   numberOfChannels: number,
-  sampleRate: number
+  sampleRate: number,
+  wasmAacFallback: boolean
 ) {
   const candidates =
     format === "mp4"
       ? MP4_AUDIO_CODEC_CANDIDATES
       : WEBM_AUDIO_CODEC_CANDIDATES;
+  const options = {
+    numberOfChannels,
+    sampleRate
+  };
+  const native = await getFirstEncodableAudioCodec(
+    candidates as unknown as Parameters<typeof getFirstEncodableAudioCodec>[ 0 ],
+    options
+  );
+
+  if ( native || format !== "mp4" || !wasmAacFallback ) {
+    return native;
+  }
+
+  try {
+    await registerAacFallback();
+  } catch {
+    return null;
+  }
 
   return getFirstEncodableAudioCodec(
     candidates as unknown as Parameters<typeof getFirstEncodableAudioCodec>[ 0 ],
@@ -146,7 +191,8 @@ class MediabunnyEncoder implements FrameEncoder {
       const audioCodec = await pickAudioCodec(
         this.format,
         this.params.audio.numberOfChannels,
-        this.params.audio.sampleRate
+        this.params.audio.sampleRate,
+        this.params.audio.wasmAacFallback === true
       );
 
       // If the browser can't encode the requested container's audio codec

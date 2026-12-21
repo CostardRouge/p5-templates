@@ -2,6 +2,10 @@
 
 import React from "react";
 import clsx from "clsx";
+
+import {
+  FavoriteStar
+} from "@/components/Favorites/FavoritesEditor";
 import {
   Search, X
 } from "lucide-react";
@@ -150,13 +154,13 @@ function SketchPickerBody( {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      className="fixed inset-0 z-100 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Choose a sketch"
     >
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/50 backdrop-blur-xs"
         onClick={ onClose }
       />
 
@@ -170,13 +174,14 @@ function SketchPickerBody( {
             <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-label" />
             <input
               type="search"
+              aria-label="Filter sketches"
               value={ query }
               autoFocus
               onChange={ ( event ) => setQuery( event.target.value ) }
               placeholder="Filter by name or category"
               className={ clsx(
                 "w-full rounded-lg border border-theme bg-hover/30 py-1.5 pl-7 pr-2 text-xs text-foreground",
-                "focus:outline-none focus:ring-1 focus:ring-focus"
+                "focus:outline-hidden focus:ring-1 focus:ring-focus"
               ) }
             />
           </div>
@@ -224,8 +229,8 @@ function SketchPickerBody( {
                       ? `${ choice.path } — ${ choice.unavailable }`
                       : choice.path }
                     className={ clsx(
-                      "group flex flex-col overflow-hidden rounded-lg border text-left transition",
-                      "focus:outline-none focus:ring-1 focus:ring-focus",
+                      "group relative flex flex-col overflow-hidden rounded-lg border text-left transition",
+                      "focus:outline-hidden focus:ring-1 focus:ring-focus",
                       choice.unavailable
                         ? "cursor-not-allowed border-theme opacity-40"
                         : "hover:border-foreground/30",
@@ -234,13 +239,14 @@ function SketchPickerBody( {
                         : "border-theme"
                     ) }
                   >
+                    {choice.favorite && <FavoriteStar />}
                     <img
                       src={ choice.thumbnail }
                       alt=""
                       loading="lazy"
                       decoding="async"
                       className={ clsx(
-                        "aspect-[4/5] w-full bg-hover object-cover",
+                        "aspect-4/5 w-full bg-hover object-cover",
                         choice.unavailable && "grayscale"
                       ) }
                     />

@@ -458,6 +458,43 @@ describe(
     );
 
     it(
+      "takes an item switched off by its eye for absent, and one with a hidden panel for present",
+      () => {
+        const store = {
+          content: [
+            {
+              ...breakdownA,
+              showPanel: false
+            }
+          ],
+          slides: [
+            {
+              content: [
+                {
+                  ...breakdownB,
+                  enabled: false
+                }
+              ]
+            }
+          ]
+        };
+
+        expect( findActiveBreakdownItem(
+          store,
+          0,
+          1
+        ) ).toBe( store.content[ 0 ] );
+        expect( findActiveBreakdownItem(
+          {
+            slides: store.slides
+          },
+          0,
+          1
+        ) ).toBeUndefined();
+      }
+    );
+
+    it(
       "wraps the slide index like getSlide does",
       () => {
         const store = {

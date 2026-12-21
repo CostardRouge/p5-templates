@@ -11,7 +11,7 @@
  * expressed.
  *
  * So the target is now `document.documentElement` (the root layout is already
- * `h-[100svh]`), and what used to be baked into two presets is three flags any
+ * `h-svh`), and what used to be baked into two presets is three flags any
  * combination of which is legal:
  *
  * - `fullscreen`    — the browser Fullscreen API. Desktop-only in practice:
@@ -234,6 +234,11 @@ function scheduleStretch(): void {
     },
     STRETCH_DEBOUNCE_MS
   );
+}
+
+/** True while the document's sizes are the window's, not the person's (`stopStretch` puts them back). */
+export function isCanvasStretched(): boolean {
+  return sizeSnapshot !== null;
 }
 
 function startStretch(): void {

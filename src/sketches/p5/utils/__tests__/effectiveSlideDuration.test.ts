@@ -259,3 +259,27 @@ describe(
     );
   }
 );
+
+describe(
+  "window.setSlide",
+  () => {
+    test(
+      "is taken when a p5 sketch starts, not when the module is loaded",
+      () => {
+        const other = jest.fn();
+
+        window.setSlide = other;
+        jest.isolateModules( () => {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          require( "@/p5/utils/slides/index.js" );
+        } );
+        expect( window.setSlide ).toBe( other );
+
+        slides.registerEvents();
+        window.setSlide( 1 );
+        expect( other ).not.toHaveBeenCalled();
+        expect( slides.index ).toBe( 1 );
+      }
+    );
+  }
+);

@@ -139,6 +139,20 @@ describe(
     );
 
     it(
+      "reserves the decimals a round range shows between its tenths",
+      () => {
+        const widest = Math.max( ...sampleValueTexts(
+          60,
+          120
+        ).map( ( text ) => text.length ) );
+
+        for ( let t = 0; t <= 1; t += 0.001 ) {
+          expect( formatValue( 60 + 60 * t )!.length ).toBeLessThanOrEqual( widest );
+        }
+      }
+    );
+
+    it(
       "samples colors with whole channels",
       () => {
         const texts = sampleValueTexts(

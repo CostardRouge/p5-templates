@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import {
   useRef
 } from "react";
@@ -32,6 +33,8 @@ type Props = {
   ariaLabel?: string;
   /** Overrides the wrapper sizing. Defaults to a compact 176px-wide column. */
   className?: string;
+  /** Driven by an interaction binding — see {@link Vector3DBox}'s `live`. */
+  live?: React.ComponentProps<typeof Vector3DBox>[ "live" ];
 };
 
 /**
@@ -48,7 +51,7 @@ type Props = {
  * switcher without that conversation happening again.
  */
 export default function Vector3DPad( {
-  value, onChange, config = {}, ariaLabel = "vector", className
+  value, onChange, config = {}, ariaLabel = "vector", className, live = null
 }: Props ) {
   const axes = resolveAxes3D( config );
   const yDown = config.yDown ?? false;
@@ -128,6 +131,7 @@ export default function Vector3DPad( {
         kind={ kind }
         commit={ commit }
         ariaLabel={ ariaLabel }
+        live={ live }
       />
     </div>
   );
@@ -213,7 +217,7 @@ function AxisNumberField( {
       <input
         type="number"
         aria-label={ ariaLabel }
-        className="w-full min-w-0 rounded border border-theme/30 bg-theme/20 py-0.5 pl-3.5 pr-1 text-center font-mono text-xs tabular-nums focus:outline-none focus:ring-1 focus:ring-theme [appearance:textfield] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
+        className="w-full min-w-0 rounded-sm border border-theme/30 bg-theme/20 py-0.5 pl-3.5 pr-1 text-center font-mono text-xs tabular-nums focus:outline-hidden focus:ring-1 focus:ring-theme [appearance:textfield] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
         value={ value }
         min={ range.min }
         max={ range.max }
