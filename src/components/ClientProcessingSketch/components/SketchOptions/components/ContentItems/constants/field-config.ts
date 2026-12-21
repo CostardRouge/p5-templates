@@ -775,6 +775,13 @@ const dotsPatternFields: ItemFormConfig = {
 // Sound-on-change panel, shared by the specs and breakdown items: both narrate
 // value changes (specs when a line's value changes, breakdown when a parameter
 // locks into place) and drive the same click synth off the same SpecsSoundSchema.
+// The breakdown's look fields go grey while its panel is hidden, and keep their
+// values: `inactiveUnless` never writes, unlike a conditional group.
+const breakdownPanelShown: InactiveUnless = {
+  field: "showPanel",
+  equals: true
+};
+
 const soundOnChangeField: FieldConfig = {
   label: "Sound on change",
   component: "nested-object",
@@ -1731,7 +1738,16 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   breakdown: {
+    enabled: {
+      label: "Animate the sketch",
+      component: "checkbox"
+    },
+    showPanel: {
+      label: "Show the panel",
+      component: "checkbox"
+    },
     placement: {
+      inactiveUnless: breakdownPanelShown,
       label: "Placement",
       component: "select",
       options: [
@@ -1746,6 +1762,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       ]
     },
     position: {
+      inactiveUnless: breakdownPanelShown,
       label: "Position (fixed placement only)",
       component: "vector2d",
       allowNegative: false,
@@ -1755,18 +1772,22 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       yDown: true
     },
     showHeader: {
+      inactiveUnless: breakdownPanelShown,
       label: "Show header row",
       component: "checkbox"
     },
     showCounter: {
+      inactiveUnless: breakdownPanelShown,
       label: "Show step counter",
       component: "checkbox"
     },
     showTitle: {
+      inactiveUnless: breakdownPanelShown,
       label: "Show step title",
       component: "checkbox"
     },
     counterMode: {
+      inactiveUnless: breakdownPanelShown,
       label: "Counter style",
       component: "select",
       options: [
@@ -1781,10 +1802,12 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       ]
     },
     typewriter: {
+      inactiveUnless: breakdownPanelShown,
       label: "Typewriter on labels",
       component: "checkbox"
     },
     valueStyle: {
+      inactiveUnless: breakdownPanelShown,
       label: "Value animation",
       component: "select",
       options: [
@@ -1811,18 +1834,22 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       ]
     },
     fill: {
+      inactiveUnless: breakdownPanelShown,
       label: "Fill",
       component: "color"
     },
     backgroundColor: {
+      inactiveUnless: breakdownPanelShown,
       label: "Background",
       component: "color"
     },
     backgroundStroke: {
+      inactiveUnless: breakdownPanelShown,
       label: "Background stroke",
       component: "color"
     },
     backgroundRadius: {
+      inactiveUnless: breakdownPanelShown,
       label: "Background radius",
       component: "slider",
       min: 0,
@@ -1830,11 +1857,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       step: 1
     },
     font: {
+      inactiveUnless: breakdownPanelShown,
       label: "Font",
       component: "select",
       options: fontSelectOptions
     },
     size: {
+      inactiveUnless: breakdownPanelShown,
       label: "Size",
       component: "slider",
       min: 8,
@@ -1842,6 +1871,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       step: 1
     },
     lineHeight: {
+      inactiveUnless: breakdownPanelShown,
       label: "Line height",
       component: "slider",
       min: 1,
@@ -1849,6 +1879,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       step: 0.05
     },
     blend: {
+      inactiveUnless: breakdownPanelShown,
       label: "Blend",
       component: "select",
       options: blendSelectOptions

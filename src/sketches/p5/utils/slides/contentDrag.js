@@ -408,7 +408,14 @@ function collectTargets( p ) {
       // and ignores item.position entirely. It must be excluded HERE — the
       // hit-test's anchor-disc fallback would otherwise still grab it at its
       // unused stored position even though it reports no bounds.
-      if ( item.type === "breakdown" && item.placement === "roaming" ) {
+      // One whose panel is not drawn has nothing to grab for the same reason.
+      if (
+        item.type === "breakdown" && (
+          item.placement === "roaming" ||
+          item.enabled === false ||
+          item.showPanel === false
+        )
+      ) {
         return;
       }
 

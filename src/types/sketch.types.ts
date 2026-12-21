@@ -541,6 +541,13 @@ export const BreakdownBuildSchema = z
 // (slide content over global).
 export const BreakdownItemSchema = z.object( {
   type: z.literal( "breakdown" ),
+  // The whole breakdown: off, the sketch plays its settled values and nothing
+  // is drawn. A top-level boolean named `enabled` is what gives the layer row
+  // its eye.
+  enabled: z.boolean().default( true ),
+  // The narration panel alone: off, the sketch still builds itself group by
+  // group (and still clicks, when its sound is on).
+  showPanel: z.boolean().default( true ),
   build: BreakdownBuildSchema,
   placement: z.enum( BREAKDOWN_PLACEMENTS ).default( "fixed" ),
   // Fixed placement only — roaming ignores it (and disables dragging).

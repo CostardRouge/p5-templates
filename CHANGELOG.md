@@ -15,6 +15,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   left edge or the top edge of the slide filmstrip: the canvas refits as you go, and the thumbnails grow with
   the filmstrip. Double-click an edge to give it its original size back; with an edge focused, the arrow keys
   move it too. The sizes are kept in this browser, the same for every sketch.
+- **A breakdown you can hide, or switch off.** *Show the panel* hides only the text over the canvas: the sketch still
+  builds itself, group by group, and its clicks still sound. *Animate the sketch*, which is also the eye on its layer,
+  switches the whole breakdown off. Either way, every setting is kept.
 
 ### Changed
 
@@ -34,6 +37,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- Switching a setting between two kinds and back (a sound's *Repeat*, a sequence's transition…) finds what you had set
+  for each, instead of starting from its defaults again.
 - Pasting Sketchbook’s own address into Publishing’s Postiz field, where the setup shows it, is now refused with a
   word saying so, instead of a confusing «refused to let Sketchbook sign in (405)». The field is labelled *Your
   Postiz address*, and an address that is not a Postiz says to check it.

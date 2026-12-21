@@ -95,6 +95,10 @@ function clamp01( value ) {
 }
 
 export default function drawSlideBreakdown( breakdownOption ) {
+  if ( breakdownOption.enabled === false ) {
+    return;
+  }
+
   const p = getP5();
 
   // A montage slide's params morph between OTHER slides — the breakdown
@@ -138,6 +142,12 @@ export default function drawSlideBreakdown( breakdownOption ) {
         now: time.seconds()
       }
     );
+  }
+
+  // The panel is only the display: hidden, the sketch keeps building itself
+  // (the injection never reads this flag) and the clicks above keep sounding.
+  if ( breakdownOption.showPanel === false ) {
+    return;
   }
 
   const {
