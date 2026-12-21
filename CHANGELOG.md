@@ -25,10 +25,16 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   slides while the piece plays, and travel with the backup file and the cloud. A piece kept before this gains them
   as its slides are visited.
 - Paused, clicking another slide shows its miniature on the canvas with a *Play* button over it.
+- **In the docked layout, Interactive has a place of its own**: a band across the top, between the two side panels,
+  instead of a card floating over the sketch. Folded, it is one line with each driven parameter, its source and its
+  signal; open, every layer has its weight, mute, solo and remove, next to the parameter’s live value. It remembers
+  whether you left it open, and leaves the room to the sketch when nothing is driven.
 - The button that keeps a piece in the gallery shows a floppy disk instead of a bookmark, since what it does is save.
 
 ### Fixed
 
+- In the floating layout, the open Interactive panel no longer runs off the top of the window with several layers: it
+  and Controls share the height, and each scrolls.
 - Clicking another slide while paused no longer leaves the canvas empty.
 - The slides of a GSAP or Three.js sketch each play their own settings again; switching slides changed nothing there.
 - Pasting Sketchbook’s own address into Publishing’s Postiz field, where the setup shows it, is now refused with a

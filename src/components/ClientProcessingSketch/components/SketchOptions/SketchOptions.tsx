@@ -55,6 +55,7 @@ import makeDefaultItem from "./components/ContentItems/components/AddItemControl
 import PausedSlidePoster from "./components/PausedSlidePoster";
 import TransportBar from "./components/TransportBar";
 import UndoRedo from "./components/UndoRedo";
+import InteractiveBand from "./components/InteractivePanel/InteractiveBand";
 import InteractivePanel from "./components/InteractivePanel/InteractivePanel";
 import SketchAssetsProvider from "./components/SketchAssetsProvider/SketchAssetsProvider";
 import useMediaQuery from "@/hooks/useMediaQuery";
@@ -772,17 +773,16 @@ export default function SketchOptions( {
 
   // The bottom stack, from the viewport edge up: the transport bar (a
   // full-width floor in every layout), then the filmstrip band, then the
-  // floating islands and the Interactive mixer. Each offset is derived from
-  // the one below it so adding or removing a layer never leaves two of them
-  // overlapping — and the bar's height is stated once, in the CSS variable
-  // the rails and the sketch viewport read back.
+  // floating islands. Each offset is derived from the one below it so adding
+  // or removing a layer never leaves two of them overlapping — and the bar's
+  // height is stated once, in the CSS variable the rails and the sketch
+  // viewport read back.
   const transportHeight = `var(${ STUDIO_TRANSPORT_HEIGHT_VAR }, 0px)`;
   const filmstripHeight = dockedDesktop
     ? `var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px)`
     : "0px";
   const railBottom = transportHeight;
   const islandBottom = `calc(${ transportHeight } + ${ filmstripHeight } + 1rem)`;
-  const mixerBottom = `calc(${ islandBottom } + 3.25rem)`;
 
   // The transport bar is 3rem tall and always mounted with the studio, so it
   // publishes a constant. It is a variable rather than a literal because five
@@ -803,9 +803,9 @@ export default function SketchOptions( {
   );
 
   // Publish the docked filmstrip band's height so the viewport (SketchPage)
-  // can subtract it, the band can size itself and the Interactive mixer can
-  // clear it — one value, read through the CSS variable. 8rem fits a slide
-  // thumbnail row (112px tile + the strip's own uniform 8px padding, twice);
+  // can subtract it and the band can size itself — one value, read through
+  // the CSS variable. 8rem fits a slide thumbnail row (112px tile + the
+  // strip's own uniform 8px padding, twice);
   // 3rem the empty-state invite (32px slot + the same 16px); 0 outside the
   // docked layout. The tile carries no name line any more — it is a bare
   // rectangle — so this is exactly `thumbnailHeight + 16px`.
@@ -934,8 +934,8 @@ export default function SketchOptions( {
             {/* Right-click on a canvas item that has a menu (the Vector 3D
                 element's views): answered here, written through the form. */}
             <CanvasItemMenu />
-            {/* Everything from here to the mixer is studio chrome: the rails,
-                the filmstrip, the mobile drawer, the transport bar. A
+            {/* Everything from here down is studio chrome: the rails, the
+                bands, the mobile drawer, the transport bar. A
                 presentation hides the lot — but the form itself, and
                 `CaptureDialog` below it, stay mounted whatever happens: the
                 dialog holds `captureActionsRef` (the autosave handle) and a
@@ -1021,9 +1021,12 @@ export default function SketchOptions( {
                     stack below) — plain flow, so it clears Controls' actual
                     rendered height with no measurement code, however tall
                     Controls' expanded sections make it on a given sketch.
+                    The column never outgrows the window: past its height the
+                    two cards give way in proportion and scroll inside, so
+                    both headers stay in reach.
                     Docked: Controls is a full-height rail with no room to
-                    stack above, so the mixer stays a standalone centered
-                    float (see the bottom of this fragment). */}
+                    stack above, so the mixer is a band of its own at the top
+                    (`InteractiveBand`, below). */}
                     {dockedDesktop ? (
                       <SketchAssetsProvider scope="global" assetsName="assets" jobId={ jobId }>
                         <SketchSettings
@@ -1046,10 +1049,11 @@ export default function SketchOptions( {
                       <div
                         className="absolute z-50 left-4 flex w-80 max-w-[calc(100vw-1rem)] flex-col gap-2"
                         style={ {
-                          bottom: `calc(${ transportHeight } + 1rem)`
+                          bottom: `calc(${ transportHeight } + 1rem)`,
+                          maxHeight: `calc(100svh - ${ transportHeight } - 5rem)`
                         } }
                       >
-                        <InteractivePanel basePath={ sketchBasePath } stacked />
+                        <InteractivePanel basePath={ sketchBasePath } />
 
                         <SketchAssetsProvider scope="global" assetsName="assets" jobId={ jobId }>
                           <SketchSettings
@@ -1093,6 +1097,11 @@ export default function SketchOptions( {
                         />
                       </div>
                     )}
+
+                    {/* The Interactive mixer, docked: the filmstrip's counterpart
+                    across the top, between the rails. It owns its height, and
+                    is not there at all when nothing is bound. */}
+                    {dockedDesktop && <InteractiveBand basePath={ sketchBasePath } />}
 
                     {/* Docked top bar actions — rendered through a portal because
                     the bar belongs to SketchPage while undo/redo needs this
@@ -1159,20 +1168,6 @@ export default function SketchOptions( {
                     onSeekEnd={ onSeekEnd }
                   />
                 </div>
-
-                {/* The central Interactive mixer — one overview of every binding, with
-              per-layer solo / mute / weight. Docked only here: Controls is a
-              full-height rail with no room to stack above, so the mixer stays
-              a standalone float, centered bottom and lifted above the slide
-              filmstrip. Floating stacks it above Controls instead (see the
-              Inspector block above) — hidden unless the plugin is on and the
-              scope has bindings, either way. */}
-                {dockedDesktop && (
-                  <InteractivePanel
-                    basePath={ sketchBasePath }
-                    bottomOffset={ mixerBottom }
-                  />
-                )}
               </>
             )}
 

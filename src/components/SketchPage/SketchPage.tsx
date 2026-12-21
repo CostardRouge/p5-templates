@@ -45,6 +45,7 @@ import useDelayedFlag from "@/hooks/useDelayedFlag";
 import {
   STUDIO_DRAWER_HEIGHT_VAR,
   STUDIO_FILMSTRIP_HEIGHT_VAR,
+  STUDIO_INTERACTIVE_HEIGHT_VAR,
   STUDIO_TRANSPORT_HEIGHT_VAR
 } from "@/components/ClientProcessingSketch/components/SketchOptions/constants/drawer-events";
 
@@ -428,21 +429,24 @@ export default function SketchPage() {
           // Nothing frames the canvas in presentation — suppress the on-hover
           // outline (see the `.presentation-bare` rule in globals.css).
           hideInterface && "presentation-bare",
-          // Docked: inset the viewport by the top bar (h-12) and the rails
-          // (w-80 / w-72) so it fits the framed area. The container resize
-          // triggers ScalableViewport's refit observer.
-          !hideInterface && dockedDesktop && "md:mt-12",
+          // Docked: inset the viewport by the rails (w-80 / w-72) — and, in
+          // the inline style below, by the top bar and the Interactive band —
+          // so it fits the framed area. The container resize triggers
+          // ScalableViewport's refit observer.
           !hideInterface && reserveLeft && "md:ml-80",
           !hideInterface && reserveRight && "md:mr-72",
           !hideInterface && ( reserveLeft || reserveRight || dockedDesktop ) && "md:w-auto"
         ) }
         style={ hideInterface ? undefined : {
           // Every layout now ends on the transport bar, so its height comes
-          // off the viewport in all of them; the docked top bar (3rem) and the
-          // filmstrip band only exist in the docked one, and the drawer
-          // variable is 0 outside mobile.
+          // off the viewport in all of them; the docked top bar (3rem), the
+          // Interactive band under it and the filmstrip band only exist in the
+          // docked one, and the drawer variable is 0 outside mobile.
+          marginTop: dockedDesktop
+            ? `calc(3rem + var(${ STUDIO_INTERACTIVE_HEIGHT_VAR }, 0px))`
+            : undefined,
           height: dockedDesktop
-            ? `calc(100% - 3rem - var(${ STUDIO_TRANSPORT_HEIGHT_VAR }, 0px) - var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px) - var(${ STUDIO_DRAWER_HEIGHT_VAR }, 0px))`
+            ? `calc(100% - 3rem - var(${ STUDIO_INTERACTIVE_HEIGHT_VAR }, 0px) - var(${ STUDIO_TRANSPORT_HEIGHT_VAR }, 0px) - var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px) - var(${ STUDIO_DRAWER_HEIGHT_VAR }, 0px))`
             : `calc(100% - var(${ STUDIO_TRANSPORT_HEIGHT_VAR }, 0px) - var(${ STUDIO_DRAWER_HEIGHT_VAR }, 0px))`
         } }
         hidden={ !sketchLoaded }
