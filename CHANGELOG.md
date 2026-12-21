@@ -18,9 +18,25 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   left edge or the top edge of the slide filmstrip: the canvas refits as you go, and the thumbnails grow with
   the filmstrip. Double-click an edge to give it its original size back; with an edge focused, the arrow keys
   move it too. The sizes are kept in this browser, the same for every sketch.
+- **A breakdown you can hide, or switch off.** *Show the panel* hides only the text over the canvas: the sketch still
+  builds itself, group by group, and its clicks still sound. *Animate the sketch*, which is also the eye on its layer,
+  switches the whole breakdown off. Either way, every setting is kept.
+- **The breakdown's steps, as a list to tick.** Its settings show every step in the order it plays, with where each
+  value starts and ends. Untick a parameter or a whole group to leave it out: it keeps its final value and the panel
+  does not mention it. The step playing now is lit, and a click on one goes to it. This replaces the *Steps* menu and
+  the *Excluded keys* list; what was excluded stays so.
+- **Right-click a control to leave it out of the breakdown**, or its whole group, and to put it back. A small mark
+  beside the control says it is left out.
+- **Background padding** for the breakdown, the specs, the HUD elements and the slide title: room added between the text
+  and the edges of its background.
 
 ### Changed
 
+- Right-clicking a switch opens the same menu as the other controls.
+- The breakdown names each parameter as its control does — *Draw the body* rather than *Enabled* — with its group's name
+  when two would read alike. This applies to pieces already saved.
+- In the breakdown, a switch is now a small box whose X is drawn one stroke after the other, and a choice shows its
+  name alone; both had a progress bar that measured nothing.
 - In the docked layout, the play bar now sits between the inspector and the layers, under the filmstrip, so
   both side panels reach the bottom of the screen.
 
@@ -46,6 +62,13 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A background's outline no longer runs over the text when its corners are rounded: the background widens by what the
+  radius needs. In the breakdown, bars and colour chips now sit level with the letters, and a group too big for the
+  canvas is set smaller instead of running off it.
+- The breakdown's *Roll* and *Rise* value styles no longer stop a 3D sketch.
+- The trace-vectors sketches no longer stop while a breakdown or a montage plays through their number of steps.
+- Switching a setting between two kinds and back (a sound's *Repeat*, a sequence's transition…) finds what you had set
+  for each, instead of starting from its defaults again.
 - In the floating layout, the open Interactive panel no longer runs off the top of the window with several layers: it
   and Controls share the height, and each scrolls.
 - Clicking another slide while paused no longer leaves the canvas empty.

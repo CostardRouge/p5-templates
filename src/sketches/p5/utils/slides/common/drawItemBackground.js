@@ -1,6 +1,9 @@
 import {
   getP5
 } from "../../sketch.js";
+import {
+  panelBox
+} from "./panelBox.js";
 
 /**
  * Tight vertical glyph box of a single line of `text` drawn at (x, y) with the
@@ -68,7 +71,12 @@ export function measureVerticalTextBox(
 /**
  * Draw a rounded background panel behind a content-item's text block (slide
  * title, specs, HUD widgets). Shared so the three overlays paint an identical
- * chip: an rgba `color` fill and an optional rgba `stroke` outline (both
+ * chip.
+ *
+ * `x, y, w, h` is the CONTENT's rectangle; the panel stands off it by `padX` /
+ * `padY` (the overlay's own hugging padding), by whatever more the corner
+ * radius needs to clear the text, and by the `padding` a person asked for —
+ * see panelBox.js. Paints an rgba `color` fill and an optional rgba `stroke` outline (both
  * default transparent — draw nothing), a corner `radius` in pixels (clamped to
  * the panel's half-size), and an `alpha` multiplier (0..1) so overlays that
  * fade carry the panel with them.
@@ -77,16 +85,32 @@ export function measureVerticalTextBox(
  * the pixels underneath, independent of the item's own blend mode.
  */
 export default function drawItemBackground( {
-  x,
-  y,
-  w,
-  h,
+  x: contentX,
+  y: contentY,
+  w: contentW,
+  h: contentH,
+  padX = 0,
+  padY = padX,
+  padding = 0,
   color,
   radius = 0,
   alpha = 1,
   stroke,
   strokeWeight = 0
 } ) {
+  const {
+    x, y, w, h
+  } = panelBox( {
+    x: contentX,
+    y: contentY,
+    w: contentW,
+    h: contentH,
+    padX,
+    padY,
+    padding,
+    radius
+  } );
+
   if ( w <= 0 || h <= 0 ) {
     return;
   }

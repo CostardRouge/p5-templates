@@ -399,6 +399,11 @@ export const SpecsItemSchema = z.object( {
   backgroundRadius: z.number().min( 0 )
     .max( 200 )
     .default( 0 ),
+  // Room added between the text and the panel's edges, in pixels. The panel
+  // already hugs its text and widens on its own when the radius needs it.
+  backgroundPadding: z.number().min( 0 )
+    .max( 100 )
+    .default( 0 ),
   blend: Blend.default( "source-over" ),
   position: Vec2.default( {
     x: 0.05,
@@ -541,6 +546,13 @@ export const BreakdownBuildSchema = z
 // (slide content over global).
 export const BreakdownItemSchema = z.object( {
   type: z.literal( "breakdown" ),
+  // The whole breakdown: off, the sketch plays its settled values and nothing
+  // is drawn. A top-level boolean named `enabled` is what gives the layer row
+  // its eye.
+  enabled: z.boolean().default( true ),
+  // The narration panel alone: off, the sketch still builds itself group by
+  // group (and still clicks, when its sound is on).
+  showPanel: z.boolean().default( true ),
   build: BreakdownBuildSchema,
   placement: z.enum( BREAKDOWN_PLACEMENTS ).default( "fixed" ),
   // Fixed placement only — roaming ignores it (and disables dragging).
@@ -584,6 +596,11 @@ export const BreakdownItemSchema = z.object( {
   ] ),
   backgroundRadius: z.number().min( 0 )
     .max( 200 )
+    .default( 0 ),
+  // Room added between the text and the panel's edges, in pixels. The panel
+  // already hugs its text and widens on its own when the radius needs it.
+  backgroundPadding: z.number().min( 0 )
+    .max( 100 )
     .default( 0 ),
   blend: Blend.default( "source-over" ),
   // Sound on change — the breakdown narrates a diff one step at a time; each
@@ -1032,6 +1049,11 @@ const hudBoxStyle = {
   // Corner radius of the panel, in pixels. 0 = sharp rectangle.
   backgroundRadius: z.number().min( 0 )
     .max( 200 )
+    .default( 0 ),
+  // Room added between the text and the panel's edges, in pixels. The panel
+  // already hugs its text and widens on its own when the radius needs it.
+  backgroundPadding: z.number().min( 0 )
+    .max( 100 )
     .default( 0 )
 };
 
@@ -2290,6 +2312,11 @@ export const SlideTitleSchema = z.object( {
   // Corner radius of that panel, in pixels. 0 = sharp rectangle.
   backgroundRadius: z.number().min( 0 )
     .max( 200 )
+    .default( 0 ),
+  // Room added between the text and the panel's edges, in pixels. The panel
+  // already hugs its text and widens on its own when the radius needs it.
+  backgroundPadding: z.number().min( 0 )
+    .max( 100 )
     .default( 0 ),
   blend: Blend.default( "source-over" ),
   style: z.enum( TITLE_DISPLAY_STYLES ).default( "bracket" ),

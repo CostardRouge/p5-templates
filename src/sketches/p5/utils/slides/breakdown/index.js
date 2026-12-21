@@ -43,14 +43,15 @@ function isPlainObject( value ) {
  * Find the breakdown item governing the current frame, reading RAW store
  * arrays only (never the options proxy — its get trap would recurse back
  * into getSketchSettings). Slide content wins over global content; the first
- * breakdown item per list wins.
+ * breakdown item per list wins. An item switched off (`enabled: false`, the
+ * layer's eye) counts as absent, so a hidden slide item lets a global one play.
  */
 export function findActiveBreakdownItem(
   optionsTarget, slideIndex, slideCount
 ) {
   const pick = ( list ) =>
     ( Array.isArray( list )
-      ? list.find( ( item ) => item?.type === "breakdown" )
+      ? list.find( ( item ) => item?.type === "breakdown" && item.enabled !== false )
       : undefined );
 
   if ( slideCount > 0 && slideIndex != null ) {

@@ -7,7 +7,10 @@
 // OWN step (no shared "PARAMETERS" gathering). Order = config walk order.
 
 import {
-  humanizeKey,
+  formConfigAt
+} from "./formConfigAt.js";
+import nameParameters from "./names.js";
+import {
   looksLikeColor,
   looksLikeVector,
   nearlyEqual
@@ -35,6 +38,7 @@ function isPlainObject( value ) {
 // lives in ../keyMatch.js because lerpParams' snap check must apply the very
 // same one (full path, bare leaf name, or ancestor path).
 export {
+  formConfigAt,
   matchesKeyList
 };
 
@@ -52,38 +56,6 @@ export function getByPath(
   }
 
   return level;
-}
-
-/**
- * Resolve a dotted path inside a form configuration, walking nested-object
- * `fields` maps. Returns the FieldConfig or undefined.
- */
-export function formConfigAt(
-  formConfiguration, path
-) {
-  if ( !isPlainObject( formConfiguration ) ) {
-    return undefined;
-  }
-
-  const segments = String( path ).split( "." );
-
-  let level = formConfiguration;
-
-  for ( let i = 0; i < segments.length; i++ ) {
-    const entry = level?.[ segments[ i ] ];
-
-    if ( !entry ) {
-      return undefined;
-    }
-
-    if ( i === segments.length - 1 ) {
-      return entry;
-    }
-
-    level = entry.fields;
-  }
-
-  return undefined;
 }
 
 // Classify one leaf value. The form config upgrades ambiguous shapes
@@ -182,8 +154,10 @@ function isAnimatableLeaf( value ) {
 }
 
 // Depth-first walk collecting animatable leaves as { path, value, cls }.
+// `root` is the whole settings object: a conditional group reads its branch
+// off it.
 function collectLeaves(
-  node, prefix, excludeKeys, formConfiguration, out
+  node, prefix, formConfiguration, out, root = node
 ) {
   if ( !isPlainObject( node ) ) {
     return;
@@ -196,22 +170,15 @@ function collectLeaves(
 
     const path = prefix ? `${ prefix }.${ key }` : key;
 
-    if ( matchesKeyList(
-      path,
-      excludeKeys
-    ) ) {
-      continue;
-    }
-
     const value = node[ key ];
 
     if ( isPlainObject( value ) ) {
       collectLeaves(
         value,
         path,
-        excludeKeys,
         formConfiguration,
-        out
+        out,
+        root
       );
       continue;
     }
@@ -227,7 +194,8 @@ function collectLeaves(
         value,
         formConfigAt(
           formConfiguration,
-          path
+          path,
+          root
         )
       )
     } );
@@ -254,7 +222,6 @@ export function collectAnimatableKeyPaths( sketchSettings ) {
   collectLeaves(
     sketchSettings,
     "",
-    [],
     undefined,
     leaves
   );
@@ -290,46 +257,99 @@ function majorityClass( leaves ) {
  * Build the ordered step list.
  *
  * Returns [ { id, label, cls, leaves, paths, finalSlice, overflow } ] where
- * `leaves` = [ { path, value, cls } ] (the renderer needs per-leaf classes
- * for the color chip), `paths`/`finalSlice` are derived conveniences for the
- * interpolator, and `overflow` marks steps past MAX_ANIM_STEPS.
+ * `leaves` = [ { path, value, cls, name } ] (the renderer needs per-leaf
+ * classes for the color chip), `paths`/`finalSlice` are derived conveniences
+ * for the interpolator, and `overflow` marks steps past MAX_ANIM_STEPS.
+ *
+ * `label` and `name` are the words of the form (see names.js). They are given
+ * over ALL the sketch's parameters, so a name does not change with what the
+ * breakdown keeps.
  */
 export default function deriveBreakdownSteps(
   finalSketch, build = {}, formMeta = {}
 ) {
   const excludeKeys = build.excludeKeys ?? [];
-  const leaves = [];
+
+  return listBreakdownSteps(
+    finalSketch,
+    build,
+    formMeta
+  ).map( ( step ) => ( {
+    ...step,
+    leaves: step.leaves.filter( ( leaf ) => !matchesKeyList(
+      leaf.path,
+      excludeKeys
+    ) )
+  } ) )
+    .filter( ( step ) => step.leaves.length > 0 )
+    .map( (
+      step, index
+    ) => ( {
+      id: step.id,
+      label: step.label,
+      cls: majorityClass( step.leaves ),
+      leaves: step.leaves,
+      paths: step.leaves.map( ( leaf ) => leaf.path ),
+      finalSlice: Object.fromEntries( step.leaves.map( ( leaf ) => [
+        leaf.path,
+        leaf.value
+      ] ) ),
+      overflow: index >= MAX_ANIM_STEPS
+    } ) );
+}
+
+/**
+ * The steps `build.selection` offers, BEFORE anything is left out — what the
+ * form lists, so an unticked parameter keeps its place there. Returns
+ * [ { id, label, leaves } ]; each leaf also says whether it `changed` from the
+ * sketch's stock value.
+ */
+export function listBreakdownSteps(
+  finalSketch, build = {}, formMeta = {}
+) {
+  const {
+    formConfiguration, formValues: stock
+  } = formMeta;
+  const all = [];
 
   collectLeaves(
     finalSketch,
     "",
-    excludeKeys,
-    formMeta.formConfiguration,
-    leaves
+    formConfiguration,
+    all
   );
 
   // Diff selection: keep only leaves whose final value differs from the
   // stock default at the same path. Without reachable stock values the diff
   // is undefined — degrade to "all" (documented fallback).
-  const stock = formMeta.formValues;
-  const useDiff =
-    ( build.selection ?? "changed" ) === "changed" &&
-    isPlainObject( stock ) &&
-    Object.keys( stock ).length > 0;
-
-  const selected = useDiff
-    ? leaves.filter( ( leaf ) => differs(
+  const hasStock = isPlainObject( stock ) && Object.keys( stock ).length > 0;
+  const useDiff = ( build.selection ?? "changed" ) === "changed" && hasStock;
+  const names = nameParameters(
+    all.map( ( leaf ) => leaf.path ),
+    formConfiguration,
+    finalSketch
+  );
+  const leaves = all.map( ( leaf ) => ( {
+    ...leaf,
+    name: names.get( leaf.path ),
+    changed: !hasStock || differs(
       leaf.value,
       getByPath(
         stock,
         leaf.path
       )
-    ) )
-    : leaves;
-
-  if ( !selected.length ) {
-    return [];
-  }
+    )
+  } ) );
+  const selected = useDiff ? leaves.filter( ( leaf ) => leaf.changed ) : leaves;
+  const groupIds = [
+    ...new Set( all.map( ( leaf ) => leaf.path ).filter( ( path ) => path.includes( "." ) )
+      .map( ( path ) => path.split( "." )[ 0 ] ) )
+  ];
+  const groupNames = nameParameters(
+    groupIds,
+    formConfiguration,
+    finalSketch
+  );
 
   // Group by top-level key: one step per nested object, and each isolated
   // top-level leaf becomes its own step.
@@ -342,7 +362,7 @@ export default function deriveBreakdownSteps(
     if ( dot === -1 ) {
       steps.push( {
         id: leaf.path,
-        label: humanizeKey( leaf.path ),
+        label: leaf.name,
         leaves: [
           leaf
         ]
@@ -358,7 +378,7 @@ export default function deriveBreakdownSteps(
     if ( !groupIndex.has( groupKey ) ) {
       const step = {
         id: groupKey,
-        label: humanizeKey( groupKey ),
+        label: groupNames.get( groupKey ),
         leaves: []
       };
 
@@ -372,23 +392,5 @@ export default function deriveBreakdownSteps(
     groupIndex.get( groupKey ).leaves.push( leaf );
   }
 
-  return steps.map( (
-    step, index
-  ) => {
-    const finalSlice = {};
-
-    for ( const leaf of step.leaves ) {
-      finalSlice[ leaf.path ] = leaf.value;
-    }
-
-    return {
-      id: step.id,
-      label: step.label,
-      cls: majorityClass( step.leaves ),
-      leaves: step.leaves,
-      paths: step.leaves.map( ( leaf ) => leaf.path ),
-      finalSlice,
-      overflow: index >= MAX_ANIM_STEPS
-    };
-  } );
+  return steps;
 }

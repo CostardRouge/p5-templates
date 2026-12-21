@@ -16,7 +16,7 @@ import deepClone from "@/utils/deepClone";
  * propagation via the existing form history.
  */
 
-// The style fields every element carries plus the boxed-only background trio;
+// The style fields every element carries plus the boxed-only background four;
 // a target that doesn't carry the field (crosshairs/bounding-box have no
 // background panel) is skipped by the `undefined` read below.
 const HUD_STYLE_FIELDS = new Set( [
@@ -25,7 +25,8 @@ const HUD_STYLE_FIELDS = new Set( [
   "blend",
   "backgroundColor",
   "backgroundStroke",
-  "backgroundRadius"
+  "backgroundRadius",
+  "backgroundPadding"
 ] );
 
 const HUD_CONTENT_PATH = /^((?:slides\.\d+\.)?content)\.(\d+)\.([A-Za-z]+)$/;

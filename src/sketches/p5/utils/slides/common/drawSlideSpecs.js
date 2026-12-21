@@ -451,13 +451,14 @@ export default function drawSlideSpecs( specsOption ) {
     originY + lastLineIndex * lineStep,
     size
   );
-  const bgPad = size * 0.35;
 
   drawItemBackground( {
-    x: originX - bgPad,
-    y: firstBox.top - bgPad,
-    w: blockW + bgPad * 2,
-    h: lastBox.bottom - firstBox.top + bgPad * 2,
+    x: originX,
+    y: firstBox.top,
+    w: blockW,
+    h: lastBox.bottom - firstBox.top,
+    padX: size * 0.35,
+    padding: specsOption.backgroundPadding ?? 0,
     color: specsOption.backgroundColor,
     radius: specsOption.backgroundRadius ?? 0,
     alpha: alpha / 255,
