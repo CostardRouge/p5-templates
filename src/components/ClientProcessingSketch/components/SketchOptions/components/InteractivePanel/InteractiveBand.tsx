@@ -22,7 +22,7 @@ import {
 } from "../ContentItems/components/BindingAffordance/bindingUtils";
 import BindingGlyph from "../ContentItems/components/BindingAffordance/BindingGlyph";
 import {
-  STUDIO_INTERACTIVE_HEIGHT_VAR
+  LEFT_RAIL_WIDTH, RIGHT_RAIL_WIDTH, STUDIO_INTERACTIVE_HEIGHT_VAR
 } from "../../constants/drawer-events";
 import {
   type BindingGroup, fieldsByTarget, isLayerSilent, orderGroupsByForm
@@ -170,8 +170,10 @@ export default function InteractiveBand( {
   return (
     <section
       aria-label="Interactive"
-      className="absolute left-80 right-72 top-12 z-40 flex glass border-b border-theme text-xs overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none"
+      className="absolute top-12 z-40 flex glass border-b border-theme text-xs overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none"
       style={ {
+        left: LEFT_RAIL_WIDTH,
+        right: RIGHT_RAIL_WIDTH,
         height: `var(${ STUDIO_INTERACTIVE_HEIGHT_VAR }, 0px)`
       } }
     >

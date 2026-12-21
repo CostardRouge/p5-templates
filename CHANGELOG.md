@@ -9,7 +9,17 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ## [Unreleased]
 
+### Added
+
+- **Docked panels you can resize.** In the docked layout, drag the inspector's right edge, the layers rail's
+  left edge or the top edge of the slide filmstrip: the canvas refits as you go, and the thumbnails grow with
+  the filmstrip. Double-click an edge to give it its original size back; with an edge focused, the arrow keys
+  move it too. The sizes are kept in this browser, the same for every sketch.
+
 ### Changed
+
+- In the docked layout, the play bar now sits between the inspector and the layers, under the filmstrip, so
+  both side panels reach the bottom of the screen.
 
 - **One sign-in brings your Postiz too.** Signing in with Sésame on a new device now fetches your work at once,
   then goes on to the Postiz you connected on another device: its page asks you to authorise this browser and

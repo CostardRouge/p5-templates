@@ -34,7 +34,7 @@ import {
   injectSketchSchemas
 } from "./utils/injectSketchSchemas";
 import {
-  STUDIO_TRANSPORT_HEIGHT_VAR
+  LEFT_RAIL_WIDTH
 } from "../../constants/drawer-events";
 
 type SketchSettingsProps = {
@@ -54,12 +54,14 @@ type SketchSettingsProps = {
   onSketchSectionToggle?: ( expanded: boolean ) => void;
 };
 
-// The transport bar is the floor of the docked layout: the rail stops on it.
-// Read back from the variable SketchOptions publishes rather than repeating
-// 3rem. (The floating card's own bottom offset is computed by the caller —
-// see the "Unpositioned on purpose" note below.)
-const RAIL_BOTTOM = {
-  bottom: `var(${ STUDIO_TRANSPORT_HEIGHT_VAR }, 0px)`
+// The docked rail reaches the bottom edge (the transport bar runs between the
+// rails) and is as wide as the person dragged it, read back from the variable
+// `DockedPanelSizesPublisher` publishes. (The floating card's own bottom
+// offset is computed by the caller — see the "Unpositioned on purpose" note
+// below.)
+const DOCKED_RAIL = {
+  bottom: 0,
+  width: LEFT_RAIL_WIDTH
 };
 
 const HEADER_ACTION_CLASS =
@@ -278,8 +280,8 @@ export default function SketchSettings( {
   if ( docked ) {
     return (
       <div
-        className="absolute z-40 left-0 top-12 w-80 flex flex-col glass border-r border-theme shadow-lg"
-        style={ RAIL_BOTTOM }
+        className="absolute z-40 left-0 top-12 flex flex-col glass border-r border-theme shadow-lg"
+        style={ DOCKED_RAIL }
       >
         <div className="flex items-center gap-1.5 px-3 py-2 text-xs text-foreground border-b border-theme">
           {headerLabel}

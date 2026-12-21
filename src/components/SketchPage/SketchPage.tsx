@@ -43,6 +43,8 @@ import getSketchThumbnailURL from "@/utils/getSketchThumbnailURL";
 import SketchLoadingPlaceholder from "@/components/SketchPage/SketchLoadingPlaceholder";
 import useDelayedFlag from "@/hooks/useDelayedFlag";
 import {
+  LEFT_RAIL_WIDTH,
+  RIGHT_RAIL_WIDTH,
   STUDIO_DRAWER_HEIGHT_VAR,
   STUDIO_FILMSTRIP_HEIGHT_VAR,
   STUDIO_INTERACTIVE_HEIGHT_VAR,
@@ -63,9 +65,10 @@ export default function SketchPage() {
 
   // Docked workspace layout (desktop only): a squared, edge-to-edge chrome —
   // a top bar plus left/right rails and a bottom filmstrip band — frames the
-  // viewport, which fits the space between them. The rails' widths (w-80 /
-  // w-72) and the top bar's height (h-12) are mirrored as insets below; the
-  // filmstrip's height travels through its CSS variable. The left rail always
+  // viewport, which fits the space between them. The rails' widths (which
+  // the person drags; 20rem / 18rem by default) and the filmstrip's height
+  // travel through CSS variables, the top bar's height (h-12) is mirrored as
+  // an inset below. The left rail always
   // exists now: it hosts canvas & animation even when the sketch exposes no
   // parameters of its own.
   const {
@@ -429,15 +432,15 @@ export default function SketchPage() {
           // Nothing frames the canvas in presentation — suppress the on-hover
           // outline (see the `.presentation-bare` rule in globals.css).
           hideInterface && "presentation-bare",
-          // Docked: inset the viewport by the rails (w-80 / w-72) — and, in
-          // the inline style below, by the top bar and the Interactive band —
+          // Docked: the inline style below insets the viewport by the top bar,
+          // the Interactive band and the rails (their widths are the person's)
           // so it fits the framed area. The container resize triggers
           // ScalableViewport's refit observer.
-          !hideInterface && reserveLeft && "md:ml-80",
-          !hideInterface && reserveRight && "md:mr-72",
           !hideInterface && ( reserveLeft || reserveRight || dockedDesktop ) && "md:w-auto"
         ) }
         style={ hideInterface ? undefined : {
+          marginLeft: reserveLeft ? LEFT_RAIL_WIDTH : undefined,
+          marginRight: reserveRight ? RIGHT_RAIL_WIDTH : undefined,
           // Every layout now ends on the transport bar, so its height comes
           // off the viewport in all of them; the docked top bar (3rem), the
           // Interactive band under it and the filmstrip band only exist in the

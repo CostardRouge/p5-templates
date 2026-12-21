@@ -343,6 +343,24 @@
     @apply outline-theme;
 }
 
+/* A docked panel edge being dragged (`DockedPanels.tsx`): the resize cursor
+   everywhere, no text selection, and no transition on anything — the
+   filmstrip band's own height transition would otherwise trail the pointer. */
+html[data-studio-resizing="col"],
+html[data-studio-resizing="col"] * {
+    cursor: col-resize !important;
+}
+
+html[data-studio-resizing="row"],
+html[data-studio-resizing="row"] * {
+    cursor: row-resize !important;
+}
+
+html[data-studio-resizing] * {
+    user-select: none !important;
+    transition: none !important;
+}
+
 /* A presentation with the interface hidden is canvas-only — drop the hover
    affordance so nothing frames the sketch while it fills the screen. */
 .presentation-bare .sketch-canvas-container canvas:hover,
