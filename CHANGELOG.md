@@ -25,6 +25,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   slides while the piece plays, and travel with the backup file and the cloud. A piece kept before this gains them
   as its slides are visited.
 - Paused, clicking another slide shows its miniature on the canvas with a *Play* button over it.
+- The button that keeps a piece in the gallery shows a floppy disk instead of a bookmark, since what it does is save.
 
 ### Fixed
 
