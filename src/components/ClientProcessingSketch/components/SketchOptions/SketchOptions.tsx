@@ -84,8 +84,16 @@ import {
   subscribeSketchOptions
 } from "@/lib/syncSketchOptions";
 import {
-  STUDIO_FILMSTRIP_HEIGHT_VAR, STUDIO_TRANSPORT_HEIGHT_VAR
+  LEFT_RAIL_WIDTH,
+  RIGHT_RAIL_WIDTH,
+  STUDIO_FILMSTRIP_HEIGHT_VAR,
+  STUDIO_TRANSPORT_HEIGHT_VAR
 } from "./constants/drawer-events";
+import {
+  DockedFilmstrip,
+  DockedPanelSizesPublisher,
+  PanelResizeHandle
+} from "./components/DockedPanels";
 import {
   readAndClearPendingImport
 } from "@/lib/pendingImportOptions";
@@ -673,8 +681,9 @@ export default function SketchOptions( {
 
   const hasSlides = slideFields.length > 0;
 
-  // The bottom stack, from the viewport edge up: the transport bar (a
-  // full-width floor in every layout), then the filmstrip band, then the
+  // The bottom stack, from the viewport edge up: the transport bar (the
+  // floor of every layout — full width, except docked where it runs between
+  // the rails), then the filmstrip band, then the
   // floating islands and the Interactive mixer. Each offset is derived from
   // the one below it so adding or removing a layer never leaves two of them
   // overlapping — and the bar's height is stated once, in the CSS variable
@@ -683,7 +692,10 @@ export default function SketchOptions( {
   const filmstripHeight = dockedDesktop
     ? `var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px)`
     : "0px";
-  const railBottom = transportHeight;
+  // Docked, the rails reach the bottom edge: the transport bar sits between
+  // them, under the filmstrip, so the inspector and the layers get its 3rem.
+  const railBottom = dockedDesktop ? "0px" : transportHeight;
+  const filmstripBottom = transportHeight;
   const islandBottom = `calc(${ transportHeight } + ${ filmstripHeight } + 1rem)`;
   const mixerBottom = `calc(${ islandBottom } + 3.25rem)`;
 
@@ -703,30 +715,6 @@ export default function SketchOptions( {
       };
     },
     []
-  );
-
-  // Publish the docked filmstrip band's height so the viewport (SketchPage)
-  // can subtract it, the band can size itself and the Interactive mixer can
-  // clear it — one value, read through the CSS variable. 8rem fits a slide
-  // thumbnail row (112px tile + the strip's own uniform 8px padding, twice);
-  // 3rem the empty-state invite (32px slot + the same 16px); 0 outside the
-  // docked layout. The tile carries no name line any more — it is a bare
-  // rectangle — so this is exactly `thumbnailHeight + 16px`.
-  useEffect(
-    () => {
-      document.documentElement.style.setProperty(
-        STUDIO_FILMSTRIP_HEIGHT_VAR,
-        dockedDesktop ? ( hasSlides ? "8rem" : "3rem" ) : "0px"
-      );
-
-      return () => {
-        document.documentElement.style.removeProperty( STUDIO_FILMSTRIP_HEIGHT_VAR );
-      };
-    },
-    [
-      dockedDesktop,
-      hasSlides
-    ]
   );
 
   const bodyProps = {
@@ -826,6 +814,12 @@ export default function SketchOptions( {
             {/* Right-click on a canvas item that has a menu (the Vector 3D
                 element's views): answered here, written through the form. */}
             <CanvasItemMenu />
+            {/* The docked layout's sizes as CSS variables, whatever the
+                chrome: the viewport reads the band's height in every mode. */}
+            <DockedPanelSizesPublisher
+              docked={ dockedDesktop }
+              hasSlides={ hasSlides }
+            />
             {/* Everything from here to the mixer is studio chrome: the rails,
                 the filmstrip, the mobile drawer, the transport bar. A
                 presentation hides the lot — but the form itself, and
@@ -849,11 +843,12 @@ export default function SketchOptions( {
                         // as they do in the inspector. Anything that is not a
                         // section (the banners below) pads itself.
                         dockedDesktop
-                          ? "right-0 top-12 z-40 flex w-72 flex-col glass border-l border-theme overflow-y-auto"
+                          ? "right-0 top-12 z-40 flex flex-col glass border-l border-theme overflow-y-auto"
                           : "right-4 w-64 space-y-2"
                       ) }
                       style={ dockedDesktop ? {
-                        bottom: railBottom
+                        bottom: railBottom,
+                        width: RIGHT_RAIL_WIDTH
                       } : {
                         bottom: islandBottom,
                         maxWidth: "calc(50% - 0.75rem)"
@@ -964,26 +959,37 @@ export default function SketchOptions( {
                     )}
 
                     {/* Slide filmstrip: the deck in the page body. Docked: a band
-                    between the rails, above the viewport's bottom edge (the
-                    height comes from the shared CSS variable). Floating: an
-                    island bottom-center. */}
+                    between the rails, on the transport bar (the height comes
+                    from the shared CSS variable, which the person drags).
+                    Floating: an island bottom-center. */}
                     {dockedDesktop && (
                       <div
-                        className="absolute left-80 right-72 z-40 glass border-t border-theme overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none"
+                        className="absolute z-40 glass border-t border-theme overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none"
                         style={ {
-                          bottom: railBottom,
+                          left: LEFT_RAIL_WIDTH,
+                          right: RIGHT_RAIL_WIDTH,
+                          bottom: filmstripBottom,
                           height: `var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px)`
                         } }
                       >
-                        {/* The band steps between 3rem (empty invite) and 8rem
-                        (thumbnail row) — see the height effect above — on the
-                        same 200ms duration as SlideFilmstrip's own internal
-                        CollapsibleItem transition, so the two move together. */}
-                        <SlideFilmstrip
-                          { ...filmstripProps }
-                          thumbnailHeight={ 112 }
-                        />
+                        {/* The band steps between 3rem (empty invite) and the
+                        size the person set (thumbnail row, 8rem by default) —
+                        see `DockedPanelSizesPublisher` — on the same 200ms
+                        duration as SlideFilmstrip's own internal
+                        CollapsibleItem transition, so the two move together.
+                        A drag switches every transition off (globals.css). */}
+                        <DockedFilmstrip { ...filmstripProps } />
                       </div>
+                    )}
+
+                    {/* The three edges the person drags: the inspector's, the
+                    content rail's and, once there is a deck, the band's. */}
+                    {dockedDesktop && (
+                      <>
+                        <PanelResizeHandle panel="left" />
+                        <PanelResizeHandle panel="right" />
+                        {hasSlides && <PanelResizeHandle panel="filmstrip" />}
+                      </>
                     )}
 
                     {/* Docked top bar actions — rendered through a portal because
@@ -1035,15 +1041,25 @@ export default function SketchOptions( {
                   />
                 )}
 
-                {/* The transport bar: one full-width bar along the bottom edge, the
-                same in all three layouts. Everything else — the rails, the
-                filmstrip band, the floating islands, the mobile stack — is
-                positioned off its height, published as a CSS variable above.
-                It was a floating pill until the floating layout had three
-                islands competing for the bottom of the screen; as a bar it is
-                also wide enough to carry the frame counter and the percentage
-                again. */}
-                <div className="absolute bottom-0 left-0 right-0 z-40">
+                {/* The transport bar: a bar along the bottom edge. Floating and
+                mobile: the whole width. Docked: between the rails, under the
+                filmstrip, so both rails reach the bottom edge. Everything else
+                — the filmstrip band, the floating islands, the mobile stack —
+                is positioned off its height, published as a CSS variable
+                above. It was a floating pill until the floating layout had
+                three islands competing for the bottom of the screen; as a bar
+                it is also wide enough to carry the frame counter and the
+                percentage again. */}
+                <div
+                  className="absolute bottom-0 z-40"
+                  style={ dockedDesktop ? {
+                    left: LEFT_RAIL_WIDTH,
+                    right: RIGHT_RAIL_WIDTH
+                  } : {
+                    left: 0,
+                    right: 0
+                  } }
+                >
                   <TransportBar
                     onOpenCapture={ openCapture }
                     recording={ browserRecording || lifecycle.isRecording }
