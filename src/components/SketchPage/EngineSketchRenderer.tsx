@@ -25,8 +25,15 @@ import SketchFailureNotice from "./SketchFailureNotice";
  * mounts it into a container div, and dispatches the engine instance
  * + loaded state into SketchContext so sibling components (controls,
  * capture actions) can interact with it.
+ *
+ * `overlayRef` receives a layer lying exactly over the canvas, for what the
+ * studio draws on it from another tree (the paused slide's miniature).
  */
-export default function EngineSketchRenderer() {
+export default function EngineSketchRenderer( {
+  overlayRef
+}: {
+  overlayRef?: React.Ref<HTMLDivElement>;
+} = {} ) {
   const [
     {
       options, name, engineId
@@ -165,7 +172,10 @@ export default function EngineSketchRenderer() {
 
   return (
     <>
-      <div ref={ containerRef } className="sketch-canvas-container" />
+      <div className="relative">
+        <div ref={ containerRef } className="sketch-canvas-container" />
+        <div ref={ overlayRef } className="pointer-events-none absolute inset-0" />
+      </div>
       <SketchFailureNotice error={ failure } />
     </>
   );

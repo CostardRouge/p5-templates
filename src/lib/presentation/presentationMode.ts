@@ -236,6 +236,11 @@ function scheduleStretch(): void {
   );
 }
 
+/** True while the document's sizes are the window's, not the person's (`stopStretch` puts them back). */
+export function isCanvasStretched(): boolean {
+  return sizeSnapshot !== null;
+}
+
 function startStretch(): void {
   if ( sizeSnapshot ) {
     return;

@@ -48,13 +48,14 @@ export async function getCurrentFrameCanvas( engine?: SketchEngine | null ): Pro
 
 /**
  * Which slide the sketch is rendering right now, when the engine reports it:
- * p5 slide sketches stamp `data-slide` on their canvas and expose
- * `window.getCurrentSlide`. Engines that track neither (Three.js, single-slide
- * sketches, the GSAP mirror canvas) return `undefined` — "untracked".
+ * the surface it draws on is stamped with `data-slide` — the canvas for p5 and
+ * Three.js, the DOM stage for GSAP (its hidden mirror canvas is not). Before
+ * the first stamp, `window.getCurrentSlide` answers for p5; a sketch that has
+ * neither is "untracked", `undefined`.
  */
 export function getRenderedSlideIndex(): number | undefined {
-  const canvas = getActiveSketchCanvas();
-  const dataSlide = canvas?.dataset?.slide;
+  const surface = document.querySelector<HTMLElement>( ".sketch-canvas-container [data-slide]" ) ?? getActiveSketchCanvas();
+  const dataSlide = surface?.dataset?.slide;
 
   if ( dataSlide !== undefined ) {
     return Number( dataSlide );

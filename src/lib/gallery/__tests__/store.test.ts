@@ -129,5 +129,70 @@ describe(
         expect( notified ).toBe( 5 );
       }
     );
+
+    it(
+      "keeps one miniature per slide, a null never erasing one, and speaks only of a first",
+      async() => {
+        const store = new GalleryStore( memoryBackend( [
+          entry( {
+            id: "a"
+          } )
+        ] ) );
+        const [
+          first,
+          second,
+          newer
+        ] = [
+          "1",
+          "2",
+          "3"
+        ].map( ( text ) => new Blob( [
+          text
+        ] ) );
+        let notified = 0;
+
+        store.subscribe( () => {
+          notified += 1;
+        } );
+
+        await store.setSlideThumbnails(
+          "a",
+          [
+            first,
+            null
+          ]
+        );
+        await store.setSlideThumbnails(
+          "a",
+          [
+            null,
+            second
+          ]
+        );
+        expect( ( await store.get( "a" ) )?.slideThumbnails ).toEqual( [
+          first,
+          second
+        ] );
+        expect( notified ).toBe( 2 );
+
+        await store.setSlideThumbnails(
+          "a",
+          [
+            newer,
+            null
+          ]
+        );
+        expect( ( await store.get( "a" ) )?.slideThumbnails?.[ 0 ] ).toBe( newer );
+        expect( notified ).toBe( 2 );
+
+        expect( ( await store.list() )[ 0 ] ).not.toHaveProperty( "slideThumbnails" );
+        expect( await store.setSlideThumbnails(
+          "zz",
+          [
+            first
+          ]
+        ) ).toBeUndefined();
+      }
+    );
   }
 );

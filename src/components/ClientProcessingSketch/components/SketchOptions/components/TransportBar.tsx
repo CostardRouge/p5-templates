@@ -7,8 +7,8 @@ import {
 } from "lucide-react";
 
 import AnimationProgressionBar from "@/components/AnimationProgressionBar";
-import useSketch from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketch";
 import useGlobalHotkey from "@/hooks/useGlobalHotkey";
+import usePlaybackToggle from "../hooks/usePlaybackToggle";
 import KeepButton from "./KeepButton";
 import SnapshotButton from "./SnapshotButton";
 
@@ -42,32 +42,9 @@ export default function TransportBar( {
   className,
   style
 }: TransportBarProps ) {
-  const [
-    {
-      engine, looping, browserRecording
-    },
-    dispatch
-  ] = useSketch();
-
-  const togglePlayback = React.useCallback(
-    () => {
-      if ( looping ) {
-        engine?.pause();
-      } else {
-        engine?.play();
-      }
-
-      dispatch( {
-        type: "SET_LOOPING",
-        payload: !looping
-      } );
-    },
-    [
-      engine,
-      looping,
-      dispatch
-    ]
-  );
+  const {
+    looping, locked, toggle: togglePlayback
+  } = usePlaybackToggle();
 
   // Spacebar toggles play/pause from anywhere on the page, matching the
   // convention of every video/timeline editor. Locked out while recording,
@@ -75,7 +52,7 @@ export default function TransportBar( {
   useGlobalHotkey( {
     code: "Space",
     onTrigger: togglePlayback,
-    enabled: !browserRecording
+    enabled: !locked
   } );
 
   return (
@@ -94,9 +71,9 @@ export default function TransportBar( {
       <button
         type="button"
         onClick={ togglePlayback }
-        disabled={ browserRecording }
+        disabled={ locked }
         title={
-          browserRecording
+          locked
             ? "Locked while recording"
             : looping
               ? "Pause animation"

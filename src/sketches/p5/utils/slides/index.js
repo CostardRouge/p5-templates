@@ -65,6 +65,14 @@ const slides = {
   index: 0,
 
   registerEvents() {
+    // Claimed when a p5 sketch starts, never when this module is evaluated:
+    // the studio imports it on every engine's page, after the engine is ready,
+    // and it used to take `setSlide` from the Three.js / GSAP engine running
+    // there — whose slides then all played the first one's settings.
+    window.setSlide = ( index ) => {
+      slides.setSlide( index );
+    };
+
     events.register(
       "pre-draw",
       () => {
@@ -491,9 +499,6 @@ const slides = {
 };
 
 // Public helpers used by React
-window.setSlide = ( index ) => {
-  slides.setSlide( index );
-};
 window.getSlide = ( index ) => slides.getSlide( index );
 window.getCurrentSlide = () => ( {
   slide: slides.current,

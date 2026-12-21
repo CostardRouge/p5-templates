@@ -163,7 +163,7 @@ export function navigationCommands( h: StudioHandles ): CommandSpec[] {
     {
       id: "studio.open",
       title: "Open a sketch",
-      description: "Open another sketch in this tab, as a gallery link does, and wait until its commands answer. What the current tab holds is NOT saved: when it has changes (anything undoable) this is refused unless discard is true.",
+      description: "Open another sketch in this tab, as a gallery link does, and wait until its commands answer. What the current tab holds is NOT kept in the gallery (only a draft stays in this browser, offered on that sketch's page): when it has changes (anything undoable) this is refused unless discard is true.",
       params: {
         sketch: {
           type: "string",

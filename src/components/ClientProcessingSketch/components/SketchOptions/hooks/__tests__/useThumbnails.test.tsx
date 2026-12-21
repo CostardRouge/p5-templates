@@ -8,6 +8,12 @@ import type {
   SketchEngine
 } from "@/engines/types";
 import {
+  registerAnimationBridge, type AnimationBridge
+} from "@/lib/animationBridge";
+import {
+  settleSlideFrame, showSlide
+} from "@/lib/slideFrame";
+import {
   useThumbnails
 } from "../useThumbnails";
 
@@ -276,6 +282,98 @@ describe(
 
         expect( readFrame ).not.toHaveBeenCalled();
         expect( result.current.thumbnails.s1 ).toBeUndefined();
+      }
+    );
+  }
+);
+
+/* ------------------------------------------------------------------ */
+/*  Paused slides and kept miniatures                                  */
+/* ------------------------------------------------------------------ */
+
+describe(
+  "useThumbnails beside the gallery",
+  () => {
+    const slides = ( ...ids: string[] ) => ids.map( ( id ) => ( {
+      id
+    } ) );
+
+    it(
+      "captures nothing while a paused slide waits for its first frame",
+      async() => {
+        stubDestinationCanvas();
+        mountTrackedCanvas( 0 );
+        window.setSlide = jest.fn();
+        registerAnimationBridge( {
+          subscribe: () => () => undefined
+        } as unknown as AnimationBridge );
+
+        const readFrame = jest.fn().mockResolvedValue( frameCanvas() );
+        const {
+          result
+        } = renderHook( () => useThumbnails( {
+          enabled: true,
+          slideFields: slides( "s1" ),
+          engine: makeEngine( readFrame ),
+          recording: false
+        } ) );
+
+        showSlide(
+          0,
+          true
+        );
+        await act( () => result.current.captureThumbnail( "s1" ) );
+        expect( readFrame ).not.toHaveBeenCalled();
+
+        settleSlideFrame();
+        await act( () => result.current.captureThumbnail( "s1" ) );
+        expect( readFrame ).toHaveBeenCalledTimes( 1 );
+      }
+    );
+
+    it(
+      "puts kept miniatures back by position once the slides are there, over nothing newer",
+      async() => {
+        stubDestinationCanvas();
+
+        const engine = makeEngine( jest.fn().mockResolvedValue( frameCanvas() ) );
+        const {
+          result, rerender
+        } = renderHook(
+          ( {
+            fields
+          } ) => useThumbnails( {
+            enabled: true,
+            slideFields: fields,
+            engine,
+            recording: false
+          } ),
+          {
+            initialProps: {
+              fields: slides()
+            }
+          }
+        );
+
+        act( () => result.current.restoreThumbnails( [
+          "data:kept-1",
+          "data:kept-2",
+          null
+        ] ) );
+        expect( result.current.thumbnails ).toEqual( {} );
+
+        await act( () => result.current.captureThumbnail( "a" ) );
+        rerender( {
+          fields: slides(
+            "a",
+            "b",
+            "c"
+          )
+        } );
+        expect( result.current.thumbnails ).toEqual( {
+          a: "data:image/jpeg;base64,STUB",
+          b: "data:kept-2"
+        } );
       }
     );
   }

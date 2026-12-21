@@ -6,6 +6,9 @@ import {
   useLiveSlideThumbnail
 } from "@/hooks/useLiveSlideThumbnail";
 import {
+  usePendingSlide
+} from "@/lib/slideFrame";
+import {
   getActiveSketchCanvas
 } from "./thumbnailUtils";
 
@@ -59,7 +62,11 @@ function blitToThumbnail(
  * slow, so overlapping reads are skipped (the mirror self-throttles). When no
  * engine is available yet it falls back to a direct canvas lookup.
  *
- * Returns the setting so the consumer knows which element to render.
+ * Idle too while the slide waits for its first frame (paused, just switched
+ * to): the canvas is blank then, and the tile shows its miniature instead.
+ *
+ * Returns the setting, and whether the canvas is being mirrored, so the
+ * consumer knows which element to render.
  */
 export function useLiveThumbnail( {
   thumbCanvasRef,
@@ -67,7 +74,10 @@ export function useLiveThumbnail( {
 }: {
   thumbCanvasRef: React.RefObject<HTMLCanvasElement | null>;
   isActive: boolean;
-} ): boolean {
+} ): { liveEnabled: boolean;
+  mirroring: boolean } {
+  const pendingSlide = usePendingSlide();
+  const mirroring = isActive && pendingSlide === null;
   const [
     {
       engine, browserRecording
@@ -85,7 +95,7 @@ export function useLiveThumbnail( {
       // a DOM engine (GSAP) `readFrame()` rasterises the *same* singleton mirror
       // canvas the recorder is driving, so mirroring here would double the
       // per-frame rasterisation cost and race the recorder's own writes.
-      if ( !liveSlideThumbnail || !isActive || browserRecording ) {
+      if ( !liveSlideThumbnail || !mirroring || browserRecording ) {
         return;
       }
 
@@ -170,12 +180,15 @@ export function useLiveThumbnail( {
     },
     [
       liveSlideThumbnail,
-      isActive,
+      mirroring,
       thumbCanvasRef,
       engine,
       browserRecording
     ]
   );
 
-  return liveSlideThumbnail;
+  return {
+    liveEnabled: liveSlideThumbnail,
+    mirroring
+  };
 }

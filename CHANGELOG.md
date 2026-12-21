@@ -11,6 +11,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Added
 
+- **Your work survives a refresh.** What you change in a sketch is kept as a draft in your browser, slides included:
+  refresh the page and it is back, with a button to start from the defaults instead. Open the sketch again later and it
+  shows its defaults, with a *Resume* button for what you left. Uploaded files are not part of the draft.
 - **Docked panels you can resize.** In the docked layout, drag the inspector's right edge, the layers rail's
   left edge or the top edge of the slide filmstrip: the canvas refits as you go, and the thumbnails grow with
   the filmstrip. Double-click an edge to give it its original size back; with an edge focused, the arrow keys
@@ -31,9 +34,22 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   under it, which opens by itself when your Postiz does not answer.
 - When your Postiz has revoked a browser’s sign-in, Publishing offers *Sign in again* with the address filled in,
   and keeps your accounts, rhythm and phrases.
+- A piece of the gallery keeps the miniatures of its slides: reopened, its strip is filled in at once. They follow the
+  slides while the piece plays, and travel with the backup file and the cloud. A piece kept before this gains them
+  as its slides are visited.
+- Paused, clicking another slide shows its miniature on the canvas with a *Play* button over it.
+- **In the docked layout, Interactive has a place of its own**: a band across the top, between the two side panels,
+  instead of a card floating over the sketch. Folded, it is one line with each driven parameter, its source and its
+  signal; open, every layer has its weight, mute, solo and remove, next to the parameter’s live value. It remembers
+  whether you left it open, and leaves the room to the sketch when nothing is driven.
+- The button that keeps a piece in the gallery shows a floppy disk instead of a bookmark, since what it does is save.
 
 ### Fixed
 
+- In the floating layout, the open Interactive panel no longer runs off the top of the window with several layers: it
+  and Controls share the height, and each scrolls.
+- Clicking another slide while paused no longer leaves the canvas empty.
+- The slides of a GSAP or Three.js sketch each play their own settings again; switching slides changed nothing there.
 - Pasting Sketchbook’s own address into Publishing’s Postiz field, where the setup shows it, is now refused with a
   word saying so, instead of a confusing «refused to let Sketchbook sign in (405)». The field is labelled *Your
   Postiz address*, and an address that is not a Postiz says to check it.

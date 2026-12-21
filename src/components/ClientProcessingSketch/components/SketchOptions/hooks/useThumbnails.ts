@@ -8,6 +8,9 @@ import type {
   SketchEngine
 } from "@/engines/types";
 import {
+  isSlideFramePending
+} from "@/lib/slideFrame";
+import {
   captureThumbnailFromCanvas,
   getRenderedSlideIndex,
   waitForSlideRendered
@@ -180,8 +183,10 @@ export function useThumbnails( {
       slideId: string, slideIndex?: number, options?: CaptureThumbnailOptions
     ) => {
       // Don't capture while a recording is in flight — a GSAP capture would
-      // rasterise the same mirror canvas the recorder is driving.
-      if ( !enabled || recordingRef.current ) {
+      // rasterise the same mirror canvas the recorder is driving. Nor while the
+      // slide waits for its first frame: the canvas is blank, and that blank
+      // would replace the good miniature standing in for it.
+      if ( !enabled || recordingRef.current || isSlideFramePending() ) {
         return;
       }
 
@@ -215,6 +220,11 @@ export function useThumbnails( {
         if ( renderedIndex !== undefined && renderedIndex !== slideIndex ) {
           return;
         }
+      }
+
+      // The wait above can end after a paused switch cleared the canvas.
+      if ( isSlideFramePending() ) {
+        return;
       }
 
       const capture = await captureThumbnailFromCanvas( engineRef.current );
@@ -288,6 +298,48 @@ export function useThumbnails( {
     []
   );
 
+  // Put kept miniatures back, one per slide in order — a piece reopened from
+  // the gallery. They wait for the form to hold that many slides (a reset
+  // renders a moment later, under new field ids) and only fill what is
+  // missing: a frame captured meanwhile is newer.
+  const [
+    restored,
+    setRestored
+  ] = useState<Array<string | null> | null>( null );
+
+  useEffect(
+    () => {
+      if ( !enabled || !restored || slideFields.length !== restored.length ) {
+        return;
+      }
+
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the seed is applied once, when the form's slides exist
+      setRestored( null );
+      setThumbnails( ( prev ) => {
+        const next = {
+          ...prev
+        };
+
+        slideFields.forEach( (
+          field, index
+        ) => {
+          const url = restored[ index ];
+
+          if ( url && !next[ field.id ] ) {
+            next[ field.id ] = url;
+          }
+        } );
+
+        return next;
+      } );
+    },
+    [
+      enabled,
+      restored,
+      slideFields
+    ]
+  );
+
   // Clear all thumbnails (useful for reset)
   const clearThumbnails = useCallback(
     () => {
@@ -302,6 +354,7 @@ export function useThumbnails( {
     captureThumbnail,
     captureCurrentSlide,
     copyThumbnail,
+    restoreThumbnails: setRestored,
     clearThumbnails,
     pendingThumbnailCaptureRef
   };

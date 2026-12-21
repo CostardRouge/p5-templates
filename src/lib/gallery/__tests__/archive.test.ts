@@ -194,5 +194,39 @@ describe(
         } ) ) ).toEqual( {} );
       }
     );
+
+    it(
+      "carries the slides' miniatures, holes included, and an entry without any stays so",
+      async() => {
+        const [
+          kept,
+          plain
+        ] = parseGalleryArchive( await serializeGallery( [
+          entry( {
+            id: "a",
+            slideThumbnails: [
+              new Blob(
+                [
+                  "jpg"
+                ],
+                {
+                  type: "image/jpeg"
+                }
+              ),
+              null
+            ]
+          } ),
+          entry( {
+            id: "b"
+          } )
+        ] ) );
+
+        expect( kept.slideThumbnails ).toHaveLength( 2 );
+        expect( await kept.slideThumbnails?.[ 0 ]?.text() ).toBe( "jpg" );
+        expect( kept.slideThumbnails?.[ 0 ]?.type ).toBe( "image/jpeg" );
+        expect( kept.slideThumbnails?.[ 1 ] ).toBeNull();
+        expect( plain ).not.toHaveProperty( "slideThumbnails" );
+      }
+    );
   }
 );

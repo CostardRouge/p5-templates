@@ -296,13 +296,16 @@ export default function StudioCommands( {
   activeSlideIndex,
   slides,
   name,
-  exportSupported
+  exportSupported,
+  onDocumentImported
 }: {
   activeSlideIndex: number | undefined;
   slides: SlideHandlers;
   /** The sketch's name as the Export dialog keys its variants and files. */
   name: string;
   exportSupported: boolean;
+  /** Told of a document put in the form, as it was handed over. */
+  onDocumentImported: ( options: unknown ) => void;
 } ) {
   const form = useFormContext();
   const [
@@ -324,7 +327,8 @@ export default function StudioCommands( {
     addAssets,
     activeSlideIndex,
     slides,
-    exportSupported
+    exportSupported,
+    onDocumentImported
   } );
   // What the commands last asked of the transport, until the context's flag
   // has caught up: `SET_LOOPING` lands a render later, and a command run right
@@ -346,7 +350,8 @@ export default function StudioCommands( {
       addAssets,
       activeSlideIndex,
       slides,
-      exportSupported
+      exportSupported,
+      onDocumentImported
     };
     if ( state.looping !== lastLooping.current || state.looping === playbackIntent.current ) {
       playbackIntent.current = null;
@@ -739,6 +744,7 @@ export default function StudioCommands( {
               };
             }
             now().form.reset( parsed.options );
+            now().onDocumentImported( options );
 
             return {
               ok: true

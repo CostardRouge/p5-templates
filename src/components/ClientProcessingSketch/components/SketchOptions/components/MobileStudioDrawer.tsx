@@ -280,8 +280,7 @@ export default function MobileStudioDrawer( {
             <div className="mb-2 px-3">
               <ImportSuccessBanner
                 key={ importBanner.message }
-                message={ importBanner.message }
-                tone={ importBanner.tone }
+                { ...importBanner }
                 onDismiss={ onImportBannerDismiss }
               />
             </div>
