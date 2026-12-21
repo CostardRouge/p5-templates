@@ -24,6 +24,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- The slides of a GSAP or Three.js sketch each play their own settings again; switching slides changed nothing there.
 - Pasting Sketchbook’s own address into Publishing’s Postiz field, where the setup shows it, is now refused with a
   word saying so, instead of a confusing «refused to let Sketchbook sign in (405)». The field is labelled *Your
   Postiz address*, and an address that is not a Postiz says to check it.

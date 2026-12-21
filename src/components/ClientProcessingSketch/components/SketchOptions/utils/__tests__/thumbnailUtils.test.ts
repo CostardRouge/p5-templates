@@ -170,11 +170,11 @@ describe(
     );
 
     it(
-      "resolves for GSAP: data-slide lives on the stage, the canvas is an untracked mirror",
+      "follows GSAP by its stage: data-slide lives there, not on the mirror canvas",
       async() => {
         // GSAP mounts a hidden mirror canvas in the container and puts
-        // `data-slide` on the stage div (not the canvas), so the canvas reads
-        // as untracked and resolves best-effort once present.
+        // `data-slide` on the stage div (not the canvas), stamped by its own
+        // `setSlide`: that is the slide on screen.
         const container = document.createElement( "div" );
 
         container.className = "sketch-canvas-container";
@@ -193,6 +193,17 @@ describe(
         );
         document.body.appendChild( container );
 
+        jest.spyOn(
+          console,
+          "warn"
+        ).mockImplementation( () => undefined );
+
+        await expect( waitForSlideRendered(
+          1,
+          80
+        ) ).resolves.toBe( "timeout" );
+
+        stage.dataset.slide = "1";
         await expect( waitForSlideRendered(
           1,
           1000
