@@ -98,32 +98,81 @@ export function lastSyncedAt(): number | null {
   return session ? memoryFor( session.sub ).syncedAt : null;
 }
 
-/** A piece as hashed: everything but its thumbnail, which never changes. */
-function pieceHash( entry: GalleryEntry ): string {
+/**
+ * A piece as hashed: everything but its pictures. The thumbnail never changes;
+ * of the slides' miniatures only WHICH slides have one counts, so a piece is
+ * sent again when a slide gains its first and not each time one is refreshed.
+ * A piece without any hashes as it did before they existed.
+ */
+export function pieceHash( entry: GalleryEntry ): string {
   const {
-    thumbnail: _thumbnail, ...rest
+    thumbnail: _thumbnail, slideThumbnails, ...rest
   } = entry;
 
-  return fingerprintDocument( rest );
+  return fingerprintDocument( slideThumbnails?.some( Boolean )
+    ? {
+      ...rest,
+      slideThumbnails: slideThumbnails.map( Boolean )
+    }
+    : rest );
 }
 
-async function pieceBody(
+/** A picture as a document names it: a file of the store, by its hash. */
+interface ImageRef {
+  id: string;
+  type: string;
+}
+
+async function pushImage(
+  blob: Blob | null, files: Set<string>
+): Promise<ImageRef | null> {
+  if ( !blob ) {
+    return null;
+  }
+
+  const id = await sha256Hex( blob );
+
+  if ( !files.has( id ) ) {
+    await putFile(
+      id,
+      blob
+    );
+    files.add( id );
+  }
+
+  return {
+    id,
+    type: blob.type || "image/jpeg"
+  };
+}
+
+async function pullImage( raw: unknown ): Promise<Blob | null> {
+  const ref = raw as Partial<ImageRef> | null | undefined;
+  const blob = typeof ref?.id === "string" ? await getFile( ref.id ) : null;
+
+  return blob ? new Blob(
+    [
+      blob
+    ],
+    {
+      type: typeof ref?.type === "string" ? ref.type : "image/jpeg"
+    }
+  ) : null;
+}
+
+export async function pieceBody(
   entry: GalleryEntry, files: Set<string>
 ) {
   const {
-    thumbnail, ...rest
+    thumbnail, slideThumbnails, ...rest
   } = entry;
-  let thumbnailId: string | null = null;
+  const slides: ( ImageRef | null )[] = [];
 
-  if ( thumbnail ) {
-    thumbnailId = await sha256Hex( thumbnail );
-    if ( !files.has( thumbnailId ) ) {
-      await putFile(
-        thumbnailId,
-        thumbnail
-      );
-      files.add( thumbnailId );
-    }
+  for ( const miniature of slideThumbnails ?? [] ) {
+    slides.push( await pushImage(
+      miniature,
+      files
+    ) );
   }
 
   return {
@@ -131,12 +180,15 @@ async function pieceBody(
     version: PIECE_VERSION,
     doc: {
       ...rest,
-      thumbnail: thumbnailId
+      thumbnail: await pushImage(
+        thumbnail,
+        files
+      ),
+      ...( slides.some( Boolean )
         ? {
-          id: thumbnailId,
-          type: thumbnail?.type || "image/jpeg"
+          slideThumbnails: slides
         }
-        : null
+        : {} )
     },
     // What a list needs to decide, without the bodies.
     summary: {
@@ -147,29 +199,26 @@ async function pieceBody(
   };
 }
 
-async function pieceFrom( doc: Record<string, unknown> ): Promise<GalleryEntry> {
-  const thumb = doc.thumbnail as { id?: unknown;
-    type?: unknown } | null;
+export async function pieceFrom( doc: Record<string, unknown> ): Promise<GalleryEntry> {
   // The archive's reader checks every field, as an import does.
-  const entry = readEntry(
+  const {
+    slideThumbnails: _slideThumbnails, ...entry
+  } = readEntry(
     {
       ...doc,
       thumbnail: null
     },
     0
   );
-  const blob = thumb && typeof thumb.id === "string" ? await getFile( thumb.id ) : null;
 
   return {
     ...entry,
-    thumbnail: blob ? new Blob(
-      [
-        blob
-      ],
-      {
-        type: typeof thumb?.type === "string" ? thumb.type : "image/jpeg"
+    thumbnail: await pullImage( doc.thumbnail ),
+    ...( Array.isArray( doc.slideThumbnails )
+      ? {
+        slideThumbnails: await Promise.all( doc.slideThumbnails.map( pullImage ) )
       }
-    ) : null
+      : {} )
   };
 }
 

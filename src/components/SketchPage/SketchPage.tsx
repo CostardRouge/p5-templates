@@ -47,6 +47,7 @@ import {
   RIGHT_RAIL_WIDTH,
   STUDIO_DRAWER_HEIGHT_VAR,
   STUDIO_FILMSTRIP_HEIGHT_VAR,
+  STUDIO_INTERACTIVE_HEIGHT_VAR,
   STUDIO_TRANSPORT_HEIGHT_VAR
 } from "@/components/ClientProcessingSketch/components/SketchOptions/constants/drawer-events";
 
@@ -179,6 +180,12 @@ export default function SketchPage() {
   const [
     actionsSlot,
     setActionsSlot
+  ] = useState<HTMLDivElement | null>( null );
+  // The layer over the canvas, inside the scaled viewport, that SketchOptions
+  // puts a paused slide's miniature in.
+  const [
+    canvasOverlay,
+    setCanvasOverlay
   ] = useState<HTMLDivElement | null>( null );
 
   const [
@@ -425,22 +432,24 @@ export default function SketchPage() {
           // Nothing frames the canvas in presentation — suppress the on-hover
           // outline (see the `.presentation-bare` rule in globals.css).
           hideInterface && "presentation-bare",
-          // Docked: inset the viewport by the top bar (h-12) and the rails
-          // (their widths are the person's, read from the variables below) so
-          // it fits the framed area. The container resize triggers
+          // Docked: the inline style below insets the viewport by the top bar,
+          // the Interactive band and the rails (their widths are the person's)
+          // so it fits the framed area. The container resize triggers
           // ScalableViewport's refit observer.
-          !hideInterface && dockedDesktop && "md:mt-12",
           !hideInterface && ( reserveLeft || reserveRight || dockedDesktop ) && "md:w-auto"
         ) }
         style={ hideInterface ? undefined : {
           marginLeft: reserveLeft ? LEFT_RAIL_WIDTH : undefined,
           marginRight: reserveRight ? RIGHT_RAIL_WIDTH : undefined,
           // Every layout now ends on the transport bar, so its height comes
-          // off the viewport in all of them; the docked top bar (3rem) and the
-          // filmstrip band only exist in the docked one, and the drawer
-          // variable is 0 outside mobile.
+          // off the viewport in all of them; the docked top bar (3rem), the
+          // Interactive band under it and the filmstrip band only exist in the
+          // docked one, and the drawer variable is 0 outside mobile.
+          marginTop: dockedDesktop
+            ? `calc(3rem + var(${ STUDIO_INTERACTIVE_HEIGHT_VAR }, 0px))`
+            : undefined,
           height: dockedDesktop
-            ? `calc(100% - 3rem - var(${ STUDIO_TRANSPORT_HEIGHT_VAR }, 0px) - var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px) - var(${ STUDIO_DRAWER_HEIGHT_VAR }, 0px))`
+            ? `calc(100% - 3rem - var(${ STUDIO_INTERACTIVE_HEIGHT_VAR }, 0px) - var(${ STUDIO_TRANSPORT_HEIGHT_VAR }, 0px) - var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px) - var(${ STUDIO_DRAWER_HEIGHT_VAR }, 0px))`
             : `calc(100% - var(${ STUDIO_TRANSPORT_HEIGHT_VAR }, 0px) - var(${ STUDIO_DRAWER_HEIGHT_VAR }, 0px))`
         } }
         hidden={ !sketchLoaded }
@@ -488,7 +497,7 @@ export default function SketchPage() {
             </div>
           )}
 
-          <EngineSketchRenderer />
+          <EngineSketchRenderer overlayRef={ setCanvasOverlay } />
         </ScalableViewport>
 
         {/* With the chrome hidden the zoom-controls menu is gone with it, so
@@ -526,6 +535,7 @@ export default function SketchPage() {
             onSeekStart={ handleSeekStart }
             onSeekEnd={ handleSeekEnd }
             topBarActionsContainer={ dockedDesktop ? actionsSlot : null }
+            canvasOverlayContainer={ canvasOverlay }
           />
         </>
       ) }

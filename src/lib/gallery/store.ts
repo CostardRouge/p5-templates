@@ -163,6 +163,39 @@ export class GalleryStore {
     return marked;
   }
 
+  /**
+   * Store the filmstrip's miniatures of an entry, one per slide. A null leaves
+   * what the entry already holds for that slide. The listeners are told only
+   * when a slide gains its FIRST miniature: a refreshed picture changes nothing
+   * they draw, and each notice costs a cloud sync.
+   */
+  async setSlideThumbnails(
+    id: string, thumbnails: ( Blob | null )[]
+  ): Promise<GalleryEntry | undefined> {
+    const entry = await this.backend.get( id );
+
+    if ( !entry || !thumbnails.some( Boolean ) ) {
+      return entry;
+    }
+
+    const before = entry.slideThumbnails ?? [];
+    const updated: GalleryEntry = {
+      ...entry,
+      slideThumbnails: thumbnails.map( (
+        thumbnail, index
+      ) => thumbnail ?? before[ index ] ?? null )
+    };
+
+    await this.backend.put( updated );
+    if ( thumbnails.some( (
+      thumbnail, index
+    ) => thumbnail && !before[ index ] ) ) {
+      this.notify();
+    }
+
+    return updated;
+  }
+
   async remove( id: string ): Promise<boolean> {
     const entry = await this.backend.get( id );
 

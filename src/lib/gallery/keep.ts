@@ -54,6 +54,16 @@ function sizeOf( options: Record<string, unknown> ): { width: number;
   };
 }
 
+/** The document as an entry holds it: cloned through JSON, named after its sketch. */
+export function pieceDocument(
+  options: unknown, name: string
+): Record<string, unknown> {
+  return {
+    ...JSON.parse( JSON.stringify( options ?? {} ) ) as Record<string, unknown>,
+    name
+  };
+}
+
 /**
  * Archive the current piece — the one gesture behind the Keep button, the end
  * of a successful export and `gallery.keep`. The document is cloned through
@@ -65,10 +75,10 @@ function sizeOf( options: Record<string, unknown> ): { width: number;
 export async function keepPiece(
   store: GalleryStore, input: KeepInput
 ): Promise<KeepResult> {
-  const options = JSON.parse( JSON.stringify( input.options ?? {} ) ) as Record<string, unknown>;
-
-  options.name = input.name;
-
+  const options = pieceDocument(
+    input.options,
+    input.name
+  );
   const sketch = sketchPath(
     input.engine,
     input.category,

@@ -52,8 +52,10 @@ import {
   takeStage, withBreakdown
 } from "@/lib/planner/beatStage";
 import makeDefaultItem from "./components/ContentItems/components/AddItemControls/utils/makeDefaultItem";
+import PausedSlidePoster from "./components/PausedSlidePoster";
 import TransportBar from "./components/TransportBar";
 import UndoRedo from "./components/UndoRedo";
+import InteractiveBand from "./components/InteractivePanel/InteractiveBand";
 import InteractivePanel from "./components/InteractivePanel/InteractivePanel";
 import SketchAssetsProvider from "./components/SketchAssetsProvider/SketchAssetsProvider";
 import useMediaQuery from "@/hooks/useMediaQuery";
@@ -70,6 +72,21 @@ import {
 import {
   useThumbnails
 } from "./hooks/useThumbnails";
+import {
+  useGalleryPiece
+} from "./hooks/useGalleryPiece";
+import {
+  useSketchDraft
+} from "./hooks/useSketchDraft";
+import {
+  settleSlideFrame, usePendingSlide
+} from "@/lib/slideFrame";
+import {
+  documentHasAssets
+} from "@/lib/gallery/canonical";
+import {
+  sketchPath
+} from "@/lib/gallery/keep";
 import {
   useCollapsibleStates, CollapsibleProvider
 } from "./hooks/useCollapsibleStates";
@@ -135,6 +152,9 @@ type SketchOptionsProps = {
   /** Docked top bar cell (owned by SketchPage) that undo/redo and the Export
    *  menu portal into — they need this form context, the bar doesn't have it. */
   topBarActionsContainer?: HTMLElement | null;
+  /** The layer over the canvas (owned by EngineSketchRenderer, inside the
+   *  scaled viewport) a paused slide's miniature portals into. */
+  canvasOverlayContainer?: HTMLElement | null;
 };
 
 export default function SketchOptions( {
@@ -146,7 +166,8 @@ export default function SketchOptions( {
   enableThumbnails = true, // Enable by default now
   onSeekStart,
   onSeekEnd,
-  topBarActionsContainer
+  topBarActionsContainer,
+  canvasOverlayContainer
 }: SketchOptionsProps ) {
   const browserRecordingSupported = useBrowserRecordingSupported();
   const captureActionsRef = useRef<CaptureActionsRef>( null );
@@ -311,7 +332,9 @@ export default function SketchOptions( {
       sketchFormValues,
       engine,
       browserRecording,
+      looping,
       engineId,
+      category,
       sketchFormConfiguration
     }
   ] = useSketch();
@@ -412,6 +435,7 @@ export default function SketchOptions( {
     captureThumbnail,
     captureCurrentSlide,
     copyThumbnail,
+    restoreThumbnails,
     pendingThumbnailCaptureRef
   } = useThumbnails( {
     enabled: enableThumbnails,
@@ -419,6 +443,24 @@ export default function SketchOptions( {
     slideFields,
     engine,
     recording: browserRecording
+  } );
+
+  // The gallery's piece this document is, when it is one: a reopened piece
+  // gives its miniatures back, and the strip's are stored in it as they come.
+  const {
+    adopt: adoptGalleryPiece
+  } = useGalleryPiece( {
+    enabled: enableThumbnails && !persistedJob,
+    sketch: sketchPath(
+      engineId,
+      category,
+      name
+    ),
+    name,
+    getDocument: getValues,
+    slideFields,
+    thumbnails,
+    restoreThumbnails
   } );
 
   // Slide management
@@ -444,6 +486,7 @@ export default function SketchOptions( {
     captureThumbnail: enableThumbnails ? captureThumbnail : undefined,
     copyThumbnail: enableThumbnails ? copyThumbnail : undefined,
     enableThumbnails,
+    paused: !looping,
     pendingThumbnailCaptureRef
   } );
 
@@ -582,6 +625,66 @@ export default function SketchOptions( {
     ]
   );
 
+  // Paused, a slide switched to stays off the canvas until a frame is drawn
+  // (`slideFrame.ts`): its miniature stands in for it (`PausedSlidePoster`).
+  // With none to show, the paused frame is drawn at once instead.
+  const pendingSlide = usePendingSlide();
+  const pendingSlideId = pendingSlide !== null ? slideFields[ pendingSlide ]?.id : undefined;
+  const posterUrl = enableThumbnails && pendingSlideId ? thumbnails[ pendingSlideId ] : undefined;
+
+  useEffect(
+    () => {
+      if ( pendingSlide !== null && !posterUrl ) {
+        engine?.redraw();
+      }
+    },
+    [
+      pendingSlide,
+      posterUrl,
+      engine
+    ]
+  );
+
+  useEffect(
+    () => settleSlideFrame,
+    []
+  );
+
+  // Refresh the active slide's miniature when its first frame has come, and
+  // when playback stops: the tile then shows the frame it stopped on.
+  const lastPlayback = useRef( {
+    pendingSlide,
+    looping
+  } );
+
+  useEffect(
+    () => {
+      const before = lastPlayback.current;
+
+      lastPlayback.current = {
+        pendingSlide,
+        looping
+      };
+
+      const drawn = before.pendingSlide !== null && pendingSlide === null;
+      const stopped = before.looping && !looping && pendingSlide === null;
+
+      if ( ( drawn || stopped ) && activeSlideId ) {
+        void captureCurrentSlide(
+          activeSlideId,
+          activeSlideIndex
+        );
+      }
+    },
+    [
+      pendingSlide,
+      looping,
+      activeSlideId,
+      activeSlideIndex,
+      captureCurrentSlide
+    ]
+  );
+
   // Capture thumbnail for newly added slides
   useEffect(
     () => {
@@ -618,20 +721,95 @@ export default function SketchOptions( {
     ]
   );
 
-  const handleImportOptions = ( importedOptions: SketchOption ) => {
+  /** Put a whole document in the form. Answers why not, or null once it is there. */
+  const applyDocument = ( document: unknown ): string | null => {
     // Strict, not initOptions: a file that does not parse used to reset the
     // whole document to blank defaults and still report success.
-    const parsed = parseImportedOptions( importedOptions );
+    const parsed = parseImportedOptions( document );
 
     if ( !parsed.ok ) {
+      return parsed.reason;
+    }
+
+    reset( parsed.options );
+    adoptGalleryPiece( document );
+
+    return null;
+  };
+
+  // The document being edited, kept in this browser as it changes: a refresh
+  // finds it again, and the sketch opened another day offers it.
+  const {
+    defaults: defaultDocument, open: openDraft, resume: resumeDraft
+  } = useSketchDraft( {
+    enabled: !persistedJob,
+    sketch: sketchPath(
+      engineId,
+      category,
+      name
+    ),
+    name,
+    form: methods,
+    slideFields,
+    thumbnails,
+    restoreThumbnails,
+    apply: ( document ) => {
+      const refused = applyDocument( document );
+
+      if ( refused ) {
+        setImportBanner( {
+          tone: "error",
+          message: `Your draft could not be read back — ${ refused }`
+        } );
+      }
+
+      return refused === null;
+    },
+    onRestored: ( draft ) => setImportBanner( {
+      tone: "draft",
+      message: `Your draft is back${ documentHasAssets( draft.options ) ? ", without its uploaded files: add them again" : "" }`,
+      action: {
+        label: "Start from the defaults",
+        run: () => {
+          applyDocument( defaultDocument );
+          setImportBanner( null );
+        }
+      }
+    } ),
+    onOffer: ( draft ) => setImportBanner( ( shown ) => shown ?? {
+      tone: "draft",
+      message: `You left changes here on ${ new Date( draft.at ).toLocaleString(
+        "en-GB",
+        {
+          day: "numeric",
+          month: "long",
+          hour: "2-digit",
+          minute: "2-digit"
+        }
+      ) }`,
+      sticky: true,
+      action: {
+        label: "Resume",
+        run: () => {
+          if ( resumeDraft( draft ) ) {
+            setImportBanner( null );
+          }
+        }
+      }
+    } )
+  } );
+
+  const handleImportOptions = ( importedOptions: SketchOption ) => {
+    const refused = applyDocument( importedOptions );
+
+    if ( refused ) {
       setImportBanner( {
         tone: "error",
-        message: `Import refused, nothing was changed — ${ parsed.reason }`
+        message: `Import refused, nothing was changed — ${ refused }`
       } );
       return;
     }
 
-    reset( parsed.options );
     setImportBanner( {
       tone: "success",
       message: "Options imported successfully"
@@ -651,18 +829,14 @@ export default function SketchOptions( {
       }
 
       const pending = readAndClearPendingImport();
-
-      if ( !pending || typeof pending !== "object" ) {
-        return;
-      }
-
-      if ( ( pending as {
+      const handedOver = Boolean( pending ) && typeof pending === "object" && ( pending as {
         name?: unknown;
-      } ).name !== name ) {
-        return;
-      }
+      } ).name === name;
 
-      handleImportOptions( pending as SketchOption );
+      if ( handedOver ) {
+        handleImportOptions( pending as SketchOption );
+      }
+      openDraft( handedOver );
     },
     // Mount-only: this is a one-shot consume (readAndClearPendingImport
     // removes the key on first read), not a reactive sync.
@@ -686,11 +860,10 @@ export default function SketchOptions( {
 
   // The bottom stack, from the viewport edge up: the transport bar (the
   // floor of every layout — full width, except docked where it runs between
-  // the rails), then the filmstrip band, then the
-  // floating islands and the Interactive mixer. Each offset is derived from
-  // the one below it so adding or removing a layer never leaves two of them
-  // overlapping — and the bar's height is stated once, in the CSS variable
-  // the rails and the sketch viewport read back.
+  // the rails), then the filmstrip band, then the floating islands. Each
+  // offset is derived from the one below it so adding or removing a layer
+  // never leaves two of them overlapping — and the bar's height is stated
+  // once, in the CSS variable the rails and the sketch viewport read back.
   const transportHeight = `var(${ STUDIO_TRANSPORT_HEIGHT_VAR }, 0px)`;
   const filmstripHeight = dockedDesktop
     ? `var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px)`
@@ -700,7 +873,6 @@ export default function SketchOptions( {
   const railBottom = dockedDesktop ? "0px" : transportHeight;
   const filmstripBottom = transportHeight;
   const islandBottom = `calc(${ transportHeight } + ${ filmstripHeight } + 1rem)`;
-  const mixerBottom = `calc(${ islandBottom } + 3.25rem)`;
 
   // The transport bar is 3rem tall and always mounted with the studio, so it
   // publishes a constant. It is a variable rather than a literal because five
@@ -814,7 +986,18 @@ export default function SketchOptions( {
                 slides={ studioSlideHandlers }
                 name={ name }
                 exportSupported={ browserRecordingSupported }
+                onDocumentImported={ adoptGalleryPiece }
               />
+              {pendingSlide !== null &&
+              posterUrl &&
+              canvasOverlayContainer &&
+              createPortal(
+                <PausedSlidePoster
+                  src={ posterUrl }
+                  name={ slides?.[ pendingSlide ]?.name ?? "Slide" }
+                />,
+                canvasOverlayContainer
+              )}
               {/* Right-click on a canvas item that has a menu (the Vector 3D
                 element's views): answered here, written through the form. */}
               <CanvasItemMenu />
@@ -824,8 +1007,8 @@ export default function SketchOptions( {
                 docked={ dockedDesktop }
                 hasSlides={ hasSlides }
               />
-              {/* Everything from here to the mixer is studio chrome: the rails,
-                the filmstrip, the mobile drawer, the transport bar. A
+              {/* Everything from here down is studio chrome: the rails, the
+                bands, the mobile drawer, the transport bar. A
                 presentation hides the lot — but the form itself, and
                 `CaptureDialog` below it, stay mounted whatever happens: the
                 dialog holds `captureActionsRef` (the autosave handle) and a
@@ -876,8 +1059,7 @@ export default function SketchOptions( {
                             {importBanner && (
                               <ImportSuccessBanner
                                 key={ importBanner.message }
-                                message={ importBanner.message }
-                                tone={ importBanner.tone }
+                                { ...importBanner }
                                 onDismiss={ () => setImportBanner( null ) }
                               />
                             )}
@@ -912,9 +1094,12 @@ export default function SketchOptions( {
                     stack below) — plain flow, so it clears Controls' actual
                     rendered height with no measurement code, however tall
                     Controls' expanded sections make it on a given sketch.
+                    The column never outgrows the window: past its height the
+                    two cards give way in proportion and scroll inside, so
+                    both headers stay in reach.
                     Docked: Controls is a full-height rail with no room to
-                    stack above, so the mixer stays a standalone centered
-                    float (see the bottom of this fragment). */}
+                    stack above, so the mixer is a band of its own at the top
+                    (`InteractiveBand`, below). */}
                       {dockedDesktop ? (
                         <SketchAssetsProvider scope="global" assetsName="assets" jobId={ jobId }>
                           <SketchSettings
@@ -937,10 +1122,11 @@ export default function SketchOptions( {
                         <div
                           className="absolute z-50 left-4 flex w-80 max-w-[calc(100vw-1rem)] flex-col gap-2"
                           style={ {
-                            bottom: `calc(${ transportHeight } + 1rem)`
+                            bottom: `calc(${ transportHeight } + 1rem)`,
+                            maxHeight: `calc(100svh - ${ transportHeight } - 5rem)`
                           } }
                         >
-                          <InteractivePanel basePath={ sketchBasePath } stacked />
+                          <InteractivePanel basePath={ sketchBasePath } />
 
                           <SketchAssetsProvider scope="global" assetsName="assets" jobId={ jobId }>
                             <SketchSettings
@@ -985,6 +1171,11 @@ export default function SketchOptions( {
                           <DockedFilmstrip { ...filmstripProps } />
                         </div>
                       )}
+
+                      {/* The Interactive mixer, docked: the filmstrip's counterpart
+                    across the top, between the rails. It owns its height, and
+                    is not there at all when nothing is bound. */}
+                      {dockedDesktop && <InteractiveBand basePath={ sketchBasePath } />}
 
                       {/* The three edges the person drags: the inspector's, the
                     content rail's and, once there is a deck, the band's. */}
@@ -1071,20 +1262,6 @@ export default function SketchOptions( {
                       onSeekEnd={ onSeekEnd }
                     />
                   </div>
-
-                  {/* The central Interactive mixer — one overview of every binding, with
-              per-layer solo / mute / weight. Docked only here: Controls is a
-              full-height rail with no room to stack above, so the mixer stays
-              a standalone float, centered bottom and lifted above the slide
-              filmstrip. Floating stacks it above Controls instead (see the
-              Inspector block above) — hidden unless the plugin is on and the
-              scope has bindings, either way. */}
-                  {dockedDesktop && (
-                    <InteractivePanel
-                      basePath={ sketchBasePath }
-                      bottomOffset={ mixerBottom }
-                    />
-                  )}
                 </>
               )}
 

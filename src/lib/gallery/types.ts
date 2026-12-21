@@ -36,6 +36,14 @@ export interface GalleryEntry {
   height: number;
   /** ~240 px wide JPEG of the frame on screen when kept, or null. */
   thumbnail: Blob | null;
+  /**
+   * The filmstrip's miniatures, one per slide in the document's order, so a
+   * piece reopens with its strip filled in. Null for a slide not seen yet;
+   * absent when none is known (a piece without slides, or kept before
+   * 2026-12-21). They follow the slides as they play, the card's `thumbnail`
+   * does not: it is the frame that was kept.
+   */
+  slideThumbnails?: ( Blob | null )[];
   /** Set when the piece is a VARIATION of its sketch, for a campaign (`src/lib/variations/kept.ts`). */
   variation?: VariationMark;
 }
@@ -79,13 +87,13 @@ export function readVariationMark( raw: unknown ): VariationMark | undefined {
 }
 
 /** An entry without its heavy fields, what a list answers. */
-export type GalleryEntrySummary = Omit<GalleryEntry, "options" | "thumbnail"> & {
+export type GalleryEntrySummary = Omit<GalleryEntry, "options" | "thumbnail" | "slideThumbnails"> & {
   hasThumbnail: boolean;
 };
 
 export function summarize( entry: GalleryEntry ): GalleryEntrySummary {
   const {
-    options: _options, thumbnail, ...rest
+    options: _options, slideThumbnails: _slideThumbnails, thumbnail, ...rest
   } = entry;
 
   return {

@@ -17,6 +17,9 @@ import {
 import {
   indexToLetters, makeCopyName, nextSlideLetter
 } from "@/utils/slideNaming";
+import {
+  isSlideFramePending, showSlide
+} from "@/lib/slideFrame";
 import makeDefaultSlide from "../utils/makeDefaultSlide";
 import type {
   CaptureThumbnailOptions
@@ -44,6 +47,8 @@ type UseSlideManagementProps = {
   ) => Promise<void>;
   copyThumbnail?: ( fromSlideId: string, toSlideId: string ) => void;
   enableThumbnails: boolean;
+  /** The loop is stopped: a slide switched to is not drawn by itself. */
+  paused?: boolean;
   pendingThumbnailCaptureRef: React.MutableRefObject<number | null>;
 };
 
@@ -60,6 +65,7 @@ export function useSlideManagement( {
   captureThumbnail,
   copyThumbnail,
   enableThumbnails,
+  paused = false,
   pendingThumbnailCaptureRef
 }: UseSlideManagementProps ) {
   const [
@@ -78,13 +84,17 @@ export function useSlideManagement( {
   // return click. `null` = no deferred switch pending.
   const pendingSwitchTargetRef = useRef<{ index: number | undefined } | null>( null );
   const onActiveSlideChangeRef = useRef( onActiveSlideChange );
+  // Read when a switch lands, up to 350 ms after the click that asked for it.
+  const pausedRef = useRef( paused );
 
   useEffect(
     () => {
       onActiveSlideChangeRef.current = onActiveSlideChange;
+      pausedRef.current = paused;
     },
     [
-      onActiveSlideChange
+      onActiveSlideChange,
+      paused
     ]
   );
 
@@ -120,9 +130,10 @@ export function useSlideManagement( {
       setActiveSlideIndex( nextIndex );
       notifyActiveSlideChange( nextIndex );
 
-      if ( typeof window.setSlide === "function" ) {
-        window.setSlide( nextIndex ?? 0 );
-      }
+      showSlide(
+        nextIndex ?? 0,
+        pausedRef.current
+      );
     },
     [
       slideFields.length,
@@ -161,14 +172,17 @@ export function useSlideManagement( {
         setActiveSlideIndex( index );
         notifyActiveSlideChange( index );
 
-        if ( typeof window.setSlide === "function" ) {
-          window.setSlide( index ?? 0 );
-        }
+        showSlide(
+          index ?? 0,
+          pausedRef.current
+        );
 
         // Capture the incoming slide's thumbnail after it finishes rendering.
         // Skip if a pending add/duplicate capture is already scheduled — that
-        // effect owns the capture for newly created slides.
+        // effect owns the capture for newly created slides. Skip a slide whose
+        // frame is still to come too: SketchOptions captures it when it does.
         if (
+          !isSlideFramePending() &&
           enableThumbnails &&
           captureThumbnail &&
           index !== undefined &&

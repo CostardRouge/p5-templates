@@ -28,11 +28,19 @@ export const STUDIO_DRAWER_HEIGHT_VAR = "--studio-drawer-height";
 /**
  * Root-level CSS variable holding the height of the docked slide filmstrip
  * band (0 outside the docked desktop layout). Published by SketchOptions;
- * the sketch viewport subtracts it from its own height, the filmstrip band
- * and the Interactive mixer's bottom offset read it back — one source of
- * truth for the band's size in all three places.
+ * the sketch viewport subtracts it from its own height and the filmstrip band
+ * reads it back — one source of truth for the band's size in both places.
  */
 export const STUDIO_FILMSTRIP_HEIGHT_VAR = "--studio-filmstrip-height";
+
+/**
+ * Root-level CSS variable holding the height of the docked Interactive band,
+ * the filmstrip's counterpart at the top (absent when nothing is bound, and
+ * outside the docked desktop layout). Published by the band itself, which is
+ * what knows whether it is there and open; the sketch viewport starts below it
+ * and loses that much height.
+ */
+export const STUDIO_INTERACTIVE_HEIGHT_VAR = "--studio-interactive-height";
 
 /**
  * Root-level CSS variable holding the height of the transport bar, the one

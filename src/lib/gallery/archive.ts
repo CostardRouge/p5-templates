@@ -21,11 +21,15 @@ export const GALLERY_ARCHIVE_FORMAT = "sketchbook-gallery";
  */
 export const GALLERY_ARCHIVE_VERSION = 2;
 
-export interface GalleryArchiveEntry extends Omit<GalleryEntry, "thumbnail"> {
-  thumbnail: {
-    type: string;
-    base64: string;
-  } | null;
+interface ArchivedImage {
+  type: string;
+  base64: string;
+}
+
+/** `slideThumbnails` came within version 2: a reader without it ignores the field. */
+export interface GalleryArchiveEntry extends Omit<GalleryEntry, "thumbnail" | "slideThumbnails"> {
+  thumbnail: ArchivedImage | null;
+  slideThumbnails?: ( ArchivedImage | null )[];
 }
 
 export interface GalleryArchive {
@@ -72,6 +76,20 @@ function base64ToBlob(
   );
 }
 
+async function archiveImage( blob: Blob | null ): Promise<ArchivedImage | null> {
+  return blob ? {
+    type: blob.type || "image/jpeg",
+    base64: await blobToBase64( blob )
+  } : null;
+}
+
+function restoreImage( raw: unknown ): Blob | null {
+  return isRecord( raw ) && typeof raw.base64 === "string" ? base64ToBlob(
+    raw.base64,
+    typeof raw.type === "string" ? raw.type : "image/jpeg"
+  ) : null;
+}
+
 export async function serializeGallery(
   entries: GalleryEntry[], local?: Record<string, unknown>
 ): Promise<string> {
@@ -84,12 +102,16 @@ export async function serializeGallery(
         local
       }
       : {} ),
-    entries: await Promise.all( entries.map( async( entry ) => ( {
+    entries: await Promise.all( entries.map( async( {
+      slideThumbnails, ...entry
+    } ) => ( {
       ...entry,
-      thumbnail: entry.thumbnail ? {
-        type: entry.thumbnail.type || "image/jpeg",
-        base64: await blobToBase64( entry.thumbnail )
-      } : null
+      thumbnail: await archiveImage( entry.thumbnail ),
+      ...( slideThumbnails
+        ? {
+          slideThumbnails: await Promise.all( slideThumbnails.map( archiveImage ) )
+        }
+        : {} )
     } ) ) )
   };
 
@@ -153,10 +175,12 @@ export function readEntry(
     hadAssets: raw.hadAssets === true,
     width: Number( raw.width ) > 0 ? Number( raw.width ) : 1080,
     height: Number( raw.height ) > 0 ? Number( raw.height ) : 1350,
-    thumbnail: isRecord( thumbnail ) ? base64ToBlob(
-      thumbnail.base64 as string,
-      typeof thumbnail.type === "string" ? thumbnail.type : "image/jpeg"
-    ) : null
+    thumbnail: restoreImage( thumbnail ),
+    ...( Array.isArray( raw.slideThumbnails )
+      ? {
+        slideThumbnails: raw.slideThumbnails.map( restoreImage )
+      }
+      : {} )
   };
 }
 

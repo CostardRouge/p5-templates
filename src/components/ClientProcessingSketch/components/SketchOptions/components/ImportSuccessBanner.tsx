@@ -4,12 +4,20 @@ import React, {
   useEffect, useState
 } from "react";
 import {
-  AlertCircle, CheckCircle, X
+  AlertCircle, CheckCircle, History, X
 } from "lucide-react";
 
 export type ImportBannerState = {
   message: string;
-  tone: "success" | "error";
+  // "draft" is the page's own draft, back or on offer: ink like an error, but
+  // calm, and carrying the one gesture that goes the other way.
+  tone: "success" | "error" | "draft";
+  action?: {
+    label: string;
+    run: () => void;
+  };
+  /** Stays until dismissed or acted on. */
+  sticky?: boolean;
 };
 
 type ImportSuccessBannerProps = {
@@ -18,6 +26,8 @@ type ImportSuccessBannerProps = {
   // announced assertively; it is drawn in ink, not red — the studio keeps red
   // for recording-in-progress (docs/memory/studio-ui.md).
   tone?: ImportBannerState[ "tone" ];
+  action?: ImportBannerState[ "action" ];
+  sticky?: boolean;
   duration?: number;
   onDismiss: () => void;
 };
@@ -25,7 +35,9 @@ type ImportSuccessBannerProps = {
 export default function ImportSuccessBanner( {
   message,
   tone = "success",
-  duration = 3000,
+  action,
+  sticky = tone === "error",
+  duration = tone === "draft" ? 10_000 : 3000,
   onDismiss
 }: ImportSuccessBannerProps ) {
   const [
@@ -37,7 +49,7 @@ export default function ImportSuccessBanner( {
     () => {
       setIsVisible( true );
 
-      if ( tone === "error" ) {
+      if ( sticky ) {
         return;
       }
 
@@ -57,22 +69,33 @@ export default function ImportSuccessBanner( {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       duration,
-      tone
+      sticky
     ]
   );
 
-  if ( tone === "error" ) {
+  if ( tone !== "success" ) {
+    const Icon = tone === "error" ? AlertCircle : History;
+
     return (
       <div
-        role="alert"
+        role={ tone === "error" ? "alert" : "status" }
         className={ `flex items-start gap-2 px-2 py-2 border border-foreground/40 bg-background/80 backdrop-blur-xl rounded-xl shadow-lg transition-all duration-300 ${
           isVisible ? "opacity-100" : "opacity-0"
         }` }
       >
-        <AlertCircle className="h-4 w-4 mt-0.5 shrink-0 text-foreground" />
-        <span className="flex-1 text-xs font-semibold leading-tight text-foreground">
+        <Icon className="h-4 w-4 mt-0.5 shrink-0 text-foreground" />
+        <div className="flex-1 text-xs font-semibold leading-tight text-foreground">
           {message}
-        </span>
+          {action && (
+            <button
+              type="button"
+              onClick={ action.run }
+              className="mt-1.5 block rounded-md border border-theme px-2 py-1 hover:bg-hover focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-foreground"
+            >
+              {action.label}
+            </button>
+          )}
+        </div>
         <button
           type="button"
           aria-label="Dismiss"
