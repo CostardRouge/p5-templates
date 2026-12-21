@@ -1,5 +1,5 @@
 import {
-  ChevronDown, CopyPlus, Crosshair, RotateCcw
+  ChevronDown, CopyPlus, Crosshair, ListMinus, RotateCcw
 } from "lucide-react";
 import clsx from "clsx";
 import {
@@ -105,6 +105,8 @@ import {
   BarLabelSegment, CardLabelHeader, ToggleSwitch
 } from "./ContentItems/components/ControlChrome";
 import ItemListRenderer from "./ItemListRenderer";
+import BreakdownStepsList from "./ContentItems/components/BreakdownStepsList/BreakdownStepsList";
+import useBreakdownExclusion from "../hooks/useBreakdownExclusion";
 import {
   isFieldInactive, resolveRelativePath
 } from "../utils/resolveRelativePath";
@@ -292,11 +294,26 @@ export default function FieldRenderer( {
     config
   );
 
+  // While a breakdown plays, a sketch control can be left out of it from here,
+  // where its value is, rather than found again in the breakdown's own list.
+  const exclusion = useBreakdownExclusion(
+    registeredName,
+    currentValue,
+    config.label
+  );
+
+  const leftOutIcon = (
+    <ListMinus
+      aria-label="Left out of the breakdown"
+      className="h-2.5 w-2.5 text-label"
+    />
+  );
+
   // Whether this field should host a context-menu affordance: at least one
   // entry applies, and not over an editable input (whose native menu and
   // pointer behaviour we leave alone).
   const canContextApply = ( target: EventTarget | null ): boolean => {
-    if ( !canApply && !canApplyHud && !canLearn && quickAddKinds.length === 0 ) {
+    if ( !canApply && !canApplyHud && !canLearn && !exclusion && quickAddKinds.length === 0 ) {
       return false;
     }
 
@@ -614,6 +631,11 @@ export default function FieldRenderer( {
             className="flex items-center gap-0.5"
             onClick={ ( e ) => e.stopPropagation() }
           >
+            {exclusion?.isLeftOut && (
+              <span title="Left out of the breakdown" className="mr-1">
+                {leftOutIcon}
+              </span>
+            )}
             {isModified && (
               <button
                 type="button"
@@ -917,6 +939,14 @@ export default function FieldRenderer( {
           />
         );
 
+      case "breakdown-steps":
+        return (
+          <BreakdownStepsList
+            name={ registeredName }
+            label={ inlineLabel }
+          />
+        );
+
       case "key-select":
         return (
           <ControlledKeySelect
@@ -995,78 +1025,9 @@ export default function FieldRenderer( {
     </div>
   ) : node );
 
-  if ( config.component === "checkbox" ) {
-    return withInactive( <div className="text-sm md:text-xs">
-      <div className="flex min-h-10 md:min-h-0 items-center justify-between gap-2 py-1 md:py-0.5">
-        {config.label && !hideLabel && (
-          <label
-            htmlFor={ registeredName }
-            className={ clsx(
-              "min-w-0 flex-1 cursor-pointer select-none truncate",
-              isModified ? "font-medium" : "text-gray-400"
-            ) }
-          >
-            {config.label}
-          </label>
-        )}
-
-        <span className="flex shrink-0 items-center gap-1">
-          {isModified && (
-            <button
-              type="button"
-              onClick={ handleReset }
-              tabIndex={ -1 }
-              title="Reset to saved value"
-              className={ CONTROL_RESET_BUTTON_CLASS }
-            >
-              <RotateCcw className="h-3.5 w-3.5 md:h-3 md:w-3" />
-            </button>
-          )}
-
-          {/* Driven: the switch shows the live state, so the row also
-                names both — live first, then the base a click edits. */}
-          {driven && (
-            <span className="flex items-center gap-1 font-mono tabular-nums">
-              <LiveBindingValue
-                target={ driven.target }
-                labels={ [
-                  "off",
-                  "on"
-                ] }
-                fallback={ currentValue ? "on" : "off" }
-                className="text-foreground"
-              />
-              <span className="text-label">· {currentValue ? "on" : "off"}</span>
-            </span>
-          )}
-
-          {bindingAffordance}
-
-          <label htmlFor={ registeredName } className="cursor-pointer">
-            {renderInput()}
-          </label>
-        </span>
-      </div>
-
-      {!!error && (
-        <p className="text-red-500 mt-1">{errorMessage}</p>
-      )}
-    </div> );
-  }
-
-  // Components whose label can't live inside the control itself: the vector
-  // pads and the asset pickers keep the classic label row above. Everything
-  // else renders its label inline (bar segment or card header).
-  const needsOuterLabel =
-    isVectorPad ||
-    config.component === "image" ||
-    config.component === "images-stack" ||
-    config.component === "asset" ||
-    config.component === "asset-stack";
-
-  return withInactive( <div
+  const withContextMenu = ( node: React.ReactNode ) => ( <div
     className={ clsx(
-      "text-sm md:text-xs",
+      "relative text-sm md:text-xs",
       learn.armed && "rounded-md outline-solid outline-1 outline-focus outline-offset-2"
     ) }
     onPointerDownCapture={ handleSecondaryButtonCapture }
@@ -1125,9 +1086,14 @@ export default function FieldRenderer( {
               }
             ]
             : [] ),
-          // Three groups — propagate this value, modulate this field,
-          // visualise it. The separators are written unconditionally; the
-          // menu drops the ones a missing group would leave dangling.
+          {
+            separator: true
+          } as const,
+          ...( exclusion?.menuItems() ?? [] ),
+          // Four groups — propagate this value, leave it out of the breakdown,
+          // modulate this field, visualise it. The separators are written
+          // unconditionally; the menu drops the ones a missing group would
+          // leave dangling.
           {
             separator: true
           } as const,
@@ -1171,6 +1137,89 @@ export default function FieldRenderer( {
         ] }
       />
     )}
+    {/* In the gutter, clear of every kind of control. A group says it in its
+        own header instead: a band runs edge to edge and has no gutter. */}
+    {exclusion?.isLeftOut && config.component !== "nested-object" && (
+      <span
+        title="Left out of the breakdown"
+        className="absolute -left-2.5 top-3.5 md:top-2"
+      >
+        {leftOutIcon}
+      </span>
+    )}
+    {node}
+  </div> );
+
+  if ( config.component === "checkbox" ) {
+    return withInactive( withContextMenu( <>
+      <div className="flex min-h-10 md:min-h-0 items-center justify-between gap-2 py-1 md:py-0.5">
+        {config.label && !hideLabel && (
+          <label
+            htmlFor={ registeredName }
+            className={ clsx(
+              "min-w-0 flex-1 cursor-pointer select-none truncate",
+              isModified ? "font-medium" : "text-gray-400"
+            ) }
+          >
+            {config.label}
+          </label>
+        )}
+
+        <span className="flex shrink-0 items-center gap-1">
+          {isModified && (
+            <button
+              type="button"
+              onClick={ handleReset }
+              tabIndex={ -1 }
+              title="Reset to saved value"
+              className={ CONTROL_RESET_BUTTON_CLASS }
+            >
+              <RotateCcw className="h-3.5 w-3.5 md:h-3 md:w-3" />
+            </button>
+          )}
+
+          {/* Driven: the switch shows the live state, so the row also
+                names both — live first, then the base a click edits. */}
+          {driven && (
+            <span className="flex items-center gap-1 font-mono tabular-nums">
+              <LiveBindingValue
+                target={ driven.target }
+                labels={ [
+                  "off",
+                  "on"
+                ] }
+                fallback={ currentValue ? "on" : "off" }
+                className="text-foreground"
+              />
+              <span className="text-label">· {currentValue ? "on" : "off"}</span>
+            </span>
+          )}
+
+          {bindingAffordance}
+
+          <label htmlFor={ registeredName } className="cursor-pointer">
+            {renderInput()}
+          </label>
+        </span>
+      </div>
+
+      {!!error && (
+        <p className="text-red-500 mt-1">{errorMessage}</p>
+      )}
+    </> ) );
+  }
+
+  // Components whose label can't live inside the control itself: the vector
+  // pads and the asset pickers keep the classic label row above. Everything
+  // else renders its label inline (bar segment or card header).
+  const needsOuterLabel =
+    isVectorPad ||
+    config.component === "image" ||
+    config.component === "images-stack" ||
+    config.component === "asset" ||
+    config.component === "asset-stack";
+
+  return withInactive( withContextMenu( <>
     {needsOuterLabel &&
         config.label &&
         !hideLabel && (
@@ -1234,5 +1283,5 @@ export default function FieldRenderer( {
     {!!error && (
       <p className="text-red-500 mt-1">{errorMessage}</p>
     )}
-  </div> );
+  </> ) );
 }

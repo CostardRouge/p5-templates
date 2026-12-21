@@ -18,11 +18,18 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - **A breakdown you can hide, or switch off.** *Show the panel* hides only the text over the canvas: the sketch still
   builds itself, group by group, and its clicks still sound. *Animate the sketch*, which is also the eye on its layer,
   switches the whole breakdown off. Either way, every setting is kept.
+- **The breakdown's steps, as a list to tick.** Its settings show every step in the order it plays, with where each
+  value starts and ends. Untick a parameter or a whole group to leave it out: it keeps its final value and the panel
+  does not mention it. The step playing now is lit, and a click on one goes to it. This replaces the *Steps* menu and
+  the *Excluded keys* list; what was excluded stays so.
+- **Right-click a control to leave it out of the breakdown**, or its whole group, and to put it back. A small mark
+  beside the control says it is left out.
 - **Background padding** for the breakdown, the specs, the HUD elements and the slide title: room added between the text
   and the edges of its background.
 
 ### Changed
 
+- Right-clicking a switch opens the same menu as the other controls.
 - The breakdown names each parameter as its control does — *Draw the body* rather than *Enabled* — with its group's name
   when two would read alike. This applies to pieces already saved.
 - In the breakdown, a switch is now a small box whose X is drawn one stroke after the other, and a choice shows its

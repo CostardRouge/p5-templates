@@ -421,11 +421,17 @@ interface Vector3DViewConfig extends BaseConfig {
   component: "vector3d-view";
 }
 
-// Parameter-key picker for key lists (breakdown snap / exclude): the sketch's
+// Parameter-key picker for key lists (the breakdown's snap keys): the sketch's
 // key-paths plus their groups, derived at render time (see ControlledKeySelect).
 interface KeySelectConfig extends BaseConfig {
   component: "key-select";
   placeholder?: string;
+}
+
+// The breakdown's steps, ticked or left out (see BreakdownStepsList): sits on
+// `build.excludeKeys` and also edits its sibling `selection`.
+interface BreakdownStepsConfig extends BaseConfig {
+  component: "breakdown-steps";
 }
 
 interface AssetInputConfig extends BaseConfig {
@@ -499,6 +505,7 @@ export type FieldConfig =
   | SourceSelectConfig
   | Vector3DViewConfig
   | KeySelectConfig
+  | BreakdownStepsConfig
   | AssetInputConfig
   | AssetStackConfig
   | WebcamDeviceSelectConfig
@@ -1905,19 +1912,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       component: "nested-object",
       initialExpanded: true,
       fields: {
+        // Switched from the steps list's own header.
         selection: {
+          component: "hidden"
+        },
+        excludeKeys: {
           label: "Steps",
-          component: "select",
-          options: [
-            {
-              value: "changed",
-              label: "Changed parameters only (diff vs defaults)"
-            },
-            {
-              value: "all",
-              label: "All parameters"
-            }
-          ]
+          component: "breakdown-steps"
         },
         departure: {
           label: "Departure (how far values start)",
@@ -1960,15 +1961,6 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
         },
         snapKeys: {
           label: "Snap keys (no lerp)",
-          component: "item-list",
-          itemConfig: {
-            label: "Key",
-            component: "key-select",
-            placeholder: "Pick a key or group…"
-          }
-        },
-        excludeKeys: {
-          label: "Excluded keys (never animated)",
           component: "item-list",
           itemConfig: {
             label: "Key",

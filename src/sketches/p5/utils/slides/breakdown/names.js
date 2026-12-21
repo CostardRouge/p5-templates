@@ -32,20 +32,17 @@ const HEADINGS = new Set( [
   "conditional-group"
 ] );
 
-/**
- * A form label as the panel writes it: no unit or note in brackets or after a
- * dash, no trailing "?" or ":", upper case. Null when nothing usable is left.
- */
-export function panelLabel(
+/** A form label without what only a form needs: units, notes, "?" and ":". */
+export function plainLabel(
   label, {
     keepNotes = false
   } = {}
 ) {
   if ( typeof label !== "string" ) {
-    return null;
+    return "";
   }
 
-  const text = ( keepNotes ? label : label.replace(
+  return ( keepNotes ? label : label.replace(
     /\s*\([^()]*\)|\s+[—–]\s.*$/g,
     ""
   ) )
@@ -63,6 +60,19 @@ export function panelLabel(
       " "
     )
     .trim();
+}
+
+/**
+ * A form label as the panel writes it: plain, in upper case. Null when nothing
+ * usable is left.
+ */
+export function panelLabel(
+  label, options
+) {
+  const text = plainLabel(
+    label,
+    options
+  );
 
   return text && text.length <= MAX_LABEL ? text.toUpperCase() : null;
 }
