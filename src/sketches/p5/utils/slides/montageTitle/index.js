@@ -554,13 +554,13 @@ export default function drawMontageTitle(
       bgRight += bracketGap + closeWidth + bracketMargin;
     }
 
-    const bgPad = size * 0.28;
-
     drawItemBackground( {
-      x: bgLeft - bgPad,
-      y: bgTop - bgPad,
-      w: bgRight - bgLeft + bgPad * 2,
-      h: bgBottom - bgTop + bgPad * 2,
+      x: bgLeft,
+      y: bgTop,
+      w: bgRight - bgLeft,
+      h: bgBottom - bgTop,
+      padX: size * 0.28,
+      padding: title.backgroundPadding ?? 0,
       color: title.backgroundColor,
       radius: title.backgroundRadius ?? 0,
       stroke: title.backgroundStroke,

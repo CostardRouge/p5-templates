@@ -18,6 +18,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - **A breakdown you can hide, or switch off.** *Show the panel* hides only the text over the canvas: the sketch still
   builds itself, group by group, and its clicks still sound. *Animate the sketch*, which is also the eye on its layer,
   switches the whole breakdown off. Either way, every setting is kept.
+- **Background padding** for the breakdown, the specs, the HUD elements and the slide title: room added between the text
+  and the edges of its background.
 
 ### Changed
 
@@ -37,6 +39,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A background's outline no longer runs over the text when its corners are rounded: the background widens by what the
+  radius needs. In the breakdown, bars and colour chips now sit level with the letters, and a group too big for the
+  canvas is set smaller instead of running off it.
 - Switching a setting between two kinds and back (a sound's *Repeat*, a sequence's transition…) finds what you had set
   for each, instead of starting from its defaults again.
 - Pasting Sketchbook’s own address into Publishing’s Postiz field, where the setup shows it, is now refused with a

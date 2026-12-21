@@ -719,6 +719,13 @@ const hudBoxStyleFields: Record<string, FieldConfig> = {
     min: 0,
     max: 200,
     step: 1
+  },
+  backgroundPadding: {
+    label: "Background padding",
+    component: "slider",
+    min: 0,
+    max: 100,
+    step: 1
   }
 };
 
@@ -1856,6 +1863,14 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       max: 200,
       step: 1
     },
+    backgroundPadding: {
+      inactiveUnless: breakdownPanelShown,
+      label: "Background padding",
+      component: "slider",
+      min: 0,
+      max: 100,
+      step: 1
+    },
     font: {
       inactiveUnless: breakdownPanelShown,
       label: "Font",
@@ -1996,6 +2011,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       component: "slider",
       min: 0,
       max: 200,
+      step: 1
+    },
+    backgroundPadding: {
+      label: "Background padding",
+      component: "slider",
+      min: 0,
+      max: 100,
       step: 1
     },
     font: {

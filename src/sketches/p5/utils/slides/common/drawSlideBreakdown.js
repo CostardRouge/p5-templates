@@ -22,6 +22,9 @@ import drawItemBackground, {
   measureVerticalTextBox
 } from "./drawItemBackground.js";
 import {
+  panelBox
+} from "./panelBox.js";
+import {
   reportItemBounds
 } from "./itemBoundsRegistry.js";
 
@@ -87,11 +90,36 @@ const ROAM_ANCHORS = [
   }
 ];
 
+// The most of the canvas one step's block may take: what the corner tour's
+// anchors above leave between their margins.
+const MAX_BLOCK_W = 0.88;
+const MAX_BLOCK_H = 0.84;
+
 // Fraction of each step window over which lines reveal (stagger/typewriter).
 const REVEAL_SPAN = 0.4;
 
 function clamp01( value ) {
   return value < 0 ? 0 : value > 1 ? 1 : value;
+}
+
+/**
+ * Where a block must stand along one axis for its panel to stay on the canvas:
+ * `origin` unless the panel, outline included (`offset` from the block, `extent` long) would
+ * leave it. A panel longer than the canvas is centred on it.
+ */
+function keepInside(
+  origin, offset, extent, canvas
+) {
+  const low = -offset;
+  const high = canvas - extent - offset;
+
+  return low > high ? ( low + high ) / 2 : Math.min(
+    Math.max(
+      origin,
+      low
+    ),
+    high
+  );
 }
 
 export default function drawSlideBreakdown( breakdownOption ) {
@@ -170,8 +198,7 @@ export default function drawSlideBreakdown( breakdownOption ) {
     return;
   }
 
-  const size = breakdownOption.size ?? 16;
-  const lineStep = size * ( breakdownOption.lineHeight ?? 1.4 );
+  const lineHeight = breakdownOption.lineHeight ?? 1.4;
   const font =
     string.fonts?.[ breakdownOption.font ] ?? string.fonts.spaceMonoRegular;
   const valueStyle = breakdownOption.valueStyle ?? "bar";
@@ -181,7 +208,9 @@ export default function drawSlideBreakdown( breakdownOption ) {
     "seed"
   ];
 
-  const measureWidth = ( text ) => {
+  const measureWidthAt = (
+    text, size
+  ) => {
     p.push();
     p.textFont( font );
     p.textSize( size );
@@ -243,70 +272,111 @@ export default function drawSlideBreakdown( breakdownOption ) {
    * (sampleValueTexts) plus the bar / colour chip the style adds.
    */
 
-  const chipSide = size * 0.9;
-  const gap = size * 0.4;
-  const barW = size * 6;
-  const barH = size * 0.45;
-
-  const bodyLines = step.leaves.map( ( leaf ) => {
-    const subPath = leaf.path.startsWith( `${ step.id }.` )
-      ? leaf.path.slice( step.id.length + 1 )
-      : leaf.path;
-    const labelText = `${ humanizeKey( subPath ) }: `;
-    const startValue = getByPath(
-      startValues,
-      leaf.path
-    );
-    const isColor = leaf.cls === "colors";
-    const snap = matchesKeyList(
-      leaf.path,
-      snapKeys
-    );
-
-    const maxTextW = Math.max(
-      0,
-      ...sampleValueTexts(
-        startValue,
-        leaf.value,
-        snap
-      ).map( measureWidth )
-    );
-
-    // What the style renders inside the value zone:
-    //   bar    → bar [+ live text | chip]
-    //   ticker → live text [+ chip]
-    //   roll/fade/rise → start/final texts crossfading [+ chip]
-    let valueZoneW;
-
-    if ( valueStyle === "bar" ) {
-      valueZoneW = barW + gap + ( isColor ? chipSide : maxTextW );
-    } else {
-      valueZoneW = maxTextW + ( isColor ? gap + chipSide : 0 );
-    }
-
-    return {
-      leaf,
-      labelText,
-      startValue,
-      isColor,
-      labelW: measureWidth( labelText ),
-      valueZoneW,
-      width: measureWidth( labelText ) + valueZoneW
-    };
-  } );
-
-  const rows = ( headerText ? 1 : 0 ) + bodyLines.length;
+  const rows = ( headerText ? 1 : 0 ) + step.leaves.length;
 
   if ( !rows ) {
     return;
   }
 
-  const blockW = Math.max(
-    headerText ? measureWidth( headerText ) : 0,
-    ...bodyLines.map( ( line ) => line.width ),
-    size * 4
+  const layoutAt = ( size ) => {
+    const measureWidth = ( text ) => measureWidthAt(
+      text,
+      size
+    );
+    const lineStep = size * lineHeight;
+    const chipSide = size * 0.9;
+    const gap = size * 0.4;
+    const barW = size * 6;
+    const barH = size * 0.45;
+
+    const bodyLines = step.leaves.map( ( leaf ) => {
+      const subPath = leaf.path.startsWith( `${ step.id }.` )
+        ? leaf.path.slice( step.id.length + 1 )
+        : leaf.path;
+      const labelText = `${ humanizeKey( subPath ) }: `;
+      const startValue = getByPath(
+        startValues,
+        leaf.path
+      );
+      const isColor = leaf.cls === "colors";
+      const snap = matchesKeyList(
+        leaf.path,
+        snapKeys
+      );
+
+      const maxTextW = Math.max(
+        0,
+        ...sampleValueTexts(
+          startValue,
+          leaf.value,
+          snap
+        ).map( measureWidth )
+      );
+
+      // What the style renders inside the value zone:
+      //   bar    → bar [+ live text | chip]
+      //   ticker → live text [+ chip]
+      //   roll/fade/rise → start/final texts crossfading [+ chip]
+      let valueZoneW;
+
+      if ( valueStyle === "bar" ) {
+        valueZoneW = barW + gap + ( isColor ? chipSide : maxTextW );
+      } else {
+        valueZoneW = maxTextW + ( isColor ? gap + chipSide : 0 );
+      }
+
+      const labelW = measureWidth( labelText );
+
+      return {
+        leaf,
+        labelText,
+        startValue,
+        isColor,
+        labelW,
+        valueZoneW,
+        width: labelW + valueZoneW
+      };
+    } );
+
+    return {
+      size,
+      measureWidth,
+      lineStep,
+      chipSide,
+      gap,
+      barW,
+      barH,
+      bodyLines,
+      blockW: Math.max(
+        headerText ? measureWidth( headerText ) : 0,
+        ...bodyLines.map( ( line ) => line.width ),
+        size * 4
+      ),
+      blockH: ( rows - 1 ) * lineStep + size
+    };
+  };
+
+  // A group of thirty parameters at a readable size is taller than the canvas:
+  // that step alone is set smaller. Everything in the layout is a multiple of
+  // the size, so one ratio is the whole fit.
+  const asked = layoutAt( breakdownOption.size ?? 16 );
+  const fit = Math.min(
+    1,
+    ( p.width * MAX_BLOCK_W ) / asked.blockW,
+    ( p.height * MAX_BLOCK_H ) / asked.blockH
   );
-  const blockH = ( rows - 1 ) * lineStep + size;
+  const {
+    size,
+    measureWidth,
+    lineStep,
+    chipSide,
+    gap,
+    barW,
+    barH,
+    bodyLines,
+    blockW,
+    blockH
+  } = fit < 1 ? layoutAt( asked.size * fit ) : asked;
 
   /* ---- placement ------------------------------------------------------- */
 
@@ -318,23 +388,73 @@ export default function drawSlideBreakdown( breakdownOption ) {
     );
   }
 
-  let originX;
-  let originY;
+  // The panel around a block standing at (0, 0): its vertical extent comes from
+  // the real glyphs of the first and last lines.
+  const firstText = headerText || bodyLines[ 0 ].labelText;
+  const lastText = bodyLines[ bodyLines.length - 1 ].labelText;
+  const textTop = measureVerticalTextBox(
+    font,
+    firstText,
+    0,
+    0,
+    size
+  ).top;
+  const textBottom = measureVerticalTextBox(
+    font,
+    lastText,
+    0,
+    ( rows - 1 ) * lineStep,
+    size
+  ).bottom;
+  const content = {
+    x: 0,
+    y: textTop,
+    w: blockW,
+    h: textBottom - textTop,
+    padX: size * 0.35,
+    padding: breakdownOption.backgroundPadding ?? 0,
+    radius: breakdownOption.backgroundRadius ?? 0
+  };
+  const panel = panelBox( content );
+  const strokeWeight = Math.min(
+    Math.max(
+      1,
+      size * 0.06
+    ),
+    4
+  );
 
-  if ( ( breakdownOption.placement ?? "fixed" ) === "roaming" ) {
-    // Deterministic corner tour — a different anchor per step, keyed on the
-    // step index only (loop-clock world, capture-safe).
-    const anchor = ROAM_ANCHORS[ currentStep % ROAM_ANCHORS.length ];
+  const roaming = ( breakdownOption.placement ?? "fixed" ) === "roaming";
+  // Roaming: a deterministic corner tour — a different anchor per step, keyed
+  // on the step index only (loop-clock world, capture-safe).
+  const anchor = roaming
+    ? ROAM_ANCHORS[ currentStep % ROAM_ANCHORS.length ]
+    : {
+      x: breakdownOption.position?.x ?? 0.06,
+      y: breakdownOption.position?.y ?? 0.08,
+      ax: 0,
+      ay: 0
+    };
 
-    originX = p.width * anchor.x - blockW * anchor.ax;
-    originY = p.height * anchor.y - blockH * anchor.ay;
-    // Roaming blocks are not draggable — no reported bounds (and contentDrag
-    // additionally skips them, see its collectTargets guard).
-  } else {
-    originX = p.width * ( breakdownOption.position?.x ?? 0.06 );
-    originY = p.height * ( breakdownOption.position?.y ?? 0.08 );
+  // A place suits the block it was chosen with, and the next step's may be
+  // twice as wide: the panel is kept whole on the canvas, whichever the step.
+  const originX = keepInside(
+    p.width * anchor.x - blockW * anchor.ax,
+    panel.x - strokeWeight,
+    panel.w + strokeWeight * 2,
+    p.width
+  );
+  const originY = keepInside(
+    p.height * anchor.y - blockH * anchor.ay,
+    panel.y - strokeWeight,
+    panel.h + strokeWeight * 2,
+    p.height
+  );
 
-    // Generous, stable grab zone for the on-canvas drag (specs pattern).
+  // Generous, stable grab zone for the on-canvas drag (specs pattern). Roaming
+  // blocks are not draggable — no reported bounds (and contentDrag
+  // additionally skips them, see its collectTargets guard).
+  if ( !roaming ) {
     reportItemBounds(
       originX,
       originY - size,
@@ -345,41 +465,26 @@ export default function drawSlideBreakdown( breakdownOption ) {
 
   /* ---- panel (specs invocation, drawn first) ---------------------------- */
 
-  const firstText = headerText || bodyLines[ 0 ].labelText;
-  const lastLine = bodyLines[ bodyLines.length - 1 ];
-  const firstBox = measureVerticalTextBox(
-    font,
-    firstText,
-    originX,
-    originY,
-    size
-  );
-  const lastBox = measureVerticalTextBox(
-    font,
-    lastLine ? lastLine.labelText : firstText,
-    originX,
-    originY + ( rows - 1 ) * lineStep,
-    size
-  );
-  const bgPad = size * 0.35;
-
   drawItemBackground( {
-    x: originX - bgPad,
-    y: firstBox.top - bgPad,
-    w: blockW + bgPad * 2,
-    h: lastBox.bottom - firstBox.top + bgPad * 2,
+    ...content,
+    x: originX,
+    y: originY + textTop,
     color: breakdownOption.backgroundColor,
-    radius: breakdownOption.backgroundRadius ?? 0,
     alpha: alpha / 255,
     stroke: breakdownOption.backgroundStroke,
-    strokeWeight: Math.min(
-      Math.max(
-        1,
-        size * 0.06
-      ),
-      4
-    )
+    strokeWeight
   } );
+
+  // Where the middle of a line's capitals falls below its y: bars and chips
+  // centre on the letters, not on the em box, whose middle sits higher.
+  const capBox = measureVerticalTextBox(
+    font,
+    "H",
+    0,
+    0,
+    size
+  );
+  const midline = ( capBox.top + capBox.bottom ) / 2;
 
   /* ---- drawing helpers --------------------------------------------------- */
 
@@ -421,7 +526,7 @@ export default function drawSlideBreakdown( breakdownOption ) {
       return;
     }
 
-    const chipY = y + ( size - chipSide ) / 2;
+    const chipY = y + midline - chipSide / 2;
     const chipColor = p.color(
       liveValue[ 0 ] ?? 0,
       liveValue[ 1 ] ?? 0,
@@ -465,7 +570,7 @@ export default function drawSlideBreakdown( breakdownOption ) {
   const drawBar = (
     x, y, t
   ) => {
-    const barY = y + ( size - barH ) / 2;
+    const barY = y + midline - barH / 2;
     const track = baseFill();
 
     track.setAlpha( Math.min(

@@ -72,7 +72,8 @@ export default function drawHudElement( item ) {
       0,
       0
     ],
-    backgroundRadius: item.backgroundRadius ?? 0
+    backgroundRadius: item.backgroundRadius ?? 0,
+    backgroundPadding: item.backgroundPadding ?? 0
   };
 
   try {
