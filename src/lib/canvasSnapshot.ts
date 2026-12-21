@@ -1,6 +1,9 @@
 import {
   artifactToFile, shareFiles, type ShareOutcome
 } from "@/lib/export/share";
+import {
+  ensureSlideFrame
+} from "@/lib/slideFrame";
 import type {
   SketchEngine
 } from "@/engines/types";
@@ -17,6 +20,9 @@ async function readSurface( engine: SketchEngine | null | undefined ): Promise<H
   if ( !engine ) {
     return null;
   }
+
+  // A paused slide just switched to has a blank canvas until it is drawn.
+  await ensureSlideFrame( engine );
 
   try {
     const frame = await engine.getCaptureSource().readFrame();

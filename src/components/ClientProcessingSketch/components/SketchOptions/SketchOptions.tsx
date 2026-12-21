@@ -52,6 +52,7 @@ import {
   takeStage, withBreakdown
 } from "@/lib/planner/beatStage";
 import makeDefaultItem from "./components/ContentItems/components/AddItemControls/utils/makeDefaultItem";
+import PausedSlidePoster from "./components/PausedSlidePoster";
 import TransportBar from "./components/TransportBar";
 import UndoRedo from "./components/UndoRedo";
 import InteractivePanel from "./components/InteractivePanel/InteractivePanel";
@@ -70,6 +71,15 @@ import {
 import {
   useThumbnails
 } from "./hooks/useThumbnails";
+import {
+  useGalleryPiece
+} from "./hooks/useGalleryPiece";
+import {
+  settleSlideFrame, usePendingSlide
+} from "@/lib/slideFrame";
+import {
+  sketchPath
+} from "@/lib/gallery/keep";
 import {
   useCollapsibleStates, CollapsibleProvider
 } from "./hooks/useCollapsibleStates";
@@ -124,6 +134,9 @@ type SketchOptionsProps = {
   /** Docked top bar cell (owned by SketchPage) that undo/redo and the Export
    *  menu portal into — they need this form context, the bar doesn't have it. */
   topBarActionsContainer?: HTMLElement | null;
+  /** The layer over the canvas (owned by EngineSketchRenderer, inside the
+   *  scaled viewport) a paused slide's miniature portals into. */
+  canvasOverlayContainer?: HTMLElement | null;
 };
 
 export default function SketchOptions( {
@@ -135,7 +148,8 @@ export default function SketchOptions( {
   enableThumbnails = true, // Enable by default now
   onSeekStart,
   onSeekEnd,
-  topBarActionsContainer
+  topBarActionsContainer,
+  canvasOverlayContainer
 }: SketchOptionsProps ) {
   const browserRecordingSupported = useBrowserRecordingSupported();
   const captureActionsRef = useRef<CaptureActionsRef>( null );
@@ -300,7 +314,9 @@ export default function SketchOptions( {
       sketchFormValues,
       engine,
       browserRecording,
+      looping,
       engineId,
+      category,
       sketchFormConfiguration
     }
   ] = useSketch();
@@ -401,6 +417,7 @@ export default function SketchOptions( {
     captureThumbnail,
     captureCurrentSlide,
     copyThumbnail,
+    restoreThumbnails,
     pendingThumbnailCaptureRef
   } = useThumbnails( {
     enabled: enableThumbnails,
@@ -408,6 +425,24 @@ export default function SketchOptions( {
     slideFields,
     engine,
     recording: browserRecording
+  } );
+
+  // The gallery's piece this document is, when it is one: a reopened piece
+  // gives its miniatures back, and the strip's are stored in it as they come.
+  const {
+    adopt: adoptGalleryPiece
+  } = useGalleryPiece( {
+    enabled: enableThumbnails && !persistedJob,
+    sketch: sketchPath(
+      engineId,
+      category,
+      name
+    ),
+    name,
+    getDocument: getValues,
+    slideFields,
+    thumbnails,
+    restoreThumbnails
   } );
 
   // Slide management
@@ -433,6 +468,7 @@ export default function SketchOptions( {
     captureThumbnail: enableThumbnails ? captureThumbnail : undefined,
     copyThumbnail: enableThumbnails ? copyThumbnail : undefined,
     enableThumbnails,
+    paused: !looping,
     pendingThumbnailCaptureRef
   } );
 
@@ -571,6 +607,66 @@ export default function SketchOptions( {
     ]
   );
 
+  // Paused, a slide switched to stays off the canvas until a frame is drawn
+  // (`slideFrame.ts`): its miniature stands in for it (`PausedSlidePoster`).
+  // With none to show, the paused frame is drawn at once instead.
+  const pendingSlide = usePendingSlide();
+  const pendingSlideId = pendingSlide !== null ? slideFields[ pendingSlide ]?.id : undefined;
+  const posterUrl = enableThumbnails && pendingSlideId ? thumbnails[ pendingSlideId ] : undefined;
+
+  useEffect(
+    () => {
+      if ( pendingSlide !== null && !posterUrl ) {
+        engine?.redraw();
+      }
+    },
+    [
+      pendingSlide,
+      posterUrl,
+      engine
+    ]
+  );
+
+  useEffect(
+    () => settleSlideFrame,
+    []
+  );
+
+  // Refresh the active slide's miniature when its first frame has come, and
+  // when playback stops: the tile then shows the frame it stopped on.
+  const lastPlayback = useRef( {
+    pendingSlide,
+    looping
+  } );
+
+  useEffect(
+    () => {
+      const before = lastPlayback.current;
+
+      lastPlayback.current = {
+        pendingSlide,
+        looping
+      };
+
+      const drawn = before.pendingSlide !== null && pendingSlide === null;
+      const stopped = before.looping && !looping && pendingSlide === null;
+
+      if ( ( drawn || stopped ) && activeSlideId ) {
+        void captureCurrentSlide(
+          activeSlideId,
+          activeSlideIndex
+        );
+      }
+    },
+    [
+      pendingSlide,
+      looping,
+      activeSlideId,
+      activeSlideIndex,
+      captureCurrentSlide
+    ]
+  );
+
   // Capture thumbnail for newly added slides
   useEffect(
     () => {
@@ -621,6 +717,7 @@ export default function SketchOptions( {
     }
 
     reset( parsed.options );
+    adoptGalleryPiece( importedOptions );
     setImportBanner( {
       tone: "success",
       message: "Options imported successfully"
@@ -822,7 +919,18 @@ export default function SketchOptions( {
               slides={ studioSlideHandlers }
               name={ name }
               exportSupported={ browserRecordingSupported }
+              onDocumentImported={ adoptGalleryPiece }
             />
+            {pendingSlide !== null &&
+              posterUrl &&
+              canvasOverlayContainer &&
+              createPortal(
+                <PausedSlidePoster
+                  src={ posterUrl }
+                  name={ slides?.[ pendingSlide ]?.name ?? "Slide" }
+                />,
+                canvasOverlayContainer
+              )}
             {/* Right-click on a canvas item that has a menu (the Vector 3D
                 element's views): answered here, written through the form. */}
             <CanvasItemMenu />

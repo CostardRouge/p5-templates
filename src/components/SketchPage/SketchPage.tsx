@@ -177,6 +177,12 @@ export default function SketchPage() {
     actionsSlot,
     setActionsSlot
   ] = useState<HTMLDivElement | null>( null );
+  // The layer over the canvas, inside the scaled viewport, that SketchOptions
+  // puts a paused slide's miniature in.
+  const [
+    canvasOverlay,
+    setCanvasOverlay
+  ] = useState<HTMLDivElement | null>( null );
 
   const [
     interactionMode,
@@ -484,7 +490,7 @@ export default function SketchPage() {
             </div>
           )}
 
-          <EngineSketchRenderer />
+          <EngineSketchRenderer overlayRef={ setCanvasOverlay } />
         </ScalableViewport>
 
         {/* With the chrome hidden the zoom-controls menu is gone with it, so
@@ -522,6 +528,7 @@ export default function SketchPage() {
             onSeekStart={ handleSeekStart }
             onSeekEnd={ handleSeekEnd }
             topBarActionsContainer={ dockedDesktop ? actionsSlot : null }
+            canvasOverlayContainer={ canvasOverlay }
           />
         </>
       ) }

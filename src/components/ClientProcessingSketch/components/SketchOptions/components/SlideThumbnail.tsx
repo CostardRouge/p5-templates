@@ -47,7 +47,9 @@ export default function SlideThumbnail( {
   ] = useState( name );
   const inputRef = useRef<HTMLInputElement>( null );
   const thumbCanvasRef = useRef<HTMLCanvasElement>( null );
-  const liveEnabled = useLiveThumbnail( {
+  const {
+    liveEnabled, mirroring
+  } = useLiveThumbnail( {
     thumbCanvasRef,
     isActive
   } );
@@ -123,8 +125,8 @@ export default function SlideThumbnail( {
       >
         {liveEnabled ? (
           <>
-            {/* Canvas stays mounted so its last frame is preserved when isActive
-                goes false — this eliminates the white flash between live and static. */}
+            {/* Canvas stays mounted so its last frame is preserved when it stops
+                mirroring (another slide, or a frame still to come) — this eliminates the white flash between live and static. */}
             <canvas
               ref={ thumbCanvasRef }
               className="absolute inset-0 w-full h-full"
@@ -132,9 +134,9 @@ export default function SlideThumbnail( {
                 display: "block"
               } }
             />
-            {/* Static img layers on top once inactive; canvas last-frame shows
+            {/* Static img layers on top once the mirror stops; canvas last-frame shows
                 through during the brief img load so there is no blank gap. */}
-            {!isActive && thumbnailUrl && (
+            {!mirroring && thumbnailUrl && (
               <img
                 src={ thumbnailUrl }
                 alt={ name }
@@ -145,7 +147,7 @@ export default function SlideThumbnail( {
                 draggable={ false }
               />
             )}
-            {!isActive && !thumbnailUrl && (
+            {!mirroring && !thumbnailUrl && (
               <div className="absolute inset-0 w-full h-full bg-hover flex items-center justify-center p-2 text-center">
                 <span className="text-xs text-label font-medium truncate w-full">
                   {name}

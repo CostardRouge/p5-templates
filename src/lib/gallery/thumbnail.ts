@@ -1,6 +1,9 @@
 import {
   captureThumbnailFromCanvas
 } from "@/components/ClientProcessingSketch/components/SketchOptions/utils/thumbnailUtils";
+import {
+  ensureSlideFrame
+} from "@/lib/slideFrame";
 import type {
   SketchEngine
 } from "@/engines/types";
@@ -48,6 +51,19 @@ export function dataUrlToBlob( dataUrl: string ): Blob | null {
   );
 }
 
+/** A Blob as a `data:` URL, what the filmstrip holds its miniatures as. */
+export function blobToDataUrl( blob: Blob ): Promise<string> {
+  return new Promise( (
+    resolve, reject
+  ) => {
+    const reader = new FileReader();
+
+    reader.onload = () => resolve( String( reader.result ) );
+    reader.onerror = () => reject( reader.error ?? new Error( "The miniature could not be read" ) );
+    reader.readAsDataURL( blob );
+  } );
+}
+
 /**
  * The frame on screen as the gallery's thumbnail: the slide thumbnails' own
  * capture (240 px wide, JPEG q0.85, every engine), as a Blob. A uniform frame
@@ -55,6 +71,8 @@ export function dataUrlToBlob( dataUrl: string ): Blob | null {
  * and a flat tile beats none. Null when there is no canvas to read.
  */
 export async function captureGalleryThumbnail( engine: SketchEngine | null | undefined ): Promise<Blob | null> {
+  await ensureSlideFrame( engine );
+
   const capture = await captureThumbnailFromCanvas( engine );
 
   return capture ? dataUrlToBlob( capture.dataUrl ) : null;

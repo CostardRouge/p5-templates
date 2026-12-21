@@ -21,9 +21,14 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   under it, which opens by itself when your Postiz does not answer.
 - When your Postiz has revoked a browser’s sign-in, Publishing offers *Sign in again* with the address filled in,
   and keeps your accounts, rhythm and phrases.
+- A piece of the gallery keeps the miniatures of its slides: reopened, its strip is filled in at once. They follow the
+  slides while the piece plays, and travel with the backup file and the cloud. A piece kept before this gains them
+  as its slides are visited.
+- Paused, clicking another slide shows its miniature on the canvas with a *Play* button over it.
 
 ### Fixed
 
+- Clicking another slide while paused no longer leaves the canvas empty.
 - The slides of a GSAP or Three.js sketch each play their own settings again; switching slides changed nothing there.
 - Pasting Sketchbook’s own address into Publishing’s Postiz field, where the setup shows it, is now refused with a
   word saying so, instead of a confusing «refused to let Sketchbook sign in (405)». The field is labelled *Your
