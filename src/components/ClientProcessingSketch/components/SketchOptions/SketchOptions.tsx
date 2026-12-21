@@ -76,8 +76,14 @@ import {
   useGalleryPiece
 } from "./hooks/useGalleryPiece";
 import {
+  useSketchDraft
+} from "./hooks/useSketchDraft";
+import {
   settleSlideFrame, usePendingSlide
 } from "@/lib/slideFrame";
+import {
+  documentHasAssets
+} from "@/lib/gallery/canonical";
 import {
   sketchPath
 } from "@/lib/gallery/keep";
@@ -712,21 +718,95 @@ export default function SketchOptions( {
     ]
   );
 
-  const handleImportOptions = ( importedOptions: SketchOption ) => {
+  /** Put a whole document in the form. Answers why not, or null once it is there. */
+  const applyDocument = ( document: unknown ): string | null => {
     // Strict, not initOptions: a file that does not parse used to reset the
     // whole document to blank defaults and still report success.
-    const parsed = parseImportedOptions( importedOptions );
+    const parsed = parseImportedOptions( document );
 
     if ( !parsed.ok ) {
+      return parsed.reason;
+    }
+
+    reset( parsed.options );
+    adoptGalleryPiece( document );
+
+    return null;
+  };
+
+  // The document being edited, kept in this browser as it changes: a refresh
+  // finds it again, and the sketch opened another day offers it.
+  const {
+    defaults: defaultDocument, open: openDraft, resume: resumeDraft
+  } = useSketchDraft( {
+    enabled: !persistedJob,
+    sketch: sketchPath(
+      engineId,
+      category,
+      name
+    ),
+    name,
+    form: methods,
+    slideFields,
+    thumbnails,
+    restoreThumbnails,
+    apply: ( document ) => {
+      const refused = applyDocument( document );
+
+      if ( refused ) {
+        setImportBanner( {
+          tone: "error",
+          message: `Your draft could not be read back — ${ refused }`
+        } );
+      }
+
+      return refused === null;
+    },
+    onRestored: ( draft ) => setImportBanner( {
+      tone: "draft",
+      message: `Your draft is back${ documentHasAssets( draft.options ) ? ", without its uploaded files: add them again" : "" }`,
+      action: {
+        label: "Start from the defaults",
+        run: () => {
+          applyDocument( defaultDocument );
+          setImportBanner( null );
+        }
+      }
+    } ),
+    onOffer: ( draft ) => setImportBanner( ( shown ) => shown ?? {
+      tone: "draft",
+      message: `You left changes here on ${ new Date( draft.at ).toLocaleString(
+        "en-GB",
+        {
+          day: "numeric",
+          month: "long",
+          hour: "2-digit",
+          minute: "2-digit"
+        }
+      ) }`,
+      sticky: true,
+      action: {
+        label: "Resume",
+        run: () => {
+          if ( resumeDraft( draft ) ) {
+            setImportBanner( null );
+          }
+        }
+      }
+    } )
+  } );
+
+  const handleImportOptions = ( importedOptions: SketchOption ) => {
+    const refused = applyDocument( importedOptions );
+
+    if ( refused ) {
       setImportBanner( {
         tone: "error",
-        message: `Import refused, nothing was changed — ${ parsed.reason }`
+        message: `Import refused, nothing was changed — ${ refused }`
       } );
       return;
     }
 
-    reset( parsed.options );
-    adoptGalleryPiece( importedOptions );
     setImportBanner( {
       tone: "success",
       message: "Options imported successfully"
@@ -746,18 +826,14 @@ export default function SketchOptions( {
       }
 
       const pending = readAndClearPendingImport();
-
-      if ( !pending || typeof pending !== "object" ) {
-        return;
-      }
-
-      if ( ( pending as {
+      const handedOver = Boolean( pending ) && typeof pending === "object" && ( pending as {
         name?: unknown;
-      } ).name !== name ) {
-        return;
-      }
+      } ).name === name;
 
-      handleImportOptions( pending as SketchOption );
+      if ( handedOver ) {
+        handleImportOptions( pending as SketchOption );
+      }
+      openDraft( handedOver );
     },
     // Mount-only: this is a one-shot consume (readAndClearPendingImport
     // removes the key on first read), not a reactive sync.
@@ -979,8 +1055,7 @@ export default function SketchOptions( {
                           {importBanner && (
                             <ImportSuccessBanner
                               key={ importBanner.message }
-                              message={ importBanner.message }
-                              tone={ importBanner.tone }
+                              { ...importBanner }
                               onDismiss={ () => setImportBanner( null ) }
                             />
                           )}

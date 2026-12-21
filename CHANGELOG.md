@@ -11,6 +11,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Added
 
+- **Your work survives a refresh.** What you change in a sketch is kept as a draft in your browser, slides included:
+  refresh the page and it is back, with a button to start from the defaults instead. Open the sketch again later and it
+  shows its defaults, with a *Resume* button for what you left. Uploaded files are not part of the draft.
 - **Docked panels you can resize.** In the docked layout, drag the inspector's right edge, the layers rail's
   left edge or the top edge of the slide filmstrip: the canvas refits as you go, and the thumbnails grow with
   the filmstrip. Double-click an edge to give it its original size back; with an edge focused, the arrow keys
