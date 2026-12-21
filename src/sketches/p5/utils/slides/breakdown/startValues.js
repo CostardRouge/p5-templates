@@ -20,9 +20,11 @@ import {
   nearlyEqual
 } from "./format.js";
 import {
-  matchesKeyList,
   formConfigAt
-} from "./deriveSteps.js";
+} from "./formConfigAt.js";
+import {
+  matchesKeyList
+} from "../keyMatch.js";
 
 const RESERVED_KEYS = new Set( [
   "bindings",
@@ -240,7 +242,8 @@ function buildLevel(
 
     let fieldConfig = formConfigAt(
       context.formConfiguration,
-      path
+      path,
+      context.values
     );
     let axis;
 
@@ -248,7 +251,8 @@ function buildLevel(
     if ( !fieldConfig && prefix && ( key === "x" || key === "y" || key === "z" ) ) {
       const parent = formConfigAt(
         context.formConfiguration,
-        prefix
+        prefix,
+        context.values
       );
 
       if ( parent?.component === "vector2d" || parent?.component === "vector3d" ) {
@@ -296,7 +300,8 @@ export default function buildStartValues(
         "seed"
       ],
       excludeKeys: build.excludeKeys ?? [],
-      formConfiguration: formMeta.formConfiguration
+      formConfiguration: formMeta.formConfiguration,
+      values: finalSketch
     }
   );
 }

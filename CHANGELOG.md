@@ -23,6 +23,10 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Changed
 
+- The breakdown names each parameter as its control does — *Draw the body* rather than *Enabled* — with its group's name
+  when two would read alike. This applies to pieces already saved.
+- In the breakdown, a switch is now a small box whose X is drawn one stroke after the other, and a choice shows its
+  name alone; both had a progress bar that measured nothing.
 - In the docked layout, the play bar now sits between the inspector and the layers, under the filmstrip, so
   both side panels reach the bottom of the screen.
 
@@ -42,6 +46,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - A background's outline no longer runs over the text when its corners are rounded: the background widens by what the
   radius needs. In the breakdown, bars and colour chips now sit level with the letters, and a group too big for the
   canvas is set smaller instead of running off it.
+- The breakdown's *Roll* and *Rise* value styles no longer stop a 3D sketch.
 - Switching a setting between two kinds and back (a sound's *Repeat*, a sequence's transition…) finds what you had set
   for each, instead of starting from its defaults again.
 - Pasting Sketchbook’s own address into Publishing’s Postiz field, where the setup shows it, is now refused with a

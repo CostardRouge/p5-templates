@@ -14,10 +14,10 @@ import {
 import {
   formatCounter,
   formatValue,
-  humanizeKey,
   sampleValueTexts
 } from "../breakdown/format.js";
 import staggeredProgress from "../morph/staggeredProgress.js";
+import crossShape from "./crossShape.js";
 import drawItemBackground, {
   measureVerticalTextBox
 } from "./drawItemBackground.js";
@@ -290,10 +290,7 @@ export default function drawSlideBreakdown( breakdownOption ) {
     const barH = size * 0.45;
 
     const bodyLines = step.leaves.map( ( leaf ) => {
-      const subPath = leaf.path.startsWith( `${ step.id }.` )
-        ? leaf.path.slice( step.id.length + 1 )
-        : leaf.path;
-      const labelText = `${ humanizeKey( subPath ) }: `;
+      const labelText = `${ leaf.name }: `;
       const startValue = getByPath(
         startValues,
         leaf.path
@@ -313,13 +310,19 @@ export default function drawSlideBreakdown( breakdownOption ) {
         ).map( measureWidth )
       );
 
-      // What the style renders inside the value zone:
+      // What the value zone holds. A switch is a box ticking itself and a
+      // choice is its name, whatever the style: neither travels through
+      // values a bar or a rolling number could show. The rest per style:
       //   bar    → bar [+ live text | chip]
       //   ticker → live text [+ chip]
       //   roll/fade/rise → start/final texts crossfading [+ chip]
       let valueZoneW;
 
-      if ( valueStyle === "bar" ) {
+      if ( leaf.cls === "booleans" ) {
+        valueZoneW = chipSide;
+      } else if ( leaf.cls === "strings" ) {
+        valueZoneW = maxTextW;
+      } else if ( valueStyle === "bar" ) {
         valueZoneW = barW + gap + ( isColor ? chipSide : maxTextW );
       } else {
         valueZoneW = maxTextW + ( isColor ? gap + chipSide : 0 );
@@ -567,6 +570,71 @@ export default function drawSlideBreakdown( breakdownOption ) {
     p.pop();
   };
 
+  // A switch: an empty box whose X is drawn as the value travels to « on », one
+  // diagonal then the other, and rubbed out in reverse on the way to « off ».
+  // The sketch itself switches half way, with one diagonal standing.
+  const drawCheckbox = (
+    x, y, ticked
+  ) => {
+    const boxY = y + midline - chipSide / 2;
+    const weight = Math.max(
+      1.5,
+      chipSide * 0.1
+    );
+    const inner = chipSide - weight * 2;
+
+    p.push();
+    p.blendMode( p.BLEND );
+    p.noStroke();
+    p.fill( baseFill() );
+    p.rect(
+      x,
+      boxY,
+      chipSide,
+      weight
+    );
+    p.rect(
+      x,
+      boxY + chipSide - weight,
+      chipSide,
+      weight
+    );
+    p.rect(
+      x,
+      boxY + weight,
+      weight,
+      inner
+    );
+    p.rect(
+      x + chipSide - weight,
+      boxY + weight,
+      weight,
+      inner
+    );
+
+    for ( const stroke of crossShape(
+      chipSide,
+      weight,
+      ticked
+    ) ) {
+      p.beginShape();
+
+      for ( const [
+        dx,
+        dy
+      ] of stroke ) {
+        p.vertex(
+          x + dx,
+          boxY + dy
+        );
+      }
+
+      p.endShape( p.CLOSE );
+    }
+
+    p.pop();
+  };
+
   const drawBar = (
     x, y, t
   ) => {
@@ -604,6 +672,14 @@ export default function drawSlideBreakdown( breakdownOption ) {
     x, y, w, draw
   ) => {
     const ctx = p.drawingContext;
+
+    // A WEBGL sketch has no canvas clip, and calling it stopped the sketch.
+    // The sliding glyphs are fading as they leave, which is enough there.
+    if ( typeof ctx.clip !== "function" ) {
+      draw();
+
+      return;
+    }
 
     ctx.save();
     ctx.beginPath();
@@ -678,7 +754,23 @@ export default function drawSlideBreakdown( breakdownOption ) {
     const valueReady = !typewriter || reveal >= 1;
     const valueX = originX + line.labelW;
 
-    if ( valueReady ) {
+    if ( valueReady && line.leaf.cls === "booleans" ) {
+      const on = line.leaf.value === true;
+      // A small departure leaves the switch where it ends: nothing to play.
+      const travel = line.startValue === line.leaf.value ? 1 : t;
+
+      drawCheckbox(
+        valueX,
+        y,
+        on ? travel : 1 - travel
+      );
+    } else if ( valueReady && line.leaf.cls === "strings" ) {
+      writeText(
+        finalText,
+        valueX,
+        y
+      );
+    } else if ( valueReady ) {
       switch ( valueStyle ) {
         case "ticker":
           writeText(
