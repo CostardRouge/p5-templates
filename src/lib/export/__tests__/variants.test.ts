@@ -4,6 +4,7 @@ import {
   makeVariant as buildVariant,
   resolveRunSize,
   resolveSlideIndices,
+  sharedSlideScope,
   variantFileName,
   VARIANT_PRESETS,
   type ExportVariant
@@ -337,6 +338,49 @@ describe(
             bundled: true
           }
         ) ).toBe( "churros-reel-1080x1080.zip" );
+      }
+    );
+  }
+);
+
+describe(
+  "sharedSlideScope",
+  () => {
+    it(
+      "names the scope every variant shares",
+      () => {
+        expect( sharedSlideScope( [
+          makeVariant( {
+            slides: "all"
+          } ),
+          makeVariant( {
+            slides: "all"
+          } )
+        ] ) ).toBe( "all" );
+        expect( sharedSlideScope( [
+          makeVariant()
+        ] ) ).toBe( "current" );
+      }
+    );
+
+    it(
+      "is null for a mixed list, a hand-picked subset and an empty list",
+      () => {
+        expect( sharedSlideScope( [
+          makeVariant(),
+          makeVariant( {
+            slides: "all"
+          } )
+        ] ) ).toBeNull();
+        expect( sharedSlideScope( [
+          makeVariant( {
+            slides: [
+              0,
+              2
+            ]
+          } )
+        ] ) ).toBeNull();
+        expect( sharedSlideScope( [] ) ).toBeNull();
       }
     );
   }

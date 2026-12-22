@@ -46,6 +46,9 @@ export default function SaveDefaultsButton() {
     }
 
     const formValues = getValues( "sketch" );
+    // With a deck, the inspector edits the ACTIVE SLIDE: the root `sketch`
+    // alone would save none of what is on screen.
+    const slides = getValues( "slides" ) ?? [];
 
     setSaveState( "saving" );
     setErrorMessage( null );
@@ -62,7 +65,8 @@ export default function SaveDefaultsButton() {
             sketch: name,
             engineId,
             formValues,
-            originalFormValues: sketchFormValues ?? {}
+            originalFormValues: sketchFormValues ?? {},
+            slides
           } )
         }
       );
@@ -77,7 +81,8 @@ export default function SaveDefaultsButton() {
       reset(
         {
           ...defaultValues,
-          sketch: formValues
+          sketch: formValues,
+          slides
         },
         {
           keepValues: true
@@ -102,7 +107,7 @@ export default function SaveDefaultsButton() {
   const title =
     saveState === "error"
       ? ( errorMessage ?? "Error" )
-      : "Save current values as defaults in options.ts";
+      : "Save current values and slides as this sketch's defaults";
 
   return (
     <button

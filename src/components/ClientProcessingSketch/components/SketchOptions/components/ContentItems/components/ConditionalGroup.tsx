@@ -23,6 +23,9 @@ import {
 import {
   contentItemPathOf, recallBranch, rememberBranch
 } from "../../../utils/branchMemory";
+import {
+  isValueless
+} from "../../../utils/liveFields";
 
 function getDefaultValueForFieldConfig( config: any ): any {
   // A field config can pin its own default (e.g. a checkbox that should
@@ -65,7 +68,9 @@ function getDefaultValueForFieldConfig( config: any ): any {
         key,
         subConfig
       ] of Object.entries( config.fields ?? {} ) ) {
-        result[ key ] = getDefaultValueForFieldConfig( subConfig );
+        if ( !isValueless( subConfig as { component?: string } ) ) {
+          result[ key ] = getDefaultValueForFieldConfig( subConfig );
+        }
       }
       return result;
     }
@@ -164,13 +169,16 @@ export default function ConditionalGroup( {
         : {
           [ conditionalOn ]: newType,
           ...( nextConfig
-            ? Object.fromEntries( Object.entries( nextConfig ).map( ( [
-              key,
-              fieldConfig
-            ] ) => [
-              key,
-              getDefaultValueForFieldConfig( fieldConfig )
-            ] ) )
+            ? Object.fromEntries( Object.entries( nextConfig ).filter( ( [
+              , fieldConfig
+            ] ) => !isValueless( fieldConfig ) )
+              .map( ( [
+                key,
+                fieldConfig
+              ] ) => [
+                key,
+                getDefaultValueForFieldConfig( fieldConfig )
+              ] ) )
             : {} )
         };
 

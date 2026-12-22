@@ -11,6 +11,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Added
 
+- **HUD elements can show what a sketch computes**, not only its settings: a counter, a gauge or a crosshair picks its
+  source from a *Probes (live)* group listing the values the running sketch exposes, such as where the dragon's head is.
+  *Dragon corridor v3* is the first sketch to expose some.
 - **Your work survives a refresh.** What you change in a sketch is kept as a draft in your browser, slides included:
   refresh the page and it is back, with a button to start from the defaults instead. Open the sketch again later and it
   shows its defaults, with a *Resume* button for what you left. Uploaded files are not part of the draft.
@@ -21,17 +24,31 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - **A breakdown you can hide, or switch off.** *Show the panel* hides only the text over the canvas: the sketch still
   builds itself, group by group, and its clicks still sound. *Animate the sketch*, which is also the eye on its layer,
   switches the whole breakdown off. Either way, every setting is kept.
+- **An eye on every layer.** Text, titles, images, backgrounds, corner labels, specs and QR codes can now be hidden from
+  the layers list and shown again, as HUD elements and sketches already could. A hidden layer is greyed in the list,
+  keeps its settings, and is left out of the preview and of exports.
 - **The breakdown's steps, as a list to tick.** Its settings show every step in the order it plays, with where each
   value starts and ends. Untick a parameter or a whole group to leave it out: it keeps its final value and the panel
   does not mention it. The step playing now is lit, and a click on one goes to it. This replaces the *Steps* menu and
   the *Excluded keys* list; what was excluded stays so.
 - **Right-click a control to leave it out of the breakdown**, or its whole group, and to put it back. A small mark
   beside the control says it is left out.
+- **Play a sketch from the pads of a controller.** Pads can press a sketch's buttons, pick one of its options or switch
+  its layers, and on a Launchkey Mini's DAW port the pads light up to show which are wired and which option is on. The
+  lights go out, and the keyboard is handed back, when you leave the sketch or hide the tab. Try it with
+  *pad-rack-v1-launchkey*: Interaction, MIDI, then pick your keyboard as the input device.
+- **Buttons in a sketch's controls**: one press randomises, resets, switches or steps a parameter, and one undo takes it
+  back. A choice can also show as a row of buttons, with every option in sight.
 - **Background padding** for the breakdown, the specs, the HUD elements and the slide title: room added between the text
   and the edges of its background.
+- **Every slide, in every variant.** With several slides, Export has one switch, *This slide* or *All slides*, that applies
+  to the whole list; a variant added afterwards follows it.
 
 ### Changed
 
+- **Many sketches run much faster**: the peaks, noise lines, noise strips, torsades and morphing texts take a third to a
+  half of the time per frame, so more of them play smoothly, and exports of them finish sooner. Their pictures are the
+  same. (Sketchbook now runs on p5.js 2.)
 - Right-clicking a switch opens the same menu as the other controls.
 - The breakdown names each parameter as its control does — *Draw the body* rather than *Enabled* — with its group's name
   when two would read alike. This applies to pieces already saved.
@@ -39,6 +56,19 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   name alone; both had a progress bar that measured nothing.
 - In the docked layout, the play bar now sits between the inspector and the layers, under the filmstrip, so
   both side panels reach the bottom of the screen.
+- In the docked layout, the controls panel no longer casts a shadow over the canvas.
+- The message after an import, or about a draft you left, now floats at the top of the canvas: the layers list no longer
+  moves down and back up around it.
+- **The gallery's side panel keeps its place.** Open a piece from it, press Back, and the panel is open again, over the
+  month or week you were in; a reload finds it too. Back also closes it, and the page behind it is now blurred, as in
+  Export.
+- In the gallery's month, a day shows as many miniatures as fit, all of them whole, and *+N* lists everything that day
+  holds in the side panel: the time, the sketch, its size, slides and length, and the networks it was sent to. Today's
+  number is a badge, clear of the miniatures.
+- Export opens on *Save*, even with a Postiz connected. *Publish* is one click away, and *Send again* or a line of the
+  Plan still opens on it.
+- Signing in with Sésame shows what is happening: each step, and how many pieces have arrived. They come several at a
+  time, and the page then opens your gallery, wherever you signed in from.
 
 - **One sign-in brings your Postiz too.** Signing in with Sésame on a new device now fetches your work at once,
   then goes on to the Postiz you connected on another device: its page asks you to authorise this browser and
@@ -62,6 +92,20 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A download is no longer cut short when the browser is slow to take the file, as Safari can be while it asks whether to
+  allow downloads.
+- A MIDI controller unplugged while a key is down no longer leaves that note held, and it works again once plugged back
+  in. The same goes for a tab hidden with a key down.
+- Two sketches on one page that ask for different MIDI inputs no longer take the port from each other on every frame.
+- A quick tap on a MIDI key between two frames of a slow sketch is no longer missed.
+- Links and the back button work while a slow sketch plays. With a sketch too heavy for the screen's rhythm, a click on a
+  link could do nothing until you paused it.
+- A sketch keeps its round strokes, its outlines and its text settings when the canvas changes size — another slide
+  format, an export at another size, an embed whose frame is resized. Strokes used to turn square or vanish until the
+  page was reloaded, so a piece exported at another size than the sketch's own can look different from before: it now
+  looks as it does when opened at that size.
+- On a touch screen, dragging a finger works like dragging the mouse in the sketches that answer to it, such as the
+  colliding balloons.
 - A background's outline no longer runs over the text when its corners are rounded: the background widens by what the
   radius needs. In the breakdown, bars and colour chips now sit level with the letters, and a group too big for the
   canvas is set smaller instead of running off it.

@@ -97,6 +97,25 @@ const FRAG_SRC = `
   }
 `;
 
+const IDENTITY = [
+  1,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  0,
+  1
+];
+
 // ─── WebGL helpers ────────────────────────────────────────────────────────────
 function compileShader(
   gl, type, src
@@ -530,17 +549,12 @@ sketch.draw( (
     }
   }
 
-  // ── Apply rotations through p5 to get its internal matrices ───────────────
-  // We push/pop so p5 draws nothing itself; we only need the matrix state.
-  g.push();
-  g.rotateX( rX );
-  g.rotateY( rY );
-  g.rotateZ( rZ );
-
-  const mvMat = g._renderer.uMVMatrix.mat4.slice();
-  const pMat = g._renderer.uPMatrix.mat4.slice();
-
-  g.pop();
+  // The camera sits at the centre of the sphere, looking out: the look this
+  // sketch was published with. p5 1.11 left its model-view matrix untouched
+  // until its own first draw, so what reached this shader was the identity,
+  // and the rotation only ever moved the colour noise.
+  const mvMat = IDENTITY;
+  const pMat = g._renderer.states.uPMatrix.mat4.slice();
 
   // ── CPU loop: fill per-spike instance buffer ───────────────────────────────
   // Instance layout (12 floats = 48 bytes per spike):

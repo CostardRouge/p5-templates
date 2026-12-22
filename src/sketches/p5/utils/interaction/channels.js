@@ -11,8 +11,7 @@
 // enhancing a handler automatically makes it bindable. Semantic audio scalars
 // (level/bass/treble) come from `getAudio()`; semantic hand/face gesture scalars
 // (hands.openness/fingers/depth …, face.depth) come from `getInteractionMetrics()`;
-// MIDI control-change scalars (midi.cc1 … midi.cc8, midi.ccLast) come from
-// `getMidiControls()`.
+// MIDI scalars (midi.cc<n>, midi.ccLast, midi.note<n>) come from `midi.js`.
 //
 // A lightweight baseline `mouse` channel is always present (its own pointer
 // listener) so sketches WITHOUT an interaction block can still bind the mouse.
@@ -35,11 +34,14 @@ import {
   AUDIO_BANDS
 } from "./sources.js";
 import {
-  clamp01, buildChannelsFromDebug, midiControlChannels
+  clamp01, buildChannelsFromDebug, midiControlChannels, midiNoteChannels
 } from "./channelsAdapter.js";
 import {
   gestureChannelValues
 } from "./gestureMath.js";
+import {
+  getMidiControls, getMidiDeviceName, getMidiLastControl, sampleMidiNoteLevels, settleMidi
+} from "./midi.js";
 
 // Re-export so consumers (and tests) can reach the pure adapter via channels.js.
 export {
@@ -173,43 +175,31 @@ function _collectAudioChannels(
   };
 }
 
-// MIDI control-change scalar channels from getMidiControls() — a hardware knob
-// or fader, normalized 0..1 from its raw 0–127 value. Populated only when the
-// sketch enabled `interaction.midi` (which is also what requests MIDI access,
-// via _collectMidi in the handler) AND the controller has actually sent that
-// CC; see midiControlChannels for why an untouched knob publishes nothing.
+// MIDI scalar channels: one `midi.cc<n>` per knob and one `midi.note<n>` per
+// pad the controller has actually sent. Populated only while the sketch enables
+// `interaction.midi`, which is also what claims the port (see _collectMidi in
+// the handler).
 function _collectMidiChannels(
   interactionOpts, channels
 ) {
-  if ( !interactionOpts.midi?.enabled || !_interaction ) {
+  if ( !interactionOpts.midi?.enabled ) {
     return;
   }
 
   Object.assign(
     channels,
     midiControlChannels(
-      _interaction.getMidiControls(),
-      _interaction.getMidiLastControl()
-    )
+      getMidiControls(),
+      getMidiLastControl()
+    ),
+    midiNoteChannels( sampleMidiNoteLevels() )
   );
 }
 
-/**
- * The name of the MIDI input the handler is listening to, or "" when none is
- * picked, the handler has not loaded yet, or every input is being listened to
- * at once.
- *
- * Re-exported through here rather than imported from `index.js` directly:
- * `options.js` consumes it, and a static import of the handler would pull
- * MediaPipe into the core module-eval chain (see `_ensureInteractionModule`).
- * The handler loads on the first `sampleChannels` call, so the first few frames
- * answer "" — the same lazy start `_collectMidi` already has.
- *
- * @returns {string}
- */
-export function midiPortName() {
-  return _interaction?.getMidiDeviceName?.() ?? "";
-}
+/** The name of the one MIDI input being listened to, or "" (see midi.js). */
+export {
+  getMidiDeviceName as midiPortName
+};
 
 // Semantic hand/face gesture scalar channels from getInteractionMetrics()
 // (each already normalized 0..1 by gestureChannelValues). The metrics read the
@@ -315,6 +305,10 @@ export function sampleChannels( interactionOpts ) {
       }
     }
   }
+
+  // Outside the block above on purpose: a sketch that stopped asking for MIDI
+  // is exactly the one whose port must be let go.
+  settleMidi();
 
   _cache = {
     frame,

@@ -28,6 +28,7 @@ import type {
 import useBrowserRecordingSupported from "./components/CaptureActions/hooks/useBrowserRecordingSupported";
 import useDeclaredBindings from "./hooks/useDeclaredBindings";
 import OptionsPanel from "./components/OptionsPanel";
+import PadDriver from "./components/PadDriver";
 import StudioCommands from "./components/StudioCommands";
 import CanvasItemMenu from "./components/CanvasItemMenu";
 import {
@@ -57,6 +58,7 @@ import TransportBar from "./components/TransportBar";
 import UndoRedo from "./components/UndoRedo";
 import InteractiveBand from "./components/InteractivePanel/InteractiveBand";
 import InteractivePanel from "./components/InteractivePanel/InteractivePanel";
+import ProbesPanel from "./components/ProbesPanel/ProbesPanel";
 import SketchAssetsProvider from "./components/SketchAssetsProvider/SketchAssetsProvider";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import useGlobalHotkey from "@/hooks/useGlobalHotkey";
@@ -106,6 +108,7 @@ import {
 import {
   LEFT_RAIL_WIDTH,
   RIGHT_RAIL_WIDTH,
+  STUDIO_INTERACTIVE_HEIGHT_VAR,
   STUDIO_FILMSTRIP_HEIGHT_VAR,
   STUDIO_TRANSPORT_HEIGHT_VAR
 } from "./constants/drawer-events";
@@ -979,6 +982,10 @@ export default function SketchOptions( {
                 onSelectSlide={ handleSlideSelect }
                 activeSlideIndex={ activeSlideIndex }
               />
+              <PadDriver
+                basePath={ sketchBasePath }
+                locked={ browserRecording || lifecycle.isLocked }
+              />
               {/* The agent commands (MCP level 1): registered while this form
                 is mounted, wired to the same handlers as the controls. */}
               <StudioCommands
@@ -1028,7 +1035,7 @@ export default function SketchOptions( {
                           // Docked: no padding of its own — the sections inside are
                           // full-bleed bands and must reach the rail's edges, exactly
                           // as they do in the inspector. Anything that is not a
-                          // section (the banners below) pads itself.
+                          // section (the banner below) pads itself.
                           dockedDesktop
                             ? "right-0 top-12 z-40 flex flex-col glass border-l border-theme overflow-y-auto"
                             : "right-4 w-64 space-y-2"
@@ -1041,28 +1048,18 @@ export default function SketchOptions( {
                           maxWidth: "calc(50% - 0.75rem)"
                         } }
                       >
-                        {( lifecycle.isLocked || importBanner ) && (
+                        {lifecycle.isLocked && (
                           <div
                             className={ clsx(
                               "flex flex-col gap-1",
                               dockedDesktop && "p-2"
                             ) }
                           >
-                            {lifecycle.isLocked && (
-                              <RecordingLockBanner
-                                state={ lifecycle.state }
-                                onClone={ handleBannerClone }
-                                cloning={ bannerCloning }
-                              />
-                            )}
-
-                            {importBanner && (
-                              <ImportSuccessBanner
-                                key={ importBanner.message }
-                                { ...importBanner }
-                                onDismiss={ () => setImportBanner( null ) }
-                              />
-                            )}
+                            <RecordingLockBanner
+                              state={ lifecycle.state }
+                              onClone={ handleBannerClone }
+                              cloning={ bannerCloning }
+                            />
                           </div>
                         )}
 
@@ -1126,6 +1123,8 @@ export default function SketchOptions( {
                             maxHeight: `calc(100svh - ${ transportHeight } - 5rem)`
                           } }
                         >
+                          <ProbesPanel />
+
                           <InteractivePanel basePath={ sketchBasePath } />
 
                           <SketchAssetsProvider scope="global" assetsName="assets" jobId={ jobId }>
@@ -1176,6 +1175,22 @@ export default function SketchOptions( {
                     across the top, between the rails. It owns its height, and
                     is not there at all when nothing is bound. */}
                       {dockedDesktop && <InteractiveBand basePath={ sketchBasePath } />}
+
+                      {/* The Probes inspector, docked: a float over the canvas, in the
+                    corner between the inspector and the filmstrip. Floating: it
+                    heads the inspector's column, above. */}
+                      {dockedDesktop && (
+                        <div
+                          className="absolute z-40 flex w-72 flex-col"
+                          style={ {
+                            left: `calc(${ LEFT_RAIL_WIDTH } + 1rem)`,
+                            bottom: islandBottom,
+                            maxHeight: `calc(100svh - ${ islandBottom } - 8rem)`
+                          } }
+                        >
+                          <ProbesPanel />
+                        </div>
+                      )}
 
                       {/* The three edges the person drags: the inspector's, the
                     content rail's and, once there is a deck, the band's. */}
@@ -1231,9 +1246,32 @@ export default function SketchOptions( {
                       lifecycle={ lifecycle }
                       bannerCloning={ bannerCloning }
                       onBannerClone={ handleBannerClone }
-                      importBanner={ importBanner }
-                      onImportBannerDismiss={ () => setImportBanner( null ) }
                     />
+                  )}
+
+                  {/* An import's or a draft's word: over the top of the canvas,
+                in no panel, so nothing moves when it comes or goes. Docked:
+                between the rails, under the top bar and the Interactive band.
+                Floating: on the top islands' line, between them. Phone: under
+                them. */}
+                  {importBanner && (
+                    <div
+                      className={ clsx(
+                        "pointer-events-none absolute z-60 flex justify-center",
+                        !dockedDesktop && ( isDesktop ? "inset-x-52 top-2.5" : "inset-x-2 top-13" )
+                      ) }
+                      style={ dockedDesktop ? {
+                        top: `calc(3.5rem + var(${ STUDIO_INTERACTIVE_HEIGHT_VAR }, 0px))`,
+                        left: `calc(${ LEFT_RAIL_WIDTH } + 0.5rem)`,
+                        right: `calc(${ RIGHT_RAIL_WIDTH } + 0.5rem)`
+                      } : undefined }
+                    >
+                      <ImportSuccessBanner
+                        key={ importBanner.message }
+                        { ...importBanner }
+                        onDismiss={ () => setImportBanner( null ) }
+                      />
+                    </div>
                   )}
 
                   {/* The transport bar: a bar along the bottom edge. Floating and

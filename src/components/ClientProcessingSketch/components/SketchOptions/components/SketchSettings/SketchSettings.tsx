@@ -280,7 +280,7 @@ export default function SketchSettings( {
   if ( docked ) {
     return (
       <div
-        className="absolute z-40 left-0 top-12 flex flex-col glass border-r border-theme shadow-lg"
+        className="absolute z-40 left-0 top-12 flex flex-col glass border-r border-theme"
         style={ DOCKED_RAIL }
       >
         <div className="flex items-center gap-1.5 px-3 py-2 text-xs text-foreground border-b border-theme">

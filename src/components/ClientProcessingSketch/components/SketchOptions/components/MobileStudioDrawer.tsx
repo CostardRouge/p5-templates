@@ -16,9 +16,6 @@ import RootSettings from "./RootSettings/RootSettings";
 import PanelSection from "./PanelSection";
 import SketchAssetsProvider from "./SketchAssetsProvider/SketchAssetsProvider";
 import RecordingLockBanner from "./RecordingLockBanner";
-import ImportSuccessBanner, {
-  type ImportBannerState
-} from "./ImportSuccessBanner";
 import UndoRedo from "./UndoRedo";
 import {
   OptionsPanelBody, type OptionsPanelBodyProps
@@ -56,8 +53,6 @@ type MobileStudioDrawerProps = {
   lifecycle: RecordingLifecycle;
   bannerCloning: boolean;
   onBannerClone: () => void;
-  importBanner: ImportBannerState | null;
-  onImportBannerDismiss: () => void;
 };
 
 /**
@@ -89,9 +84,7 @@ export default function MobileStudioDrawer( {
   onSketchSectionToggle,
   lifecycle,
   bannerCloning,
-  onBannerClone,
-  importBanner,
-  onImportBannerDismiss
+  onBannerClone
 }: MobileStudioDrawerProps ) {
   const [
     {
@@ -272,16 +265,6 @@ export default function MobileStudioDrawer( {
                 state={ lifecycle.state }
                 onClone={ onBannerClone }
                 cloning={ bannerCloning }
-              />
-            </div>
-          )}
-
-          {importBanner && (
-            <div className="mb-2 px-3">
-              <ImportSuccessBanner
-                key={ importBanner.message }
-                { ...importBanner }
-                onDismiss={ onImportBannerDismiss }
               />
             </div>
           )}

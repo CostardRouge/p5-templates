@@ -342,9 +342,9 @@ export class P5Engine extends BaseSketchEngine {
     // the sketch only consults the pinned index while in recording mode.
     window.setRecordingFrame?.( frame );
 
-    // p5's redraw() runs the user draw synchronously: the frame is on the
-    // canvas when this returns, which is what lets seekAndDraw() skip the
-    // display-frame wait.
+    // redraw() runs the user draw synchronously (p5Compat.js puts that back,
+    // p5 2 made it async): the frame is on the canvas when this returns, which
+    // is what lets seekAndDraw() skip the display-frame wait.
     p?.redraw();
   }
 
