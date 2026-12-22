@@ -471,20 +471,24 @@ describe(
         patchDraft(
           "p5/voronoi",
           {
-            trial: true
+            trial: true,
+            mode: "publish"
           }
         );
+        expect( getDraft( "p5/voronoi" ).mode ).toBe( "publish" );
         resetPublishStore();
         expect( getDraft( "p5/voronoi" ) ).toMatchObject( {
           caption: "Hello there",
           trial: true,
-          approved: false
+          approved: false,
+          // The words come back, the switch does not: Export opens on Save.
+          mode: "save"
         } );
         expect( readDraft( {
           mode: "nope",
           kind: "tweet"
         } ) ).toMatchObject( {
-          mode: "publish",
+          mode: "save",
           kind: null
         } );
       }

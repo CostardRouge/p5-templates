@@ -43,6 +43,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - In the docked layout, the play bar now sits between the inspector and the layers, under the filmstrip, so
   both side panels reach the bottom of the screen.
 - In the docked layout, the controls panel no longer casts a shadow over the canvas.
+- Export opens on *Save*, even with a Postiz connected. *Publish* is one click away, and *Send again* or a line of the
+  Plan still opens on it.
 
 - **One sign-in brings your Postiz too.** Signing in with Sésame on a new device now fetches your work at once,
   then goes on to the Postiz you connected on another device: its page asks you to authorise this browser and
