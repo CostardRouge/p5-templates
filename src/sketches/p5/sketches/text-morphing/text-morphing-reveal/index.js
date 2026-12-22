@@ -58,7 +58,7 @@ sketch.draw( () => {
 
   const font = string.fonts?.[ text.font ] ?? string.fonts.martian;
 
-  if ( !font?.data ) {
+  if ( !font?.font ) {
     // First frames while the font streams in — nothing to sample yet.
     return;
   }

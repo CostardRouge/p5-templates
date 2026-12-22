@@ -126,7 +126,7 @@ export function loadImageAsset(
  * Load a font through p5, with the load reported as a step.
  * Same contract as `loadImageAsset`: `font` is a placeholder p5.Font usable
  * right away (it renders as sans-serif until the file lands — readiness for
- * glyph geometry is `font.data`), and `ready` resolves with the font, or
+ * glyph geometry is `font.font`), and `ready` resolves with the font, or
  * `null` when the load failed.
  */
 export function loadFontAsset(

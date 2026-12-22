@@ -32,6 +32,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Changed
 
+- **Many sketches run much faster**: the peaks, noise lines, noise strips, torsades and morphing texts take a third to a
+  half of the time per frame, so more of them play smoothly, and exports of them finish sooner. Their pictures are the
+  same. (Sketchbook now runs on p5.js 2.)
 - Right-clicking a switch opens the same menu as the other controls.
 - The breakdown names each parameter as its control does — *Draw the body* rather than *Enabled* — with its group's name
   when two would read alike. This applies to pieces already saved.
@@ -62,6 +65,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A sketch keeps its round strokes, its outlines and its text settings when the canvas changes size — another slide
+  format, an export at another size, an embed whose frame is resized. Strokes used to turn square or vanish until the
+  page was reloaded, so a piece exported at another size than the sketch's own can look different from before: it now
+  looks as it does when opened at that size.
+- On a touch screen, dragging a finger works like dragging the mouse in the sketches that answer to it, such as the
+  colliding balloons.
 - A background's outline no longer runs over the text when its corners are rounded: the background widens by what the
   radius needs. In the breakdown, bars and colour chips now sit level with the letters, and a group too big for the
   canvas is set smaller instead of running off it.

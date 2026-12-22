@@ -124,7 +124,7 @@ function ensureLayout(
   const fontKey = textOptions.font ?? "martian";
   const font = string.fonts[ fontKey ] ?? string.fonts.martian;
 
-  if ( !font?.data ) {
+  if ( !font?.font ) {
     return null;
   }
 

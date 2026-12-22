@@ -97,6 +97,25 @@ const FRAG_SRC = `
   }
 `;
 
+const IDENTITY = [
+  1,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  0,
+  1
+];
+
 // ─── WebGL helpers ────────────────────────────────────────────────────────────
 function compileShader(
   gl, type, src
@@ -223,24 +242,19 @@ function bindAttrib(
 }
 
 // Extract [r,g,b,a] as 0–1 floats from a p5.Color created by colors.rainbow.
-// p5 v2 dropped `.levels` (0–255 ints); `._array` is the normalized readout.
 function colorLevels( c ) {
-  const rgba = c?._array;
-
-  if ( !Array.isArray( rgba ) ) {
-    return [
-      1,
-      1,
-      1,
-      1
-    ];
-  }
+  const lvl = c?.levels ?? [
+    255,
+    255,
+    255,
+    255
+  ];
 
   return [
-    rgba[ 0 ],
-    rgba[ 1 ],
-    rgba[ 2 ],
-    rgba[ 3 ] ?? 1
+    lvl[ 0 ] / 255,
+    lvl[ 1 ] / 255,
+    lvl[ 2 ] / 255,
+    lvl[ 3 ] / 255
   ];
 }
 
@@ -535,24 +549,12 @@ sketch.draw( (
     }
   }
 
-  // ── Apply rotations through p5 to get its internal matrices ───────────────
-  // We push/pop so p5 draws nothing itself; we only need the matrix state.
-  g.push();
-  g.rotateX( rX );
-  g.rotateY( rY );
-  g.rotateZ( rZ );
-
-  // p5 v2 splits the old uMVMatrix into uModelMatrix × uViewMatrix under
-  // _renderer.states.
-  const {
-    states
-  } = g._renderer;
-  const mvMat = states.uModelMatrix.copy()
-    .mult( states.uViewMatrix ).mat4
-    .slice();
-  const pMat = states.uPMatrix.mat4.slice();
-
-  g.pop();
+  // The camera sits at the centre of the sphere, looking out: the look this
+  // sketch was published with. p5 1.11 left its model-view matrix untouched
+  // until its own first draw, so what reached this shader was the identity,
+  // and the rotation only ever moved the colour noise.
+  const mvMat = IDENTITY;
+  const pMat = g._renderer.states.uPMatrix.mat4.slice();
 
   // ── CPU loop: fill per-spike instance buffer ───────────────────────────────
   // Instance layout (12 floats = 48 bytes per spike):

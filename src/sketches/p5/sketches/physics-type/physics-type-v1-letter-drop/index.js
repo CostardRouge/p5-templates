@@ -269,7 +269,7 @@ function layoutLetters(
 ) {
   const random = makeRandom( params.seed );
   const font = string.fonts?.[ params.font ] ?? string.fonts.martian;
-  const fontReady = Boolean( font?.data );
+  const fontReady = Boolean( font?.font );
 
   if ( fontReady ) {
     p.push();
@@ -438,7 +438,7 @@ function drawLetters(
 
   p.push();
 
-  if ( font?.data ) {
+  if ( font?.font ) {
     p.textFont( font );
   }
 

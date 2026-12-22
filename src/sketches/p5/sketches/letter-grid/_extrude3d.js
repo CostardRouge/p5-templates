@@ -234,6 +234,8 @@ export function getCapMesh(
   }
 
   const mesh = g.buildGeometry( () => {
+    // The mesh carries its colour, whatever fill() is in force when it is drawn.
+    g.fill( 255 );
     // p5 v2 removed TESS; the default shape mode tessellates automatically.
     g.beginShape();
 

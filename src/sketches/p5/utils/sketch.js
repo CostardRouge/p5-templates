@@ -29,6 +29,9 @@ import {
 import {
   isWebGLUnavailable, releaseInstanceContexts, toWebGLUnavailableError
 } from "./glContext.js";
+import {
+  importWithoutTranslations, installP5Compat, snapshotTouchActions
+} from "./p5Compat.js";
 
 let _p5 = null;
 let _container = null;
@@ -121,83 +124,14 @@ export async function loadP5Class() {
     _p5ClassPromise = reportAssetLoading(
       "module",
       "p5",
-      import( "p5" ).then( ( module ) => {
+      importWithoutTranslations( () => import( "p5" ) ).then( ( module ) => {
         const P5 = module?.default ?? globalThis.p5 ?? module;
 
         if ( !P5 ) {
           throw new Error( "Failed to load p5 constructor." );
         }
 
-        // p5 v2's full build wraps every prototype method in a zod-based
-        // argument validator (friendly errors). Per-call validation dominates
-        // draw-loop profiles — disable it; the flag is checked first in the
-        // wrapper, so calls fall straight through to the implementation.
-        P5.disableFriendlyErrors = true;
-
-        // p5 v2 compat: v1's p5.Graphics exposed every p5 prototype member
-        // (constants like LEFT/WORD, helpers like createVector/constrain/dist).
-        // v2 only delegates a subset; backfill the rest so sketches keep
-        // treating a graphics layer as a drop-in p5 surface.
-        if ( P5.Graphics ) {
-          const graphicsProto = P5.Graphics.prototype;
-          const inChain = (
-            proto, key
-          ) => {
-            for ( let q = proto; q; q = Object.getPrototypeOf( q ) ) {
-              if ( Object.getOwnPropertyNames( q ).includes( key ) ) {
-                return true;
-              }
-            }
-
-            return false;
-          };
-
-          for ( const key of Object.getOwnPropertyNames( P5.prototype ) ) {
-            if ( key.startsWith( "_" ) || key === "constructor" || inChain(
-              graphicsProto,
-              key
-            ) ) {
-              continue;
-            }
-
-            Object.defineProperty(
-              graphicsProto,
-              key,
-              Object.getOwnPropertyDescriptor(
-                P5.prototype,
-                key
-              )
-            );
-          }
-        }
-
-        // p5 v2 compat: v1's Color.levels (0–255 RGBA ints) was removed, but
-        // many sketches destructure it. Rebuild it from the normalized RGBA
-        // readout the v2 Color class still exposes, memoized per instance —
-        // sketches read it per point per frame and v1 precomputed it once.
-        if ( P5.Color && !( "levels" in P5.Color.prototype ) ) {
-          Object.defineProperty(
-            P5.Color.prototype,
-            "levels",
-            {
-              configurable: true,
-              get() {
-                const levels = this._array.map( ( channel ) => Math.round( channel * 255 ) );
-
-                Object.defineProperty(
-                  this,
-                  "levels",
-                  {
-                    configurable: true,
-                    value: levels
-                  }
-                );
-
-                return levels;
-              }
-            }
-          );
-        }
+        installP5Compat( P5 );
 
         return P5;
       } )
@@ -368,6 +302,8 @@ const sketch = {
     // Create the p5 instance in instance mode
     new p5(
       ( p ) => {
+        let restoreTouchActions = null;
+
         setP5( p );
 
         p.setup = async() => {
@@ -429,15 +365,6 @@ const sketch = {
             } );
           }
 
-          if ( typeof sketch.canvas.touchStarted === "function" ) {
-            sketch.canvas.touchStarted( ( event ) => {
-              events.handle(
-                "engine-canvas-touch-started",
-                event
-              );
-            } );
-          }
-
           sketch.canvas.drop(
             ( file ) => {
               events.handle(
@@ -476,30 +403,54 @@ const sketch = {
           p.noStroke();
           p.pixelDensity( 1 );
 
-          try {
-            await sketch._setupFn?.( {
-              center: sketch.getCanvasCenter(),
-              canvas: sketch.canvas,
-              p
-            } );
-          } catch( error ) {
-            if ( !sketch.fail(
-              p,
-              error
-            ) ) {
-              throw error;
+          const finishSetup = async() => {
+            try {
+              await sketch._setupFn?.( {
+                center: sketch.getCanvasCenter(),
+                canvas: sketch.canvas,
+                p
+              } );
+            } catch( error ) {
+              if ( !sketch.fail(
+                p,
+                error
+              ) ) {
+                throw error;
+              }
             }
-          }
 
-          events.handle( "setup" );
+            events.handle( "setup" );
 
-          // -- post-setup -----------------------------------------------
-          events.handle( "post-setup" );
+            // -- post-setup -----------------------------------------------
+            events.handle( "post-setup" );
 
-          loadProfiler.markSetupEnd();
+            loadProfiler.markSetupEnd();
+          };
+
+          // p5 1.x never waited for an async setup: the sketch drew while its
+          // model loaded or the camera prompt stood open. 2.x would show an
+          // empty canvas until then — for ever, if the prompt goes unanswered.
+          // A setup that only awaits what is already there still ends first.
+          await Promise.race( [
+            finishSetup().catch( ( error ) => {
+              Promise.reject( error );
+            } ),
+            new Promise( ( resolve ) => setTimeout( resolve ) )
+          ] );
+
+          restoreTouchActions = snapshotTouchActions();
         };
 
         p.draw = async() => {
+          // p5 2 runs one last frame on an instance removed while its async
+          // setup was pending; the runtime belongs to the next sketch by then.
+          if ( getHostP5() !== p ) {
+            return;
+          }
+
+          restoreTouchActions?.();
+          restoreTouchActions = null;
+
           // A run that could not get a WebGL context has nothing to draw, and
           // must not ask again: p.draw is async, so a throw here is a rejected
           // promise the loop never notices — it would retry, and report, on
@@ -533,15 +484,7 @@ const sketch = {
               p,
               error
             ) ) {
-              // p5 1.x never awaited this async draw, so a throwing frame
-              // surfaced as an unhandled rejection and the next frame ran
-              // anyway. p5 2 awaits it and schedules the next frame only after,
-              // so one throw ended the loop for good — a sketch that throws
-              // while an asset is still arriving froze instead of healing.
-              // Report it the same way 1.x did and skip post-draw (as 1.x did).
-              Promise.reject( error );
-
-              return;
+              throw error;
             }
           }
 
@@ -566,7 +509,7 @@ const sketch = {
           );
         };
 
-        // Mouse
+        // Mouse, and fingers: 2.x has no touch callbacks, a touch comes here too
         p.mousePressed = ( event ) => {
           events.handle(
             "engine-mouse-pressed",
@@ -594,26 +537,6 @@ const sketch = {
         p.doubleClicked = ( event ) => {
           events.handle(
             "engine-window-double-click",
-            event
-          );
-        };
-
-        // Touch
-        p.touchStarted = ( event ) => {
-          events.handle(
-            "engine-touch-started",
-            event
-          );
-        };
-        p.touchMoved = ( event ) => {
-          events.handle(
-            "engine-touch-moved",
-            event
-          );
-        };
-        p.touchEnded = ( event ) => {
-          events.handle(
-            "engine-touch-ended",
             event
           );
         };

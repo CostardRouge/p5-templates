@@ -166,7 +166,7 @@ sketch.draw( () => {
 
   const font = string.fonts[ gridCfg.font ] ?? string.fonts.spaceMonoRegular;
 
-  if ( !font?.data ) {
+  if ( !font?.font ) {
     return;
   }
 

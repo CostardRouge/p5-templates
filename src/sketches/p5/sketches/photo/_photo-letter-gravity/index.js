@@ -233,7 +233,7 @@ sketch.draw( (
 
   Engine.update( matter.engine );
 
-  if ( string.fonts.agiro.data ) {
+  if ( string.fonts.agiro.font ) {
     const emptyLetterPoints = matter.bodies.filter( ( {
       points
     } ) => points === undefined );

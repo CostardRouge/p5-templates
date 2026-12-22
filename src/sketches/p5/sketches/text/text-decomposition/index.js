@@ -29,7 +29,7 @@ sketch.draw( () => {
   const text = "Neque porro quisquam est qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit";
   const font = string.fonts.martian;
 
-  if ( !font?.data ) {
+  if ( !font?.font ) {
     return;
   }
 
@@ -53,7 +53,7 @@ sketch.draw( () => {
     cache.key(
       horizontalMargin,
       verticalMargin,
-      font?.name,
+      font?.font,
       text
     ),
     () => {
@@ -95,8 +95,7 @@ sketch.draw( () => {
 
         result.push( {
           text: currentBlock,
-          box: string.textBounds(
-            font,
+          box: font?.textBounds(
             paddedBlock,
             p.width * horizontalMargin,
             p.height * verticalMargin,

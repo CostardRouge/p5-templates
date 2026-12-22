@@ -323,7 +323,7 @@ function drawGrid(
 
   p.push();
 
-  if ( font?.data ) {
+  if ( font?.font ) {
     p.textFont( font );
   }
 

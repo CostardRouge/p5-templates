@@ -31,18 +31,13 @@ export function measureVerticalTextBox(
   let top = y;
   let bottom = y + size;
 
-  // p5 v2: readiness lives on `font.data`, and textBounds reads size and
-  // alignment from the renderer state set above (a 4th positional number
-  // would be treated as a wrap width).
-  if ( font && typeof font.textBounds === "function" && font.data && text ) {
+  if ( font && typeof font.textBounds === "function" && font.font && text ) {
     try {
       const box = font.textBounds(
         text,
         x,
         y,
-        {
-          graphics: p
-        }
+        size
       );
 
       if ( box && Number.isFinite( box.y ) && Number.isFinite( box.h ) ) {

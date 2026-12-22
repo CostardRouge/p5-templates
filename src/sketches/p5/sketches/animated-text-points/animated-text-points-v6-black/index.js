@@ -57,7 +57,7 @@ sketch.draw( () => {
   const fonts = [
     string.fonts?.[ shape.fontA ?? "sans" ],
     string.fonts?.[ shape.fontB ?? "serif" ]
-  ].filter( ( font ) => font?.data );
+  ].filter( ( font ) => font?.font );
 
   if ( fonts.length === 0 ) {
     return;

@@ -281,12 +281,12 @@ function resolveFontEntry( face ) {
 }
 
 // Largest text size (starting from baseSize) that still fits inside the
-// available square once auto-fit is on.
+// available square once auto-fit is on. The bounds come straight from the
+// font metrics, so this is independent of the renderer's current state.
 function fitTextSize(
   fontEntry, text, baseSize, maxSize
 ) {
-  const bounds = string.textBounds(
-    fontEntry,
+  const bounds = fontEntry.textBounds(
     text,
     0,
     0,
@@ -323,7 +323,7 @@ function buildFaceTexture(
 
   const text = face.text ?? "";
 
-  if ( !fontEntry?.data || !text ) {
+  if ( !fontEntry?.font || !text ) {
     return g;
   }
 
@@ -447,7 +447,7 @@ function getFaceTexture(
     face,
     size,
     settings,
-    !!fontEntry?.data
+    !!fontEntry?.font
   );
   const cached = textureCache.get( key );
 

@@ -23,6 +23,22 @@ export default async function addScreenPositionFunction( p5Instance ) {
     ];
   }
 
+  // In WebGL, where p5 last drew: p5 1.x only knew its model-view matrix once a
+  // shape had used it, and the sketches were tuned on that answer.
+  let drawnModelView = new p5Class.Matrix( 4 );
+
+  if ( context == R_WEBGL ) {
+    const setGlobalUniforms = p._renderer._setGlobalUniforms;
+
+    p._renderer._setGlobalUniforms = function( ...args ) {
+      setGlobalUniforms.apply(
+        this,
+        args
+      );
+      drawnModelView = this.states.uModelMatrix.copy().mult( this.states.uViewMatrix );
+    };
+  }
+
   // replace all necessary functions to keep track of transformations
 
   if ( p.draw instanceof Function ) {
@@ -299,17 +315,7 @@ export default async function addScreenPositionFunction( p5Instance ) {
       );
 
       // Calculate the ModelViewProjection Matrix.
-      // p5 v2 splits the old uMVMatrix into uModelMatrix × uViewMatrix,
-      // all living under _renderer.states.
-      const {
-        uModelMatrix,
-        uViewMatrix,
-        uPMatrix
-      } = p._renderer.states;
-
-      let mvp = uModelMatrix.copy()
-        .mult( uViewMatrix )
-        .mult( uPMatrix );
+      let mvp = drawnModelView.copy().mult( p._renderer.states.uPMatrix );
 
       // Transform the vector to Normalized Device Coordinate.
       let vNDC = multMatrixVector(

@@ -160,80 +160,9 @@ const string = {
 
     graphics.strokeWeight( strokeWeight );
     graphics.textSize( size );
-
-    // p5 v2 textFont() throws on a nullish font instead of ignoring it.
-    if ( font ) {
-      graphics.textFont( font );
-    }
-
+    graphics.textFont?.( font );
     graphics.textAlign( ...textAlign );
     graphics.textWrap( textWrap );
-  },
-  // p5 v2 compat: Font.textBounds/textToPoints no longer take a font size —
-  // they read font/size from a renderer's state, and the 4th positional arg
-  // became a wrap width. These helpers restore the v1 "(str, x, y, size)"
-  // call shape with v1's LEFT/BASELINE origin.
-  textBounds: (
-    font, str, x, y, size, graphics = getP5()
-  ) => {
-    if ( !font?.data || !graphics ) {
-      return {
-        x,
-        y,
-        w: 0,
-        h: 0
-      };
-    }
-
-    graphics.push();
-    graphics.textFont( font );
-    graphics.textSize( size );
-    graphics.textAlign(
-      graphics.LEFT,
-      graphics.BASELINE
-    );
-
-    try {
-      return font.textBounds(
-        str,
-        x,
-        y,
-        {
-          graphics
-        }
-      );
-    } finally {
-      graphics.pop();
-    }
-  },
-  textToPoints: (
-    font, str, x, y, size, options = {}, graphics = getP5()
-  ) => {
-    if ( !font?.data || !graphics ) {
-      return [];
-    }
-
-    graphics.push();
-    graphics.textFont( font );
-    graphics.textSize( size );
-    graphics.textAlign(
-      graphics.LEFT,
-      graphics.BASELINE
-    );
-
-    try {
-      return font.textToPoints(
-        str,
-        x,
-        y,
-        {
-          ...options,
-          graphics
-        }
-      );
-    } finally {
-      graphics.pop();
-    }
   },
   write: function(
     str, x, y, options = {}
@@ -260,6 +189,7 @@ const string = {
     options.textAlign ??= [];
 
     const {
+      size,
       font,
       graphics,
       textWidth,
@@ -269,9 +199,7 @@ const string = {
       popPush
     } = options;
 
-    // p5 v2: a font is ready once its glyph data is parsed (`font.data`);
-    // v1 exposed the same readiness via the opentype `font.font` object.
-    if ( !font?.data ) {
+    if ( !font?.font ) {
       return;
     }
 
@@ -286,15 +214,11 @@ const string = {
 
     string.applyFontStyle( options );
 
-    // applyFontStyle already set font/size on `graphics`; v2 textBounds
-    // reads them from the renderer passed via options.
     const box = font.textBounds(
       str,
       x,
       y,
-      {
-        graphics
-      }
+      size
     );
     const asc = p.int( p.textAscent() * 0.8 );
     const desc = p.int( p.textDescent() * 0.8 );
@@ -376,9 +300,7 @@ const string = {
     sampleFactor = 1,
     simplifyThreshold = 0
   } ) => {
-    // p5 v2 fonts carry their family on `name`/`face.family` (v1 kept it in
-    // the opentype names table).
-    const fontFamily = font?.name || font?.face?.family || "unknown";
+    const fontFamily = font?.font?.names?.fontFamily?.en || "unknown";
 
     return cache.key(
       text,
@@ -400,9 +322,8 @@ const string = {
     sampleFactor = 1,
     simplifyThreshold = 0
   } ) => {
-    // Guard clause: Return an empty array to prevent downstream errors.
-    // (`font.data` is p5 v2's "glyph data parsed" readiness flag.)
-    if ( !font?.data ) {
+    // Guard clause: Return an empty array to prevent downstream errors
+    if ( !font?.font ) {
       return [];
     }
 
@@ -422,8 +343,7 @@ const string = {
     const data = cache.store(
       rawPointsCacheKey,
       () => {
-        const rawPoints = string.textToPoints(
-          font,
+        const rawPoints = font.textToPoints(
           text,
           0, // BUG FIX: Always get raw points at the (0, 0) origin
           0, // BUG FIX: Always get raw points at the (0, 0) origin
