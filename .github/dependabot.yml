@@ -71,12 +71,13 @@ updates:
       # Dependabot pull request can carry one side only: both are raised by
       # hand, in one commit (docs/memory/deployment.md).
       - dependency-name: 'playwright'
-      # p5 2 is a rewrite of the API the sketches are written against
-      # (`p5/lib/p5.js` is gone, #433), and the sketches are the owner's art:
-      # moving them to p5 2 is his call, sketch by sketch, never a bot's.
-      # Lift the day he decides to migrate.
+      # p5 2 draws the sketches as p5 1 did through a layer that leans on its
+      # private members, and lays text out with the opentype.js 1.x bundled:
+      # even a minor of either can move a picture with every test green. Raised
+      # by hand, with scripts/bench-catalogue.mjs run between the two builds
+      # (docs/memory/p5-runtime.md).
       - dependency-name: 'p5'
-        update-types: ['version-update:semver-major']
+      - dependency-name: 'opentype.js'
 
   - package-ecosystem: github-actions
     directory: /
