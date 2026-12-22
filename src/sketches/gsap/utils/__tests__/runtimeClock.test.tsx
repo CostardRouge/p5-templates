@@ -15,9 +15,7 @@
  *     headless multi-slide recorder hung on `[data-slide="N"]`.
  */
 
-import React from "react";
-import {
-  setSketchOptions, getSketchOptions
+import {getSketchOptions
 } from "@/lib/syncSketchOptions";
 import runtime, {
   useTimeline

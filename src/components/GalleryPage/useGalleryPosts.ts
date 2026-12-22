@@ -41,12 +41,12 @@ export interface GalleryPosts {
  */
 export function useGalleryPosts(): GalleryPosts {
   const conn = usePostiz();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new client only for a new address or key
   const client = useMemo(
     () => conn ? new PostizClient(
       conn.apiBase,
       conn.apiKey
     ) : null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new client only for a new address or key
     [
       conn?.apiBase,
       conn?.apiKey
@@ -115,7 +115,7 @@ export function useGalleryPosts(): GalleryPosts {
 
   useEffect(
     () => {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the one read when the page opens
+      // biome-ignore lint/nursery/useReactCompiler: the one read when the page opens
       void reload();
     },
     [

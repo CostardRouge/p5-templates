@@ -8,7 +8,6 @@
  * which the gallery's other views never need.
  */
 
-import React from "react";
 import clsx from "clsx";
 
 import PillEditor from "@/components/ClientProcessingSketch/components/SketchOptions/components/ExportPanel/components/PillEditor";

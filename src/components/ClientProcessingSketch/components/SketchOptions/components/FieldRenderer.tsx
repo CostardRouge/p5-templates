@@ -71,7 +71,7 @@ import {
 import BindingAffordance
   from "./ContentItems/components/BindingAffordance/BindingAffordance";
 import {
-  bindingKindFor, getSketchScope
+  bindingKindFor, 
 } from "./ContentItems/components/BindingAffordance/bindingUtils";
 import EffectButton from "./ContentItems/components/EffectButton";
 import ButtonRow from "./ContentItems/components/ButtonRow";

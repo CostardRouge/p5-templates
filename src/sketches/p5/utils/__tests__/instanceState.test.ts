@@ -14,11 +14,9 @@
 
 export {};
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const {
   createKeyedStore, createInstanceState
 } = require( "@/p5/utils/instanceState.js" );
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 type Rec = Record<string, unknown>;
 

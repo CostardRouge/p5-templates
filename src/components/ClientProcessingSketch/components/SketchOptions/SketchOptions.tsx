@@ -360,7 +360,7 @@ export default function SketchOptions( {
             channelIds
           }
         );
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- a one-time handoff from another page, read on mount
+        // biome-ignore lint/nursery/useReactCompiler: a one-time handoff from another page, read on mount
         setCaptureOpen( true );
       }
 
@@ -825,6 +825,7 @@ export default function SketchOptions( {
   // are separate mounted trees with no shared React state. Only applies to
   // a fresh (non-persisted) load — a persisted job already has its own
   // import path (ImportOptionsButton -> /api/options/import/:jobId).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       if ( persistedJob ) {
@@ -843,7 +844,6 @@ export default function SketchOptions( {
     },
     // Mount-only: this is a one-shot consume (readAndClearPendingImport
     // removes the key on first read), not a reactive sync.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
 

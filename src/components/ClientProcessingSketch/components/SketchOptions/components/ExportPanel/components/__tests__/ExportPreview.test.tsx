@@ -15,7 +15,6 @@
  *     export would pin its blobs for the life of the document.
  */
 
-import React from "react";
 import {
   render, screen
 } from "@testing-library/react";

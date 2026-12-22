@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import {
   useEffect, useMemo, useState, useSyncExternalStore
 } from "react";
 import {
@@ -63,7 +63,7 @@ import {
   planFreeSlots
 } from "@/lib/planner/slots";
 import {
-  DEFAULT_RHYTHM, localDay, manySendsADay, slotHead, timeOf, wallClock, weekOf, zonedInstant, type Rhythm
+  DEFAULT_RHYTHM, localDay, manySendsADay, slotHead, timeOf, wallClock, weekOf, zonedInstant, 
 } from "@/lib/postiz/rhythm";
 import {
   FORMAT_LABEL, weekSends
@@ -1040,7 +1040,6 @@ export default function PlanView( {
 
       return out;
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `published` is the publish store changing under the same slots
     [
       slots,
       conn,
@@ -1154,9 +1153,9 @@ export default function PlanView( {
     ]
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: told when the plan's sketches change, not when the callback does
   useEffect(
     () => onSketches?.( paths ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- told when the plan's sketches change, not when the callback does
     [
       paths
     ]

@@ -63,12 +63,12 @@ export default function SketchSheetLoader( {
   const [
     now
   ] = useState( () => Date.now() );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new client only for a new address or key
   const client = useMemo(
     () => conn ? new PostizClient(
       conn.apiBase,
       conn.apiKey
     ) : null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new client only for a new address or key
     [
       conn?.apiBase,
       conn?.apiKey

@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import {
   Copy, Download, Eye, Loader, Trash2
 } from "lucide-react";

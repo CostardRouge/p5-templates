@@ -207,6 +207,7 @@ function SketchesGrid( {
   };
 
   // Keep ?keyword= / ?category= in sync with the filter state.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       const basePath =
@@ -222,7 +223,6 @@ function SketchesGrid( {
         }
       );
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       search,
       categoryFilter
@@ -266,13 +266,13 @@ function SketchesGrid( {
   // On narrow viewports the button is hidden from the tab row (no room) —
   // make it reachable from the global menu instead, for as long as this
   // page stays mounted.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       menuBarSlot?.registerImportHandler( handleImportClick );
 
       return () => menuBarSlot?.registerImportHandler( null );
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       menuBarSlot?.registerImportHandler
     ]

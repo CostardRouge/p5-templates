@@ -209,12 +209,13 @@ export default function GalleryPage( {
   // browser's — said to the server through the cookie for the next visit.
   const zone = gp.conn?.rhythm.timeZone ?? null;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the cookie follows the zone; the view writes it itself
   useEffect(
     () => {
       const next = zone ?? browserZone() ?? initialTimeZone;
 
       if ( next !== tz ) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- the client's own zone, once known
+        // biome-ignore lint/nursery/useReactCompiler: the client's own zone, once known
         setTz( next );
         setToday( localDay(
           new Date(),
@@ -227,7 +228,6 @@ export default function GalleryPage( {
         timeZone: next
       } );
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the cookie follows the zone; the view writes it itself
     [
       zone
     ]

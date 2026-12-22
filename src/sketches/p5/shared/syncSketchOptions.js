@@ -6,7 +6,7 @@ export const EVENT = "sketch-options";
 
 globalThis.sketchOptions ??= {};
 
-let current = globalThis.sketchOptions;
+const current = globalThis.sketchOptions;
 
 export function setSketchOptions(
   update, origin = "react"

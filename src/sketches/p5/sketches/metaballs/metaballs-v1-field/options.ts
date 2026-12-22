@@ -2,7 +2,6 @@ import {
   PALETTE_OPTIONS,
   ballsValues,
   ballsConfig,
-  gridValues,
   gridConfig,
   interactionDefaults,
   interactionMixValues,

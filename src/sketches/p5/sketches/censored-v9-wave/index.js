@@ -14,7 +14,7 @@ import {
 } from "@/p5/utils/background.js";
 
 const canvases = sketch.state( () => ( {} ) );
-let o = options;
+const o = options;
 
 sketch.setup( () => {
   const p = getP5();

@@ -17,14 +17,12 @@
 
 export {};
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const time = require( "@/p5/utils/time.js" ).default;
 const animation = require( "@/p5/utils/animation.js" ).default;
 const sketch = require( "@/p5/utils/sketch.js" ).default;
 const {
   DURATION_DEFAULT
 } = require( "@/lib/animationConfig" );
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 function setDuration( duration: number ): void {
   sketch.sketchOptions = {

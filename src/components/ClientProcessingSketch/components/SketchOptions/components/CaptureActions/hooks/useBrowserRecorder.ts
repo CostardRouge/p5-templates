@@ -9,7 +9,6 @@ import {
   type Recorder,
   type RecorderProgress,
   type RecorderResult,
-  type RecordingFormat,
   type RecordingMode
 } from "@/engines/recording";
 import type {

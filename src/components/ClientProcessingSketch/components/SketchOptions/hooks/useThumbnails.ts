@@ -313,7 +313,7 @@ export function useThumbnails( {
         return;
       }
 
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the seed is applied once, when the form's slides exist
+      // biome-ignore lint/nursery/useReactCompiler: the seed is applied once, when the form's slides exist
       setRestored( null );
       setThumbnails( ( prev ) => {
         const next = {

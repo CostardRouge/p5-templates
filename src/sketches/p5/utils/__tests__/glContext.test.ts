@@ -11,7 +11,6 @@
 import fs from "fs";
 import path from "path";
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const {
   isWebGLUnavailable,
   releaseGlContext,
@@ -20,7 +19,6 @@ const {
   toWebGLUnavailableError,
   WEBGL_UNAVAILABLE
 } = require( "@/p5/utils/glContext.js" );
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 function fakeGl( {
   lost = false

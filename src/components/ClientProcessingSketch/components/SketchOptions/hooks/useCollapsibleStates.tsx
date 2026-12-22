@@ -81,6 +81,7 @@ function usePersistedCollapsibles(
     setHydratedKey
   ] = useState<string | null>( null );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       if ( !storageKey ) {
@@ -104,13 +105,13 @@ function usePersistedCollapsibles(
     },
     // `owns` is a module-level predicate; re-running on a new sketch is what
     // storageKey is for.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       storageKey,
       setStates
     ]
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       if ( !storageKey || hydratedKey !== storageKey ) {
@@ -124,7 +125,6 @@ function usePersistedCollapsibles(
         ] ) => owns( key ) ) )
       );
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       storageKey,
       hydratedKey,

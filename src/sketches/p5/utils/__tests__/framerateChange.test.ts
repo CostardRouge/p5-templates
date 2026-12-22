@@ -32,7 +32,6 @@ if ( typeof globalThis.structuredClone !== "function" ) {
     JSON.parse( JSON.stringify( value ) );
 }
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const events = require( "@/p5/utils/events.js" ).default;
 const sketch = require( "@/p5/utils/sketch.js" ).default;
 const {
@@ -48,7 +47,6 @@ const {
 const {
   coerceFramerate
 } = require( "@/p5/utils/framerate.js" );
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 function resetStore( opts: Record<string, unknown> ) {
   const store = getSketchOptions();

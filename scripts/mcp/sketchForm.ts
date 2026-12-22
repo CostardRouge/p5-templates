@@ -474,6 +474,7 @@ function checkField(
       );
       return;
     }
+    // biome-ignore lint/suspicious/noFallthroughSwitchClause: refuse() never returns
     case "button":
       refuse(
         path,

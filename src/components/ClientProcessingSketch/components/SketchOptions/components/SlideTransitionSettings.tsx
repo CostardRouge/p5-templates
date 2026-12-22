@@ -279,6 +279,7 @@ function SnapKeysInput( {
   // Resync the visible text when the field value changes from the outside (a
   // reset): only when it no longer matches what the current text parses to, so
   // mid-typing punctuation (a trailing comma) is preserved.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       const fromText = text
@@ -291,7 +292,6 @@ function SnapKeysInput( {
         setText( joined );
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       joined
     ]

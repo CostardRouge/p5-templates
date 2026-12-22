@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import {
   useRef, useState
 } from "react";
 import clsx from "clsx";

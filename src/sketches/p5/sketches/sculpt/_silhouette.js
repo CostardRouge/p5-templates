@@ -1012,8 +1012,8 @@ export function processMask(
     data
   } = mask;
   const n = width * height;
-  let a = new Float32Array( n );
-  let b = new Float32Array( n );
+  const a = new Float32Array( n );
+  const b = new Float32Array( n );
   let count = 0;
   let sumX = 0;
   let sumY = 0;

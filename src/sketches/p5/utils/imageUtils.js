@@ -129,9 +129,9 @@ const imageUtils = {
     } = clr;
 
     for ( let i = 0; i < img.pixels.length; i += 4 ) {
-      let r = img.pixels[ i ];
-      let g = img.pixels[ i + 1 ];
-      let b = img.pixels[ i + 2 ];
+      const r = img.pixels[ i ];
+      const g = img.pixels[ i + 1 ];
+      const b = img.pixels[ i + 2 ];
 
       if ( r === _r && g === _g && b === _b ) {
         img.pixels[ i + 3 ] = 0;

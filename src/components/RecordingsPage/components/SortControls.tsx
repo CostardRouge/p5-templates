@@ -1,5 +1,4 @@
-import {
-  ArrowUpDown, ArrowUp, ArrowDown
+import {ArrowUp, ArrowDown
 } from "lucide-react";
 import type {
   SortConfig, SortField

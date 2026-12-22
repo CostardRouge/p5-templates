@@ -81,7 +81,6 @@ export function useOverflowing<T extends HTMLElement>( deps: unknown[] = [] ) {
     // measure is stable; the spread lets callers force a re-measure.
     [
       measure,
-      // eslint-disable-next-line react-hooks/exhaustive-deps
       ...deps
     ]
   );

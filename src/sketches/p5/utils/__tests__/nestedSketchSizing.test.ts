@@ -17,14 +17,12 @@
 
 export {};
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const {
   bufferPixels
 } = require( "@/p5/utils/nestedSketch.js" );
 const {
   layerBox
 } = require( "@/p5/utils/slides/common/drawSlideSketch.js" );
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 const HOST = {
   width: 1080,

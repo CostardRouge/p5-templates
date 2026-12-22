@@ -2,7 +2,7 @@ import React, {
   useState, useEffect, useRef
 } from "react";
 import {
-  Copy, Trash2, Check
+  Copy, Trash2, 
 } from "lucide-react";
 import clsx from "clsx";
 import {

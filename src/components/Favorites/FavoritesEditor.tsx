@@ -142,7 +142,7 @@ export function FavoritesProvider( {
         return;
       }
       try {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- the mode last left, known only in the browser
+        // biome-ignore lint/nursery/useReactCompiler: the mode last left, known only in the browser
         setEditing( localStorage.getItem( EDIT_KEY ) === "1" );
       } catch {
         // Private mode: the mode lasts for the page.

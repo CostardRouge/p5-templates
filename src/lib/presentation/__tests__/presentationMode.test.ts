@@ -57,7 +57,6 @@ function installStubs() {
   );
 
   Element.prototype.requestFullscreen = function requestFullscreen( this: Element ) {
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
     fakeFullscreenElement = this;
     document.dispatchEvent( new Event( "fullscreenchange" ) );
 

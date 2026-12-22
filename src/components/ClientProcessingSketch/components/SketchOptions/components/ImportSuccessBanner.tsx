@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import {
   useEffect, useState
 } from "react";
 import clsx from "clsx";
@@ -57,6 +57,7 @@ export default function ImportSuccessBanner( {
     setIsVisible
   ] = useState( false );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       setIsVisible( true );
@@ -78,7 +79,6 @@ export default function ImportSuccessBanner( {
 
       return () => clearTimeout( timer );
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       duration,
       sticky

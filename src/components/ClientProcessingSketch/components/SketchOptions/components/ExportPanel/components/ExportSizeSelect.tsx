@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import {
   useMemo, useState
 } from "react";
 import {

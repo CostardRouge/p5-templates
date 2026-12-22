@@ -18,7 +18,6 @@
 
 export {};
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const time = require( "@/p5/utils/time.js" ).default;
 const {
   pushPhaseOverride, popPhaseOverride
@@ -31,7 +30,6 @@ const {
 const {
   DURATION_DEFAULT
 } = require( "@/lib/animationConfig" );
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 describe(
   "layerPhase",

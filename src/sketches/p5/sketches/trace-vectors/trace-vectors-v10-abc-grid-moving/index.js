@@ -105,8 +105,6 @@ sketch.draw( (
       return result;
     }
   );
-
-  {
     p.stroke( options.sketch.trajectory?.dotColor ?? 96 );
     p.strokeWeight( options.sketch.trajectory?.weight ?? 2 );
 
@@ -122,7 +120,6 @@ sketch.draw( (
       options.sketch.trajectory?.dotInterval ?? 0.05
     );
     p.endShape();
-  }
 
   p.translate(
     0,

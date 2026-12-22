@@ -1,8 +1,5 @@
 import {
-  addRecordingStatus,
-  addRecordingSteps,
   getRecordingStatusAndTotalPercentage,
-  updateRecordingStepPercentage
 } from "@/lib/progression";
 
 import {
@@ -11,9 +8,6 @@ import {
 import {
   JobId
 } from "@/types/recording.types";
-import {
-  getRecordingSketchStepsByOptions
-} from "@/lib/progression/steps";
 
 /**
  * GET /api/progression/[id]

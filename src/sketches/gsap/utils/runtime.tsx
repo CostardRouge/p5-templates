@@ -1252,7 +1252,7 @@ export function useTimeline(
   // The timeline is rebuilt on any options change (`version`) plus the
   // author-declared `deps`. `build` is intentionally excluded — it's a fresh
   // closure each render and would otherwise rebuild the timeline every frame.
-  /* eslint-disable react-hooks/exhaustive-deps */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useLayoutEffect(
     () => {
       runtime.registerTimeline( build );
@@ -1262,7 +1262,6 @@ export function useTimeline(
       version
     ]
   );
-  /* eslint-enable react-hooks/exhaustive-deps */
 }
 
 /** Imperatively update sketch options (flows through the shared store). */

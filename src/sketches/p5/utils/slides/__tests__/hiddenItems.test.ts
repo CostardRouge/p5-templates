@@ -24,10 +24,8 @@ jest.mock(
   } )
 );
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const slides = require( "@/p5/utils/slides/index.js" ).default;
 const registry = require( "@/p5/utils/slides/common/itemBoundsRegistry.js" );
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 describe(
   "slides.render — hidden items",

@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import {
   useEffect, useState
 } from "react";
 import clsx from "clsx";
@@ -172,7 +172,7 @@ export function Vignette( {
       let live = true;
       let next: string | null = null;
 
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL's lifetime is this effect's
+      // biome-ignore lint/nursery/useReactCompiler: the URL's lifetime is this effect's
       setUrl( null );
 
       // A blank (black) kept thumbnail shows the catalogue picture instead (`blankThumbnail.ts`).

@@ -37,7 +37,7 @@ export default function GalleryFromCookie() {
 
   useEffect(
     () => {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the cookie only exists in the browser
+      // biome-ignore lint/nursery/useReactCompiler: the cookie only exists in the browser
       setPrefs( readGalleryPrefs( readCookie( GALLERY_COOKIE ) ) );
     },
     []

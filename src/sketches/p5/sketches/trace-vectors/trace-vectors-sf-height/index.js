@@ -124,8 +124,6 @@ sketch.draw( (
     );
     p.pop();
   }
-
-  {
     p.push();
     p.translate(
       -W,
@@ -143,7 +141,6 @@ sketch.draw( (
       skipY: options.sketch.grid?.skipY ?? []
     } );
     p.pop();
-  }
 
   p.translate(
     0,

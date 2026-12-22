@@ -8,7 +8,6 @@
  */
 process.env.NEXT_PUBLIC_INTERACTION_BINDINGS = "true";
 
-import React from "react";
 import {
   act, render, screen
 } from "@testing-library/react";

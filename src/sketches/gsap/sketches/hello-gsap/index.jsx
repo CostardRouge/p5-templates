@@ -12,7 +12,7 @@
  * runtime's `gsap.context`, so `.hg-word` only matches this template's nodes.
  */
 import {
-  useTimeline, gsap, toWords, toCssColor
+  useTimeline, toWords, toCssColor
 } from "@/gsap/utils";
 
 const FONT_STACK =

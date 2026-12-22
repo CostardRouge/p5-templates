@@ -17,7 +17,7 @@ const config = {
         tsconfig: {
           // Tests don't care about emit; relax JSX/module settings so options.ts
           // and helper files compile without the Next-specific tsconfig plugin.
-          jsx: "react",
+          jsx: "react-jsx",
           module: "commonjs",
           moduleResolution: "node",
           esModuleInterop: true,

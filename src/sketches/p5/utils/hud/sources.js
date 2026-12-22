@@ -214,7 +214,7 @@ const BUILTIN_META = {
 };
 
 export function isBuiltin( source ) {
-  return Object.prototype.hasOwnProperty.call(
+  return  Object.hasOwn(
     BUILTINS,
     source
   );

@@ -36,6 +36,7 @@ export function usePersistedAccordion(
 
   // Resolve the initial state once mounted: persisted set when available and
   // enabled, otherwise the caller-provided defaults.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       let initial: string[] | null = null;
@@ -60,7 +61,6 @@ export function usePersistedAccordion(
       setHydrated( true );
     },
     // getDefaultOpen is intentionally read once on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       storageKey,
       persist

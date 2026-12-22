@@ -3,7 +3,6 @@ import {
   linesFormConfiguration,
   opacityFormValues,
   opacityFormConfiguration,
-  colorsFormValues,
   colorsFormConfiguration,
   shapeFormValues,
   shapeFormConfiguration,

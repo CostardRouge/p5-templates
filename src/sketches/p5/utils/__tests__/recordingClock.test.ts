@@ -12,10 +12,8 @@
 
 export {};
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const time = require( "@/p5/utils/time.js" ).default;
 const sketch = require( "@/p5/utils/sketch.js" ).default;
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 const FRAMERATE = 30;
 const DURATION = 4;

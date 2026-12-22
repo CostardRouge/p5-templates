@@ -39,7 +39,6 @@ import {
 } from "@/hooks/usePanelDock";
 import useGlobalHotkey from "@/hooks/useGlobalHotkey";
 import DockedTopBar from "@/components/SketchPage/DockedTopBar";
-import getSketchThumbnailURL from "@/utils/getSketchThumbnailURL";
 import SketchLoadingPlaceholder from "@/components/SketchPage/SketchLoadingPlaceholder";
 import useDelayedFlag from "@/hooks/useDelayedFlag";
 import {

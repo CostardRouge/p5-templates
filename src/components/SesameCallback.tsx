@@ -119,7 +119,7 @@ export default function SesameCallback() {
       const signedOut = completeSignOut();
 
       if ( signedOut ) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- which return this is, is only known from the tab's storage
+        // biome-ignore lint/nursery/useReactCompiler: which return this is, is only known from the tab's storage
         setStage( "leaving" );
         router.replace( signedOut );
 

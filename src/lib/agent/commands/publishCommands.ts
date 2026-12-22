@@ -46,9 +46,6 @@ import {
 import type {
   PostizConnection
 } from "../../postiz/store";
-import type {
-  ExportArtifact
-} from "../../export/runExportBatch";
 import {
   soundtrackFor
 } from "../../sound/soundtrack";

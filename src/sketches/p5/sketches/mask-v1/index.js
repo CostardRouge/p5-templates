@@ -14,7 +14,7 @@ const shapes = [];
 let pixilatedCanvas = null;
 let maskImage = null;
 let masked = null;
-let o = options;
+const o = options;
 
 sketch.setup( () => {
   const p = getP5();
@@ -96,7 +96,7 @@ class Spiral {
   draw(
     index, target, lerpStep = 1 / 800
   ) {
-    let {
+    const {
       position, size, start, end
     } = this;
 

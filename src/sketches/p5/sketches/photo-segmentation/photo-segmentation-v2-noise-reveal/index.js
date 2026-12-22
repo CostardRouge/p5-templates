@@ -186,7 +186,7 @@ function ensureCanvasGraphics( p ) {
     "photoG",
     "bgG"
   ] ) {
-    let g = state[ key ];
+    const g = state[ key ];
 
     if ( !g ) {
       state[ key ] = p.createGraphics(

@@ -169,13 +169,14 @@ export function useStats( input: {
   // Looking at a sketch's sheet reads its posts that have not settled, at most once an hour each.
   const looking = input.looking ?? null;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when a sheet opens, not whenever the sends are rebuilt
   useEffect(
     () => {
       if ( !on || !client || !known || !looking ) {
         return;
       }
 
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the read a sheet's opening asks for
+      // biome-ignore lint/nursery/useReactCompiler: the read a sheet's opening asks for
       void run( dueOnLook(
         candidatesOf(
           sends.filter( ( s ) => s.sketchKey === looking ),
@@ -186,7 +187,6 @@ export function useStats( input: {
         client.apiBase
       ) );
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- when a sheet opens, not whenever the sends are rebuilt
     [
       on,
       client,

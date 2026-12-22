@@ -20,9 +20,6 @@ import {
   clearPostizProblem, keepPostiz, postizProblem, signedIn, startPostizSignIn
 } from "@/lib/postiz/oauth";
 import {
-  DEFAULT_RHYTHM
-} from "@/lib/postiz/rhythm";
-import {
   type Phrase
 } from "@/lib/postiz/pills";
 import {
@@ -326,6 +323,7 @@ export default function PublishingDialog( {
   );
 
   // Opening re-asks whether the kept Postiz still answers, and refreshes its accounts.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       if ( !open || !conn ) {
@@ -366,7 +364,6 @@ export default function PublishingDialog( {
       };
     },
     // Re-asked when another Postiz is connected or the dialog opens, not on every edit of the rhythm.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       open,
       conn?.apiBase,

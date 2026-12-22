@@ -6,7 +6,7 @@ import sketch, {
 import string from "@/p5/utils/string.js";
 import imageUtils from "@/p5/utils/imageUtils.js";
 import * as common from "@/p5/utils/common.js";
-import mediapipe, {
+import {
   init as mediapipeInit
 } from "@/p5/utils/mediapipe/mediapipe.js";
 import {
@@ -157,7 +157,7 @@ function ensureCanvasGraphics( p ) {
     "photoG",
     "bgG"
   ] ) {
-    let g = state[ key ];
+    const g = state[ key ];
 
     if ( !g ) {
       state[ key ] = p.createGraphics(

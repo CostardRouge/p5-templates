@@ -312,7 +312,7 @@ sketch.draw( (
         img, ball
       }, _index
     ) => {
-      if ( index == _index ) {
+      if ( index === _index ) {
         return;
       }
 

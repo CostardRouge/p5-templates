@@ -30,7 +30,6 @@ if ( typeof globalThis.structuredClone !== "function" ) {
     JSON.parse( JSON.stringify( value ) );
 }
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const events = require( "@/p5/utils/events.js" ).default;
 const sketch = require( "@/p5/utils/sketch.js" ).default;
 const {
@@ -43,7 +42,6 @@ const {
 const {
   setSketchOptions, getSketchOptions
 } = require( "@/p5/shared/syncSketchOptions.js" );
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 function resetStore( opts: Record<string, unknown> ) {
   const store = getSketchOptions();
@@ -270,7 +268,6 @@ describe(
 
         window.setSlide = other;
         jest.isolateModules( () => {
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
           require( "@/p5/utils/slides/index.js" );
         } );
         expect( window.setSlide ).toBe( other );

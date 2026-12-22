@@ -5,13 +5,13 @@ import React, {
 } from "react";
 import clsx from "clsx";
 import {
-  Check, ChevronDown
+  Check, 
 } from "lucide-react";
 import ChannelChip, {
   PROVIDER_GLYPH
 } from "@/components/ChannelChip";
 import {
-  PROVIDER_LABEL, providerOf, type PostKind, type YouTubeVisibility
+  PROVIDER_LABEL, type PostKind, type YouTubeVisibility
 } from "@/lib/postiz/client";
 import {
   DEFAULT_CAPTION

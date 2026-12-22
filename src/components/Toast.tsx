@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import {
   useEffect, useState
 } from "react";
 import {

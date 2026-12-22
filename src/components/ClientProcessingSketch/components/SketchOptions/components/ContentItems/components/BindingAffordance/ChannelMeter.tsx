@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 
 /**
  * Pure-CSS VU meter. Reads a channel CSS custom property (written every frame

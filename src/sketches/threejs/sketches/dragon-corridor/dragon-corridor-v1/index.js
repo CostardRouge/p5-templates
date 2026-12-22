@@ -683,7 +683,7 @@ function buildPerlinBytes( seed ) {
     let e0 = value % 1;
     let e1 = ( value * 255 ) % 1;
     let e2 = ( value * 65025 ) % 1;
-    let e3 = ( value * 16581375 ) % 1;
+    const e3 = ( value * 16581375 ) % 1;
 
     e0 -= e1 / 255;
     e1 -= e2 / 255;

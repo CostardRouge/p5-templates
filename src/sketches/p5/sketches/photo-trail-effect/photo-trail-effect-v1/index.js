@@ -24,7 +24,6 @@ import {
   clamp,
   clamp01,
   wrapAngle,
-  isPoint,
   sanitizePoint,
   resolveImagePath,
   toPx,

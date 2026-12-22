@@ -216,7 +216,7 @@ sketch.draw( (
 
 function updateHandBodies() {
   // Remove old hand bodies
-  for ( let handBody of matter.handBodies ) {
+  for ( const handBody of matter.handBodies ) {
     Composite.remove(
       matter.engine.world,
       handBody

@@ -23,7 +23,6 @@ if ( typeof globalThis.structuredClone !== "function" ) {
     JSON.parse( JSON.stringify( value ) );
 }
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const events = require( "@/p5/utils/events.js" ).default;
 const sketch = require( "@/p5/utils/sketch.js" ).default;
 const time = require( "@/p5/utils/time.js" ).default;
@@ -40,7 +39,6 @@ const {
 const {
   totalFramesFor, DURATION_DEFAULT
 } = require( "@/lib/animationConfig" );
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 function resetStore( opts: Record<string, unknown> ) {
   const store = getSketchOptions();

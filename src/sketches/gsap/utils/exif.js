@@ -108,6 +108,7 @@ export function useExifList( urls ) {
     setMap
   ] = useState( {} );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       let cancelled = false;
@@ -142,7 +143,6 @@ export function useExifList( urls ) {
     },
     // Re-run only when the *set* of URLs changes (the joined key is stable
     // across renders, unlike the freshly-built `urls` array).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       key
     ]

@@ -69,7 +69,7 @@ export function valuesEqual(
   }
   // NaN === NaN is false; treat two NaNs as equal so they don't read as a
   // fresh change on every comparison.
-  if ( a !== a && b !== b ) {
+  if ( Number.isNaN( a ) && Number.isNaN( b ) ) {
     return true;
   }
   if ( Array.isArray( a ) && Array.isArray( b ) ) {

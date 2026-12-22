@@ -1,6 +1,4 @@
-import {
-  fontNames
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+
 import getTestImagePaths from "@/utils/getTestImagePaths";
 
 export const formValues = {

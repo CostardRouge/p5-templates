@@ -193,6 +193,7 @@ export default function AnimatedPreview( {
 
   // Combine intent (viewport/hover) with permission (tab visibility).
   // The video only plays when the user can actually see it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       if ( mode !== "off" && wantsToPlay && isPageVisible ) {
@@ -201,7 +202,6 @@ export default function AnimatedPreview( {
         stopVideo();
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       mode,
       wantsToPlay,

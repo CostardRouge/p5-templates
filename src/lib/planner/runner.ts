@@ -208,9 +208,7 @@ function progressOf( items: readonly ExportItemState[] ): number | null {
   return done / items.length;
 }
 
-export interface LineReport {
-  ( phase: string, progress?: number | null ): void;
-}
+export type LineReport = (phase: string, progress?: number | null ) => void
 
 /**
  * Render and schedule ONE approved line on the page that shows its sketch.

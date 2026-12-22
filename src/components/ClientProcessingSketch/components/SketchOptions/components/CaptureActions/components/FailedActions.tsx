@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import {
   Archive, Loader, RotateCcw, Trash2
 } from "lucide-react";

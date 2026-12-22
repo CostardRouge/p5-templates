@@ -360,7 +360,7 @@ function buildLetterField( {
   const gapRadius = new Float32Array( MAX_LETTERS );
 
   let letterIndex = 0;
-  let cursor = 0; // flat segment write head
+  const cursor = 0; // flat segment write head
   let truncated = false;
 
   for ( const char of text ) {

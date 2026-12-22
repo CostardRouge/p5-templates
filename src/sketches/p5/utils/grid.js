@@ -1,6 +1,6 @@
 import cache from "./cache.js";
 import {
-  getP5, loadP5Class
+  getP5, 
 } from "./sketch.js";
 
 // Every function here is SYNCHRONOUS, and must stay that way.
@@ -253,22 +253,22 @@ const grid = {
     p.stroke( 0 );
     p.strokeWeight( 1 );
     for ( let row = 0; row < gridOptions.rows + 1; row++ ) {
-      let startX = p.lerp(
+      const startX = p.lerp(
         corners.topLeft.x,
         corners.bottomLeft.x,
         row / gridOptions.rows
       );
-      let startY = p.lerp(
+      const startY = p.lerp(
         corners.topLeft.y,
         corners.bottomLeft.y,
         row / gridOptions.rows
       );
-      let endX = p.lerp(
+      const endX = p.lerp(
         corners.topRight.x,
         corners.bottomRight.x,
         row / gridOptions.rows
       );
-      let endY = p.lerp(
+      const endY = p.lerp(
         corners.topRight.y,
         corners.bottomRight.y,
         row / gridOptions.rows
@@ -282,22 +282,22 @@ const grid = {
       );
     }
     for ( let col = 0; col < gridOptions.columns + 1; col++ ) {
-      let startX = p.lerp(
+      const startX = p.lerp(
         corners.topLeft.x,
         corners.topRight.x,
         col / gridOptions.columns
       );
-      let startY = p.lerp(
+      const startY = p.lerp(
         corners.topLeft.y,
         corners.topRight.y,
         col / gridOptions.columns
       );
-      let endX = p.lerp(
+      const endX = p.lerp(
         corners.bottomLeft.x,
         corners.bottomRight.x,
         col / gridOptions.columns
       );
-      let endY = p.lerp(
+      const endY = p.lerp(
         corners.bottomLeft.y,
         corners.bottomRight.y,
         col / gridOptions.columns
@@ -318,7 +318,7 @@ const grid = {
       255
     );
     p.strokeWeight( 5 );
-    for ( let cell of cells ) {
+    for ( const cell of cells ) {
       p.point(
         cell.x,
         cell.y

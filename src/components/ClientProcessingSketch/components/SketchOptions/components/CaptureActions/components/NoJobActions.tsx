@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import {
   Archive, Clapperboard, Loader
 } from "lucide-react";

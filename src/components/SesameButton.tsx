@@ -1,4 +1,4 @@
-import React from "react";
+
 
 /*
  * « Sign in with Sésame », the button every app of the house shows to send

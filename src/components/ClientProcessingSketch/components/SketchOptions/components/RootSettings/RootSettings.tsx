@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import rootFormConfig from "./constants/root-field-config";
 
 import GenericObjectForm from "./components/GenericObjectForm/GenericObjectForm";

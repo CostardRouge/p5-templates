@@ -3,9 +3,6 @@
 import {
   useState, useEffect
 } from "react";
-import {
-  Video
-} from "lucide-react";
 
 // Time in milliseconds to display each slide in the carousel
 const SLIDE_INTERVAL_MS = 500;

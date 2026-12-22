@@ -1,8 +1,5 @@
 "use client";
-
-import React from "react";
-import {
-  Archive, Clapperboard, Loader, Save, Trash2
+import {Clapperboard, Loader, Save, Trash2
 } from "lucide-react";
 import clsx from "clsx";
 

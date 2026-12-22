@@ -61,8 +61,8 @@ function getImagePart(
 ) {
   const p = getP5();
 
-  let imgAspect = img.width / img.height;
-  let canvasAspect = p.width / p.height;
+  const imgAspect = img.width / img.height;
+  const canvasAspect = p.width / p.height;
 
   let displayW, displayH;
 
@@ -76,8 +76,8 @@ function getImagePart(
     displayW = p.height * imgAspect;
   }
 
-  let offsetX = ( p.width - displayW ) / 2;
-  let offsetY = ( p.height - displayH ) / 2;
+  const offsetX = ( p.width - displayW ) / 2;
+  const offsetY = ( p.height - displayH ) / 2;
 
   return img.get(
     ( ( x - offsetX ) / displayW ) * img.width,

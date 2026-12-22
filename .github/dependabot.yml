@@ -20,10 +20,7 @@ updates:
         patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
         update-types: [major]
       next:
-        patterns: ['next', 'eslint-config-next', '@next/*']
-        update-types: [major]
-      eslint:
-        patterns: ['eslint', '@eslint/*', 'typescript-eslint', '@typescript-eslint/*', 'eslint-plugin-*', 'eslint-config-*', '@stylistic/eslint-plugin']
+        patterns: ['next', '@next/*']
         update-types: [major]
       tailwind:
         patterns: ['tailwindcss', '@tailwindcss/*']
@@ -41,8 +38,7 @@ updates:
       # with nothing that ships touched (Biome 2.6 turned four repos red on
       # 2026-11-01), so they never hold the month's runtime updates back.
       tooling:
-        patterns: ['typescript', 'typescript7', 'eslint', 'eslint-*', '@stylistic/*']
-        exclude-patterns: ['eslint-config-next']
+        patterns: ['typescript', 'typescript7', '@biomejs/biome']
         update-types: [minor, patch]
       # Every other minor and patch, production and development together:
       # one pull request a month.
@@ -55,16 +51,10 @@ updates:
       # Node's type definitions follow .nvmrc's major (C14).
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # `typescript` stays on 6 on purpose: ts-jest, typescript-eslint and
+      # `typescript` stays on 6 on purpose: ts-jest and
       # `next build` need the JS compiler API that 7 dropped. `typescript7` is
       # the alias that follows 7.
       - dependency-name: 'typescript'
-        update-types: ['version-update:semver-major']
-      # ESLint 10 cannot install yet: `eslint-config-next` 16 pulls
-      # `eslint-plugin-react` 7.37.5, whose peer range stops at ^9.7, so
-      # `npm ci` fails with ERESOLVE (#415). Lift when a release of
-      # eslint-plugin-react accepts ^10 and eslint-config-next takes it.
-      - dependency-name: 'eslint'
         update-types: ['version-update:semver-major']
       # `playwright` moves only with the Playwright image of the Dockerfile
       # (scripts/__tests__/dockerfile.test.ts holds the two together), and a

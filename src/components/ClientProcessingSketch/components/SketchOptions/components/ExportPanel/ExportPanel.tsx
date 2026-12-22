@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import React, {
+import {
   useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 } from "react";
 import {
@@ -354,7 +354,7 @@ export default function ExportPanel( {
     publications,
     postiz.channels,
     postiz.rhythm.timeZone,
-    // eslint-disable-next-line react-hooks/purity -- a day-precision label, re-read with the store
+    // biome-ignore lint/nursery/useReactCompiler: a day-precision label, re-read with the store
     Date.now()
   ) : null;
   const [
@@ -553,6 +553,7 @@ export default function ExportPanel( {
     0
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   const facts = useMemo(
     () => withSends(
       publishFacts(
@@ -570,7 +571,6 @@ export default function ExportPanel( {
       allPublications()
     ),
     // `publications` re-reads the kept sends after one of this sketch's.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       name,
       engineId,
