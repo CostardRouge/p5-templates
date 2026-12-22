@@ -28,6 +28,7 @@ import type {
 import useBrowserRecordingSupported from "./components/CaptureActions/hooks/useBrowserRecordingSupported";
 import useDeclaredBindings from "./hooks/useDeclaredBindings";
 import OptionsPanel from "./components/OptionsPanel";
+import PadDriver from "./components/PadDriver";
 import StudioCommands from "./components/StudioCommands";
 import CanvasItemMenu from "./components/CanvasItemMenu";
 import {
@@ -978,6 +979,10 @@ export default function SketchOptions( {
                 setSection={ setSection }
                 onSelectSlide={ handleSlideSelect }
                 activeSlideIndex={ activeSlideIndex }
+              />
+              <PadDriver
+                basePath={ sketchBasePath }
+                locked={ browserRecording || lifecycle.isLocked }
               />
               {/* The agent commands (MCP level 1): registered while this form
                 is mounted, wired to the same handlers as the controls. */}

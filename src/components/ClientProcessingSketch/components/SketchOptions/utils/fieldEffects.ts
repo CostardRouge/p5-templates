@@ -1,13 +1,15 @@
 import type {
   FieldConfig, FieldEffect
 } from "../components/ContentItems/constants/field-config";
+import deepClone from "@/utils/deepClone";
 import {
   randomizeField
 } from "./randomizeFields";
 
 /**
- * The form access an effect needs. `getDefault` answers what a field would
- * reset to — the value the form was loaded with, when the form knows it.
+ * The form access an effect needs. `getDefault` answers the value the sketch
+ * ships with at a sketch-relative path — never the form's own defaults, which
+ * undo, the draft and a reopened piece all replace with whatever they restore.
  */
 export interface EffectFormAccess {
   getValues: ( path: string ) => unknown;
@@ -17,14 +19,31 @@ export interface EffectFormAccess {
 
 const WRITE = {
   shouldDirty: true,
-  shouldTouch: true
+  shouldTouch: true,
+  shouldValidate: true
 };
+
+/** What the press does, in one word. */
+export function effectLabel( effect: FieldEffect ): string {
+  switch ( effect.kind ) {
+    case "set":
+      return "Set";
+    case "toggle":
+      return "Toggle";
+    case "cycle":
+      return "Next";
+    case "randomize":
+      return "Randomize";
+    case "reset":
+      return "Reset";
+  }
+}
 
 /**
  * Perform a button's effect: ONE ordinary write to the field it targets.
  *
  * This is the generalisation of what `RandomizeFieldButton` and the reset
- * arrow already do — a click, one `setValue`, nothing registered — so a
+ * arrow already do (a click, one `setValue`, nothing registered), so a
  * button reaches the document the way any hand edit does, and a pad pressing
  * the same button goes through the same function. It never touches
  * `interactive.bindings` and never runs in the engine: pressing is an edit,
@@ -52,7 +71,7 @@ export function applyFieldEffect(
     case "set":
       form.setValue(
         path,
-        effect.value,
+        deepClone( effect.value ),
         WRITE
       );
       return;
@@ -81,7 +100,7 @@ export function applyFieldEffect(
 
       form.setValue(
         path,
-        values[ ( at + 1 ) % values.length ],
+        deepClone( values[ ( at + 1 ) % values.length ] ),
         WRITE
       );
       return;
@@ -114,7 +133,7 @@ export function applyFieldEffect(
     case "reset": {
       const config = findConfig( effect.target );
       const declared = config?.default;
-      const fallback = declared === undefined ? form.getDefault?.( path ) : declared;
+      const fallback = declared === undefined ? form.getDefault?.( effect.target ) : declared;
 
       // No declared default and nothing loaded: leave the field alone rather
       // than write `undefined` into it.
@@ -124,7 +143,7 @@ export function applyFieldEffect(
 
       form.setValue(
         path,
-        fallback,
+        deepClone( fallback ),
         WRITE
       );
       return;

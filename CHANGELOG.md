@@ -27,6 +27,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   the *Excluded keys* list; what was excluded stays so.
 - **Right-click a control to leave it out of the breakdown**, or its whole group, and to put it back. A small mark
   beside the control says it is left out.
+- **Play a sketch from the pads of a controller.** Pads can press a sketch's buttons, pick one of its options or switch
+  its layers, and on a Launchkey Mini's DAW port the pads light up to show which are wired and which option is on. The
+  lights go out, and the keyboard is handed back, when you leave the sketch or hide the tab. Try it with
+  *pad-rack-v1-launchkey*: Interaction, MIDI, then pick your keyboard as the input device.
+- **Buttons in a sketch's controls**: one press randomises, resets, switches or steps a parameter, and one undo takes it
+  back. A choice can also show as a row of buttons, with every option in sight.
 - **Background padding** for the breakdown, the specs, the HUD elements and the slide title: room added between the text
   and the edges of its background.
 
@@ -62,6 +68,10 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A MIDI controller unplugged while a key is down no longer leaves that note held, and it works again once plugged back
+  in. The same goes for a tab hidden with a key down.
+- Two sketches on one page that ask for different MIDI inputs no longer take the port from each other on every frame.
+- A quick tap on a MIDI key between two frames of a slow sketch is no longer missed.
 - A background's outline no longer runs over the text when its corners are rounded: the background widens by what the
   radius needs. In the breakdown, bars and colour chips now sit level with the letters, and a group too big for the
   canvas is set smaller instead of running off it.

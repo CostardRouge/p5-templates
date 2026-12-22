@@ -201,7 +201,7 @@ describe(
             "sketch.c": 5
           },
           {
-            "sketch.b": 2
+            b: 2
           }
         );
 

@@ -4,7 +4,7 @@
 
 /** The life of a MIDI port, against a fake `MIDIAccess`. */
 import {
-  publishPadLeds, resetPadLeds
+  publishPadLeds
 } from "@/lib/padLedBridge";
 import {
   DAW_PORT, FakeAccess, MIDI_PORT
@@ -85,7 +85,7 @@ beforeEach( () => {
 
 afterEach( () => {
   releaseMidi();
-  resetPadLeds();
+  publishPadLeds( [] );
 } );
 
 describe(
@@ -316,19 +316,16 @@ describe(
     const lit = async() => {
       const port = access.plug( DAW_PORT );
 
-      publishPadLeds(
-        "test",
-        [
-          {
-            control: "pad.1",
-            color: 9
-          },
-          {
-            control: "pad.2",
-            color: 1
-          }
-        ]
-      );
+      publishPadLeds( [
+        {
+          control: "pad.1",
+          color: 9
+        },
+        {
+          control: "pad.2",
+          color: 1
+        }
+      ] );
       frame( DAW_PORT );
       await flush();
       frame( DAW_PORT );

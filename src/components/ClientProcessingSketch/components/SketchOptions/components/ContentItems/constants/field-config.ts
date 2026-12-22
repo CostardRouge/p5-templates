@@ -183,7 +183,7 @@ export type SelectOption = {
   group?: string;
 };
 
-interface SelectConfig extends BaseConfig {
+export interface SelectConfig extends BaseConfig {
   component: "select";
   noneLabel?: string;
   asNumber?: boolean;
@@ -241,7 +241,7 @@ export type FieldEffect =
 // A field that triggers rather than edits: no value, no `register`, no reset
 // arrow — a one-line bar holding a single push button. `binding.control`
 // on it names the pad that presses it (`"pad.9"`).
-interface ButtonConfig extends BaseConfig {
+export interface ButtonConfig extends BaseConfig {
   component: "button";
   effect: FieldEffect;
   /** `danger` for the destructive kind (a reset), rendered in the warn hue. */
