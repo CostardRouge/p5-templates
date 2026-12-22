@@ -18,6 +18,13 @@ import type {
   AccountState, GallerySend, SendAccount, SendState
 } from "@/lib/gallery/sends";
 
+export const KIND_WORD: Record<GallerySend[ "kind" ], string> = {
+  reel: "Reel",
+  post: "Post",
+  carousel: "Carousel",
+  story: "Story"
+};
+
 /** Each network's own colour — the only colour in the gallery besides the states. */
 const MARK_BG: Record<Provider, string> = {
   instagram: "bg-[linear-gradient(135deg,#f58529,#dd2a7b_55%,#8134af)]",

@@ -3,6 +3,7 @@
 import React, {
   useEffect, useState
 } from "react";
+import clsx from "clsx";
 import {
   AlertCircle, CheckCircle, History, X
 } from "lucide-react";
@@ -20,6 +21,12 @@ export type ImportBannerState = {
   sticky?: boolean;
 };
 
+const ICON = {
+  success: CheckCircle,
+  error: AlertCircle,
+  draft: History
+} as const;
+
 type ImportSuccessBannerProps = {
   message: string;
   // "error" (an import that was refused) stays until dismissed and is
@@ -32,6 +39,11 @@ type ImportSuccessBannerProps = {
   onDismiss: () => void;
 };
 
+/**
+ * What an import or a draft did, said over the canvas. SketchOptions floats it
+ * at the top of the canvas in every layout: in the layers' column it pushed the
+ * list down as it came and let it jump back as it left.
+ */
 export default function ImportSuccessBanner( {
   message,
   tone = "success",
@@ -73,52 +85,47 @@ export default function ImportSuccessBanner( {
     ]
   );
 
-  if ( tone !== "success" ) {
-    const Icon = tone === "error" ? AlertCircle : History;
+  const Icon = ICON[ tone ];
 
-    return (
-      <div
-        role={ tone === "error" ? "alert" : "status" }
-        className={ `flex items-start gap-2 px-2 py-2 border border-foreground/40 bg-background/80 backdrop-blur-xl rounded-xl shadow-lg transition-all duration-300 ${
-          isVisible ? "opacity-100" : "opacity-0"
-        }` }
-      >
-        <Icon className="h-4 w-4 mt-0.5 shrink-0 text-foreground" />
-        <div className="flex-1 text-xs font-semibold leading-tight text-foreground">
-          {message}
-          {action && (
-            <button
-              type="button"
-              onClick={ action.run }
-              className="mt-1.5 block rounded-md border border-theme px-2 py-1 hover:bg-hover focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-foreground"
-            >
-              {action.label}
-            </button>
-          )}
-        </div>
+  return (
+    <div
+      role={ tone === "error" ? "alert" : "status" }
+      data-import-banner={ tone }
+      // Almost opaque rather than glass: it floats over a drawing sketch, where
+      // a blur is a GPU pass on every frame and a tint alone is unreadable.
+      className={ clsx(
+        "pointer-events-auto flex max-w-lg items-center gap-2.5 rounded-xl border bg-background/95 px-3 py-1.5 shadow-lg",
+        "transition duration-300 motion-reduce:transition-none",
+        tone === "success" ? "border-green-500/50" : "border-foreground/40",
+        isVisible ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"
+      ) }
+    >
+      <Icon className={ clsx(
+        "h-4 w-4 shrink-0",
+        tone === "success" ? "text-green-500" : "text-foreground"
+      ) } />
+      <span className="min-w-0 flex-1 break-words py-0.5 text-xs font-semibold leading-tight text-foreground">
+        {message}
+      </span>
+      {action && (
+        <button
+          type="button"
+          onClick={ action.run }
+          className="shrink-0 rounded-md border border-theme px-2 py-1 text-xs font-semibold text-foreground hover:bg-hover focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-foreground pointer-coarse:min-h-9"
+        >
+          {action.label}
+        </button>
+      )}
+      {tone !== "success" && (
         <button
           type="button"
           aria-label="Dismiss"
           onClick={ onDismiss }
-          className="shrink-0 text-label hover:text-foreground focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-foreground rounded-sm"
+          className="-mr-1 shrink-0 rounded-sm p-1 text-label hover:text-foreground focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-foreground pointer-coarse:p-2"
         >
           <X className="h-4 w-4" />
         </button>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      role="status"
-      className={ `flex items-start gap-2 px-2 py-2 border border-green-500/40 bg-green-500/10 backdrop-blur-xl rounded-xl shadow-lg transition-all duration-300 ${
-        isVisible ? "opacity-100" : "opacity-0"
-      }` }
-    >
-      <CheckCircle className="h-4 w-4 mt-0.5 shrink-0 text-green-500" />
-      <span className="text-xs font-semibold leading-tight text-foreground">
-        {message}
-      </span>
+      )}
     </div>
   );
 }

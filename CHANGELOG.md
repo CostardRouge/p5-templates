@@ -57,6 +57,14 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - In the docked layout, the play bar now sits between the inspector and the layers, under the filmstrip, so
   both side panels reach the bottom of the screen.
 - In the docked layout, the controls panel no longer casts a shadow over the canvas.
+- The message after an import, or about a draft you left, now floats at the top of the canvas: the layers list no longer
+  moves down and back up around it.
+- **The gallery's side panel keeps its place.** Open a piece from it, press Back, and the panel is open again, over the
+  month or week you were in; a reload finds it too. Back also closes it, and the page behind it is now blurred, as in
+  Export.
+- In the gallery's month, a day shows as many miniatures as fit, all of them whole, and *+N* lists everything that day
+  holds in the side panel: the time, the sketch, its size, slides and length, and the networks it was sent to. Today's
+  number is a badge, clear of the miniatures.
 - Export opens on *Save*, even with a Postiz connected. *Publish* is one click away, and *Send again* or a line of the
   Plan still opens on it.
 - Signing in with Sésame shows what is happening: each step, and how many pieces have arrived. They come several at a

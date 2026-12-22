@@ -39,7 +39,8 @@ export default function UmamiTracker() {
         return;
       }
 
-      const query = searchParams?.toString();
+      // The gallery keeps its open sheet in the query: a piece's or a post's id is nobody's statistic, and a sheet is not a page.
+      const query = pathname === "/gallery" ? "" : searchParams?.toString();
       const url = query ? `${ pathname }?${ query }` : pathname;
 
       if ( previousUrl.current === url ) {

@@ -108,6 +108,7 @@ import {
 import {
   LEFT_RAIL_WIDTH,
   RIGHT_RAIL_WIDTH,
+  STUDIO_INTERACTIVE_HEIGHT_VAR,
   STUDIO_FILMSTRIP_HEIGHT_VAR,
   STUDIO_TRANSPORT_HEIGHT_VAR
 } from "./constants/drawer-events";
@@ -1034,7 +1035,7 @@ export default function SketchOptions( {
                           // Docked: no padding of its own — the sections inside are
                           // full-bleed bands and must reach the rail's edges, exactly
                           // as they do in the inspector. Anything that is not a
-                          // section (the banners below) pads itself.
+                          // section (the banner below) pads itself.
                           dockedDesktop
                             ? "right-0 top-12 z-40 flex flex-col glass border-l border-theme overflow-y-auto"
                             : "right-4 w-64 space-y-2"
@@ -1047,28 +1048,18 @@ export default function SketchOptions( {
                           maxWidth: "calc(50% - 0.75rem)"
                         } }
                       >
-                        {( lifecycle.isLocked || importBanner ) && (
+                        {lifecycle.isLocked && (
                           <div
                             className={ clsx(
                               "flex flex-col gap-1",
                               dockedDesktop && "p-2"
                             ) }
                           >
-                            {lifecycle.isLocked && (
-                              <RecordingLockBanner
-                                state={ lifecycle.state }
-                                onClone={ handleBannerClone }
-                                cloning={ bannerCloning }
-                              />
-                            )}
-
-                            {importBanner && (
-                              <ImportSuccessBanner
-                                key={ importBanner.message }
-                                { ...importBanner }
-                                onDismiss={ () => setImportBanner( null ) }
-                              />
-                            )}
+                            <RecordingLockBanner
+                              state={ lifecycle.state }
+                              onClone={ handleBannerClone }
+                              cloning={ bannerCloning }
+                            />
                           </div>
                         )}
 
@@ -1255,9 +1246,32 @@ export default function SketchOptions( {
                       lifecycle={ lifecycle }
                       bannerCloning={ bannerCloning }
                       onBannerClone={ handleBannerClone }
-                      importBanner={ importBanner }
-                      onImportBannerDismiss={ () => setImportBanner( null ) }
                     />
+                  )}
+
+                  {/* An import's or a draft's word: over the top of the canvas,
+                in no panel, so nothing moves when it comes or goes. Docked:
+                between the rails, under the top bar and the Interactive band.
+                Floating: on the top islands' line, between them. Phone: under
+                them. */}
+                  {importBanner && (
+                    <div
+                      className={ clsx(
+                        "pointer-events-none absolute z-60 flex justify-center",
+                        !dockedDesktop && ( isDesktop ? "inset-x-52 top-2.5" : "inset-x-2 top-13" )
+                      ) }
+                      style={ dockedDesktop ? {
+                        top: `calc(3.5rem + var(${ STUDIO_INTERACTIVE_HEIGHT_VAR }, 0px))`,
+                        left: `calc(${ LEFT_RAIL_WIDTH } + 0.5rem)`,
+                        right: `calc(${ RIGHT_RAIL_WIDTH } + 0.5rem)`
+                      } : undefined }
+                    >
+                      <ImportSuccessBanner
+                        key={ importBanner.message }
+                        { ...importBanner }
+                        onDismiss={ () => setImportBanner( null ) }
+                      />
+                    </div>
                   )}
 
                   {/* The transport bar: a bar along the bottom edge. Floating and
