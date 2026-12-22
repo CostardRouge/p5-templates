@@ -1,3 +1,6 @@
+import {
+  execFile
+} from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -6,6 +9,9 @@ import {
 import {
   findNonPortableAssetPaths
 } from "./nonPortableAssetPaths";
+import {
+  withDefaultSlides
+} from "./slidesFile";
 
 function getOptionsFilePath(
   sketchName: string, engineId: string
@@ -500,6 +506,31 @@ function applyChanges(
   return result;
 }
 
+/** The option files' registry is generated: a new or removed `options.json` is only seen once it is. */
+function regenerateCatalogue(): Promise<void> {
+  return new Promise( (
+    resolve, reject
+  ) => {
+    execFile(
+      process.execPath,
+      [
+        path.join(
+          /* turbopackIgnore: true */ process.cwd(),
+          "scripts",
+          "watch-sketches.mjs"
+        ),
+        "--once"
+      ],
+      {
+        cwd: process.cwd()
+      },
+      (
+        error, _stdout, stderr
+      ) => error ? reject( new Error( stderr.trim() || error.message ) ) : resolve()
+    );
+  } );
+}
+
 export async function POST( request: Request ) {
   if ( process.env.NODE_ENV === "production" ) {
     return new Response(
@@ -531,10 +562,11 @@ export async function POST( request: Request ) {
     typeof ( body as Record<string, unknown> ).formValues !== "object" ||
     ( body as Record<string, unknown> ).formValues === null ||
     typeof ( body as Record<string, unknown> ).originalFormValues !== "object" ||
-    ( body as Record<string, unknown> ).originalFormValues === null
+    ( body as Record<string, unknown> ).originalFormValues === null ||
+    !Array.isArray( ( body as Record<string, unknown> ).slides )
   ) {
     return new Response(
-      "Missing required fields: sketch (string), engineId (string), formValues (object), originalFormValues (object)",
+      "Missing required fields: sketch (string), engineId (string), formValues (object), originalFormValues (object), slides (array)",
       {
         status: 400
       }
@@ -545,12 +577,14 @@ export async function POST( request: Request ) {
     sketch,
     engineId,
     formValues,
-    originalFormValues
+    originalFormValues,
+    slides
   } = body as {
     sketch: string;
     engineId: string;
     formValues: Record<string, unknown>;
     originalFormValues: Record<string, unknown>;
+    slides: unknown[];
   };
 
   const optionsPath = getOptionsFilePath(
@@ -581,7 +615,19 @@ export async function POST( request: Request ) {
     formValues
   );
 
-  const unsafeChanges = changes
+  const unsafeChanges = [
+    ...changes,
+    // The deck is written whole, so it is checked whole.
+    ...slides.map( (
+      slide, index
+    ): PathChange => ( {
+      path: [
+        "slides",
+        String( index )
+      ],
+      newValue: slide
+    } ) )
+  ]
     .map( ( change ) => ( {
       change,
       paths: findNonPortableAssetPaths( change.newValue )
@@ -603,31 +649,33 @@ export async function POST( request: Request ) {
     );
   }
 
-  if ( changes.length === 0 ) {
-    return new Response(
-      JSON.stringify( {
-        ok: true,
-        changed: 0
-      } ),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json"
-        }
-      }
-    );
-  }
-
-  const content = fs.readFileSync(
-    optionsPath,
-    "utf-8"
+  const slidesPath = path.join(
+    path.dirname( optionsPath ),
+    "options.json"
   );
-  let updated: string;
+  const slidesFileExists = fs.existsSync( slidesPath );
+  let updated: string | null = null;
+  let slidesFile: string | null | undefined;
 
+  // Both files are worked out before either is written: a refusal leaves the sketch as it was.
   try {
-    updated = applyChanges(
-      content,
-      changes
+    if ( changes.length > 0 ) {
+      updated = applyChanges(
+        fs.readFileSync(
+          optionsPath,
+          "utf-8"
+        ),
+        changes
+      );
+    }
+    slidesFile = withDefaultSlides(
+      slidesFileExists
+        ? fs.readFileSync(
+          slidesPath,
+          "utf-8"
+        )
+        : null,
+      slides
     );
   } catch( err ) {
     return new Response(
@@ -638,16 +686,42 @@ export async function POST( request: Request ) {
     );
   }
 
-  fs.writeFileSync(
-    optionsPath,
-    updated,
-    "utf-8"
-  );
+  if ( updated !== null ) {
+    fs.writeFileSync(
+      optionsPath,
+      updated,
+      "utf-8"
+    );
+  }
+
+  if ( slidesFile === null ) {
+    fs.rmSync( slidesPath );
+  } else if ( slidesFile !== undefined ) {
+    fs.writeFileSync(
+      slidesPath,
+      slidesFile,
+      "utf-8"
+    );
+  }
+
+  if ( slidesFile === null || ( slidesFile !== undefined && !slidesFileExists ) ) {
+    try {
+      await regenerateCatalogue();
+    } catch( err ) {
+      return new Response(
+        `The slides were saved, but the sketch catalogue could not be regenerated (npm run sketch:meta:write): ${ String( err ) }`,
+        {
+          status: 500
+        }
+      );
+    }
+  }
 
   return new Response(
     JSON.stringify( {
       ok: true,
-      changed: changes.length
+      changed: changes.length,
+      slides: slides.length
     } ),
     {
       status: 200,
@@ -657,4 +731,3 @@ export async function POST( request: Request ) {
     }
   );
 }
-
