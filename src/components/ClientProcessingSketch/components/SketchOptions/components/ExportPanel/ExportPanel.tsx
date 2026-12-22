@@ -65,6 +65,7 @@ import {
   type When,
 } from "@/lib/postiz/publishStore";
 import { activePostKey, subscribeReel } from "@/lib/postiz/postKey";
+import { exportFormat } from "@/lib/gallery/exportFormat";
 import { mimeOf, postableFile, sendRoutes } from "@/lib/postiz/send";
 import { failedChannels, mergeResend, outcomeWindow, type AccountOutcome } from "@/lib/postiz/outcome";
 import { usePostiz } from "@/lib/postiz/usePostiz";
@@ -498,7 +499,7 @@ export default function ExportPanel({ name, options, activeSlideIndex, onPending
   };
 
   /** Keep the exported piece in the gallery — its id, for the send that follows; a failure there never reads as an export failure. */
-  const keepExported = async (): Promise<string | undefined> => {
+  const keepExported = async (variants: readonly ExportVariant[]): Promise<string | undefined> => {
     if (!engine) {
       return undefined;
     }
@@ -510,6 +511,7 @@ export default function ExportPanel({ name, options, activeSlideIndex, onPending
         name,
         options,
         origin: "export",
+        exports: variants.map((v) => ({ ...exportFormat(v, options, activeSlideIndex), at: Date.now() })),
         thumbnail: await captureGalleryThumbnail(engine),
       });
 
@@ -558,7 +560,7 @@ export default function ExportPanel({ name, options, activeSlideIndex, onPending
       // failure (quota, a locked-down browser) must not read as an export
       // failure: the files are already delivered, so it only logs.
       if (!controller.signal.aborted && results.every((item) => item.status === "done")) {
-        await keepExported();
+        await keepExported(snapshot.variants);
       }
     } catch (caught) {
       // A cancel is a normal outcome, not a failure worth shouting about —
@@ -642,6 +644,7 @@ export default function ExportPanel({ name, options, activeSlideIndex, onPending
           client,
           routes: snap.plan.routes,
           files: postable,
+          piece: { options, slide: activeSlideIndex },
           at: snap.target,
           signal: controller.signal,
           onFile: (n, of) => setSending(`Sending ${n} / ${of} to Postiz`),
@@ -744,7 +747,7 @@ export default function ExportPanel({ name, options, activeSlideIndex, onPending
         throw new Error(failed?.error ?? "The render produced no file.");
       }
 
-      snap.pieceId = await keepExported();
+      snap.pieceId = await keepExported(plan.variants);
     } catch (caught) {
       if (!(caught instanceof DOMException && caught.name === "AbortError")) {
         setError(caught instanceof Error ? caught.message : String(caught));
@@ -822,6 +825,7 @@ export default function ExportPanel({ name, options, activeSlideIndex, onPending
         client,
         routes,
         files: view.postable,
+        piece: { options, slide: activeSlideIndex },
         at: target,
       })),
       pieceId: view.snapshot.pieceId,

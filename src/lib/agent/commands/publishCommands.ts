@@ -7,6 +7,7 @@
  * person approved — `publish.approve` exists for when they say so in the
  * conversation, and any new words take the approval back.
  */
+import type { SketchOption } from "@/types/sketch.types";
 import { CommandError, type CommandSpec } from "../../../../scripts/mcp/registry.ts";
 import { PROVIDER_LABEL, providerOf, SHORT_PROVIDERS, type PostKind, type PostizClient } from "../../postiz/client";
 import { DEFAULT_CAPTION } from "../../postiz/caption";
@@ -755,6 +756,7 @@ export function publishCommands(h: StudioHandles): CommandSpec[] {
             client,
             routes: plan.routes,
             files,
+            piece: { options: h.getValues() as SketchOption, slide: h.activeSlide() },
             at: target,
           });
 

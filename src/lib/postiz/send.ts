@@ -15,6 +15,8 @@ import {
   type PostizClient,
   type PostizMedia,
 } from "./client";
+import type { SketchOption } from "@/types/sketch.types";
+import { exportFormat } from "../gallery/exportFormat";
 import type { PostRoute } from "./plan";
 import type { Publication, PublishedPost } from "./publishStore";
 
@@ -93,6 +95,8 @@ export interface SendRoutes {
   /** Each variant's files, already postable (`postableFile`), by variant id. */
   files: ReadonlyMap<string, readonly File[]>;
   at: Date | "now" | "draft";
+  /** The document as rendered, and the slide on screen then: each post keeps the format it was sent in. */
+  piece: { options: SketchOption; slide?: number };
   signal?: AbortSignal;
   /** Before each file leaves: its place, of how many. */
   onFile?: (n: number, of: number) => void;
@@ -178,6 +182,11 @@ export async function sendRoutes(s: SendRoutes): Promise<Publication> {
     video: !route.text && (s.files.get(route.variant.id) ?? []).some((f) => f.type.startsWith("video/")),
   });
 
+  // Read before anything leaves: a post that went out is never lost to a format that does not read.
+  const formats = new Map(
+    s.routes.map((r) => [r, r.text ? null : exportFormat(r.variant, s.piece.options, s.piece.slide)]),
+  );
+
   const ids = await s.client.createPost(
     {
       entries: s.routes.map((r) => entry(r, false)),
@@ -195,6 +204,7 @@ export async function sendRoutes(s: SendRoutes): Promise<Publication> {
     postId,
     channelId: s.routes[i]?.channel.id ?? "",
     story: false,
+    format: formats.get(s.routes[i]),
   }));
   // Stories in one request per delay (lab 11: a story may follow its Reel by a few minutes).
   const byDelay = new Map<number, PostRoute[]>();
@@ -220,6 +230,7 @@ export async function sendRoutes(s: SendRoutes): Promise<Publication> {
         postId,
         channelId: stories[i]?.channel.id ?? "",
         story: true,
+        format: formats.get(stories[i]),
       })),
     );
   }

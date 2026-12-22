@@ -12,6 +12,7 @@
  * Pure and DOM-free.
  */
 
+import { readExportFormat, type ExportFormat } from "./exportFormat";
 import {
   PROVIDER_LABEL,
   providerOf,
@@ -40,6 +41,8 @@ export interface SendAccount {
   error: string | null;
   /** The live post (Postiz's `releaseURL`), once published. */
   url: string | null;
+  /** The export it was sent, when the send recorded it; null for words alone. */
+  format?: ExportFormat | null;
 }
 
 export interface GallerySend {
@@ -174,6 +177,7 @@ export function buildSends(input: BuildSends): GallerySend[] {
           state: listed ? o.state : fallback,
           error: o.error,
           url: o.url,
+          format: o.format === null ? null : readExportFormat(o.format),
         };
       });
       const listedDates = accounts

@@ -10,6 +10,7 @@
  * goes stale, the next free slot is recomputed every time.
  */
 
+import type { ExportFormat } from "../gallery/exportFormat";
 import type { PostKind, TikTokPrivacy, YouTubeVisibility } from "./client";
 import { sketchOfPostKey } from "./postKey";
 
@@ -96,6 +97,8 @@ export interface PublishedPost {
   channelId: string;
   /** The story sent beside an Instagram post. */
   story: boolean;
+  /** The export this account was sent (since 2026-12-22); null for words alone. */
+  format?: ExportFormat | null;
 }
 
 export interface Publication {

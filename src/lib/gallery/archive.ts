@@ -1,3 +1,4 @@
+import { readExports } from "./exportFormat";
 import type { GalleryStore } from "./store";
 import { GALLERY_ORIGINS, readVariationMark, type GalleryEntry, type GalleryOrigin } from "./types";
 
@@ -139,6 +140,7 @@ export function readEntry(raw: unknown, index: number): GalleryEntry {
 
   const origin = raw.origin;
   const variation = readVariationMark(raw.variation);
+  const exports = readExports(raw.exports);
 
   return {
     ...(variation
@@ -146,6 +148,7 @@ export function readEntry(raw: unknown, index: number): GalleryEntry {
           variation,
         }
       : {}),
+    ...(exports.length ? { exports } : {}),
     id: text("id"),
     at,
     sketch: text("sketch"),

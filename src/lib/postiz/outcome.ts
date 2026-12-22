@@ -7,6 +7,7 @@
  * Pure: a publication and a listing in, one outcome per account out.
  */
 
+import type { ExportFormat } from "../gallery/exportFormat";
 import type { PostizPost, PostState } from "./client";
 import type { Publication, PublishedPost } from "./publishStore";
 
@@ -20,6 +21,8 @@ export interface AccountOutcome {
   error: string | null;
   /** The live post, once published. */
   url: string | null;
+  /** The export it was sent, when the send recorded it; null for words alone. */
+  format?: ExportFormat | null;
 }
 
 /** Which post is which account's — recorded since 2026-11-12, guessed by order before. */
@@ -49,6 +52,7 @@ export function readOutcomes(publication: Publication, listed: readonly PostizPo
       state: found?.state ?? "unknown",
       error: found?.error ?? null,
       url: found?.releaseURL ?? null,
+      format: post.format,
     };
   });
 }

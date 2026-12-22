@@ -1,3 +1,4 @@
+import type { PieceExport } from "./exportFormat";
 import { documentHasAssets, fingerprintDocument } from "./canonical";
 import { galleryId, type GalleryStore } from "./store";
 import type { GalleryEntry, GalleryOrigin, VariationMark } from "./types";
@@ -15,6 +16,8 @@ export interface KeepInput {
   at?: number;
   /** Keep it as a variation of its sketch (a candidate until the person accepts it). */
   variation?: VariationMark;
+  /** The formats this run exported it in; they add to those the piece already has. */
+  exports?: PieceExport[];
 }
 
 export interface KeepResult {
@@ -66,8 +69,9 @@ export async function keepPiece(store: GalleryStore, input: KeepInput): Promise<
   if (latest && latest.fingerprint === fingerprint) {
     const renamed = title && title !== latest.title ? ((await store.rename(latest.id, title)) ?? latest) : latest;
     // The same piece proposed as a variation takes the mark — never over one the person already accepted.
-    const entry =
+    const marked =
       input.variation && !renamed.variation ? ((await store.mark(renamed.id, input.variation)) ?? renamed) : renamed;
+    const entry = input.exports?.length ? ((await store.addExports(marked.id, input.exports)) ?? marked) : marked;
 
     return {
       entry,
@@ -89,6 +93,7 @@ export async function keepPiece(store: GalleryStore, input: KeepInput): Promise<
     hadAssets: documentHasAssets(options),
     ...sizeOf(options),
     thumbnail: input.thumbnail,
+    ...(input.exports?.length ? { exports: input.exports } : {}),
     ...(input.variation
       ? {
           variation: input.variation,

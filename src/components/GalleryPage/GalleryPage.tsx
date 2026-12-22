@@ -736,7 +736,6 @@ export default function GalleryPage({
           items={itemsByDay.get(sheet.day) ?? []}
           tz={tz}
           sendsByPiece={byPiece}
-          now={now}
           loading={!sendsKnown}
           onPick={pick}
           onClose={closeSheet}
