@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import clsx from "clsx";
 import { X } from "lucide-react";
 
 /**
@@ -13,12 +14,15 @@ export default function SideSheet({
   onClose,
   header,
   children,
+  wide = false,
   ...data
 }: {
   label: string;
   onClose: () => void;
   header: React.ReactNode;
   children: React.ReactNode;
+  /** Room for a list in columns (the day's). */
+  wide?: boolean;
   "data-sketch-sheet"?: string;
   "data-day-sheet"?: string;
 }) {
@@ -57,7 +61,10 @@ export default function SideSheet({
         aria-modal="true"
         aria-label={label}
         {...data}
-        className="relative flex h-full w-full flex-col overflow-hidden border-l border-border bg-background shadow-2xl sm:w-[460px] motion-safe:animate-sheet-in"
+        className={clsx(
+          "relative flex h-full w-full flex-col overflow-hidden border-l border-border bg-background shadow-2xl motion-safe:animate-sheet-in",
+          wide ? "sm:w-[680px]" : "sm:w-[460px]",
+        )}
       >
         <div className="flex items-center gap-3 border-b border-border p-3.5 pt-[max(0.875rem,env(safe-area-inset-top))]">
           {header}
@@ -72,7 +79,7 @@ export default function SideSheet({
           </button>
         </div>
 
-        <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain *:shrink-0 p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {children}
         </div>
       </aside>

@@ -19,6 +19,7 @@
  * line and the run goes on to the next.
  */
 
+import type { SketchOption } from "@/types/sketch.types";
 import type { ExportItemState } from "../export/runExportBatch";
 import { soundtrackFor } from "../sound/soundtrack";
 import type { ExportVariant } from "../export/variants";
@@ -350,6 +351,7 @@ export async function runLine(
     files.set(id, out);
   }
 
+  const piece = { options: h.getValues() as SketchOption, slide: h.activeSlide() };
   let sentNow = 0;
   // Each file leaves once for the whole day.
   const uploaded = new Map<string, PostizMedia[]>();
@@ -384,6 +386,7 @@ export async function runLine(
         client,
         routes: plan.routes,
         files,
+        piece,
         at: plan.at as Date,
         signal,
         uploaded,

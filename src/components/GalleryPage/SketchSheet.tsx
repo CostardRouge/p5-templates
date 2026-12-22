@@ -12,12 +12,14 @@ import {
   type GallerySend,
   type SendAccount,
 } from "@/lib/gallery/sends";
+import { formatPills } from "@/lib/gallery/formatPills";
 import type { SheetTarget } from "@/lib/gallery/sheetUrl";
 import type { GalleryEntry } from "@/lib/gallery/types";
 import { failureHint, PROVIDER_LABEL } from "@/lib/postiz/client";
 import { slotLabel } from "@/lib/postiz/rhythm";
 import { formatSketchTitle } from "@/lib/seo";
 import { catalogueThumbnail } from "./items";
+import FormatPills from "./FormatPills";
 import SideSheet from "./SideSheet";
 import { VariationControl } from "./CampaignPanel";
 import { accountPillState, KIND_WORD, NetworkMark, StatePill, STATE_WORD, Vignette } from "./marks";
@@ -254,6 +256,13 @@ export default function SketchSheet({
   const pieces = entries.filter((e) => `${e.engine}/${e.name}` === target.sketchKey);
   const mine = sends.filter((s) => s.sketchKey === target.sketchKey);
   const focusedPiece = pieces.find((e) => e.id === target.pieceId) ?? pieces[0] ?? null;
+  // The piece's formats; the sends below keep the detail of each account.
+  const pills = formatPills(
+    focusedPiece,
+    mine.filter((s) => focusedPiece && s.pieceId === focusedPiece.id),
+    tz,
+    null,
+  );
   const name = target.sketchKey.split("/")[1] ?? target.sketchKey;
   const title = formatSketchTitle(name);
 
@@ -274,6 +283,8 @@ export default function SketchSheet({
         </>
       }
     >
+      <FormatPills pills={pills} className="flex flex-wrap gap-1.5" />
+
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

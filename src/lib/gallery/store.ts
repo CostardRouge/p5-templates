@@ -1,3 +1,4 @@
+import { mergeExports, type PieceExport } from "./exportFormat";
 import { hasIndexedDB, idbBackend } from "./idbBackend";
 import { memoryBackend } from "./memoryBackend";
 import {
@@ -138,6 +139,22 @@ export class GalleryStore {
     this.notify();
 
     return marked;
+  }
+
+  /** Add the formats an entry was just exported in, each once at its latest date. */
+  async addExports(id: string, exports: readonly PieceExport[]): Promise<GalleryEntry | undefined> {
+    const entry = await this.backend.get(id);
+
+    if (!entry) {
+      return undefined;
+    }
+
+    const updated: GalleryEntry = { ...entry, exports: mergeExports(entry.exports ?? [], exports) };
+
+    await this.backend.put(updated);
+    this.notify();
+
+    return updated;
   }
 
   /**

@@ -4,6 +4,7 @@
  * minutes after its Reel, TikTok that follows Instagram only on a Reel day.
  */
 
+import type { SketchOption } from "@/types/sketch.types";
 import {
   countedSlots,
   fitFormat,
@@ -339,6 +340,7 @@ describe("the post", () => {
       client,
       routes: line.routes,
       files: new Map(),
+      piece: { options: {} as SketchOption },
       at: new Date(TUE_1140),
     });
     expect(seen).toEqual(["/posts"]);
@@ -356,6 +358,7 @@ describe("the post", () => {
         ["reel", [file]],
         ["square", [square]],
       ]),
+      piece: { options: {} as SketchOption },
       at: new Date(TUE_1230),
     });
     expect(bodies.slice(1).map((b) => [b.date, b.posts.map((p) => p.integration.id)])).toEqual([

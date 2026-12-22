@@ -9,24 +9,20 @@ function positive(value: unknown): number | null {
 }
 
 /**
- * What a kept piece is, in a few words read off its own document: its canvas,
- * its slides when it has several, its loop. A document is whatever was stored,
+ * What a kept piece is, in a few words read off its own document: its
+ * slides when it has several, its loop. The sizes are its exports' to say. A document is whatever was stored,
  * so a part that does not read is left out rather than guessed.
  */
-export function pieceFacts(entry: Pick<GalleryEntry, "options" | "width" | "height">): string[] {
+export function pieceFacts(entry: Pick<GalleryEntry, "options">): string[] {
   const { animation, slides } = entry.options;
   const duration = isRecord(animation) ? positive(animation.duration) : null;
-  const framerate = isRecord(animation) ? positive(animation.framerate) : null;
-  const facts = [`${entry.width} × ${entry.height}`];
+  const facts: string[] = [];
 
   if (Array.isArray(slides) && slides.length > 1) {
     facts.push(`${slides.length} slides`);
   }
   if (duration) {
     facts.push(`${Math.round(duration * 10) / 10} s`);
-  }
-  if (framerate) {
-    facts.push(`${framerate} fps`);
   }
 
   return facts;

@@ -4,6 +4,8 @@
  * Never the video (`docs/memory/gallery.md`), never the uploaded assets.
  */
 
+import type { PieceExport } from "./exportFormat";
+
 /** What wrote the entry: a finished front-end export, the Keep button, an agent command. */
 export type GalleryOrigin = "export" | "keep" | "agent";
 
@@ -42,6 +44,8 @@ export interface GalleryEntry {
   slideThumbnails?: (Blob | null)[];
   /** Set when the piece is a VARIATION of its sketch, for a campaign (`src/lib/variations/kept.ts`). */
   variation?: VariationMark;
+  /** The formats it was exported in (since 2026-12-22); absent when never, or before that. Never the files. */
+  exports?: PieceExport[];
 }
 
 /**

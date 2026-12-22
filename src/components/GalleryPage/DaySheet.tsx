@@ -4,10 +4,11 @@ import clsx from "clsx";
 
 import { dayLabel } from "@/lib/gallery/calendar";
 import { pieceFacts } from "@/lib/gallery/facts";
-import { sendLine, sendState, weekdayTime, type GallerySend } from "@/lib/gallery/sends";
+import { formatPills, type FormatPill } from "@/lib/gallery/formatPills";
+import { weekdayTime, type GallerySend } from "@/lib/gallery/sends";
+import FormatPills from "./FormatPills";
 import { itemTitle, ItemVignette, ringOf } from "./GalleryViews";
 import { itemTarget, type CalendarItem } from "./items";
-import { KIND_WORD, SendMarks } from "./marks";
 import SideSheet from "./SideSheet";
 
 const ORIGIN_WORD = {
@@ -16,67 +17,57 @@ const ORIGIN_WORD = {
   agent: "Kept by an agent",
 } as const;
 
-/** One item of the day: what it is, when, how it was made, and where it was sent. */
+/** The sends a row speaks for: its own first, then the piece's others. */
+function sendsOf(item: CalendarItem, sendsByPiece: ReadonlyMap<string, readonly GallerySend[]>): GallerySend[] {
+  const own = item.kind === "send" ? [item.send] : [];
+  const all = item.entry ? (sendsByPiece.get(item.entry.id) ?? []) : [];
+
+  return [...own, ...all.filter((s) => s.key !== own[0]?.key)];
+}
+
+/** Past this many, a row counts the rest: the sketch's own sheet lists them. */
+const MAX_PILLS = 4;
+
+/** One item of the day: the piece, the formats it left in, and the hour. */
 function DayItem({
   item,
-  send,
+  pills,
   tz,
-  now,
   onPick,
 }: {
   item: CalendarItem;
-  /** The item's own send, or the newest one of the piece; null when it was never sent. */
-  send: GallerySend | null;
+  pills: readonly FormatPill[];
   tz: string;
-  now: number;
   onPick: (item: CalendarItem) => void;
 }) {
   const { entry } = item;
-  const time = weekdayTime(item.at, tz).split(" ")[1];
+  const facts = entry
+    ? [pills.length || item.kind === "send" ? null : ORIGIN_WORD[entry.origin], ...pieceFacts(entry)].filter(Boolean)
+    : [];
 
   return (
     <button
       type="button"
       onClick={() => onPick(item)}
-      className="grid grid-cols-[56px_minmax(0,1fr)] items-start gap-3 rounded-lg border border-border p-2 text-left transition-colors hover:bg-hover focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+      data-day-item={item.key}
+      className="grid grid-cols-[56px_minmax(0,1fr)_36px] items-start gap-x-3.5 gap-y-2.5 rounded-lg border border-border p-2.5 text-left transition-colors hover:bg-hover focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus @[640px]:grid-cols-[56px_minmax(0,1fr)_250px_36px]"
     >
       <span className="relative aspect-[4/5] w-14 overflow-hidden rounded-md bg-hover/60">
         <ItemVignette item={item} />
         <span aria-hidden="true" className={clsx("absolute inset-0 rounded-md", ringOf(item))} />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="flex items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{itemTitle(item)}</span>
-          <span className="shrink-0 font-mono text-[11px] tabular-nums text-foreground">{time}</span>
-        </span>
+        <span className="truncate text-sm font-medium text-foreground">{itemTitle(item)}</span>
         <span className="truncate font-mono text-[10.5px] text-label">{itemTarget(item).sketchKey}</span>
-        {entry && (
-          <span className="text-[11px] tabular-nums text-label">
-            {[item.kind === "piece" ? ORIGIN_WORD[entry.origin] : null, ...pieceFacts(entry)]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        )}
-        {send && (
-          <span className="mt-0.5 flex min-w-0 items-center gap-2" data-day-send={sendState(send)}>
-            <SendMarks send={send} size="xs" />
-            <span
-              className={clsx(
-                "min-w-0 truncate text-[11px]",
-                sendState(send) === "failed" ? "text-red-600 dark:text-red-400" : "text-foreground/80",
-              )}
-            >
-              {[
-                // A post from another device came without its export's name.
-                send.foreign || send.variantName.toLowerCase().includes(send.kind) ? null : KIND_WORD[send.kind],
-                send.foreign ? null : send.variantName,
-                sendLine(send, tz, now),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </span>
-        )}
+        {facts.length > 0 && <span className="text-[11px] tabular-nums text-label">{facts.join(" · ")}</span>}
+      </span>
+      <FormatPills
+        pills={pills}
+        max={MAX_PILLS}
+        className="col-span-full row-start-2 flex min-w-0 flex-wrap gap-1.5 @[640px]:col-span-1 @[640px]:col-start-3 @[640px]:row-start-1 @[640px]:flex-col @[640px]:items-start"
+      />
+      <span className="-col-start-2 row-start-1 text-right font-mono text-[11px] leading-5 tabular-nums text-foreground">
+        {weekdayTime(item.at, tz).split(" ")[1]}
       </span>
     </button>
   );
@@ -88,7 +79,6 @@ export default function DaySheet({
   items,
   sendsByPiece,
   tz,
-  now,
   loading,
   onPick,
   onClose,
@@ -98,7 +88,6 @@ export default function DaySheet({
   /** Each piece's sends, newest first. */
   sendsByPiece: ReadonlyMap<string, readonly GallerySend[]>;
   tz: string;
-  now: number;
   loading: boolean;
   onPick: (item: CalendarItem) => void;
   onClose: () => void;
@@ -110,6 +99,7 @@ export default function DaySheet({
       label={label}
       onClose={onClose}
       data-day-sheet={day}
+      wide
       header={
         <span className="min-w-0">
           <b className="block truncate text-[15px] font-semibold text-foreground">{label}</b>
@@ -119,14 +109,13 @@ export default function DaySheet({
         </span>
       }
     >
-      <div className="flex flex-col gap-1.5">
+      <div className="@container flex flex-col gap-1.5">
         {items.map((item) => (
           <DayItem
             key={item.key}
             item={item}
-            send={item.kind === "send" ? item.send : (sendsByPiece.get(item.entry.id)?.[0] ?? null)}
+            pills={formatPills(item.entry, sendsOf(item, sendsByPiece), tz, day)}
             tz={tz}
-            now={now}
             onPick={onPick}
           />
         ))}

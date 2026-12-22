@@ -9,6 +9,18 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ## [Unreleased]
 
+### Added
+
+- The gallery remembers the formats a piece was exported in. A day's list shows them as pills beside each piece: the type, the size, the length and the file, under the network it was posted to, or a download arrow when it was only exported. A planned post is dashed with its date, a failed one is red. The sketch's panel shows them all. Pieces exported before this version show only what was posted.
+
+### Changed
+
+- The gallery's day panel is wider on a computer, with the pills in a column of their own.
+
+### Fixed
+
+- In the gallery's sketch panel, a long list of sends was squashed until its accounts and buttons were cut off. It scrolls now.
+
 ## [1.6.0] - 2026-12-22 — Strophoid
 
 ### Added

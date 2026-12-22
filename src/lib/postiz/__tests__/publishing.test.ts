@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 
+import type { SketchOption } from "@/types/sketch.types";
 import { DEFAULT_PHRASES } from "../pills";
 
 /**
@@ -500,6 +501,9 @@ describe("sending", () => {
       variant: {
         id: variant,
         name: variant === "reel" ? "Instagram Reel" : "Square still",
+        kind: variant === "reel" ? "video" : "image",
+        format: "mp4",
+        size: variant === "reel" ? { width: 1080, height: 1920 } : { width: 1080, height: 1080 },
       } as never,
       shape: {
         files: 1,
@@ -539,6 +543,7 @@ describe("sending", () => {
         ["reel", [reel]],
         ["square", [square]],
       ]),
+      piece: { options: { animation: { duration: 12, framerate: 60 } } as SketchOption },
       at: new Date("2026-11-15T09:00:00Z"),
       onFile: (n) => files.push(n),
     });
@@ -566,22 +571,27 @@ describe("sending", () => {
       files: 2,
       target: "schedule",
     });
+    const reelFormat = { name: "Instagram Reel", width: 1080, height: 1920, seconds: 12, file: "MP4", files: 1 };
+
     // Which post is which account's, for the Sent screen's states.
     expect(publication.posts).toEqual([
       {
         postId: "post1-0",
         channelId: "ig",
         story: false,
+        format: reelFormat,
       },
       {
         postId: "post1-1",
         channelId: "x",
         story: false,
+        format: { ...reelFormat, name: "Square still", height: 1080, seconds: null, file: "PNG" },
       },
       {
         postId: "post2-0",
         channelId: "ig",
         story: true,
+        format: reelFormat,
       },
     ]);
   });

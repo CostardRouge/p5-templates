@@ -2,12 +2,10 @@ import { pieceFacts } from "../facts";
 
 const piece = (options: Record<string, unknown>) => ({
   options,
-  width: 1080,
-  height: 1350,
 });
 
 describe("pieceFacts", () => {
-  it("says the canvas, the slides and the loop", () => {
+  it("says the slides and the loop", () => {
     expect(
       pieceFacts(
         piece({
@@ -18,7 +16,7 @@ describe("pieceFacts", () => {
           },
         }),
       ),
-    ).toEqual(["1080 × 1350", "3 slides", "12 s", "60 fps"]);
+    ).toEqual(["3 slides", "12 s"]);
   });
 
   it("leaves out what the document does not say", () => {
@@ -31,6 +29,6 @@ describe("pieceFacts", () => {
           },
         }),
       ),
-    ).toEqual(["1080 × 1350"]);
+    ).toEqual([]);
   });
 });
