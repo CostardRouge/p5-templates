@@ -32,6 +32,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   beside the control says it is left out.
 - **Background padding** for the breakdown, the specs, the HUD elements and the slide title: room added between the text
   and the edges of its background.
+- **Every slide, in every variant.** With several slides, Export has one switch, *This slide* or *All slides*, that applies
+  to the whole list; a variant added afterwards follows it.
 
 ### Changed
 
@@ -45,6 +47,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - In the docked layout, the controls panel no longer casts a shadow over the canvas.
 - Export opens on *Save*, even with a Postiz connected. *Publish* is one click away, and *Send again* or a line of the
   Plan still opens on it.
+- Signing in with Sésame shows what is happening: each step, and how many pieces have arrived. They come several at a
+  time, and the page then opens your gallery, wherever you signed in from.
 
 - **One sign-in brings your Postiz too.** Signing in with Sésame on a new device now fetches your work at once,
   then goes on to the Postiz you connected on another device: its page asks you to authorise this browser and
@@ -68,6 +72,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A download is no longer cut short when the browser is slow to take the file, as Safari can be while it asks whether to
+  allow downloads.
 - A background's outline no longer runs over the text when its corners are rounded: the background widens by what the
   radius needs. In the breakdown, bars and colour chips now sit level with the letters, and a group too big for the
   canvas is set smaller instead of running off it.
