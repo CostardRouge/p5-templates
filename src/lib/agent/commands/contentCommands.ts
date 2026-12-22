@@ -577,7 +577,7 @@ export function contentCommands( h: StudioHandles ): CommandSpec[] {
     {
       id: "content.toggle",
       title: "Show or hide a content item",
-      description: "Show or hide an item, as its eye button does (only items that have one).",
+      description: "Show or hide an item, as its eye button does.",
       params: {
         ...PATH_PARAM,
         enabled: {
@@ -586,19 +586,11 @@ export function contentCommands( h: StudioHandles ): CommandSpec[] {
         }
       },
       run( params ) {
-        const {
-          item
-        } = itemAt(
+        // Refuses a path that names no item.
+        itemAt(
           h,
           params.path
         );
-
-        if ( typeof item.enabled !== "boolean" ) {
-          throw new CommandError(
-            "invalid",
-            `a ${ String( item.type ) } item has no show/hide switch`
-          );
-        }
         h.setValue(
           `${ String( params.path ) }.enabled`,
           params.enabled

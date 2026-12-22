@@ -55,6 +55,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - Deployment is event-driven: GHCR image plus a Watchtower HTTP API call on a NAS, replacing registry polling → `deployment.md`.
 - Analytics is self-hosted Umami with auto-track off and a hand-rolled pageview queue; an empty website id disables it → `architecture.md`, `docs/analytics.md`.
 - Dev-only studio affordances are hidden behind a menu toggle, off by default, so the app reads and screenshots as the shipped product → `studio-ui.md`.
+- Every layer has its eye (2026-12-22): a top-level `enabled` on every content item, honoured once in `slides.render()` and once in the drag targets, never per renderer → `studio-ui.md`.
 - HUD telemetry widgets are ten standalone `hud-*` content-item types (own style, own layer row, eye toggle); the legacy single `hud` container is expanded lazily on read, before the zod parse → `studio-ui.md`.
 - A 3D vector on the canvas is ONE `hud-vector3d` element with a `view` switch (box, three planes, map + depth, axis bars, gizmo): one p5-free display list feeds both the widget and the inspector's live tiles; right-click on canvas switches the view; quick-add picks gizmo for a direction, box for a position → `studio-ui.md`, `canvas-interaction.md`.
 - A telemetry widget is chosen by the **value shape** it reads, not by the control's look: that decides the quick-add menu, what a source picker lists, and when a new kind is worth minting → `studio-ui.md`.

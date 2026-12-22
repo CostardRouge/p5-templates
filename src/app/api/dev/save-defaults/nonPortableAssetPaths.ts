@@ -38,7 +38,7 @@ export function isNonPortableAssetPath( value: unknown ): boolean {
   return ASSET_EXTENSION_RE.test( value );
 }
 
-/** Walks a changed leaf value (scalar or array) for every non-portable asset path it contains. */
+/** Walks a value (scalar, array or object — a whole slide) for every non-portable asset path it contains. */
 export function findNonPortableAssetPaths( value: unknown ): string[] {
   if ( typeof value === "string" ) {
     return isNonPortableAssetPath( value ) ? [
@@ -48,6 +48,10 @@ export function findNonPortableAssetPaths( value: unknown ): string[] {
 
   if ( Array.isArray( value ) ) {
     return value.flatMap( findNonPortableAssetPaths );
+  }
+
+  if ( typeof value === "object" && value !== null ) {
+    return Object.values( value ).flatMap( findNonPortableAssetPaths );
   }
 
   return [];

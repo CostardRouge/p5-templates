@@ -62,6 +62,41 @@ export interface SyncResult {
   postizPending: boolean;
 }
 
+/** The pieces brought here so far, out of those this sync has to bring. */
+export interface PullProgress {
+  done: number;
+  total: number;
+}
+
+/** Pieces fetched at once: a new device brings hundreds, and each is a document plus its pictures. */
+const PULLS_AT_ONCE = 6;
+
+/** `task` over every item, a few at a time, the answers in the items' order. */
+export async function mapPooled<T, R>(
+  items: readonly T[], atOnce: number, task: ( item: T ) => Promise<R>
+): Promise<R[]> {
+  const answers: R[] = new Array<R>( items.length );
+  let next = 0;
+
+  await Promise.all( Array.from(
+    {
+      length: Math.min(
+        atOnce,
+        items.length
+      )
+    },
+    async() => {
+      while ( next < items.length ) {
+        const index = next++;
+
+        answers[ index ] = await task( items[ index ] );
+      }
+    }
+  ) );
+
+  return answers;
+}
+
 function memoryFor( sub: string ): Memory {
   try {
     const raw = JSON.parse( localStorage.getItem( MEMORY_KEY ) ?? "null" ) as Memory | null;
@@ -222,7 +257,9 @@ export async function pieceFrom( doc: Record<string, unknown> ): Promise<Gallery
   };
 }
 
-async function syncGallery( memory: Memory ): Promise<Pick<SyncResult, "pushed" | "pulled" | "deleted">> {
+async function syncGallery(
+  memory: Memory, onPull?: ( progress: PullProgress ) => void
+): Promise<Pick<SyncResult, "pushed" | "pulled" | "deleted">> {
   const store = getGalleryStore();
   const [
     local,
@@ -294,23 +331,37 @@ async function syncGallery( memory: Memory ): Promise<Pick<SyncResult, "pushed" 
     }
   }
 
-  const fresh: GalleryEntry[] = [];
+  const total = plan.pull.length;
+  let done = 0;
 
-  for ( const id of plan.pull ) {
-    const doc = await getDoc<Record<string, unknown>>( id );
+  onPull?.( {
+    done,
+    total
+  } );
 
-    if ( !doc?.doc ) {
-      continue;
+  const fresh = ( await mapPooled(
+    plan.pull,
+    PULLS_AT_ONCE,
+    async( id ) => {
+      const doc = await getDoc<Record<string, unknown>>( id );
+      const entry = doc?.doc ? await pieceFrom( doc.doc ) : null;
+
+      if ( doc && entry ) {
+        known[ id ] = {
+          etag: doc.etag,
+          hash: pieceHash( entry )
+        };
+      }
+      done += 1;
+      onPull?.( {
+        done,
+        total
+      } );
+
+      return entry;
     }
+  ) ).filter( ( entry ) => entry !== null );
 
-    const entry = await pieceFrom( doc.doc );
-
-    fresh.push( entry );
-    known[ id ] = {
-      etag: doc.etag,
-      hash: pieceHash( entry )
-    };
-  }
   if ( fresh.length ) {
     // Pruning past the cap deletes the oldest here; the next sync deletes them there too.
     await store.addMany( fresh );
@@ -412,7 +463,7 @@ async function syncSettings( memory: Memory ): Promise<Pick<SyncResult, "reload"
 let running: Promise<SyncResult | null> | null = null;
 
 /** Sync now; null when signed out. One at a time per tab, and across tabs under a Web Lock. */
-export function syncNow(): Promise<SyncResult | null> {
+export function syncNow( onPull?: ( progress: PullProgress ) => void ): Promise<SyncResult | null> {
   if ( !running ) {
     const run = async(): Promise<SyncResult | null> => {
       const session = getSession();
@@ -422,7 +473,10 @@ export function syncNow(): Promise<SyncResult | null> {
       }
 
       const memory = memoryFor( session.sub );
-      const gallery = await syncGallery( memory );
+      const gallery = await syncGallery(
+        memory,
+        onPull
+      );
       const settings = await syncSettings( memory );
 
       memory.syncedAt = Date.now();

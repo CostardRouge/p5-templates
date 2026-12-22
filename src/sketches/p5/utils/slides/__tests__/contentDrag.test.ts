@@ -763,6 +763,49 @@ describe(
         expect( down.defaultPrevented ).toBe( false );
       }
     );
+
+    it.each( [
+      "text",
+      "image",
+      "sketch"
+    ] )(
+      "does not target a hidden %s, whose last bounds may still stand",
+      ( type ) => {
+        store = {
+          content: [
+            {
+              type,
+              enabled: false,
+              position: {
+                x: 0.5,
+                y: 0.5
+              }
+            }
+          ]
+        };
+        // Drawn a moment ago, then switched off.
+        beginItemBounds(
+          "global",
+          0
+        );
+        reportItemBounds(
+          400,
+          400,
+          200,
+          200
+        );
+        endItemBounds();
+        registerContentDrag();
+
+        const down = pressAt(
+          "pointerdown",
+          500,
+          500
+        );
+
+        expect( down.defaultPrevented ).toBe( false );
+      }
+    );
   }
 );
 

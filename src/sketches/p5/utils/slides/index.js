@@ -256,6 +256,12 @@ const slides = {
     source?.content?.forEach( (
       rawItem, index
     ) => {
+      // The layer's eye, for every type at once: an item switched off draws
+      // nothing, plays nothing and reports no bounds.
+      if ( rawItem?.enabled === false ) {
+        return;
+      }
+
       const item = resolveDraggedItem(
         scope,
         index,

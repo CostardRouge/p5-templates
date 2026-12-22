@@ -21,6 +21,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - **A breakdown you can hide, or switch off.** *Show the panel* hides only the text over the canvas: the sketch still
   builds itself, group by group, and its clicks still sound. *Animate the sketch*, which is also the eye on its layer,
   switches the whole breakdown off. Either way, every setting is kept.
+- **An eye on every layer.** Text, titles, images, backgrounds, corner labels, specs and QR codes can now be hidden from
+  the layers list and shown again, as HUD elements and sketches already could. A hidden layer is greyed in the list,
+  keeps its settings, and is left out of the preview and of exports.
 - **The breakdown's steps, as a list to tick.** Its settings show every step in the order it plays, with where each
   value starts and ends. Untick a parameter or a whole group to leave it out: it keeps its final value and the panel
   does not mention it. The step playing now is lit, and a click on one goes to it. This replaces the *Steps* menu and
@@ -35,6 +38,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   back. A choice can also show as a row of buttons, with every option in sight.
 - **Background padding** for the breakdown, the specs, the HUD elements and the slide title: room added between the text
   and the edges of its background.
+- **Every slide, in every variant.** With several slides, Export has one switch, *This slide* or *All slides*, that applies
+  to the whole list; a variant added afterwards follows it.
 
 ### Changed
 
@@ -48,6 +53,11 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   name alone; both had a progress bar that measured nothing.
 - In the docked layout, the play bar now sits between the inspector and the layers, under the filmstrip, so
   both side panels reach the bottom of the screen.
+- In the docked layout, the controls panel no longer casts a shadow over the canvas.
+- Export opens on *Save*, even with a Postiz connected. *Publish* is one click away, and *Send again* or a line of the
+  Plan still opens on it.
+- Signing in with Sésame shows what is happening: each step, and how many pieces have arrived. They come several at a
+  time, and the page then opens your gallery, wherever you signed in from.
 
 - **One sign-in brings your Postiz too.** Signing in with Sésame on a new device now fetches your work at once,
   then goes on to the Postiz you connected on another device: its page asks you to authorise this browser and
@@ -71,6 +81,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A download is no longer cut short when the browser is slow to take the file, as Safari can be while it asks whether to
+  allow downloads.
 - A MIDI controller unplugged while a key is down no longer leaves that note held, and it works again once plugged back
   in. The same goes for a tab hidden with a key down.
 - Two sketches on one page that ask for different MIDI inputs no longer take the port from each other on every frame.

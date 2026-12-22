@@ -40,6 +40,7 @@ The outline is **what a press picks up** (the drawn rectangle, or the pick-up di
 - `background` — fills the canvas, has no position.
 - `meta` — four corner labels, each pinned to its corner by design; the schema carries no per-corner position, and giving it one would turn a "corner metadata overlay" into four loose texts.
 - HUD `crosshairs` (placed by its data source) and `boundingBox` (a region rect); the five offset-anchored widgets are each their own grab target.
+- Any item hidden by its layer's eye (`enabled: false`), whatever its type (`studio-ui.md`, « Every layer has its eye »).
 - A `breakdown` with `placement: "roaming"` — it ignores `item.position` entirely, so it is excluded *before* the hit-test, or the anchor-disc fallback would grab it at a position it never uses.
 
 ## A right-click on an item can open a canvas menu (2026-10-10)

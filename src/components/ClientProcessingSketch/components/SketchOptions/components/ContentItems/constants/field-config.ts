@@ -684,6 +684,12 @@ const hudBlendField: FieldConfig = {
   } ) )
 };
 
+// The layer row's eye, repeated as the first field of the layer's own settings.
+const layerVisibleField: FieldConfig = {
+  label: "Visible",
+  component: "checkbox"
+};
+
 const hudEnabledField: FieldConfig = {
   label: "Enabled",
   component: "checkbox"
@@ -1768,6 +1774,7 @@ const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
 
 export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
   meta: {
+    enabled: layerVisibleField,
     fill: {
       label: "Fill",
       component: "color"
@@ -2042,6 +2049,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   specs: {
+    enabled: layerVisibleField,
     style: {
       label: "Style",
       component: "select",
@@ -2617,6 +2625,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     ...hudElementStyleFields
   },
   text: {
+    enabled: layerVisibleField,
     content: {
       label: "Content",
       component: "textarea"
@@ -2707,6 +2716,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     // We can add more fields here and they will auto-generate
   },
   title: {
+    enabled: layerVisibleField,
     content: {
       label: "Content",
       component: "textarea"
@@ -2810,6 +2820,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   background: {
+    enabled: layerVisibleField,
     background: {
       label: "Background color",
       component: "color"
@@ -2845,6 +2856,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   image: {
+    enabled: layerVisibleField,
     source: {
       label: "Source",
       component: "image"
@@ -2924,6 +2936,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   "images-stack": {
+    enabled: layerVisibleField,
     sources: {
       label: "Sources",
       component: "images-stack"
@@ -3002,10 +3015,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       label: "Sketch",
       component: "sketch-picker"
     },
-    enabled: {
-      label: "Visible",
-      component: "checkbox"
-    },
+    enabled: layerVisibleField,
     position: {
       label: "Position",
       component: "vector2d",
@@ -3100,10 +3110,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   sequence: {
-    enabled: {
-      label: "Visible",
-      component: "checkbox"
-    },
+    enabled: layerVisibleField,
     // Each row is one scene; the kind selector inside it swaps the row's
     // fields, and a new row is a whole default scene (SequenceSceneSchema).
     scenes: {
@@ -3323,6 +3330,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   qrcode: {
+    enabled: layerVisibleField,
     domainOverride: {
       label: "Domain override",
       component: "text",
