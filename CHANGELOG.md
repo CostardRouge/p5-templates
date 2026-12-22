@@ -65,6 +65,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- Links and the back button work while a slow sketch plays. With a sketch too heavy for the screen's rhythm, a click on a
+  link could do nothing until you paused it.
 - A sketch keeps its round strokes, its outlines and its text settings when the canvas changes size — another slide
   format, an export at another size, an embed whose frame is resized. Strokes used to turn square or vanish until the
   page was reloaded, so a piece exported at another size than the sketch's own can look different from before: it now

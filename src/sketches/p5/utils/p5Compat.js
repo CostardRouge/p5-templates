@@ -16,6 +16,9 @@ import {
   installFontLayout
 } from "./p5Font.js";
 import {
+  installLoop
+} from "./p5Loop.js";
+import {
   installWebglPoints
 } from "./p5Points.js";
 import {
@@ -189,6 +192,7 @@ export function installP5Compat( P5 ) {
   P5.loadingAnimation = false;
 
   P5.prototype.redraw = redrawNow;
+  installLoop( P5 );
   P5.Vector = createSketchVector( P5.Vector );
   installSketchColor( P5 );
   installCanvas2dDrawing( P5 );

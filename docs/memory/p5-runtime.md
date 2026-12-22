@@ -9,6 +9,7 @@ Read before touching `src/sketches/p5/utils/p5*.js`, `sketch.js` (`loadP5Class`,
 | Module | What 2.x does otherwise | What it costs without it |
 | --- | --- | --- |
 | `p5Compat.js` | `redraw()` async; every call argument-validated; white loading veil; buffers forgotten by `remove()`; a buffer carries only part of `p5.prototype`; `p5.Image` size rounded; `Graphics.width` / `height` read-only | half the frame rate, leaked WebGL contexts, broken sketch layers |
+| `p5Loop.js` | the next frame asked for as soon as one ends (1.x too) | links dead while a slow sketch plays |
 | `p5Vector.js` | a vector has as many dimensions as arguments; `z` on a 2D one is ignored | silently flat 3D |
 | `p5Color.js` | colours through colorjs.io, channels truncated, not rounded | ±1 levels everywhere, several times slower |
 | `p5Canvas2d.js` | each circle or line builds a Shape and a Path2D | 2D sketches slower than on 1.x |
@@ -29,6 +30,10 @@ It is also why 2.x is *faster* here: the direct 2D path, the plain-field vectors
 
 - 2026-12-22 — **A resize keeps the 2D state in 2.x and lost it in 1.x** (caps, stroke, fill after a slide of another size, an export at another size, a `s=fill` embed). Kept on purpose: it is what the sketch looks like when opened at that size.
 - 2026-12-22 — **2.x has no touch callbacks**: a finger arrives as `mousePressed` / `mouseDragged` / `mouseReleased`, so the engine's `engine-touch-*` events are gone (nothing listened to them).
+
+## A slow sketch makes room for the page
+
+2026-12-22 — **A sketch whose draw outlasts its frame starved navigation**: back-to-back frames leave React one 5 ms slice each, and a transition starts over at every more urgent update — `AnimationProgressionBar` sends one per slow frame — so a link or `router.push` never landed (`noise-grid-v9`, `peaks-plane`, `trace-vectors-sf-height`: nothing in 12 s). `p5Loop.js` replaces p5's `_draw`: a draw over half its frame asks for the next one through a `background` task (at most 100 ms; a 16 ms timer where `scheduler.postTask` is missing), every 250 ms. Measured: links, `push` and back land in 0.02–0.6 s (0.8 s with the timer); 28 fps → 27, 60 stays 60. **Rejected, measured**: `setTimeout( 0 )` and `scheduler.yield()` do not help (one slice again); making room after EVERY frame costs a fifth of the rate at 28 fps, because a late `requestAnimationFrame` misses a refresh. **How to apply**: a pending frame may have no animation-frame handle yet, so cancel with `cancelNextFrame`, never by `_requestAnimId`. Capture never goes through `_draw`. Three.js and GSAP loops were not touched. **Trap**: `noise-grid-v9` adds a drift step per live frame drawn, so its captured pixels depend on how many frames ran before the capture; `bench-catalogue` reports a difference there that is not one.
 
 ## Loaders are promises; the wrappers hand out placeholders
 
