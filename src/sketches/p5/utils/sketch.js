@@ -7,6 +7,9 @@ import options, {
   disposeInteractionOnReset
 } from "./options";
 import {
+  resetProbes
+} from "./probe.js";
+import {
   registerAnimationBridge
 } from "@/lib/animationBridge";
 import {
@@ -641,6 +644,9 @@ const sketch = {
     // promises too, or whenLoaded() would wait on the previous sketch's fonts.
     string.fonts.loaded = {};
     string.fonts.ready = {};
+
+    // The studio reads probes off a bridge that outlives this runtime.
+    resetProbes();
 
     // Reset animation time so the next sketch starts at t=0
     time.reset();
