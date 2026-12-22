@@ -1,13 +1,7 @@
-import {
-  RecordingQueueService
-} from "./RecordingQueueService";
-import {
-  RecordingWorkerService
-} from "./RecordingWorkerService";
+import { RecordingQueueService } from "./RecordingQueueService";
+import { RecordingWorkerService } from "./RecordingWorkerService";
 import Redis from "@/lib/connections/redis";
-import {
-  JobStatusEnum, QueueHealthResponse
-} from "@/types/recording.types";
+import { JobStatusEnum, QueueHealthResponse } from "@/types/recording.types";
 
 export class RecordingService {
   private static instance: RecordingService | null = null;
@@ -22,19 +16,19 @@ export class RecordingService {
   }
 
   public static getInstance(): RecordingService {
-    if ( !RecordingService.instance ) {
+    if (!RecordingService.instance) {
       RecordingService.instance = new RecordingService();
     }
     return RecordingService.instance;
   }
 
-  public async enqueueRecording( {
+  public async enqueueRecording({
     sketch,
     options,
     status,
     files,
     jobId,
-    thumbnails
+    thumbnails,
   }: {
     status: JobStatusEnum;
     sketch: string;
@@ -42,33 +36,31 @@ export class RecordingService {
     files: File[];
     jobId?: string;
     thumbnails?: Record<string, string>;
-  } ): Promise<string> {
-    return this.queueService.enqueueRecording( {
+  }): Promise<string> {
+    return this.queueService.enqueueRecording({
       sketch,
       options,
       status,
       files,
       jobId,
-      thumbnails
-    } );
+      thumbnails,
+    });
   }
 
-  public async startRecording(
-    jobId: string, sketch: string
-  ): Promise<void> {
+  public async startRecording(jobId: string, sketch: string): Promise<void> {
     await this.queueService.getQueue().add(
       "process-recording",
       {
         jobId,
-        sketch
+        sketch,
       },
       {
         jobId,
         priority: 1,
         delay: 0,
         removeOnFail: true,
-        removeOnComplete: true
-      }
+        removeOnComplete: true,
+      },
     );
   }
 
@@ -77,73 +69,39 @@ export class RecordingService {
   }
 
   public async pauseProcessing(): Promise<void> {
-    await Promise.all( [
-      this.queueService.pauseQueue(),
-      this.workerService.pauseWorker()
-    ] );
+    await Promise.all([this.queueService.pauseQueue(), this.workerService.pauseWorker()]);
   }
 
   public async resumeProcessing(): Promise<void> {
-    await Promise.all( [
-      this.queueService.resumeQueue(),
-      this.workerService.resumeWorker()
-    ] );
+    await Promise.all([this.queueService.resumeQueue(), this.workerService.resumeWorker()]);
   }
 
   public async shutdown(): Promise<void> {
-    console.log( "[Service] Initiating graceful shutdown..." );
+    console.log("[Service] Initiating graceful shutdown...");
 
     try {
-      await Promise.all( [
-        this.workerService.closeWorker(),
-        this.queueService.closeQueue()
-      ] );
+      await Promise.all([this.workerService.closeWorker(), this.queueService.closeQueue()]);
 
       await Redis.disconnect();
 
-      console.log( "[Service] Graceful shutdown completed" );
-    } catch( error ) {
-      console.error(
-        "[Service] Error during shutdown:",
-        error
-      );
+      console.log("[Service] Graceful shutdown completed");
+    } catch (error) {
+      console.error("[Service] Error during shutdown:", error);
       throw error;
     }
   }
 
   private setupSignalHandlers(): void {
-    process.on(
-      "SIGTERM",
-      this.shutdown.bind( this )
-    );
-    process.on(
-      "SIGINT",
-      this.shutdown.bind( this )
-    );
+    process.on("SIGTERM", this.shutdown.bind(this));
+    process.on("SIGINT", this.shutdown.bind(this));
 
-    process.on(
-      "unhandledRejection",
-      (
-        reason, promise
-      ) => {
-        console.error(
-          "Unhandled Rejection at:",
-          promise,
-          "reason:",
-          reason
-        );
-      }
-    );
+    process.on("unhandledRejection", (reason, promise) => {
+      console.error("Unhandled Rejection at:", promise, "reason:", reason);
+    });
 
-    process.on(
-      "uncaughtException",
-      async( error ) => {
-        console.error(
-          "Uncaught Exception:",
-          error
-        );
-        await this.shutdown();
-      }
-    );
+    process.on("uncaughtException", async (error) => {
+      console.error("Uncaught Exception:", error);
+      await this.shutdown();
+    });
   }
 }

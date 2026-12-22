@@ -1,24 +1,18 @@
 "use client";
 
-import {
-  useEffect, useState
-} from "react";
+import { useEffect, useState } from "react";
 import GalleryPage from "@/components/GalleryPage/GalleryPage";
-import {
-  GALLERY_COOKIE, readGalleryPrefs, type GalleryPrefs
-} from "@/lib/gallery/view";
-import {
-  localDay
-} from "@/lib/postiz/rhythm";
+import { GALLERY_COOKIE, readGalleryPrefs, type GalleryPrefs } from "@/lib/gallery/view";
+import { localDay } from "@/lib/postiz/rhythm";
 
 /** The cookie's raw value, read in the browser. */
-function readCookie( name: string ): string | undefined {
-  const prefix = `${ name }=`;
+function readCookie(name: string): string | undefined {
+  const prefix = `${name}=`;
 
   return document.cookie
-    .split( "; " )
-    .find( ( part ) => part.startsWith( prefix ) )
-    ?.slice( prefix.length );
+    .split("; ")
+    .find((part) => part.startsWith(prefix))
+    ?.slice(prefix.length);
 }
 
 /**
@@ -30,31 +24,22 @@ function readCookie( name: string ): string | undefined {
  * IndexedDB, in the browser, either way.
  */
 export default function GalleryFromCookie() {
-  const [
-    prefs,
-    setPrefs
-  ] = useState<GalleryPrefs | null>( null );
+  const [prefs, setPrefs] = useState<GalleryPrefs | null>(null);
 
-  useEffect(
-    () => {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the cookie only exists in the browser
-      setPrefs( readGalleryPrefs( readCookie( GALLERY_COOKIE ) ) );
-    },
-    []
-  );
+  useEffect(() => {
+    // biome-ignore lint/nursery/useReactCompiler: the cookie only exists in the browser
+    setPrefs(readGalleryPrefs(readCookie(GALLERY_COOKIE)));
+  }, []);
 
-  if ( !prefs ) {
+  if (!prefs) {
     return null;
   }
 
   return (
     <GalleryPage
-      initialView={ prefs.view }
-      initialTimeZone={ prefs.timeZone }
-      initialToday={ localDay(
-        new Date(),
-        prefs.timeZone
-      ) }
+      initialView={prefs.view}
+      initialTimeZone={prefs.timeZone}
+      initialToday={localDay(new Date(), prefs.timeZone)}
     />
   );
 }

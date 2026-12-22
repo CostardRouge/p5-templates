@@ -1,30 +1,12 @@
 "use client";
 
-import React from "react";
 import clsx from "clsx";
-import {
-  Copy, Trash2
-} from "lucide-react";
-import type {
-  ExportSize, ExportVariant
-} from "@/lib/export/variants";
-import type {
-  ExportItemState
-} from "@/lib/export/runExportBatch";
-import type {
-  RecordingFormat
-} from "@/engines/recording";
-import PhaseMeter, {
-  ProgressWipe, statusLabel
-} from "./ExportProgress";
-import {
-  VariantDelivery,
-  VariantName,
-  VariantOutput,
-  VariantRate,
-  VariantSize,
-  VariantSlides
-} from "./VariantFields";
+import { Copy, Trash2 } from "lucide-react";
+import type { ExportSize, ExportVariant } from "@/lib/export/variants";
+import type { ExportItemState } from "@/lib/export/runExportBatch";
+import type { RecordingFormat } from "@/engines/recording";
+import PhaseMeter, { ProgressWipe, statusLabel } from "./ExportProgress";
+import { VariantDelivery, VariantName, VariantOutput, VariantRate, VariantSize, VariantSlides } from "./VariantFields";
 
 /**
  * The table's column tracks, declared once.
@@ -70,7 +52,7 @@ type VariantTableRowProps = {
   removable: boolean;
   /** Present once this variant's files are in hand and can be previewed. */
   onPreview?: () => void;
-  onPatch: ( patch: Partial<ExportVariant> ) => void;
+  onPatch: (patch: Partial<ExportVariant>) => void;
   onDuplicate: () => void;
   onRemove: () => void;
   /**
@@ -107,7 +89,7 @@ type VariantTableRowProps = {
  * meter's 3px strip is reserved on every row, running or not, so a run cannot
  * make the table grow.
  */
-export default function VariantTableRow( {
+export default function VariantTableRow({
   variant,
   nativeSize,
   nativeFramerate,
@@ -123,21 +105,20 @@ export default function VariantTableRow( {
   onPatch,
   onDuplicate,
   onRemove,
-  publish
-}: VariantTableRowProps ) {
+  publish,
+}: VariantTableRowProps) {
   const fields = {
     variant,
     running,
-    onPatch
+    onPatch,
   };
   const isRunning = state?.status === "running";
-  const showSlideCounter =
-    isRunning && state.slide !== undefined && ( state.slideCount ?? 0 ) > 1;
+  const showSlideCounter = isRunning && state.slide !== undefined && (state.slideCount ?? 0) > 1;
 
   return (
     <div
       role="row"
-      className={ clsx(
+      className={clsx(
         VARIANT_GRID,
         // `isolate` keeps the wipe's blend inside this row, and the opaque
         // background is what it inverts against.
@@ -148,163 +129,120 @@ export default function VariantTableRow( {
         "relative isolate h-[52px] items-center border-b border-theme bg-background last:border-b-0 md:h-[38px]",
         // Publish renders only the chosen variant: the others step back,
         // still editable.
-        publish && !publish.chosen && "[&>[role=cell]:not(:first-child)]:opacity-45"
-      ) }
+        publish && !publish.chosen && "[&>[role=cell]:not(:first-child)]:opacity-45",
+      )}
     >
-      <div
-        role="cell"
-        className={ clsx(
-          CELL,
-          publish?.onChoose && "flex items-center gap-1.5"
-        ) }
-      >
+      <div role="cell" className={clsx(CELL, publish?.onChoose && "flex items-center gap-1.5")}>
         {publish?.onChoose && (
           <button
             type="button"
             role="radio"
-            aria-checked={ publish.chosen }
-            aria-label={ `Post ${ variant.name }` }
-            disabled={ running || !publish.postsAs }
-            title={ publish.reason ?? `Post ${ variant.name }` }
-            onClick={ publish.onChoose }
-            className={ clsx(
+            aria-checked={publish.chosen}
+            aria-label={`Post ${variant.name}`}
+            disabled={running || !publish.postsAs}
+            title={publish.reason ?? `Post ${variant.name}`}
+            onClick={publish.onChoose}
+            className={clsx(
               "grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors disabled:opacity-30 pointer-coarse:h-5 pointer-coarse:w-5",
-              publish.chosen ? "border-foreground" : "border-label hover:border-foreground"
-            ) }
+              publish.chosen ? "border-foreground" : "border-label hover:border-foreground",
+            )}
           >
             {publish.chosen && <span className="h-2 w-2 rounded-full bg-foreground" />}
           </button>
         )}
-        <VariantName { ...fields } className={ publish && !publish.chosen ? "text-[11.5px] opacity-60" : undefined } />
+        <VariantName {...fields} className={publish && !publish.chosen ? "text-[11.5px] opacity-60" : undefined} />
       </div>
 
-      <div role="cell" className={ CELL }>
-        <VariantSize
-          { ...fields }
-          nativeSize={ nativeSize }
-          mixedSizes={ mixedSizes }
-        />
+      <div role="cell" className={CELL}>
+        <VariantSize {...fields} nativeSize={nativeSize} mixedSizes={mixedSizes} />
       </div>
 
-      <div role="cell" className={ CELL }>
-        <VariantOutput { ...fields } supportedFormats={ supportedFormats } />
+      <div role="cell" className={CELL}>
+        <VariantOutput {...fields} supportedFormats={supportedFormats} />
       </div>
 
-      <div
-        role="cell"
-        className={ clsx(
-          CELL,
-          NARROW_HIDDEN,
-          "font-mono text-[11px] tabular-nums"
-        ) }
-      >
-        <VariantRate { ...fields } nativeFramerate={ nativeFramerate } />
+      <div role="cell" className={clsx(CELL, NARROW_HIDDEN, "font-mono text-[11px] tabular-nums")}>
+        <VariantRate {...fields} nativeFramerate={nativeFramerate} />
       </div>
 
       {/* Which slide a run is on belongs in the Slides cell, not appended to
           the status: a ` · slide 2/7` tacked onto a label is one more string
           that changes width while the run reports. */}
-      <div role="cell" className={ clsx(
-        CELL,
-        NARROW_HIDDEN
-      ) }
-      >
+      <div role="cell" className={clsx(CELL, NARROW_HIDDEN)}>
         {showSlideCounter ? (
           <span className="font-mono text-[11px] tabular-nums text-foreground/80">
             {state.slide}/{state.slideCount}
           </span>
         ) : (
-          <VariantSlides { ...fields } slideCount={ slideCount } />
+          <VariantSlides {...fields} slideCount={slideCount} />
         )}
       </div>
 
       {/* Output: what comes back, and — once running — how far along it is. */}
-      <div
-        role="cell"
-        className={ clsx(
-          CELL,
-          "flex flex-col items-end justify-center gap-1 text-[11px]"
-        ) }
-      >
+      <div role="cell" className={clsx(CELL, "flex flex-col items-end justify-center gap-1 text-[11px]")}>
         {state && state.status !== "queued" ? (
           onPreview && state.status === "done" ? (
             <button
               type="button"
-              onClick={ onPreview }
-              title={ delivered
-                ? "See what this produced"
-                : "Ready, not saved yet — open it to save" }
-              className={ clsx(
+              onClick={onPreview}
+              title={delivered ? "See what this produced" : "Ready, not saved yet — open it to save"}
+              className={clsx(
                 "rounded-md px-1 py-0.5 font-mono tabular-nums underline decoration-dotted underline-offset-2 transition-colors hover:bg-hover",
-                delivered ? "text-green-500" : "text-foreground/80"
-              ) }
-            >
-              {statusLabel(
-                state,
-                delivered
+                delivered ? "text-green-500" : "text-foreground/80",
               )}
+            >
+              {statusLabel(state, delivered)}
             </button>
           ) : (
             <span
-              title={ state.error }
-              className={ clsx(
+              title={state.error}
+              className={clsx(
                 "px-1 font-mono tabular-nums",
                 state.status === "failed" && "text-red-500",
-                state.status === "done" && delivered && "text-green-500"
-              ) }
-            >
-              {statusLabel(
-                state,
-                delivered
+                state.status === "done" && delivered && "text-green-500",
               )}
+            >
+              {statusLabel(state, delivered)}
             </span>
           )
         ) : publish ? (
           <span
-            title={ publish.reason ?? undefined }
-            className={ clsx(
-              "px-1 font-mono tabular-nums",
-              publish.postsAs ? "text-foreground" : "text-label"
-            ) }
+            title={publish.reason ?? undefined}
+            className={clsx("px-1 font-mono tabular-nums", publish.postsAs ? "text-foreground" : "text-label")}
           >
             {publish.postsAs ?? "—"}
           </span>
         ) : (
-          <VariantDelivery { ...fields } slideSpan={ slideSpan } align="right" />
+          <VariantDelivery {...fields} slideSpan={slideSpan} align="right" />
         )}
 
         {/* Reserved on every row, drawn only once the batch has said something
             about this variant: the height is constant either way. */}
-        <div className="h-[3px] w-full">
-          {state && <PhaseMeter kind={ variant.kind } state={ state } />}
-        </div>
+        <div className="h-[3px] w-full">{state && <PhaseMeter kind={variant.kind} state={state} />}</div>
       </div>
 
-      <div
-        role="cell"
-        className="flex items-center justify-end gap-0.5 pr-2"
-      >
+      <div role="cell" className="flex items-center justify-end gap-0.5 pr-2">
         <button
           type="button"
-          disabled={ running }
-          aria-label={ `Duplicate ${ variant.name }` }
-          onClick={ onDuplicate }
+          disabled={running}
+          aria-label={`Duplicate ${variant.name}`}
+          onClick={onDuplicate}
           className="rounded-md p-2 text-label transition-colors hover:bg-hover hover:text-foreground disabled:opacity-30 md:p-1"
         >
           <Copy className="h-3.5 w-3.5 md:h-3 md:w-3" />
         </button>
         <button
           type="button"
-          disabled={ running || !removable }
-          aria-label={ `Remove ${ variant.name }` }
-          onClick={ onRemove }
+          disabled={running || !removable}
+          aria-label={`Remove ${variant.name}`}
+          onClick={onRemove}
           className="rounded-md p-2 text-label transition-colors hover:bg-hover hover:text-foreground disabled:opacity-30 md:p-1"
         >
           <Trash2 className="h-3.5 w-3.5 md:h-3 md:w-3" />
         </button>
       </div>
 
-      {isRunning && <ProgressWipe percentage={ state.percentage } />}
+      {isRunning && <ProgressWipe percentage={state.percentage} />}
     </div>
   );
 }

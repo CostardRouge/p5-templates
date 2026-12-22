@@ -4,7 +4,7 @@
 export const dynamic = "force-static";
 
 export function GET() {
-  return Response.json( {
-    backendRecording: false
-  } );
+  return Response.json({
+    backendRecording: false,
+  });
 }

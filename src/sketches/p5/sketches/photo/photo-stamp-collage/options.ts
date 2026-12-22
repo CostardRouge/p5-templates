@@ -3,17 +3,17 @@ import getTestImagePaths from "@/utils/getTestImagePaths";
 // One entry per photo: the image, where its stamp sits on the paper, and which
 // detail of it the stamp magnifies. Clicking the canvas writes both onto the
 // photo that is on screen, so each photo keeps its own framing.
-const items = ( await getTestImagePaths() ).map( ( photo ) => ( {
+const items = (await getTestImagePaths()).map((photo) => ({
   photo,
   position: {
     x: 0.5,
-    y: 0.27
+    y: 0.27,
   },
   focus: {
     x: 0.5,
-    y: 0.5
-  }
-} ) );
+    y: 0.5,
+  },
+}));
 
 // Default values only
 export const formValues = {
@@ -24,7 +24,7 @@ export const formValues = {
     height: 0.52,
     align: "bottom",
     zoom: 1,
-    zoomAmplitude: 0
+    zoomAmplitude: 0,
   },
 
   stamp: {
@@ -39,23 +39,15 @@ export const formValues = {
     perforationSize: 0.13,
     perforationDepth: 0.4,
     shadow: 0.35,
-    color: [
-      255,
-      255,
-      255
-    ]
+    color: [255, 255, 255],
   },
 
   paper: {
-    grain: 0.35
+    grain: 0.35,
   },
 
   // Colors
-  backgroundColor: [
-    246,
-    235,
-    225
-  ]
+  backgroundColor: [246, 235, 225],
 };
 
 // UI configuration only
@@ -72,7 +64,7 @@ export const formConfiguration: Record<string, any> = {
       fields: {
         photo: {
           component: "image",
-          label: "Photo"
+          label: "Photo",
         },
         position: {
           component: "vector2d",
@@ -81,7 +73,7 @@ export const formConfiguration: Record<string, any> = {
           min: 0,
           max: 1,
           step: 0.01,
-          yDown: true
+          yDown: true,
         },
         focus: {
           component: "vector2d",
@@ -90,10 +82,10 @@ export const formConfiguration: Record<string, any> = {
           min: 0,
           max: 1,
           step: 0.01,
-          yDown: true
-        }
-      }
-    }
+          yDown: true,
+        },
+      },
+    },
   },
 
   layout: {
@@ -105,7 +97,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.1,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       align: {
         component: "select",
@@ -113,33 +105,33 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Bottom",
-            value: "bottom"
+            value: "bottom",
           },
           {
             label: "Center",
-            value: "center"
+            value: "center",
           },
           {
             label: "Top",
-            value: "top"
-          }
-        ]
+            value: "top",
+          },
+        ],
       },
       zoom: {
         label: "Zoom",
         component: "slider",
         min: 1,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       zoomAmplitude: {
         label: "Zoom animation amplitude",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   stamp: {
@@ -152,86 +144,86 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Detail of the big photo",
-            value: "same"
+            value: "same",
           },
           {
             label: "Next image of the pair",
-            value: "pair"
-          }
-        ]
+            value: "pair",
+          },
+        ],
       },
       cutout: {
         label: "Cut the zone out of the photo",
-        component: "checkbox"
+        component: "checkbox",
       },
       size: {
         label: "Size",
         component: "slider",
         min: 0.08,
         max: 0.8,
-        step: 0.01
+        step: 0.01,
       },
       aspect: {
         label: "Aspect ratio",
         component: "slider",
         min: 0.5,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       zoom: {
         label: "Zoom",
         component: "slider",
         min: 1,
         max: 8,
-        step: 0.05
+        step: 0.05,
       },
       zoomAmplitude: {
         label: "Zoom animation amplitude",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       rotation: {
         label: "Rotation (degrees)",
         component: "slider",
         min: -30,
         max: 30,
-        step: 0.5
+        step: 0.5,
       },
       border: {
         label: "Paper margin",
         component: "slider",
         min: 0,
         max: 0.15,
-        step: 0.005
+        step: 0.005,
       },
       perforationSize: {
         label: "Perforation size",
         component: "slider",
         min: 0.05,
         max: 0.3,
-        step: 0.005
+        step: 0.005,
       },
       perforationDepth: {
         label: "Perforation depth",
         component: "slider",
         min: 0.1,
         max: 0.45,
-        step: 0.01
+        step: 0.01,
       },
       shadow: {
         label: "Shadow",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       color: {
         component: "color",
-        label: "Paper color"
-      }
-    }
+        label: "Paper color",
+      },
+    },
   },
 
   paper: {
@@ -243,14 +235,14 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   // Colors
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

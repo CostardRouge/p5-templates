@@ -1,27 +1,18 @@
 "use client";
 
-import {
-  useCallback, useEffect, useRef, useState
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createEngineHost,
   createRecorder,
   type Recorder,
   type RecorderProgress,
   type RecorderResult,
-  type RecordingFormat,
-  type RecordingMode
+  type RecordingMode,
 } from "@/engines/recording";
-import type {
-  SketchEngine
-} from "@/engines/types";
-import type {
-  SketchOption
-} from "@/types/sketch.types";
+import type { SketchEngine } from "@/engines/types";
+import type { SketchOption } from "@/types/sketch.types";
 import useSketch from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketch";
-import {
-  PREVIEW_COUNTDOWN_SECS, PREVIEW_SECS
-} from "@/lib/previewConfig";
+import { PREVIEW_COUNTDOWN_SECS, PREVIEW_SECS } from "@/lib/previewConfig";
 
 /**
  * Dev-only preview capture: record a clip and POST it back to the dev server,
@@ -64,7 +55,7 @@ export type UseBrowserRecorderReturn = {
   countdown: number;
   /** Briefly true after a preview was written to the source tree. */
   previewSaved: boolean;
-  start: ( mode: RecordingMode ) => Promise<void>;
+  start: (mode: RecordingMode) => Promise<void>;
   stop: () => Promise<void>;
   cancel: () => void;
 };
@@ -74,37 +65,22 @@ export type UseBrowserRecorderReturn = {
  * into the sketch's committed preview variants. Throws on a non-2xx so the
  * caller can surface the message.
  */
-async function savePreviewBlob(
-  blob: Blob, sketchName: string, engineId: string
-): Promise<void> {
+async function savePreviewBlob(blob: Blob, sketchName: string, engineId: string): Promise<void> {
   const form = new FormData();
 
-  form.append(
-    "video",
-    blob,
-    `${ sketchName || "sketch" }.webm`
-  );
-  form.append(
-    "sketch",
-    sketchName
-  );
-  form.append(
-    "engineId",
-    engineId
-  );
+  form.append("video", blob, `${sketchName || "sketch"}.webm`);
+  form.append("sketch", sketchName);
+  form.append("engineId", engineId);
 
-  const res = await fetch(
-    "/api/dev/previews/save-from-blob",
-    {
-      method: "POST",
-      body: form
-    }
-  );
+  const res = await fetch("/api/dev/previews/save-from-blob", {
+    method: "POST",
+    body: form,
+  });
 
-  if ( !res.ok ) {
+  if (!res.ok) {
     const text = await res.text();
 
-    throw new Error( text || `HTTP ${ res.status }` );
+    throw new Error(text || `HTTP ${res.status}`);
   }
 }
 
@@ -118,43 +94,25 @@ async function savePreviewBlob(
  * no-op — clicks on the start button while a capture is in flight must not
  * abort it.
  */
-export function useBrowserRecorder( {
+export function useBrowserRecorder({
   engine,
   options,
   activeSlideIndex,
-  sketchName
-}: UseBrowserRecorderArgs ): UseBrowserRecorderReturn {
-  const [
-    isRecording,
-    setIsRecording
-  ] = useState( false );
-  const [
-    progress,
-    setProgress
-  ] = useState<RecorderProgress | null>( null );
-  const [
-    error,
-    setError
-  ] = useState<Error | null>( null );
-  const [
-    previewPhase,
-    setPreviewPhase
-  ] = useState<PreviewPhase | null>( null );
-  const [
-    countdown,
-    setCountdown
-  ] = useState( 0 );
-  const [
-    previewSaved,
-    setPreviewSaved
-  ] = useState( false );
+  sketchName,
+}: UseBrowserRecorderArgs): UseBrowserRecorderReturn {
+  const [isRecording, setIsRecording] = useState(false);
+  const [progress, setProgress] = useState<RecorderProgress | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [previewPhase, setPreviewPhase] = useState<PreviewPhase | null>(null);
+  const [countdown, setCountdown] = useState(0);
+  const [previewSaved, setPreviewSaved] = useState(false);
 
-  const recorderRef = useRef<Recorder | null>( null );
+  const recorderRef = useRef<Recorder | null>(null);
 
   // Keep mutable refs to the names used in completion handlers so the
   // download filename / preview target always reflect the latest values,
   // even if the user renames mid-recording.
-  const sketchNameRef = useRef( sketchName );
+  const sketchNameRef = useRef(sketchName);
 
   sketchNameRef.current = sketchName;
 
@@ -163,180 +121,150 @@ export function useBrowserRecorder( {
   // regardless of the playback state the user had set before. Snapshot
   // `looping` at start and restore both the engine + React state on end
   // so the Play/Pause button matches reality after every recording.
-  const [
-    {
-      looping, engineId
-    },
-    dispatch
-  ] = useSketch();
-  const loopingRef = useRef( looping );
+  const [{ looping, engineId }, dispatch] = useSketch();
+  const loopingRef = useRef(looping);
 
   loopingRef.current = looping;
-  const engineIdRef = useRef( engineId );
+  const engineIdRef = useRef(engineId);
 
   engineIdRef.current = engineId;
-  const loopingAtStartRef = useRef<boolean>( true );
-  const engineAtStartRef = useRef<SketchEngine | null>( null );
+  const loopingAtStartRef = useRef<boolean>(true);
+  const engineAtStartRef = useRef<SketchEngine | null>(null);
 
   // Lead-in countdown bookkeeping. `previewActiveRef` is set the instant a
   // preview run begins (before any recorder exists) so `cancel()` can abort
   // a run that's still counting down. `countdownRejectRef` settles the
   // pending countdown promise when that happens so `start()` doesn't hang.
-  const previewActiveRef = useRef( false );
-  const countdownTimerRef = useRef<ReturnType<typeof setTimeout> | null>( null );
-  const countdownRejectRef = useRef<( () => void ) | null>( null );
-  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>( null );
+  const previewActiveRef = useRef(false);
+  const countdownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const countdownRejectRef = useRef<(() => void) | null>(null);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const clearCountdown = useCallback(
-    () => {
-      if ( countdownTimerRef.current ) {
-        clearTimeout( countdownTimerRef.current );
-        countdownTimerRef.current = null;
-      }
+  const clearCountdown = useCallback(() => {
+    if (countdownTimerRef.current) {
+      clearTimeout(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+    }
 
-      if ( countdownRejectRef.current ) {
-        const reject = countdownRejectRef.current;
+    if (countdownRejectRef.current) {
+      const reject = countdownRejectRef.current;
 
-        countdownRejectRef.current = null;
-        reject();
-      }
-    },
-    []
-  );
+      countdownRejectRef.current = null;
+      reject();
+    }
+  }, []);
 
-  const cleanup = useCallback(
-    () => {
-      recorderRef.current = null;
-      previewActiveRef.current = false;
-      clearCountdown();
-      setIsRecording( false );
-      setProgress( null );
-      setPreviewPhase( null );
-      setCountdown( 0 );
+  const cleanup = useCallback(() => {
+    recorderRef.current = null;
+    previewActiveRef.current = false;
+    clearCountdown();
+    setIsRecording(false);
+    setProgress(null);
+    setPreviewPhase(null);
+    setCountdown(0);
 
-      // Restore engine playback to what it was before recording started.
-      // The strategies always leave the engine resumed in teardown, so a
-      // user who was paused would otherwise come back to a playing engine
-      // with a stale paused button.
-      const startEngine = engineAtStartRef.current;
-      const wasLooping = loopingAtStartRef.current;
+    // Restore engine playback to what it was before recording started.
+    // The strategies always leave the engine resumed in teardown, so a
+    // user who was paused would otherwise come back to a playing engine
+    // with a stale paused button.
+    const startEngine = engineAtStartRef.current;
+    const wasLooping = loopingAtStartRef.current;
 
-      if ( startEngine ) {
-        try {
-          if ( wasLooping ) {
-            startEngine.play();
-          } else {
-            startEngine.pause();
-          }
-        } catch {
-          // Restoring playback must never throw — recorder lifecycle
-          // events are still in flight when this runs.
+    if (startEngine) {
+      try {
+        if (wasLooping) {
+          startEngine.play();
+        } else {
+          startEngine.pause();
         }
+      } catch {
+        // Restoring playback must never throw — recorder lifecycle
+        // events are still in flight when this runs.
       }
+    }
 
-      engineAtStartRef.current = null;
+    engineAtStartRef.current = null;
 
-      dispatch( {
-        type: "SET_LOOPING",
-        payload: wasLooping
-      } );
-      dispatch( {
-        type: "SET_BROWSER_RECORDING",
-        payload: false
-      } );
-    },
-    [
-      dispatch,
-      clearCountdown
-    ]
-  );
+    dispatch({
+      type: "SET_LOOPING",
+      payload: wasLooping,
+    });
+    dispatch({
+      type: "SET_BROWSER_RECORDING",
+      payload: false,
+    });
+  }, [dispatch, clearCountdown]);
 
   // Resolve after `seconds` whole-second ticks (showing seconds, …, 1),
   // or reject if the run is cancelled mid-countdown.
   const runCountdown = useCallback(
-    ( seconds: number ): Promise<void> => new Promise<void>( (
-      resolve, reject
-    ) => {
-      let remaining = seconds;
+    (seconds: number): Promise<void> =>
+      new Promise<void>((resolve, reject) => {
+        let remaining = seconds;
 
-      setCountdown( remaining );
-      countdownRejectRef.current = () => reject( new Error( "Countdown cancelled." ) );
+        setCountdown(remaining);
+        countdownRejectRef.current = () => reject(new Error("Countdown cancelled."));
 
-      const tick = () => {
-        remaining -= 1;
+        const tick = () => {
+          remaining -= 1;
 
-        if ( remaining <= 0 ) {
-          countdownRejectRef.current = null;
-          setCountdown( 0 );
-          resolve();
+          if (remaining <= 0) {
+            countdownRejectRef.current = null;
+            setCountdown(0);
+            resolve();
 
-          return;
-        }
+            return;
+          }
 
-        setCountdown( remaining );
-        countdownTimerRef.current = setTimeout(
-          tick,
-          1000
-        );
-      };
+          setCountdown(remaining);
+          countdownTimerRef.current = setTimeout(tick, 1000);
+        };
 
-      countdownTimerRef.current = setTimeout(
-        tick,
-        1000
-      );
-    } ),
-    []
+        countdownTimerRef.current = setTimeout(tick, 1000);
+      }),
+    [],
   );
 
   // Persist a finished preview clip instead of downloading it.
   const handlePreviewStop = useCallback(
-    async( blob: Blob ) => {
-      setPreviewPhase( "saving" );
+    async (blob: Blob) => {
+      setPreviewPhase("saving");
 
       try {
-        await savePreviewBlob(
-          blob,
-          sketchNameRef.current,
-          engineIdRef.current
-        );
+        await savePreviewBlob(blob, sketchNameRef.current, engineIdRef.current);
         cleanup();
-        setPreviewSaved( true );
+        setPreviewSaved(true);
 
-        if ( savedTimerRef.current ) {
-          clearTimeout( savedTimerRef.current );
+        if (savedTimerRef.current) {
+          clearTimeout(savedTimerRef.current);
         }
 
-        savedTimerRef.current = setTimeout(
-          () => setPreviewSaved( false ),
-          2500
-        );
-      } catch( e ) {
-        setError( e instanceof Error ? e : new Error( String( e ) ) );
+        savedTimerRef.current = setTimeout(() => setPreviewSaved(false), 2500);
+      } catch (e) {
+        setError(e instanceof Error ? e : new Error(String(e)));
         cleanup();
       }
     },
-    [
-      cleanup
-    ]
+    [cleanup],
   );
 
   const start = useCallback(
-    async( mode: RecordingMode ) => {
-      if ( recorderRef.current || previewActiveRef.current ) {
+    async (mode: RecordingMode) => {
+      if (recorderRef.current || previewActiveRef.current) {
         return;
       }
 
-      if ( !engine ) {
-        setError( new Error( "Engine not ready." ) );
+      if (!engine) {
+        setError(new Error("Engine not ready."));
         return;
       }
 
-      setError( null );
-      setProgress( null );
-      setPreviewSaved( false );
+      setError(null);
+      setProgress(null);
+      setPreviewSaved(false);
 
-      if ( savedTimerRef.current ) {
-        clearTimeout( savedTimerRef.current );
+      if (savedTimerRef.current) {
+        clearTimeout(savedTimerRef.current);
         savedTimerRef.current = null;
       }
 
@@ -356,162 +284,132 @@ export function useBrowserRecorder( {
       // playing with a stale Pause icon.
       engineAtStartRef.current = engine;
       loopingAtStartRef.current = loopingRef.current;
-      dispatch( {
+      dispatch({
         type: "SET_BROWSER_RECORDING",
-        payload: true
-      } );
+        payload: true,
+      });
 
-      if ( isRealtimePreview ) {
-        setPreviewPhase( "countdown" );
+      if (isRealtimePreview) {
+        setPreviewPhase("countdown");
 
         try {
-          await runCountdown( PREVIEW_COUNTDOWN_SECS );
+          await runCountdown(PREVIEW_COUNTDOWN_SECS);
         } catch {
           // Cancelled during the countdown — `cancel()` already cleaned up.
           return;
         }
 
-        if ( !previewActiveRef.current ) {
+        if (!previewActiveRef.current) {
           return;
         }
       }
 
-      const host = createEngineHost(
-        engine,
-        options,
-        activeSlideIndex
-      );
+      const host = createEngineHost(engine, options, activeSlideIndex);
 
       let recorder: Recorder;
 
       try {
-        recorder = createRecorder( {
+        recorder = createRecorder({
           host,
           format: "webm",
-          mode
-        } );
-      } catch( e ) {
-        setError( e instanceof Error ? e : new Error( String( e ) ) );
+          mode,
+        });
+      } catch (e) {
+        setError(e instanceof Error ? e : new Error(String(e)));
         cleanup();
 
         return;
       }
 
-      recorder.on(
-        "progress",
-        ( p ) => setProgress( p )
-      );
-      recorder.on(
-        "stop",
-        ( result: RecorderResult ) => {
-          // Only the recorder we own should be allowed to finish — guards
-          // against late events from a cancelled run racing with a new one.
-          if ( recorderRef.current !== recorder ) {
-            return;
-          }
+      recorder.on("progress", (p) => setProgress(p));
+      recorder.on("stop", (result: RecorderResult) => {
+        // Only the recorder we own should be allowed to finish — guards
+        // against late events from a cancelled run racing with a new one.
+        if (recorderRef.current !== recorder) {
+          return;
+        }
 
-          void handlePreviewStop( result.blob );
+        void handlePreviewStop(result.blob);
+      });
+      recorder.on("error", (e: Error) => {
+        if (recorderRef.current !== recorder) {
+          return;
         }
-      );
-      recorder.on(
-        "error",
-        ( e: Error ) => {
-          if ( recorderRef.current !== recorder ) {
-            return;
-          }
-          setError( e );
-          cleanup();
+        setError(e);
+        cleanup();
+      });
+      recorder.on("cancel", () => {
+        if (recorderRef.current !== recorder) {
+          return;
         }
-      );
-      recorder.on(
-        "cancel",
-        () => {
-          if ( recorderRef.current !== recorder ) {
-            return;
-          }
-          cleanup();
-        }
-      );
+        cleanup();
+      });
 
       recorderRef.current = recorder;
       // Snapshot + lock now for the download path (idempotent for preview,
       // which already did both before the countdown).
       engineAtStartRef.current = engine;
       loopingAtStartRef.current = loopingRef.current;
-      setIsRecording( true );
-      setPreviewPhase( "recording" );
+      setIsRecording(true);
+      setPreviewPhase("recording");
 
-      dispatch( {
+      dispatch({
         type: "SET_BROWSER_RECORDING",
-        payload: true
-      } );
+        payload: true,
+      });
 
       try {
         // Realtime previews auto-stop after the canonical preview length so
         // every committed loop is the same duration. Async-loop previews run
         // the sketch's deterministic loop to completion and rely on ffmpeg to
         // trim to the canonical length when re-encoding.
-        await recorder.start( isRealtimePreview
-          ? {
-            maxDurationMs: PREVIEW_SECS * 1000
-          }
-          : undefined );
-      } catch( e ) {
+        await recorder.start(
+          isRealtimePreview
+            ? {
+                maxDurationMs: PREVIEW_SECS * 1000,
+              }
+            : undefined,
+        );
+      } catch (e) {
         // start() failures emit "error" already — but a synchronous
         // throw before any listener fires would leave us stuck.
-        if ( recorderRef.current === recorder ) {
-          setError( e instanceof Error ? e : new Error( String( e ) ) );
+        if (recorderRef.current === recorder) {
+          setError(e instanceof Error ? e : new Error(String(e)));
           cleanup();
         }
       }
     },
-    [
-      engine,
-      options,
-      activeSlideIndex,
-      cleanup,
-      dispatch,
-      runCountdown,
-      handlePreviewStop
-    ]
+    [engine, options, activeSlideIndex, cleanup, dispatch, runCountdown, handlePreviewStop],
   );
 
-  const stop = useCallback(
-    async() => {
-      const recorder = recorderRef.current;
+  const stop = useCallback(async () => {
+    const recorder = recorderRef.current;
 
-      if ( !recorder ) {
-        return;
-      }
+    if (!recorder) {
+      return;
+    }
 
-      try {
-        await recorder.stop();
-      } catch {
-        // Already handled via on("error").
-      }
-    },
-    []
-  );
+    try {
+      await recorder.stop();
+    } catch {
+      // Already handled via on("error").
+    }
+  }, []);
 
-  const cancel = useCallback(
-    () => {
-      // An active recorder cancels through its own lifecycle (→ cleanup).
-      if ( recorderRef.current ) {
-        recorderRef.current.cancel();
+  const cancel = useCallback(() => {
+    // An active recorder cancels through its own lifecycle (→ cleanup).
+    if (recorderRef.current) {
+      recorderRef.current.cancel();
 
-        return;
-      }
+      return;
+    }
 
-      // Otherwise we may still be in a preview lead-in countdown that hasn't
-      // created a recorder yet — tear that down directly.
-      if ( previewActiveRef.current ) {
-        cleanup();
-      }
-    },
-    [
-      cleanup
-    ]
-  );
+    // Otherwise we may still be in a preview lead-in countdown that hasn't
+    // created a recorder yet — tear that down directly.
+    if (previewActiveRef.current) {
+      cleanup();
+    }
+  }, [cleanup]);
 
   // On unmount, abort any in-flight capture so the host engine isn't
   // left paused with a dangling mirror loop, and drop pending timers.
@@ -520,15 +418,15 @@ export function useBrowserRecorder( {
       recorderRef.current?.cancel();
       recorderRef.current = null;
 
-      if ( countdownTimerRef.current ) {
-        clearTimeout( countdownTimerRef.current );
+      if (countdownTimerRef.current) {
+        clearTimeout(countdownTimerRef.current);
       }
 
-      if ( savedTimerRef.current ) {
-        clearTimeout( savedTimerRef.current );
+      if (savedTimerRef.current) {
+        clearTimeout(savedTimerRef.current);
       }
     },
-    []
+    [],
   );
 
   return {
@@ -540,6 +438,6 @@ export function useBrowserRecorder( {
     previewSaved,
     start,
     stop,
-    cancel
+    cancel,
   };
 }

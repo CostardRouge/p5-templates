@@ -1,24 +1,12 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import audio from "@/p5/utils/audio.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  backgroundUniforms,
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
-import {
-  BACKGROUND_GLSL
-} from "@/p5/utils/backgroundGlsl.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { backgroundUniforms, paintBackground, resolveBackground } from "@/p5/utils/background.js";
+import { BACKGROUND_GLSL } from "@/p5/utils/backgroundGlsl.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // dragon-corridor v2 — "threading the needle". Same legless, wingless dragon
@@ -76,14 +64,14 @@ const MAX_PERIOD = 16; // max wall segments per loop (uHoles array size)
 const TAIL_LEN = 18.0; // world units over which the tail-thinning acts
 
 const FRAGMENT = `
-  const float SURF_EPS = ${ SURF_EPS.toFixed( 4 ) };
-  const float SEG      = ${ SEG.toFixed( 4 ) };
-  const float HALF     = ${ HALF.toFixed( 4 ) };
-  const float MAX_DIST = ${ MAX_DIST.toFixed( 4 ) };
+  const float SURF_EPS = ${SURF_EPS.toFixed(4)};
+  const float SEG      = ${SEG.toFixed(4)};
+  const float HALF     = ${HALF.toFixed(4)};
+  const float MAX_DIST = ${MAX_DIST.toFixed(4)};
 
   uniform float uScroll;      // how far the corridor content has streamed (signed)
   uniform float uPeriod;      // wall segments per loop (pattern period)
-  uniform vec2  uHoles[${ MAX_PERIOD }]; // hole centre per segment (tube-relative)
+  uniform vec2  uHoles[${MAX_PERIOD}]; // hole centre per segment (tube-relative)
   uniform float uHoleRadius;  // radius of the passage in every wall
 
   // ── Corridor geometry ──
@@ -161,14 +149,14 @@ const FRAGMENT = `
   uniform float uGlassTint;       // how much each wall borrows the iridescent hue
   uniform float uEdgeGlow;        // bright seam ringing the hole
   uniform float uFogDensity;
-  ${ BACKGROUND_GLSL }
+  ${BACKGROUND_GLSL}
 
   // The background behind this pixel, set at the top of main(): a ray that
   // misses and the fog both fade into it, so a gradient reaches them too.
   vec3 uBgColor;
 
   // Oil-slick / thin-film iridescence — identical palette to flowers-shaders v2.
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Corridor centreline offset at scroll-coord s — the undulation. Whole waves
   // per loop on each axis keep it loop-periodic.
@@ -192,7 +180,7 @@ const FRAGMENT = `
     int mi = int(mod(seg, uPeriod) + 0.5);
     vec2 h = vec2(0.0);
 
-    for (int i = 0; i < ${ MAX_PERIOD }; i++) {
+    for (int i = 0; i < ${MAX_PERIOD}; i++) {
       if (i == mi) { h = uHoles[i]; }
     }
 
@@ -236,7 +224,7 @@ const FRAGMENT = `
     vec2 h1 = vec2(0.0);
     vec2 hNext = vec2(0.0);
 
-    for (int i = 0; i < ${ MAX_PERIOD }; i++) {
+    for (int i = 0; i < ${MAX_PERIOD}; i++) {
       if (i == iPrev) { hPrev = uHoles[i]; }
       if (i == i0) { h0 = uHoles[i]; }
       if (i == i1) { h1 = uHoles[i]; }
@@ -280,7 +268,7 @@ const FRAGMENT = `
   }
 
   float tailAt(float z) {
-    return 1.0 - uTailThin * clamp((uHeadZ - z) / ${ TAIL_LEN.toFixed( 1 ) }, 0.0, 1.0);
+    return 1.0 - uTailThin * clamp((uHeadZ - z) / ${TAIL_LEN.toFixed(1)}, 0.0, 1.0);
   }
 
   // ── Dragon SDF: untwist space, then union N straight tubes about the weave. ──
@@ -310,7 +298,7 @@ const FRAGMENT = `
     float pr = uPipeRadius * tail * (1.0 + uBunch * activity);
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -347,7 +335,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -467,7 +455,7 @@ const FRAGMENT = `
     float t = 0.0;
     bool  hit = false;
 
-    for (int i = 0; i < ${ MAX_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_STEPS}; i++) {
       vec3  pos = ro + rd * t;
       float d = mapScene(pos);
 
@@ -509,7 +497,7 @@ const FRAGMENT = `
     // Straight-through opacity uGlassAlpha → extinction per unit path.
     float extinction = -log(1.0 - min(uGlassAlpha, 0.97)) / (2.0 * halfTh);
 
-    for (int i = 0; i < ${ N_PANES }; i++) {
+    for (int i = 0; i < ${N_PANES}; i++) {
       float seg = nStart - float(i);
       float planeS = seg * SEG;
       float zc = planeS + uScroll;
@@ -621,7 +609,7 @@ const FRAGMENT = `
   }
 `;
 
-const scene = createNoiseFieldRenderer( FRAGMENT );
+const scene = createNoiseFieldRenderer(FRAGMENT);
 
 // ── CPU mirror of the dragon path ─────────────────────────────────────────────
 // The FPV camera needs the exact weave the shader renders, so the hole pattern
@@ -631,22 +619,17 @@ const scene = createNoiseFieldRenderer( FRAGMENT );
 // One hole centre per segment, hashed from the seed: uniform over a disc of
 // radius maxOffset (√ for area-uniformity), so the passages scatter naturally
 // around the tube without ever breaching the wall.
-function buildHoles(
-  period, seed, maxOffset
-) {
+function buildHoles(period, seed, maxOffset) {
   const holes = [];
 
-  for ( let i = 0; i < MAX_PERIOD; i++ ) {
-    const n = ( i % period ) * 1.61803 + seed * 0.7317 + 3.7;
-    const h1 = Math.sin( n * 12.9898 ) * 43758.5453;
-    const h2 = Math.sin( n * 78.233 + 1.37 ) * 24634.6345;
-    const angle = ( h1 - Math.floor( h1 ) ) * Math.PI * 2;
-    const radius = Math.sqrt( h2 - Math.floor( h2 ) ) * maxOffset;
+  for (let i = 0; i < MAX_PERIOD; i++) {
+    const n = (i % period) * 1.61803 + seed * 0.7317 + 3.7;
+    const h1 = Math.sin(n * 12.9898) * 43758.5453;
+    const h2 = Math.sin(n * 78.233 + 1.37) * 24634.6345;
+    const angle = (h1 - Math.floor(h1)) * Math.PI * 2;
+    const radius = Math.sqrt(h2 - Math.floor(h2)) * maxOffset;
 
-    holes.push( [
-      radius * Math.cos( angle ),
-      radius * Math.sin( angle )
-    ] );
+    holes.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
   }
 
   return holes;
@@ -661,12 +644,9 @@ let lastWallU = null;
 // seamlessly, pauses with the animation, and records deterministically.
 let lastGrainIndex = null;
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const corridor = o.corridor ?? {};
@@ -680,19 +660,12 @@ sketch.draw( () => {
   const sound = o.sound ?? {};
 
   p.clear();
-  const background = resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        4,
-        4,
-        10
-      ],
-      palette: o.colors?.palette
-    }
-  );
+  const background = resolveBackground(o.backgroundColor, {
+    fallback: [4, 4, 10],
+    palette: o.colors?.palette,
+  });
 
-  paintBackground( background );
+  paintBackground(background);
 
   const timeScale = o.timeScale ?? 1;
   const t = animation.angle;
@@ -701,15 +674,9 @@ sketch.draw( () => {
   // One loop scrolls the corridor by exactly PERIOD segments (signed by the
   // direction option) and the hole pattern repeats with that period, so the
   // seam is invisible. Time rates are snapped to whole cycles per loop.
-  const period = Math.min(
-    MAX_PERIOD,
-    Math.max(
-      1,
-      Math.round( obstacles.segmentsPerLoop ?? 5 )
-    )
-  );
+  const period = Math.min(MAX_PERIOD, Math.max(1, Math.round(obstacles.segmentsPerLoop ?? 5)));
   const loopLength = SEG * period;
-  const direction = ( motion.direction ?? "backward" ) === "forward" ? 1 : -1;
+  const direction = (motion.direction ?? "backward") === "forward" ? 1 : -1;
   const scroll = direction * animation.progression * loopLength;
 
   // ── Holes ──────────────────────────────────────────────────────────────────
@@ -719,194 +686,132 @@ sketch.draw( () => {
   // the square cross-section (the disc inscribes the square).
   const holeRadius = obstacles.holeRadius ?? 0.36;
   const holeSpread = obstacles.holeSpread ?? 0.6;
-  const maxHoleOffset = Math.max(
-    0,
-    HALF - holeRadius - 0.06
-  ) * holeSpread;
-  const holes = buildHoles(
-    period,
-    Math.round( obstacles.seed ?? 7 ),
-    maxHoleOffset
-  );
+  const maxHoleOffset = Math.max(0, HALF - holeRadius - 0.06) * holeSpread;
+  const holes = buildHoles(period, Math.round(obstacles.seed ?? 7), maxHoleOffset);
 
   // ── Corridor shape ─────────────────────────────────────────────────────────
   // Roundness is a plain 0…1 value — bindable/animatable. Undulation is one
   // amplitude with whole-wave counts per axis (0 waves disables an axis
   // entirely so no constant offset sneaks in through the phase).
-  const roundness = Math.min(
-    Math.max(
-      corridor.roundness ?? 1,
-      0
-    ),
-    1
-  );
+  const roundness = Math.min(Math.max(corridor.roundness ?? 1, 0), 1);
   const undulation = corridor.undulation ?? 0.3;
-  const wavesXInt = Math.max(
-    0,
-    Math.round( corridor.wavesX ?? 1 )
-  );
-  const wavesYInt = Math.max(
-    0,
-    Math.round( corridor.wavesY ?? 1 )
-  );
+  const wavesXInt = Math.max(0, Math.round(corridor.wavesX ?? 1));
+  const wavesYInt = Math.max(0, Math.round(corridor.wavesY ?? 1));
   const wavePhase = corridor.wavePhase ?? 1.57;
-  const waveFreqX = ( p.TAU * wavesXInt ) / loopLength;
-  const waveFreqY = ( p.TAU * wavesYInt ) / loopLength;
+  const waveFreqX = (p.TAU * wavesXInt) / loopLength;
+  const waveFreqY = (p.TAU * wavesYInt) / loopLength;
   const waveAmpX = wavesXInt > 0 ? undulation : 0;
   const waveAmpY = wavesYInt > 0 ? undulation : 0;
 
-  const spinTurns = Math.round( ( dragon.spin ?? 0 ) * timeScale );
-  const pulseWavesInt = Math.max(
-    1,
-    Math.round( dragon.pulseWaves ?? 3 )
-  );
-  const pulseTravelInt = Math.round( ( dragon.pulseTravel ?? 2 ) * timeScale );
+  const spinTurns = Math.round((dragon.spin ?? 0) * timeScale);
+  const pulseWavesInt = Math.max(1, Math.round(dragon.pulseWaves ?? 3));
+  const pulseTravelInt = Math.round((dragon.pulseTravel ?? 2) * timeScale);
 
   // Spatial frequencies chosen so travelling waves pack a whole number of
   // cycles into one loop length — keeps sin( s · freq + t · k ) seamless.
-  const pulseFreq = ( p.TAU * pulseWavesInt ) / loopLength;
+  const pulseFreq = (p.TAU * pulseWavesInt) / loopLength;
 
-  const swimWavesInt = Math.max(
-    1,
-    Math.round( motion.swimWaves ?? 2 )
-  );
-  const swimFreq = ( p.TAU * swimWavesInt ) / loopLength;
-  const swimCycles = Math.round( ( motion.swimSpeed ?? 1 ) * timeScale );
+  const swimWavesInt = Math.max(1, Math.round(motion.swimWaves ?? 2));
+  const swimFreq = (p.TAU * swimWavesInt) / loopLength;
+  const swimCycles = Math.round((motion.swimSpeed ?? 1) * timeScale);
   const swimT = t * swimCycles;
   const swimAmpX = motion.swimX ?? 0.11;
   const swimAmpY = motion.swimY ?? 0.08;
   const swimAxisPhase = motion.swimPhase ?? 1.7;
-  const swimDip = Math.min(
-    Math.max(
-      motion.swimDip ?? 0.7,
-      0
-    ),
-    1
-  );
+  const swimDip = Math.min(Math.max(motion.swimDip ?? 0.7, 0), 1);
 
-  const pipeCount = Math.min(
-    dragon.pipeCount ?? 3,
-    MAX_PIPES
-  );
+  const pipeCount = Math.min(dragon.pipeCount ?? 3, MAX_PIPES);
   const pipeRadius = dragon.pipeRadius ?? 0.09;
   const braidRadius = dragon.braidRadius ?? 0.13;
   const twist = dragon.twist ?? 0.8;
   const radiusPulse = dragon.radiusPulse ?? 0.35;
   const tailThin = dragon.tailThin ?? 0.3;
 
-  const dodgeHold = Math.min(
-    dodge.hesitation ?? 0.25,
-    0.9
-  );
+  const dodgeHold = Math.min(dodge.hesitation ?? 0.25, 0.9);
   const dodgeSharp = dodge.sharpness ?? 1.6;
   const bunch = dodge.bunch ?? 0.5;
-  const flow = Math.min(
-    Math.max(
-      dodge.flow ?? 0.8,
-      0
-    ),
-    1
-  );
+  const flow = Math.min(Math.max(dodge.flow ?? 0.8, 0), 1);
 
   // Conservative Lipschitz divisor for the marched dragon field. The radial
   // gradient is amplified by the helix winding (maxR·twist), the travelling
   // pulse slope, the hole-to-hole weave slope (steepened by the hesitation
   // squeezing the dart into (1 − hold) of a segment), the swim sway (including
   // the dip window's own slope), the tube undulation and the bunching swell.
-  const transRate = ( 2 * Math.max(
-    1,
-    dodgeSharp
-  ) ) / Math.max(
-    1 - dodgeHold,
-    0.15
-  );
-  const maxR = braidRadius * ( 1 + radiusPulse ) * ( 1 + 0.25 * bunch )
-    + pipeRadius * ( 1 + bunch );
+  const transRate = (2 * Math.max(1, dodgeSharp)) / Math.max(1 - dodgeHold, 0.15);
+  const maxR = braidRadius * (1 + radiusPulse) * (1 + 0.25 * bunch) + pipeRadius * (1 + bunch);
   const pulseSlope = braidRadius * radiusPulse * pulseFreq;
   const waveSlope = waveAmpX * waveFreqX + waveAmpY * waveFreqY;
 
   // Hermite slope bound: |dP/dw| ≤ (3 + 2·flow)·maxOffset (basis extrema plus
   // the two flow-scaled tangents) and |dw/du| ≤ (1 − flow)·transRate + flow.
-  const paramRate = Math.max(
-    ( 1 - flow ) * transRate + flow,
-    1
-  );
-  const weaveSlope = ( ( 3 + 2 * flow ) * maxHoleOffset * paramRate ) / SEG
-    + ( swimAmpX + swimAmpY ) * ( swimFreq + ( Math.PI / SEG ) * swimDip )
-    + waveSlope;
-  const bunchSlope = ( ( 0.25 * braidRadius * ( 1 + radiusPulse ) + pipeRadius )
-    * bunch * 4 * transRate ) / SEG;
-  const dragonLipschitz = Math.sqrt( 1 + ( maxR * twist + pulseSlope + weaveSlope + bunchSlope ) ** 2 ) * 1.25;
+  const paramRate = Math.max((1 - flow) * transRate + flow, 1);
+  const weaveSlope =
+    ((3 + 2 * flow) * maxHoleOffset * paramRate) / SEG +
+    (swimAmpX + swimAmpY) * (swimFreq + (Math.PI / SEG) * swimDip) +
+    waveSlope;
+  const bunchSlope = ((0.25 * braidRadius * (1 + radiusPulse) + pipeRadius) * bunch * 4 * transRate) / SEG;
+  const dragonLipschitz = Math.sqrt(1 + (maxR * twist + pulseSlope + weaveSlope + bunchSlope) ** 2) * 1.25;
 
   // The undulation shears the tube SDF along z; crossDist itself stays
   // 1-Lipschitz in xy for any roundness, so only the centreline slope matters.
-  const corridorLipschitz = Math.sqrt( 1 + waveSlope ** 2 ) * 1.1;
+  const corridorLipschitz = Math.sqrt(1 + waveSlope ** 2) * 1.1;
 
   const fov = camera.fov ?? 62;
-  const focal = 1 / Math.tan( ( fov * Math.PI ) / 180 / 2 );
+  const focal = 1 / Math.tan((fov * Math.PI) / 180 / 2);
 
   // The head sits a fixed gap in front of the camera, weaving with the body; the
   // braid unwinds into a single rounded head over headMerge world units.
   const camZ = camera.z ?? 2.5;
-  const headZ = camZ - ( dragon.headGap ?? 1.9 );
+  const headZ = camZ - (dragon.headGap ?? 1.9);
   const headRound = dragon.headRound ?? 0.1;
   const headMerge = dragon.headMerge ?? 1;
 
   // ── CPU weave mirror (drives the FPV camera) ───────────────────────────────
-  const transitionShape = ( u ) => {
-    const w = Math.min(
-      Math.max(
-        ( u - dodgeHold ) / Math.max(
-          1 - dodgeHold,
-          0.001
-        ),
-        0
-      ),
-      1
-    );
-    const pw = Math.pow(
-      w,
-      dodgeSharp
-    );
+  const transitionShape = (u) => {
+    const w = Math.min(Math.max((u - dodgeHold) / Math.max(1 - dodgeHold, 0.001), 0), 1);
+    const pw = Math.pow(w, dodgeSharp);
 
-    return pw * pw * ( 3 - 2 * pw );
+    return pw * pw * (3 - 2 * pw);
   };
 
-  const corridorCentreAt = ( s ) => [
-    waveAmpX * Math.sin( s * waveFreqX ),
-    waveAmpY * Math.sin( s * waveFreqY + wavePhase )
-  ];
+  const corridorCentreAt = (s) => [waveAmpX * Math.sin(s * waveFreqX), waveAmpY * Math.sin(s * waveFreqY + wavePhase)];
 
-  const weaveAt = ( s ) => {
+  const weaveAt = (s) => {
     const f = s / SEG;
-    const n0 = Math.floor( f );
+    const n0 = Math.floor(f);
     const u = f - n0;
-    const w = transitionShape( u ) * ( 1 - flow ) + u * flow;
-    const iPrev = ( ( ( n0 - 1 ) % period ) + period ) % period;
-    const i0 = ( ( n0 % period ) + period ) % period;
-    const i1 = ( ( ( n0 + 1 ) % period ) + period ) % period;
-    const iNext = ( ( ( n0 + 2 ) % period ) + period ) % period;
-    const hPrev = holes[ iPrev ];
-    const a = holes[ i0 ];
-    const b = holes[ i1 ];
-    const hNext = holes[ iNext ];
+    const w = transitionShape(u) * (1 - flow) + u * flow;
+    const iPrev = (((n0 - 1) % period) + period) % period;
+    const i0 = ((n0 % period) + period) % period;
+    const i1 = (((n0 + 1) % period) + period) % period;
+    const iNext = (((n0 + 2) % period) + period) % period;
+    const hPrev = holes[iPrev];
+    const a = holes[i0];
+    const b = holes[i1];
+    const hNext = holes[iNext];
     const w2 = w * w;
     const w3 = w2 * w;
     const b00 = 2 * w3 - 3 * w2 + 1;
     const b10 = w3 - 2 * w2 + w;
     const b01 = -2 * w3 + 3 * w2;
     const b11 = w3 - w2;
-    const win = Math.sin( Math.PI * u );
-    const dip = 1 + swimDip * ( win * win - 1 );
-    const cc = corridorCentreAt( s );
+    const win = Math.sin(Math.PI * u);
+    const dip = 1 + swimDip * (win * win - 1);
+    const cc = corridorCentreAt(s);
 
     return [
-      a[ 0 ] * b00 + 0.5 * flow * ( b[ 0 ] - hPrev[ 0 ] ) * b10
-        + b[ 0 ] * b01 + 0.5 * flow * ( hNext[ 0 ] - a[ 0 ] ) * b11
-        + cc[ 0 ] + dip * swimAmpX * Math.sin( s * swimFreq + swimT ),
-      a[ 1 ] * b00 + 0.5 * flow * ( b[ 1 ] - hPrev[ 1 ] ) * b10
-        + b[ 1 ] * b01 + 0.5 * flow * ( hNext[ 1 ] - a[ 1 ] ) * b11
-        + cc[ 1 ] + dip * swimAmpY * Math.sin( s * swimFreq + swimT + swimAxisPhase )
+      a[0] * b00 +
+        0.5 * flow * (b[0] - hPrev[0]) * b10 +
+        b[0] * b01 +
+        0.5 * flow * (hNext[0] - a[0]) * b11 +
+        cc[0] +
+        dip * swimAmpX * Math.sin(s * swimFreq + swimT),
+      a[1] * b00 +
+        0.5 * flow * (b[1] - hPrev[1]) * b10 +
+        b[1] * b01 +
+        0.5 * flow * (hNext[1] - a[1]) * b11 +
+        cc[1] +
+        dip * swimAmpY * Math.sin(s * swimFreq + swimT + swimAxisPhase),
     ];
   };
 
@@ -914,55 +819,42 @@ sketch.draw( () => {
   const fpvFollow = camera.fpvFollow ?? 0;
   const fpvAim = camera.fpvAim ?? 0;
   const fpvBank = camera.fpvBank ?? 0;
-  const fpvSmooth = ( camera.fpvSmooth ?? 0.5 ) * SEG * 0.6;
+  const fpvSmooth = (camera.fpvSmooth ?? 0.5) * SEG * 0.6;
 
   const camS = camZ - scroll;
-  const camCentre = corridorCentreAt( camS );
-  const w0 = weaveAt( camS - fpvSmooth );
-  const w1 = weaveAt( camS );
-  const w2 = weaveAt( camS + fpvSmooth );
-  const followX = ( w0[ 0 ] + w1[ 0 ] + w2[ 0 ] ) / 3;
-  const followY = ( w0[ 1 ] + w1[ 1 ] + w2[ 1 ] ) / 3;
+  const camCentre = corridorCentreAt(camS);
+  const w0 = weaveAt(camS - fpvSmooth);
+  const w1 = weaveAt(camS);
+  const w2 = weaveAt(camS + fpvSmooth);
+  const followX = (w0[0] + w1[0] + w2[0]) / 3;
+  const followY = (w0[1] + w1[1] + w2[1]) / 3;
 
   // The camera always rides the undulating tube (its base offset and the FPV
   // follow are TUBE-relative), and the offset is clamped radially — valid for
   // any roundness, since the disc inscribes the square cross-section.
-  let camOffX = ( camera.x ?? 0 ) + fpvFollow * ( followX - camCentre[ 0 ] );
-  let camOffY = ( camera.y ?? 0.12 ) + fpvFollow * ( followY - camCentre[ 1 ] );
+  let camOffX = (camera.x ?? 0) + fpvFollow * (followX - camCentre[0]);
+  let camOffY = (camera.y ?? 0.12) + fpvFollow * (followY - camCentre[1]);
 
   const camLimit = HALF - 0.22;
-  const camOffLen = Math.hypot(
-    camOffX,
-    camOffY
-  );
+  const camOffLen = Math.hypot(camOffX, camOffY);
 
-  if ( camOffLen > camLimit ) {
+  if (camOffLen > camLimit) {
     camOffX *= camLimit / camOffLen;
     camOffY *= camLimit / camOffLen;
   }
 
-  const camX = camCentre[ 0 ] + camOffX;
-  const camY = camCentre[ 1 ] + camOffY;
+  const camX = camCentre[0] + camOffX;
+  const camY = camCentre[1] + camOffY;
 
-  const headW = weaveAt( headZ - scroll );
+  const headW = weaveAt(headZ - scroll);
   const dz = headZ - camZ;
-  const aimYaw = Math.atan2(
-    headW[ 0 ] - camX,
-    -dz
-  );
-  const aimPitch = Math.atan2(
-    headW[ 1 ] - camY,
-    Math.hypot(
-      headW[ 0 ] - camX,
-      dz
-    )
-  );
-  const yaw = ( camera.yaw ?? 0 ) + fpvAim * aimYaw;
-  const pitch = ( camera.pitch ?? -0.05 ) + fpvAim * aimPitch;
+  const aimYaw = Math.atan2(headW[0] - camX, -dz);
+  const aimPitch = Math.atan2(headW[1] - camY, Math.hypot(headW[0] - camX, dz));
+  const yaw = (camera.yaw ?? 0) + fpvAim * aimYaw;
+  const pitch = (camera.pitch ?? -0.05) + fpvAim * aimPitch;
 
   const bankEps = 0.3;
-  const dxds = ( weaveAt( camS + bankEps )[ 0 ] - weaveAt( camS - bankEps )[ 0 ] )
-    / ( 2 * bankEps );
+  const dxds = (weaveAt(camS + bankEps)[0] - weaveAt(camS - bankEps)[0]) / (2 * bankEps);
   const roll = fpvBank * dxds * direction;
 
   // ── Whoosh on every wall pass ──────────────────────────────────────────────
@@ -974,41 +866,36 @@ sketch.draw( () => {
   // whoosh muxed in at the exact frame time.
   const wallU = camS / SEG;
 
-  if ( lastWallU === null ) {
+  if (lastWallU === null) {
     lastWallU = wallU;
-  } else if ( wallU !== lastWallU ) {
+  } else if (wallU !== lastWallU) {
     let delta = wallU - lastWallU;
 
-    if ( delta > period / 2 ) {
+    if (delta > period / 2) {
       delta -= period;
-    } else if ( delta < -period / 2 ) {
+    } else if (delta < -period / 2) {
       delta += period;
     }
 
-    const crossings = Math.floor( wallU ) - Math.floor( wallU - delta );
+    const crossings = Math.floor(wallU) - Math.floor(wallU - delta);
 
-    if ( ( sound.whooshEnabled ?? true )
-      && crossings !== 0
-      && Math.abs( crossings ) <= 2 ) {
+    if ((sound.whooshEnabled ?? true) && crossings !== 0 && Math.abs(crossings) <= 2) {
       // The wall just crossed: its hole position places the whoosh in the
       // stereo field (hole x pans, hole y shifts the pitch).
-      const crossed = delta > 0 ? Math.floor( wallU ) : Math.ceil( wallU );
-      const hole = holes[ ( ( crossed % period ) + period ) % period ];
+      const crossed = delta > 0 ? Math.floor(wallU) : Math.ceil(wallU);
+      const hole = holes[((crossed % period) + period) % period];
       const norm = maxHoleOffset > 1e-4 ? 1 / maxHoleOffset : 0;
 
       const panAmount = sound.whooshPan ?? 0.7;
       const pitch = sound.whooshPitch ?? 1;
-      const pitchShift = 1 + 0.18 * hole[ 1 ] * norm;
+      const pitchShift = 1 + 0.18 * hole[1] * norm;
 
-      audio.trigger(
-        "whoosh",
-        {
-          duration: sound.whooshLength ?? 0.45,
-          freq: 550 * pitch * pitchShift,
-          gain: 0.55 * ( sound.whooshVolume ?? 0.6 ),
-          pan: hole[ 0 ] * norm * panAmount
-        }
-      );
+      audio.trigger("whoosh", {
+        duration: sound.whooshLength ?? 0.45,
+        freq: 550 * pitch * pitchShift,
+        gain: 0.55 * (sound.whooshVolume ?? 0.6),
+        pan: hole[0] * norm * panAmount,
+      });
     }
 
     lastWallU = wallU;
@@ -1019,37 +906,25 @@ sketch.draw( () => {
   // trapezoid envelopes crossfade into a steady breathy rumble that follows the
   // head in the stereo field, wobbles gently with the swim, loops seamlessly,
   // and (being one-shot events) records correctly in deterministic capture.
-  if ( sound.humEnabled ?? true ) {
+  if (sound.humEnabled ?? true) {
     const loopDuration = sketch.sketchOptions?.animation?.duration ?? 12;
-    const grainsPerLoop = Math.max(
-      4,
-      Math.round( loopDuration / 0.35 )
-    );
-    const grainIndex = Math.floor( animation.progression * grainsPerLoop ) % grainsPerLoop;
+    const grainsPerLoop = Math.max(4, Math.round(loopDuration / 0.35));
+    const grainIndex = Math.floor(animation.progression * grainsPerLoop) % grainsPerLoop;
 
-    if ( grainIndex !== lastGrainIndex ) {
+    if (grainIndex !== lastGrainIndex) {
       lastGrainIndex = grainIndex;
 
       const grainSpacing = loopDuration / grainsPerLoop;
       const humPitch = sound.humPitch ?? 1;
-      const wobble = 1 + 0.1 * Math.sin( swimT );
+      const wobble = 1 + 0.1 * Math.sin(swimT);
 
-      audio.trigger(
-        "drone",
-        {
-          duration: grainSpacing * 2.2,
-          freq: 175 * humPitch * wobble,
-          gain: 0.4 * ( sound.humVolume ?? 0.45 ),
-          sub: 0.4,
-          pan: Math.min(
-            Math.max(
-              headW[ 0 ] * 0.8,
-              -1
-            ),
-            1
-          )
-        }
-      );
+      audio.trigger("drone", {
+        duration: grainSpacing * 2.2,
+        freq: 175 * humPitch * wobble,
+        gain: 0.4 * (sound.humVolume ?? 0.45),
+        sub: 0.4,
+        pan: Math.min(Math.max(headW[0] * 0.8, -1), 1),
+      });
     }
   } else {
     lastGrainIndex = null;
@@ -1057,11 +932,7 @@ sketch.draw( () => {
 
   const az = light.azimuth ?? -0.6;
   const el = light.elevation ?? 0.7;
-  const lightDir = [
-    Math.cos( el ) * Math.sin( az ),
-    Math.sin( el ),
-    -Math.cos( el ) * Math.cos( az )
-  ];
+  const lightDir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
 
   // ── Seamless hues ──────────────────────────────────────────────────────────
   // The palette is periodic in 1 / hueSpread. The time scroll advances a whole
@@ -1069,23 +940,20 @@ sketch.draw( () => {
   // quantised so one loop length also spans whole palette periods — otherwise
   // the colours would visibly reset at the seam.
   const hueSpread = colors.hueSpread ?? 1.6;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 1 ) * timeScale * p.TAU * hueSpread );
-  const hueSpeedPhase = hueSpread ? ( t * hueCycles ) / ( p.TAU * hueSpread ) : 0;
+  const hueCycles = Math.round((colors.hueSpeed ?? 1) * timeScale * p.TAU * hueSpread);
+  const hueSpeedPhase = hueSpread ? (t * hueCycles) / (p.TAU * hueSpread) : 0;
 
   const lengthHueRaw = colors.lengthHueShift ?? 0.22;
   const lengthHueShift = hueSpread
-    ? Math.round( lengthHueRaw * loopLength * hueSpread ) / ( loopLength * hueSpread )
+    ? Math.round(lengthHueRaw * loopLength * hueSpread) / (loopLength * hueSpread)
     : lengthHueRaw;
 
-  const ribsInt = Math.max(
-    0,
-    Math.round( corridor.ribs ?? 2 )
-  );
-  const ribFreq = ( p.TAU * ribsInt ) / SEG;
+  const ribsInt = Math.max(0, Math.round(corridor.ribs ?? 2));
+  const ribFreq = (p.TAU * ribsInt) / SEG;
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  scene.render( {
+  scene.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -1094,18 +962,12 @@ sketch.draw( () => {
       uScroll: scroll,
       uPeriod: period,
       uHoles: {
-        vec2v: holes.flat()
+        vec2v: holes.flat(),
       },
       uHoleRadius: holeRadius,
       uRoundness: roundness,
-      uWaveAmp: [
-        waveAmpX,
-        waveAmpY
-      ],
-      uWaveFreq: [
-        waveFreqX,
-        waveFreqY
-      ],
+      uWaveAmp: [waveAmpX, waveAmpY],
+      uWaveFreq: [waveFreqX, waveFreqY],
       uWavePhase: wavePhase,
       uCorridorLipschitz: corridorLipschitz,
       uPipeCount: pipeCount,
@@ -1121,10 +983,7 @@ sketch.draw( () => {
       uHeadMerge: headMerge,
       uTailThin: tailThin,
       uDragonLipschitz: dragonLipschitz,
-      uSwimAmp: [
-        swimAmpX,
-        swimAmpY
-      ],
+      uSwimAmp: [swimAmpX, swimAmpY],
       uSwimFreq: swimFreq,
       uSwimT: swimT,
       uSwimAxisPhase: swimAxisPhase,
@@ -1133,11 +992,7 @@ sketch.draw( () => {
       uDodgeSharp: dodgeSharp,
       uBunch: bunch,
       uFlow: flow,
-      uCamPos: [
-        camX,
-        camY,
-        camZ
-      ],
+      uCamPos: [camX, camY, camZ],
       uFocal: focal,
       uPitch: pitch,
       uYaw: yaw,
@@ -1158,22 +1013,10 @@ sketch.draw( () => {
       uSpecPower: light.specPower ?? 32,
       uFresnelPower: light.fresnelPower ?? 2.8,
       uRimStrength: light.rimStrength ?? 0.45,
-      uWallColor: corridor.wallColor
-        ? corridor.wallColor.map( ( v ) => v / 255 )
-        : [
-          0.09,
-          0.10,
-          0.16
-        ],
+      uWallColor: corridor.wallColor ? corridor.wallColor.map((v) => v / 255) : [0.09, 0.1, 0.16],
       uWallGlow: corridor.wallGlow ?? 0.7,
       uRibFreq: ribFreq,
-      uGlassColor: obstacles.glassColor
-        ? obstacles.glassColor.map( ( v ) => v / 255 )
-        : [
-          0.55,
-          0.78,
-          0.95
-        ],
+      uGlassColor: obstacles.glassColor ? obstacles.glassColor.map((v) => v / 255) : [0.55, 0.78, 0.95],
       uGlassAlpha: obstacles.glassAlpha ?? 0.32,
       uGlassThickness: obstacles.thickness ?? 0.12,
       uGlassEdge: obstacles.edgeSoftness ?? 0.03,
@@ -1183,13 +1026,10 @@ sketch.draw( () => {
       uGlassTint: obstacles.glassTint ?? 0.3,
       uEdgeGlow: obstacles.edgeGlow ?? 0.8,
       uFogDensity: corridor.fogDensity ?? 0.13,
-      ...backgroundUniforms(
-        background,
-        {
-          width: p.width,
-          height: p.height
-        }
-      )
-    }
-  } );
-} );
+      ...backgroundUniforms(background, {
+        width: p.width,
+        height: p.height,
+      }),
+    },
+  });
+});

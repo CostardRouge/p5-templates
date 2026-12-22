@@ -58,7 +58,7 @@ export interface AudioBridge {
    * Render the logged events into an `AudioBuffer` via OfflineAudioContext,
    * sample-accurate against the frame-stepped timeline.
    */
-  renderOffline( opts: AudioOfflineRenderOptions ): Promise<AudioBuffer>;
+  renderOffline(opts: AudioOfflineRenderOptions): Promise<AudioBuffer>;
 
   /**
    * Headless variant for the server pipeline: render the logged events
@@ -68,7 +68,7 @@ export interface AudioBridge {
    * string crosses the bridge and FFmpeg muxes it without re-encoding
    * the video.
    */
-  renderOfflineWav?( opts: AudioOfflineRenderOptions ): Promise<string | null>;
+  renderOfflineWav?(opts: AudioOfflineRenderOptions): Promise<string | null>;
 }
 
 declare global {
@@ -84,10 +84,10 @@ declare global {
 
 let current: AudioBridge | null = null;
 
-export function registerAudioBridge( bridge: AudioBridge ): void {
+export function registerAudioBridge(bridge: AudioBridge): void {
   current = bridge;
 
-  if ( typeof window !== "undefined" ) {
+  if (typeof window !== "undefined") {
     window.__sketchAudio = bridge;
   }
 }
@@ -95,7 +95,7 @@ export function registerAudioBridge( bridge: AudioBridge ): void {
 export function unregisterAudioBridge(): void {
   current = null;
 
-  if ( typeof window !== "undefined" ) {
+  if (typeof window !== "undefined") {
     delete window.__sketchAudio;
   }
 }

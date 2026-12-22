@@ -8,45 +8,33 @@ import {
   detectVoice,
   getNamedBands,
   instrumentHeuristics,
-  spectralFeatures
+  spectralFeatures,
 } from "@/p5/utils/interaction/audio.js";
 import mediapipe, {
   init as mediapipeInit,
   setEnabled as setMediapipeEnabled,
   dispose as disposeMediapipe,
   getTaskResult,
-  isWarmedUp as isVisionWarmedUp
+  isWarmedUp as isVisionWarmedUp,
 } from "@/p5/utils/mediapipe/mediapipe.js";
-import {
-  getP5, getSurfaceOverride
-} from "@/p5/utils/sketch.js";
-import {
-  computeInteractionMetrics
-} from "@/p5/utils/interaction/gestures.js";
-import {
-  createVideoSync
-} from "@/lib/assets/kinds/videos/createVideoSync";
-import {
-  defaultVideoParams
-} from "@/lib/assets/kinds/videos/types";
-import {
-  resolveAssetURL
-} from "@/lib/assets/resolveAssetURL";
-import {
-  claimMidi, forgetHeldMidi, heldMidiNotes, releaseMidi
-} from "@/p5/utils/interaction/midi.js";
+import { getP5, getSurfaceOverride } from "@/p5/utils/sketch.js";
+import { computeInteractionMetrics } from "@/p5/utils/interaction/gestures.js";
+import { createVideoSync } from "@/lib/assets/kinds/videos/createVideoSync";
+import { defaultVideoParams } from "@/lib/assets/kinds/videos/types";
+import { resolveAssetURL } from "@/lib/assets/resolveAssetURL";
+import { claimMidi, forgetHeldMidi, heldMidiNotes, releaseMidi } from "@/p5/utils/interaction/midi.js";
 import {
   ensurePointerTracking,
   removePointerTracking,
   getRawMouse,
-  getRawTouches
+  getRawTouches,
 } from "@/p5/utils/interaction/pointerTracking.js";
 import {
   freshGyroState,
   normalizeGyroOptions,
   recalibrate as recalibrateGyroState,
   stepGyroscope,
-  toCanvas as gyroToCanvas
+  toCanvas as gyroToCanvas,
 } from "@/p5/utils/interaction/gyroMath.js";
 
 // Re-exported so existing consumers keep one import site; the implementation
@@ -55,82 +43,32 @@ import {
 export {
   ensurePointerTracking,
   clientToCanvas,
-  getBasicPointerGroups
+  getBasicPointerGroups,
 } from "@/p5/utils/interaction/pointerTracking.js";
 
 // ── Hand landmark indices ──────────────────────────────────────────────────
 // Fingertip indices: thumb, index, middle, ring, pinky
-export const HAND_FINGERTIP_INDICES = [
-  4,
-  8,
-  12,
-  16,
-  20
-];
+export const HAND_FINGERTIP_INDICES = [4, 8, 12, 16, 20];
 export const HAND_PALM_INDEX = 0;
 
 // Per-finger joint chains (base → tip), as traced in the hand-capture series
 // (hand-tracking v0..v4 via drawHands.js). The thumb is "extended": it is
 // rooted at the wrist so its stroke sweeps across the palm like in those
 // sketches instead of floating from the thumb base.
-export const HAND_FINGER_NAMES = [
-  "thumb",
-  "index",
-  "middle",
-  "ring",
-  "pinky"
-];
+export const HAND_FINGER_NAMES = ["thumb", "index", "middle", "ring", "pinky"];
 export const HAND_FINGER_JOINT_INDICES = {
-  thumb: [
-    0,
-    1,
-    2,
-    3,
-    4
-  ],
-  index: [
-    5,
-    6,
-    7,
-    8
-  ],
-  middle: [
-    9,
-    10,
-    11,
-    12
-  ],
-  ring: [
-    13,
-    14,
-    15,
-    16
-  ],
-  pinky: [
-    17,
-    18,
-    19,
-    20
-  ]
+  thumb: [0, 1, 2, 3, 4],
+  index: [5, 6, 7, 8],
+  middle: [9, 10, 11, 12],
+  ring: [13, 14, 15, 16],
+  pinky: [17, 18, 19, 20],
 };
 
 // ── Body pose landmark indices (MediaPipe Pose) ────────────────────────────
-export const BODY_WRIST_INDICES = [
-  15,
-  16
-];
-export const BODY_ELBOW_INDICES = [
-  13,
-  14
-];
-export const BODY_SHOULDER_INDICES = [
-  11,
-  12
-];
-export const BODY_HIP_INDICES = [
-  23,
-  24
-];
+export const BODY_WRIST_INDICES = [15, 16];
+export const BODY_ELBOW_INDICES = [13, 14];
+export const BODY_SHOULDER_INDICES = [11, 12];
+export const BODY_HIP_INDICES = [23, 24];
 
 // Anatomical order so a per-pose group draws as one connected ribbon: down the
 // left arm, across the torso and back up the right arm.
@@ -142,7 +80,7 @@ const BODY_CHAIN = [
   24, // right hip
   12, // right shoulder
   14, // right elbow
-  16 // right wrist
+  16, // right wrist
 ];
 
 // Which landmark toggle each chain index belongs to.
@@ -154,7 +92,7 @@ const BODY_CHAIN_GROUP = {
   15: "wrists",
   16: "wrists",
   23: "hips",
-  24: "hips"
+  24: "hips",
 };
 
 // BlazeFace returns 6 keypoints per face. Walk them as an arc that reads like a
@@ -166,7 +104,7 @@ const FACE_KEYPOINT_ORDER = [
   2, // nose tip
   3, // mouth
   1, // left eye
-  5 // left ear
+  5, // left ear
 ];
 
 // FaceLandmarker (the "faceMesh" tracker) returns 468 dense mesh landmarks per
@@ -188,7 +126,7 @@ let _noiseOffset = 0;
 let _noiseFrame = -1;
 const _smoothedMouse = {
   x: 0,
-  y: 0
+  y: 0,
 };
 let _smoothedMouseFrame = -1;
 // Gyroscope state. The listeners only STORE what the sensors report; the
@@ -208,7 +146,7 @@ const _gyro = {
   // events arrive at ~60 Hz and a slow sketch would otherwise miss the spike.
   accelPeak: {
     x: 0,
-    y: 0
+    y: 0,
   },
   // The peak handed to the current frame (consumed once per frameCount).
   accelFrame: null,
@@ -219,7 +157,7 @@ const _gyro = {
   // The last frame the collector ran on — a gap means the source was toggled
   // off and on, which re-centres on the pose the phone is held in now.
   lastFrame: -1,
-  step: freshGyroState()
+  step: freshGyroState(),
 };
 
 // Listeners
@@ -248,40 +186,40 @@ const _audioFeatures = {
     hit: false,
     strength: 0,
     age: Infinity,
-    energy: 0
+    energy: 0,
   },
   onset: {
     hit: false,
     strength: 0,
     age: Infinity,
-    flux: 0
+    flux: 0,
   },
   pitch: {
     hz: 0,
     midi: 0,
-    confidence: 0
+    confidence: 0,
   },
   voice: {
     active: false,
     confidence: 0,
     zcr: 0,
-    voiceBand: 0
+    voiceBand: 0,
   },
   spectral: {
     centroid: 0,
     rolloff: 0,
     flatness: 0,
-    flux: 0
+    flux: 0,
   },
   instruments: {
     kick: 0,
     hat: 0,
     snare: 0,
     voice: 0,
-    sustained: 0
+    sustained: 0,
   },
   sampleRate: 0,
-  fftSize: 0
+  fftSize: 0,
 };
 const _audioKickState = {};
 const _audioOnsetState = {};
@@ -320,7 +258,7 @@ let _visionVideoCtx = null;
 let _visionVideoCanvasFrame = -1;
 let _visionImage = {
   path: "",
-  element: null
+  element: null,
 };
 
 // Vision results older than this read as "nothing detected", so a stalled
@@ -337,26 +275,26 @@ const _groupSmoothing = new Map();
 const _canvasRectCache = {
   frame: -1,
   canvas: null,
-  rect: null
+  rect: null,
 };
 
-function _getCanvasRect( p ) {
-  if ( _canvasRectCache.frame === p.frameCount && _canvasRectCache.rect ) {
+function _getCanvasRect(p) {
+  if (_canvasRectCache.frame === p.frameCount && _canvasRectCache.rect) {
     return _canvasRectCache.rect;
   }
 
-  if ( typeof document === "undefined" ) {
+  if (typeof document === "undefined") {
     return null;
   }
 
   let canvas = _canvasRectCache.canvas;
 
-  if ( !canvas || !canvas.isConnected ) {
-    canvas = document.querySelector( "canvas.p5Canvas" );
+  if (!canvas || !canvas.isConnected) {
+    canvas = document.querySelector("canvas.p5Canvas");
     _canvasRectCache.canvas = canvas;
   }
 
-  if ( !canvas ) {
+  if (!canvas) {
     return null;
   }
 
@@ -371,33 +309,28 @@ function _getCanvasRect( p ) {
  * Uses getBoundingClientRect() so it correctly accounts for any CSS transforms
  * (e.g. the ScalableViewport's translate/scale) applied to the canvas's ancestors.
  */
-function _clientToCanvas(
-  clientX, clientY, p
-) {
-  const rect = _getCanvasRect( p );
+function _clientToCanvas(clientX, clientY, p) {
+  const rect = _getCanvasRect(p);
 
-  if ( !rect || rect.width === 0 || rect.height === 0 ) {
+  if (!rect || rect.width === 0 || rect.height === 0) {
     return {
       x: 0,
-      y: 0
+      y: 0,
     };
   }
 
   return {
-    x: ( clientX - rect.left ) * ( p.width / rect.width ),
-    y: ( clientY - rect.top ) * ( p.height / rect.height )
+    x: (clientX - rect.left) * (p.width / rect.width),
+    y: (clientY - rect.top) * (p.height / rect.height),
   };
 }
 
 // ── Gyroscope helpers ──────────────────────────────────────────────────────
 
-const GYRO_GESTURE_EVENTS = [
-  "click",
-  "touchend"
-];
+const GYRO_GESTURE_EVENTS = ["click", "touchend"];
 
-function _onDeviceOrientation( e ) {
-  if ( typeof e.beta !== "number" || typeof e.gamma !== "number" ) {
+function _onDeviceOrientation(e) {
+  if (typeof e.beta !== "number" || typeof e.gamma !== "number") {
     _gyro.sawNull = true;
 
     return;
@@ -405,70 +338,60 @@ function _onDeviceOrientation( e ) {
 
   _gyro.orientation = {
     beta: e.beta,
-    gamma: e.gamma
+    gamma: e.gamma,
   };
   _gyro.state = "active";
 }
 
-function _onDeviceMotion( e ) {
+function _onDeviceMotion(e) {
   const acceleration = e.acceleration;
 
-  if ( acceleration && typeof acceleration.x === "number" && typeof acceleration.y === "number" ) {
+  if (acceleration && typeof acceleration.x === "number" && typeof acceleration.y === "number") {
     _gyro.motion = true;
     _gyro.state = "active";
 
-    if ( Math.abs( acceleration.x ) > Math.abs( _gyro.accelPeak.x ) ) {
+    if (Math.abs(acceleration.x) > Math.abs(_gyro.accelPeak.x)) {
       _gyro.accelPeak.x = acceleration.x;
     }
 
-    if ( Math.abs( acceleration.y ) > Math.abs( _gyro.accelPeak.y ) ) {
+    if (Math.abs(acceleration.y) > Math.abs(_gyro.accelPeak.y)) {
       _gyro.accelPeak.y = acceleration.y;
     }
   }
 
   const rate = e.rotationRate;
 
-  if ( rate && typeof rate.beta === "number" && typeof rate.gamma === "number" ) {
+  if (rate && typeof rate.beta === "number" && typeof rate.gamma === "number") {
     _gyro.motion = true;
     _gyro.state = "active";
     _gyro.rotationRate = {
       beta: rate.beta,
-      gamma: rate.gamma
+      gamma: rate.gamma,
     };
   }
 }
 
 function _wireGyroListeners() {
-  if ( _gyroOrientationListener ) {
+  if (_gyroOrientationListener) {
     return;
   }
 
   _gyroOrientationListener = _onDeviceOrientation;
   _gyroMotionListener = _onDeviceMotion;
-  window.addEventListener(
-    "deviceorientation",
-    _gyroOrientationListener
-  );
-  window.addEventListener(
-    "devicemotion",
-    _gyroMotionListener
-  );
+  window.addEventListener("deviceorientation", _gyroOrientationListener);
+  window.addEventListener("devicemotion", _gyroMotionListener);
   _gyro.state = "listening";
 }
 
 function _removeGyroPermissionListener() {
-  if ( !_gyroPermissionListener ) {
+  if (!_gyroPermissionListener) {
     return;
   }
 
-  for ( const type of GYRO_GESTURE_EVENTS ) {
-    window.removeEventListener(
-      type,
-      _gyroPermissionListener,
-      {
-        capture: true
-      }
-    );
+  for (const type of GYRO_GESTURE_EVENTS) {
+    window.removeEventListener(type, _gyroPermissionListener, {
+      capture: true,
+    });
   }
 
   _gyroPermissionListener = null;
@@ -481,48 +404,43 @@ function _removeGyroPermissionListener() {
 function _requestGyroPermissions() {
   const requests = [];
 
-  for ( const Ctor of [
-    window.DeviceOrientationEvent,
-    window.DeviceMotionEvent
-  ] ) {
-    if ( Ctor && typeof Ctor.requestPermission === "function" ) {
-      requests.push( Ctor.requestPermission() );
+  for (const Ctor of [window.DeviceOrientationEvent, window.DeviceMotionEvent]) {
+    if (Ctor && typeof Ctor.requestPermission === "function") {
+      requests.push(Ctor.requestPermission());
     }
   }
 
-  if ( requests.length === 0 ) {
-    return Promise.resolve( {
+  if (requests.length === 0) {
+    return Promise.resolve({
       granted: true,
-      denied: false
-    } );
+      denied: false,
+    });
   }
 
-  return Promise.allSettled( requests ).then( ( results ) => ( {
-    granted: results.some( ( r ) => r.status === "fulfilled" && r.value === "granted" ),
-    denied: results.some( ( r ) => r.status === "fulfilled" && r.value === "denied" )
-  } ) );
+  return Promise.allSettled(requests).then((results) => ({
+    granted: results.some((r) => r.status === "fulfilled" && r.value === "granted"),
+    denied: results.some((r) => r.status === "fulfilled" && r.value === "denied"),
+  }));
 }
 
 function _armGyroPermissionGesture() {
-  if ( _gyroPermissionListener ) {
+  if (_gyroPermissionListener) {
     return;
   }
 
   const requestOnGesture = () => {
     _removeGyroPermissionListener();
     _requestGyroPermissions()
-      .then( ( {
-        granted
-      } ) => {
-        if ( granted ) {
+      .then(({ granted }) => {
+        if (granted) {
           _wireGyroListeners();
         } else {
           _gyro.state = "denied";
         }
-      } )
-      .catch( () => {
+      })
+      .catch(() => {
         _gyro.state = "denied";
-      } );
+      });
   };
 
   _gyroPermissionListener = requestOnGesture;
@@ -530,15 +448,11 @@ function _armGyroPermissionGesture() {
 
   // Capture phase, so a control that stops propagation (a menu, a popover)
   // cannot swallow the one tap the permission prompt is waiting for.
-  for ( const type of GYRO_GESTURE_EVENTS ) {
-    window.addEventListener(
-      type,
-      requestOnGesture,
-      {
-        capture: true,
-        passive: true
-      }
-    );
+  for (const type of GYRO_GESTURE_EVENTS) {
+    window.addEventListener(type, requestOnGesture, {
+      capture: true,
+      passive: true,
+    });
   }
 }
 
@@ -550,26 +464,26 @@ function _armGyroPermissionGesture() {
 // off and on again then costs no extra tap. Only when that attempt rejects is
 // a one-shot tap/click handler armed to ask from inside the gesture.
 function _initGyro() {
-  if ( _gyroInitialized || typeof window === "undefined" ) {
+  if (_gyroInitialized || typeof window === "undefined") {
     return;
   }
 
   _gyroInitialized = true;
 
-  const hasApi = typeof window.DeviceOrientationEvent !== "undefined" || typeof window.DeviceMotionEvent !== "undefined";
+  const hasApi =
+    typeof window.DeviceOrientationEvent !== "undefined" || typeof window.DeviceMotionEvent !== "undefined";
 
-  if ( !hasApi ) {
+  if (!hasApi) {
     _gyro.state = "unsupported";
 
     return;
   }
 
-  const needsPermission = [
-    window.DeviceOrientationEvent,
-    window.DeviceMotionEvent
-  ].some( ( Ctor ) => Ctor && typeof Ctor.requestPermission === "function" );
+  const needsPermission = [window.DeviceOrientationEvent, window.DeviceMotionEvent].some(
+    (Ctor) => Ctor && typeof Ctor.requestPermission === "function",
+  );
 
-  if ( !needsPermission ) {
+  if (!needsPermission) {
     _wireGyroListeners();
 
     return;
@@ -577,42 +491,34 @@ function _initGyro() {
 
   _gyro.state = "awaiting-gesture";
   _requestGyroPermissions()
-    .then( ( {
-      granted, denied
-    } ) => {
-      if ( granted ) {
+    .then(({ granted, denied }) => {
+      if (granted) {
         _wireGyroListeners();
-      } else if ( denied ) {
+      } else if (denied) {
         _gyro.state = "denied";
       } else {
         _armGyroPermissionGesture();
       }
-    } )
-    .catch( () => {
+    })
+    .catch(() => {
       _armGyroPermissionGesture();
-    } );
+    });
 }
 
 function _disposeGyro() {
-  if ( typeof window === "undefined" ) {
+  if (typeof window === "undefined") {
     return;
   }
 
   _removeGyroPermissionListener();
 
-  if ( _gyroOrientationListener ) {
-    window.removeEventListener(
-      "deviceorientation",
-      _gyroOrientationListener
-    );
+  if (_gyroOrientationListener) {
+    window.removeEventListener("deviceorientation", _gyroOrientationListener);
     _gyroOrientationListener = null;
   }
 
-  if ( _gyroMotionListener ) {
-    window.removeEventListener(
-      "devicemotion",
-      _gyroMotionListener
-    );
+  if (_gyroMotionListener) {
+    window.removeEventListener("devicemotion", _gyroMotionListener);
     _gyroMotionListener = null;
   }
 
@@ -633,7 +539,7 @@ function _disposeGyro() {
 function _readScreenAngle() {
   const angle = window.screen?.orientation?.angle;
 
-  if ( typeof angle === "number" ) {
+  if (typeof angle === "number") {
     return angle;
   }
 
@@ -649,13 +555,13 @@ function _readScreenAngle() {
 // MediaStream tracks is what clears the browser mic indicator and stops the
 // input engine; closing the AudioContext alone leaves the mic "live".
 function _closeAudio() {
-  if ( _audioStream ) {
-    _audioStream.getTracks().forEach( ( track ) => track.stop() );
+  if (_audioStream) {
+    _audioStream.getTracks().forEach((track) => track.stop());
     _audioStream = null;
   }
 
-  if ( _audioContext ) {
-    _audioContext.close().catch( () => {} );
+  if (_audioContext) {
+    _audioContext.close().catch(() => {});
     _audioContext = null;
     _audioAnalyser = null;
     _audioFreqData = null;
@@ -671,11 +577,11 @@ function _closeAudio() {
   delete _audioSpectralState.initialized;
 }
 
-async function _initAudio( opts ) {
+async function _initAudio(opts) {
   const deviceId = opts.audio?.deviceId || "";
 
   // Already streaming from the requested microphone → nothing to do.
-  if ( _audioInitialized && _audioDeviceId === deviceId ) {
+  if (_audioInitialized && _audioDeviceId === deviceId) {
     return;
   }
 
@@ -689,24 +595,24 @@ async function _initAudio( opts ) {
   _audioDeviceId = deviceId;
 
   try {
-    const stream = await navigator.mediaDevices.getUserMedia( {
+    const stream = await navigator.mediaDevices.getUserMedia({
       // A specific microphone was requested → constrain to it (mirrors the
       // webcam picker); "" lets the browser pick its default input.
       audio: deviceId
         ? {
-          deviceId: {
-            exact: deviceId
+            deviceId: {
+              exact: deviceId,
+            },
           }
-        }
         : true,
-      video: false
-    } );
+      video: false,
+    });
 
     // A newer init, or a dispose, superseded this one while getUserMedia was
     // resolving (dispose clears _audioInitialized; a re-init changes the device)
     // — abandon this stream so it doesn't leak or clobber the live one.
-    if ( !_audioInitialized || _audioDeviceId !== deviceId ) {
-      stream.getTracks().forEach( ( track ) => track.stop() );
+    if (!_audioInitialized || _audioDeviceId !== deviceId) {
+      stream.getTracks().forEach((track) => track.stop());
 
       return;
     }
@@ -721,11 +627,11 @@ async function _initAudio( opts ) {
     _audioAnalyser.fftSize = opts.audio?.fftSize ?? 1024;
     _audioAnalyser.smoothingTimeConstant = opts.audio?.smoothing ?? 0.8;
 
-    const source = _audioContext.createMediaStreamSource( stream );
+    const source = _audioContext.createMediaStreamSource(stream);
 
-    source.connect( _audioAnalyser );
-    _audioFreqData = new Uint8Array( _audioAnalyser.frequencyBinCount );
-    _audioTimeData = new Uint8Array( _audioAnalyser.fftSize );
+    source.connect(_audioAnalyser);
+    _audioFreqData = new Uint8Array(_audioAnalyser.frequencyBinCount);
+    _audioTimeData = new Uint8Array(_audioAnalyser.fftSize);
   } catch {
     // Microphone permission denied or not available
   }
@@ -740,7 +646,7 @@ async function _initAudio( opts ) {
  *
  * @param {object} opts - The `interaction` section of sketch options
  */
-export async function initInteraction( opts = {} ) {
+export async function initInteraction(opts = {}) {
   _noiseOffset = opts.perlinNoise?.seed ?? 0;
   _noiseFrame = -1;
   _smoothedMouseFrame = -1;
@@ -751,7 +657,7 @@ export async function initInteraction( opts = {} ) {
   // next tap instead of waiting for a frame that never comes.
   _disposeGyro();
 
-  if ( opts.gyroscope?.enabled ) {
+  if (opts.gyroscope?.enabled) {
     _initGyro();
   }
 
@@ -766,7 +672,7 @@ export async function initInteraction( opts = {} ) {
   // The port is claimed frame by frame (see midi.js), so booting a sketch only
   // drops what the previous one left held. A sketch LAYER boots through here
   // too and must not touch the page's keyboard.
-  if ( !getSurfaceOverride() ) {
+  if (!getSurfaceOverride()) {
     forgetHeldMidi();
   }
 
@@ -780,7 +686,7 @@ export async function initInteraction( opts = {} ) {
   // source before frame 0 (see prepareCapture). Live preview deliberately does
   // NOT block on this — the sketch animates from the start; freezing it while
   // MediaPipe warmed up read as startup stutter, so that hold was removed.
-  if ( typeof window !== "undefined" ) {
+  if (typeof window !== "undefined") {
     window.isInteractionVisionReady = () => isVisionReady();
   }
 
@@ -788,14 +694,14 @@ export async function initInteraction( opts = {} ) {
   // Pre-warm vision when a camera tracker is already enabled at setup. The same
   // routine also runs every frame from getPointers()/getPointerGroups(), so
   // toggling a tracker on at runtime now starts the camera without a reload.
-  await _ensureVision( opts );
+  await _ensureVision(opts);
 }
 
 /**
  * Call when tearing down the sketch to remove event listeners and free resources.
  */
 export function disposeInteraction() {
-  if ( typeof window === "undefined" ) {
+  if (typeof window === "undefined") {
     return;
   }
 
@@ -833,62 +739,20 @@ export function disposeInteraction() {
 // Ordered registry of flat collectors. getPointers() and getPointersDebug()
 // both iterate it, so adding a source means adding exactly one entry here.
 const _FLAT_COLLECTORS = [
-  [
-    "mouse",
-    _collectMouse
-  ],
-  [
-    "touch",
-    _collectTouch
-  ],
-  [
-    "hands",
-    _collectHands
-  ],
-  [
-    "fingers",
-    _collectFingers
-  ],
-  [
-    "face",
-    _collectFace
-  ],
-  [
-    "faceMesh",
-    _collectFaceMesh
-  ],
-  [
-    "body",
-    _collectBody
-  ],
-  [
-    "orbit",
-    _collectOrbit
-  ],
-  [
-    "perlinNoise",
-    _collectPerlinNoise
-  ],
-  [
-    "gyroscope",
-    _collectGyroscope
-  ],
-  [
-    "midi",
-    _collectMidi
-  ],
-  [
-    "audio",
-    _collectAudio
-  ],
-  [
-    "joypad",
-    _collectJoypadLeft
-  ],
-  [
-    "joypadRight",
-    _collectJoypadRight
-  ]
+  ["mouse", _collectMouse],
+  ["touch", _collectTouch],
+  ["hands", _collectHands],
+  ["fingers", _collectFingers],
+  ["face", _collectFace],
+  ["faceMesh", _collectFaceMesh],
+  ["body", _collectBody],
+  ["orbit", _collectOrbit],
+  ["perlinNoise", _collectPerlinNoise],
+  ["gyroscope", _collectGyroscope],
+  ["midi", _collectMidi],
+  ["audio", _collectAudio],
+  ["joypad", _collectJoypadLeft],
+  ["joypadRight", _collectJoypadRight],
 ];
 
 /**
@@ -898,26 +762,19 @@ const _FLAT_COLLECTORS = [
  * @param {object} opts - The `interaction` section of sketch options
  * @returns {import("p5").Vector[]}
  */
-export function getPointers( opts ) {
+export function getPointers(opts) {
   const p = getP5();
 
-  if ( !opts || opts.enabled === false ) {
+  if (!opts || opts.enabled === false) {
     return [];
   }
 
-  _ensureVision( opts );
+  _ensureVision(opts);
 
   const vectors = [];
 
-  for ( const [
-    ,
-    collect
-  ] of _FLAT_COLLECTORS ) {
-    collect(
-      opts,
-      p,
-      vectors
-    );
+  for (const [, collect] of _FLAT_COLLECTORS) {
+    collect(opts, p, vectors);
   }
 
   return vectors;
@@ -930,34 +787,27 @@ export function getPointers( opts ) {
  * @param {object} opts - The `interaction` section of sketch options
  * @returns {Array<{ vector: import("p5").Vector, source: string }>}
  */
-export function getPointersDebug( opts ) {
+export function getPointersDebug(opts) {
   const p = getP5();
 
-  if ( !opts || opts.enabled === false ) {
+  if (!opts || opts.enabled === false) {
     return [];
   }
 
-  _ensureVision( opts );
+  _ensureVision(opts);
 
   const tagged = [];
 
-  for ( const [
-    source,
-    collect
-  ] of _FLAT_COLLECTORS ) {
+  for (const [source, collect] of _FLAT_COLLECTORS) {
     const points = [];
 
-    collect(
-      opts,
-      p,
-      points
-    );
+    collect(opts, p, points);
 
-    for ( const vector of points ) {
-      tagged.push( {
+    for (const vector of points) {
+      tagged.push({
         vector,
-        source
-      } );
+        source,
+      });
     }
   }
 
@@ -982,14 +832,14 @@ export function getPointersDebug( opts ) {
  * @param {object} opts - The `interaction` section of sketch options
  * @returns {Array<{ source: string, id: string, points: import("p5").Vector[] }>}
  */
-export function getPointerGroups( opts ) {
+export function getPointerGroups(opts) {
   const p = getP5();
 
-  if ( !opts || opts.enabled === false ) {
+  if (!opts || opts.enabled === false) {
     return [];
   }
 
-  _ensureVision( opts );
+  _ensureVision(opts);
 
   const groups = [];
 
@@ -1002,109 +852,47 @@ export function getPointerGroups( opts ) {
   // behaviour: 6 orbits → 6 entities → 6 trails / 6 ribbons, and the demo
   // overlay still shows 6 markers because the underlying point count never
   // changed. Single-point sources (mouse, gyroscope) come out unchanged.
-  const addPerPoint = (
-    source, collector
-  ) => {
+  const addPerPoint = (source, collector) => {
     const points = [];
 
-    collector(
-      opts,
-      p,
-      points
-    );
+    collector(opts, p, points);
 
-    points.forEach( (
-      point, index
-    ) => {
-      groups.push( {
+    points.forEach((point, index) => {
+      groups.push({
         source,
-        id: `${ source }-${ index }`,
-        points: [
-          point
-        ]
-      } );
-    } );
+        id: `${source}-${index}`,
+        points: [point],
+      });
+    });
   };
 
-  addPerPoint(
-    "mouse",
-    _collectMouse
-  );
-  addPerPoint(
-    "touch",
-    _collectTouch
-  );
+  addPerPoint("mouse", _collectMouse);
+  addPerPoint("touch", _collectTouch);
 
   // Vision: one ordered group per detected entity.
-  _collectHandGroups(
-    opts,
-    p,
-    groups
-  );
-  _collectFingerGroups(
-    opts,
-    p,
-    groups
-  );
-  _collectBodyGroups(
-    opts,
-    p,
-    groups
-  );
-  _collectFaceGroups(
-    opts,
-    p,
-    groups
-  );
-  _collectFaceMeshGroups(
-    opts,
-    p,
-    groups
-  );
+  _collectHandGroups(opts, p, groups);
+  _collectFingerGroups(opts, p, groups);
+  _collectBodyGroups(opts, p, groups);
+  _collectFaceGroups(opts, p, groups);
+  _collectFaceMeshGroups(opts, p, groups);
 
-  addPerPoint(
-    "orbit",
-    _collectOrbit
-  );
-  addPerPoint(
-    "perlinNoise",
-    _collectPerlinNoise
-  );
-  addPerPoint(
-    "gyroscope",
-    _collectGyroscope
-  );
-  addPerPoint(
-    "midi",
-    _collectMidi
-  );
-  addPerPoint(
-    "audio",
-    _collectAudio
-  );
-  addPerPoint(
-    "joypad",
-    _collectJoypadLeft
-  );
-  addPerPoint(
-    "joypadRight",
-    _collectJoypadRight
-  );
+  addPerPoint("orbit", _collectOrbit);
+  addPerPoint("perlinNoise", _collectPerlinNoise);
+  addPerPoint("gyroscope", _collectGyroscope);
+  addPerPoint("midi", _collectMidi);
+  addPerPoint("audio", _collectAudio);
+  addPerPoint("joypad", _collectJoypadLeft);
+  addPerPoint("joypadRight", _collectJoypadRight);
 
-  return _smoothGroups(
-    groups,
-    opts.smoothing ?? 0
-  );
+  return _smoothGroups(groups, opts.smoothing ?? 0);
 }
 
 // ── Private source collectors ──────────────────────────────────────────────
 
-function _collectMouse(
-  opts, p, out
-) {
+function _collectMouse(opts, p, out) {
   const mouse = opts.mouse;
 
-  if ( !mouse?.enabled ) {
+  if (!mouse?.enabled) {
     return;
   }
 
@@ -1125,57 +913,37 @@ function _collectMouse(
   const rawMouse = getRawMouse();
   let rawX, rawY;
 
-  if ( rawMouse.clientX === null ) {
+  if (rawMouse.clientX === null) {
     // No pointermove yet — fall back to p5's values for the first frame
     rawX = p.mouseX;
     rawY = p.mouseY;
   } else {
-    const coords = _clientToCanvas(
-      rawMouse.clientX,
-      rawMouse.clientY,
-      p
-    );
+    const coords = _clientToCanvas(rawMouse.clientX, rawMouse.clientY, p);
 
     rawX = coords.x;
     rawY = coords.y;
   }
 
-  if ( smoothing > 0 ) {
+  if (smoothing > 0) {
     // Step the smoothing filter at most once per frame so its convergence rate
     // doesn't speed up when the debug overlay also reads pointers (see
     // _smoothedMouseFrame above).
-    if ( _smoothedMouseFrame !== p.frameCount ) {
-      _smoothedMouse.x = p.lerp(
-        _smoothedMouse.x,
-        rawX,
-        1 - smoothing
-      );
-      _smoothedMouse.y = p.lerp(
-        _smoothedMouse.y,
-        rawY,
-        1 - smoothing
-      );
+    if (_smoothedMouseFrame !== p.frameCount) {
+      _smoothedMouse.x = p.lerp(_smoothedMouse.x, rawX, 1 - smoothing);
+      _smoothedMouse.y = p.lerp(_smoothedMouse.y, rawY, 1 - smoothing);
       _smoothedMouseFrame = p.frameCount;
     }
 
-    out.push( p.createVector(
-      _smoothedMouse.x + ox,
-      _smoothedMouse.y + oy
-    ) );
+    out.push(p.createVector(_smoothedMouse.x + ox, _smoothedMouse.y + oy));
   } else {
-    out.push( p.createVector(
-      rawX + ox,
-      rawY + oy
-    ) );
+    out.push(p.createVector(rawX + ox, rawY + oy));
   }
 }
 
-function _collectTouch(
-  opts, p, out
-) {
+function _collectTouch(opts, p, out) {
   const touch = opts.touch;
 
-  if ( !touch?.enabled ) {
+  if (!touch?.enabled) {
     return;
   }
 
@@ -1185,24 +953,12 @@ function _collectTouch(
 
   const rawTouches = getRawTouches();
   const maxTouches = touch.maxTouches ?? 5;
-  const count = Math.min(
-    rawTouches.length,
-    maxTouches
-  );
+  const count = Math.min(rawTouches.length, maxTouches);
 
-  for ( let i = 0; i < count; i++ ) {
-    const {
-      x, y
-    } = _clientToCanvas(
-      rawTouches[ i ].clientX,
-      rawTouches[ i ].clientY,
-      p
-    );
+  for (let i = 0; i < count; i++) {
+    const { x, y } = _clientToCanvas(rawTouches[i].clientX, rawTouches[i].clientY, p);
 
-    out.push( p.createVector(
-      x,
-      y
-    ) );
+    out.push(p.createVector(x, y));
   }
 }
 
@@ -1212,16 +968,16 @@ function _collectTouch(
 // repeat/speed/offset/loopMode params) or a still image asset. Older saved
 // options only have vision.camera — that reads as webcam mode.
 
-function _visionSourceMode( vision ) {
+function _visionSourceMode(vision) {
   return vision?.source?.mode || "webcam";
 }
 
 // Mirror handling depends on the source: webcams are mirrored by default,
 // recorded videos and images are not (a right hand must stay a right hand).
-function _visionFlip( vision ) {
-  const mode = _visionSourceMode( vision );
+function _visionFlip(vision) {
+  const mode = _visionSourceMode(vision);
 
-  if ( mode === "video" || mode === "image" ) {
+  if (mode === "video" || mode === "image") {
     return vision?.source?.flip ?? false;
   }
 
@@ -1230,34 +986,36 @@ function _visionFlip( vision ) {
 
 // The videos field stores serialized AssetInstances but tolerates bare path
 // strings — normalize to full instances for the video sync pool.
-function _normalizeVisionVideoInstances( raw ) {
-  if ( !Array.isArray( raw ) ) {
+function _normalizeVisionVideoInstances(raw) {
+  if (!Array.isArray(raw)) {
     return [];
   }
 
   return raw
-    .filter( ( entry ) => entry )
-    .map( ( entry ) => ( typeof entry === "string"
-      ? {
-        id: `vision-${ entry }`,
-        path: entry,
-        params: {
-          ...defaultVideoParams
-        }
-      }
-      : {
-        id: entry.id ?? `vision-${ entry.path }`,
-        path: entry.path ?? "",
-        params: {
-          ...defaultVideoParams,
-          ...( entry.params ?? {} )
-        }
-      } ) )
-    .filter( ( instance ) => instance.path );
+    .filter((entry) => entry)
+    .map((entry) =>
+      typeof entry === "string"
+        ? {
+            id: `vision-${entry}`,
+            path: entry,
+            params: {
+              ...defaultVideoParams,
+            },
+          }
+        : {
+            id: entry.id ?? `vision-${entry.path}`,
+            path: entry.path ?? "",
+            params: {
+              ...defaultVideoParams,
+              ...(entry.params ?? {}),
+            },
+          },
+    )
+    .filter((instance) => instance.path);
 }
 
 function _releaseVisionVideo() {
-  if ( _visionVideoSync ) {
+  if (_visionVideoSync) {
     _visionVideoSync.dispose();
     _visionVideoSync = null;
   }
@@ -1273,7 +1031,7 @@ function _releaseVisionVideo() {
 function _releaseVisionImage() {
   _visionImage = {
     path: "",
-    element: null
+    element: null,
   };
 }
 
@@ -1292,54 +1050,54 @@ let _visionSourceCache = null;
 // Per-frame upkeep of the vision source media. Returns the mediapipe `source`
 // config (with a stable `key` for the re-init signature), or null while there
 // is nothing to run inference on yet (e.g. video mode with no video picked).
-function _ensureVisionSourceMedia( opts ) {
+function _ensureVisionSourceMedia(opts) {
   const frame = getP5()?.frameCount ?? -1;
 
   // -1 means no p5 yet (pre-first-draw) — don't cache, just recompute.
-  if ( frame !== -1 && frame === _visionSourceFrame ) {
+  if (frame !== -1 && frame === _visionSourceFrame) {
     return _visionSourceCache;
   }
 
   _visionSourceFrame = frame;
-  _visionSourceCache = _computeVisionSourceMedia( opts );
+  _visionSourceCache = _computeVisionSourceMedia(opts);
 
   return _visionSourceCache;
 }
 
-function _computeVisionSourceMedia( opts ) {
+function _computeVisionSourceMedia(opts) {
   const vision = opts.vision ?? {};
   const src = vision.source ?? {};
-  const mode = _visionSourceMode( vision );
+  const mode = _visionSourceMode(vision);
 
-  if ( mode === "video" ) {
+  if (mode === "video") {
     _releaseVisionImage();
 
-    const instances = _normalizeVisionVideoInstances( src.videos );
-    const key = JSON.stringify( instances );
+    const instances = _normalizeVisionVideoInstances(src.videos);
+    const key = JSON.stringify(instances);
 
     _visionVideoInstances = instances;
 
-    if ( !instances.length ) {
+    if (!instances.length) {
       _releaseVisionVideo();
 
       return null;
     }
 
-    if ( !_visionVideoSync ) {
-      _visionVideoSync = createVideoSync( {
+    if (!_visionVideoSync) {
+      _visionVideoSync = createVideoSync({
         getInstances: () => _visionVideoInstances,
-        jobId: () => options.id
-      } );
+        jobId: () => options.id,
+      });
       _visionVideoKey = key;
-    } else if ( key !== _visionVideoKey ) {
+    } else if (key !== _visionVideoKey) {
       _visionVideoSync.refresh();
       _visionVideoKey = key;
     }
 
     // Inference runs on the first video of the stack.
-    const source = _visionVideoSync.sources()[ 0 ];
+    const source = _visionVideoSync.sources()[0];
 
-    if ( !source ) {
+    if (!source) {
       return null;
     }
 
@@ -1349,7 +1107,7 @@ function _computeVisionSourceMedia( opts ) {
     // repeat/speed/offset/loopMode params via seekToProgression.
     // seekToProgression dedupes repeat calls with the same target, so the
     // several calls per frame issue at most one seek per progression value.
-    source.seekToProgression( animation.progression ).catch( () => {} );
+    source.seekToProgression(animation.progression).catch(() => {});
 
     const video = source.element;
     const vw = video?.videoWidth ?? 0;
@@ -1357,16 +1115,16 @@ function _computeVisionSourceMedia( opts ) {
 
     // Metadata not decoded yet → nothing to infer on. The warm-up gate keeps
     // the loading mask up until the first frame is available.
-    if ( !vw || !vh ) {
+    if (!vw || !vh) {
       return null;
     }
 
-    if ( !_visionVideoCanvas ) {
-      _visionVideoCanvas = document.createElement( "canvas" );
-      _visionVideoCtx = _visionVideoCanvas.getContext( "2d" );
+    if (!_visionVideoCanvas) {
+      _visionVideoCanvas = document.createElement("canvas");
+      _visionVideoCtx = _visionVideoCanvas.getContext("2d");
     }
 
-    if ( _visionVideoCanvas.width !== vw || _visionVideoCanvas.height !== vh ) {
+    if (_visionVideoCanvas.width !== vw || _visionVideoCanvas.height !== vh) {
       _visionVideoCanvas.width = vw;
       _visionVideoCanvas.height = vh;
     }
@@ -1377,17 +1135,11 @@ function _computeVisionSourceMedia( opts ) {
     // the live <video> was not.
     const frame = getP5()?.frameCount ?? 0;
 
-    if ( frame !== _visionVideoCanvasFrame && _visionVideoCtx ) {
+    if (frame !== _visionVideoCanvasFrame && _visionVideoCtx) {
       _visionVideoCanvasFrame = frame;
 
       try {
-        _visionVideoCtx.drawImage(
-          video,
-          0,
-          0,
-          vw,
-          vh
-        );
+        _visionVideoCtx.drawImage(video, 0, 0, vw, vh);
       } catch {
         // Frame not decodable this tick — keep the previous canvas contents.
       }
@@ -1398,40 +1150,37 @@ function _computeVisionSourceMedia( opts ) {
       element: _visionVideoCanvas,
       // The instance id is part of the key: removing a video and re-adding
       // the same file swaps the element, so mediapipe must re-adopt it.
-      key: `video:${ instances[ 0 ].id }:${ source.path }`
+      key: `video:${instances[0].id}:${source.path}`,
     };
   }
 
-  if ( mode === "image" ) {
+  if (mode === "image") {
     _releaseVisionVideo();
 
-    const raw = Array.isArray( src.image ) ? src.image[ 0 ] : src.image;
-    const path = typeof raw === "string" ? raw : raw?.path ?? "";
+    const raw = Array.isArray(src.image) ? src.image[0] : src.image;
+    const path = typeof raw === "string" ? raw : (raw?.path ?? "");
 
-    if ( !path ) {
+    if (!path) {
       _releaseVisionImage();
 
       return null;
     }
 
-    if ( _visionImage.path !== path ) {
-      const element = document.createElement( "img" );
+    if (_visionImage.path !== path) {
+      const element = document.createElement("img");
 
       element.crossOrigin = "anonymous";
-      element.src = resolveAssetURL(
-        path,
-        options.id
-      );
+      element.src = resolveAssetURL(path, options.id);
       _visionImage = {
         path,
-        element
+        element,
       };
     }
 
     return {
       type: "image",
       element: _visionImage.element,
-      key: `image:${ path }`
+      key: `image:${path}`,
     };
   }
 
@@ -1441,42 +1190,42 @@ function _computeVisionSourceMedia( opts ) {
   return {
     type: "webcam",
     deviceId: src.deviceId || "",
-    key: `webcam:${ src.deviceId || "" }`
+    key: `webcam:${src.deviceId || ""}`,
   };
 }
 
 // The MediaPipe task names wanted by the current options.
-function _desiredVisionTasks( opts ) {
+function _desiredVisionTasks(opts) {
   const vision = opts.vision;
 
-  if ( !vision || vision.enabled === false ) {
+  if (!vision || vision.enabled === false) {
     return [];
   }
 
   const tasks = [];
 
-  if ( vision.hands?.enabled || vision.fingers?.enabled ) {
-    tasks.push( "hands" );
+  if (vision.hands?.enabled || vision.fingers?.enabled) {
+    tasks.push("hands");
   }
 
-  if ( vision.body?.enabled ) {
-    tasks.push( "poses" );
+  if (vision.body?.enabled) {
+    tasks.push("poses");
   }
 
-  if ( vision.face?.enabled ) {
-    tasks.push( "faces" );
+  if (vision.face?.enabled) {
+    tasks.push("faces");
   }
 
-  if ( vision.faceMesh?.enabled ) {
-    tasks.push( "faceMesh" );
+  if (vision.faceMesh?.enabled) {
+    tasks.push("faceMesh");
   }
 
   // The DeepLab category mask (`mediapipe.tasks.segmenter`). Not in the shared
   // form: a sketch that wants a silhouette rather than landmarks sets
   // `vision.segmenter.enabled` on the options it hands the interaction layer
   // (sculpt-v3-vision-relief's mask mode), and reads the result itself.
-  if ( vision.segmenter?.enabled ) {
-    tasks.push( "segmenter" );
+  if (vision.segmenter?.enabled) {
+    tasks.push("segmenter");
   }
 
   return tasks;
@@ -1484,9 +1233,7 @@ function _desiredVisionTasks( opts ) {
 
 // The full mediapipe init config for the current options: source, trackers,
 // per-task model options and scheduling knobs.
-function _visionConfigFor(
-  opts, tasks, source
-) {
+function _visionConfigFor(opts, tasks, source) {
   const vision = opts.vision ?? {};
   const cam = vision.camera ?? {};
   const src = vision.source ?? {};
@@ -1500,9 +1247,9 @@ function _visionConfigFor(
     source,
     captureSize: {
       width: src.width ?? cam.width ?? 320,
-      height: src.height ?? cam.height ?? 240
+      height: src.height ?? cam.height ?? 240,
     },
-    captureFlip: _visionFlip( vision ),
+    captureFlip: _visionFlip(vision),
     inferenceInterval: perf.inferenceInterval ?? 20,
     idleInterval: perf.idleInterval ?? 280,
     idleAfter: perf.idleAfter ?? 3000,
@@ -1510,40 +1257,37 @@ function _visionConfigFor(
       hands: {
         // One HandLandmarker serves both the hands and fingers trackers, so
         // it must detect enough hands for whichever asks for more.
-        numHands: Math.max(
-          vision.hands?.maxHands ?? 2,
-          vision.fingers?.maxHands ?? 2
-        ),
-        minConfidence: vision.hands?.confidence ?? 0.5
+        numHands: Math.max(vision.hands?.maxHands ?? 2, vision.fingers?.maxHands ?? 2),
+        minConfidence: vision.hands?.confidence ?? 0.5,
       },
       poses: {
         numPoses: vision.body?.maxPoses ?? 1,
-        model: vision.body?.model ?? "lite"
+        model: vision.body?.model ?? "lite",
       },
       faces: {
-        minConfidence: vision.face?.confidence ?? 0.5
+        minConfidence: vision.face?.confidence ?? 0.5,
       },
       faceMesh: {
         numFaces: vision.faceMesh?.maxFaces ?? 1,
         minConfidence: vision.faceMesh?.confidence ?? 0.5,
-        blendshapes: vision.faceMesh?.blendshapes ?? true
-      }
-    }
+        blendshapes: vision.faceMesh?.blendshapes ?? true,
+      },
+    },
   };
 }
 
 // A stable key for the parts of the configuration that require re-initializing
 // MediaPipe when they change. Scheduling knobs are applied live and left out.
-function _visionSignatureFor( config ) {
-  return JSON.stringify( [
+function _visionSignatureFor(config) {
+  return JSON.stringify([
     config.worker,
     config.tasks,
     config.captureSize,
     config.captureFlip,
     config.taskOptions,
     // Only the stable key — the source element itself can't be stringified.
-    config.source?.key ?? ""
-  ] );
+    config.source?.key ?? "",
+  ]);
 }
 
 // Lazily (re)initialize MediaPipe to match the current vision options.
@@ -1555,22 +1299,22 @@ function _visionSignatureFor( config ) {
 // processor the first time a tracker is switched on, re-inits when the task set
 // or camera changes, and releases the webcam once every tracker is off.
 // Safe to call each frame — it no-ops while the requested configuration is live.
-function _ensureVision( opts ) {
+function _ensureVision(opts) {
   // Remember the live options so the no-arg readiness helpers (clock hold,
   // capture hook) know which tasks the warm-up gate is waiting on.
   _lastVisionOpts = opts;
 
   // An init is already running — let it settle; we reconcile next frame.
-  if ( _visionInitInFlight ) {
+  if (_visionInitInFlight) {
     return _visionInitInFlight;
   }
 
-  const tasks = _desiredVisionTasks( opts );
+  const tasks = _desiredVisionTasks(opts);
 
   // Nothing requested → release the webcam if we currently hold it.
-  if ( tasks.length === 0 ) {
-    if ( _visionSignature !== "" ) {
-      setMediapipeEnabled( false );
+  if (tasks.length === 0) {
+    if (_visionSignature !== "") {
+      setMediapipeEnabled(false);
       _visionSignature = "";
     }
 
@@ -1585,35 +1329,30 @@ function _ensureVision( opts ) {
   // before a source is ready — so the clock-hold mask can never get stuck
   // (e.g. a video whose metadata never loads, a denied camera). Re-init below
   // refreshes it; this only seeds it when nothing has started the window yet.
-  if ( _visionWarmupDeadline === 0 ) {
-    _visionWarmupDeadline = ( typeof performance !== "undefined"
-      ? performance.now()
-      : Date.now() ) + VISION_WARMUP_TIMEOUT_MS;
+  if (_visionWarmupDeadline === 0) {
+    _visionWarmupDeadline =
+      (typeof performance !== "undefined" ? performance.now() : Date.now()) + VISION_WARMUP_TIMEOUT_MS;
   }
 
   // Per-frame upkeep of the source media (video seek, asset changes). Null
   // means the selected source has nothing to infer on yet (no asset picked).
-  const source = _ensureVisionSourceMedia( opts );
+  const source = _ensureVisionSourceMedia(opts);
 
-  if ( !source ) {
-    if ( _visionSignature !== "" ) {
-      setMediapipeEnabled( false );
+  if (!source) {
+    if (_visionSignature !== "") {
+      setMediapipeEnabled(false);
       _visionSignature = "";
     }
 
     return Promise.resolve();
   }
 
-  const config = _visionConfigFor(
-    opts,
-    tasks,
-    source
-  );
-  const signature = _visionSignatureFor( config );
+  const config = _visionConfigFor(opts, tasks, source);
+  const signature = _visionSignatureFor(config);
 
   // Already live for this exact configuration → keep it enabled (idempotent).
-  if ( signature === _visionSignature && mediapipe.processor.ready ) {
-    setMediapipeEnabled( true );
+  if (signature === _visionSignature && mediapipe.processor.ready) {
+    setMediapipeEnabled(true);
 
     // Scheduling knobs apply live — no re-init needed when a slider moves.
     mediapipe.inferenceIntervalMilliseconds = config.inferenceInterval;
@@ -1625,29 +1364,29 @@ function _ensureVision( opts ) {
 
   // (Re)initialize. Release any previous webcam first so switching task sets
   // (e.g. hands → hands + body) doesn't leak the old <video> element.
-  if ( mediapipe.capture.element ) {
-    setMediapipeEnabled( false );
+  if (mediapipe.capture.element) {
+    setMediapipeEnabled(false);
   }
 
   _visionSignature = signature;
 
   // Arm the warm-up safety deadline from the moment a (re)init starts.
-  _visionWarmupDeadline = ( typeof performance !== "undefined"
-    ? performance.now()
-    : Date.now() ) + VISION_WARMUP_TIMEOUT_MS;
+  _visionWarmupDeadline =
+    (typeof performance !== "undefined" ? performance.now() : Date.now()) + VISION_WARMUP_TIMEOUT_MS;
 
-  _visionInitInFlight = mediapipeInit( config )
-    .then( () =>
+  _visionInitInFlight = mediapipeInit(config)
+    .then(() =>
       // init() doesn't restore mediapipe.enabled after a prior deallocate, so
       // flip it back on explicitly to make sure frames actually get sent.
-      setMediapipeEnabled( true ) )
-    .catch( () => {
+      setMediapipeEnabled(true),
+    )
+    .catch(() => {
       // Allow a later retry (e.g. if the camera permission was denied).
       _visionSignature = "";
-    } )
-    .finally( () => {
+    })
+    .finally(() => {
       _visionInitInFlight = null;
-    } );
+    });
 
   return _visionInitInFlight;
 }
@@ -1661,16 +1400,16 @@ function _ensureVision( opts ) {
  * Defaults to the last options _ensureVision saw, so the clock hold and the
  * `window.isInteractionVisionReady` capture hook can call it with no args.
  */
-export function isVisionReady( opts = _lastVisionOpts ) {
-  if ( !opts || opts.enabled === false ) {
+export function isVisionReady(opts = _lastVisionOpts) {
+  if (!opts || opts.enabled === false) {
     return true;
   }
 
-  if ( _desiredVisionTasks( opts ).length === 0 ) {
+  if (_desiredVisionTasks(opts).length === 0) {
     return true;
   }
 
-  if ( isVisionWarmedUp() ) {
+  if (isVisionWarmedUp()) {
     return true;
   }
 
@@ -1681,593 +1420,422 @@ export function isVisionReady( opts = _lastVisionOpts ) {
 
 // Convert a MediaPipe normalized landmark (0..1) to p5 canvas space, honouring
 // the camera mirror setting. Shared by the hand/body collectors and groups.
-function _normToCanvas(
-  pt, flip, p
-) {
-  return p.createVector(
-    ( flip ? common.inverseX( pt.x ) : pt.x ) * p.width,
-    pt.y * p.height
-  );
+function _normToCanvas(pt, flip, p) {
+  return p.createVector((flip ? common.inverseX(pt.x) : pt.x) * p.width, pt.y * p.height);
 }
 
-function _collectHands(
-  opts, p, out
-) {
+function _collectHands(opts, p, out) {
   const vision = opts.vision;
   const hands = vision?.hands;
 
-  if ( vision?.enabled === false || !hands?.enabled ) {
+  if (vision?.enabled === false || !hands?.enabled) {
     return;
   }
 
-  const flip = _visionFlip( vision );
+  const flip = _visionFlip(vision);
   const lm = hands.landmarks ?? {};
   const maxHands = hands.maxHands ?? 2;
-  const results = getTaskResult(
-    "hands",
-    VISION_RESULT_TTL_MS
-  )?.landmarks ?? [];
+  const results = getTaskResult("hands", VISION_RESULT_TTL_MS)?.landmarks ?? [];
 
-  results.slice(
-    0,
-    maxHands
-  ).forEach( ( hand ) => {
-    if ( lm.fingertips !== false ) {
-      HAND_FINGERTIP_INDICES.forEach( ( i ) => {
-        const pt = hand[ i ];
+  results.slice(0, maxHands).forEach((hand) => {
+    if (lm.fingertips !== false) {
+      HAND_FINGERTIP_INDICES.forEach((i) => {
+        const pt = hand[i];
 
-        if ( pt ) {
-          out.push( _normToCanvas(
-            pt,
-            flip,
-            p
-          ) );
+        if (pt) {
+          out.push(_normToCanvas(pt, flip, p));
         }
-      } );
+      });
     }
 
-    if ( lm.palm ) {
-      const pt = hand[ HAND_PALM_INDEX ];
+    if (lm.palm) {
+      const pt = hand[HAND_PALM_INDEX];
 
-      if ( pt ) {
-        out.push( _normToCanvas(
-          pt,
-          flip,
-          p
-        ) );
+      if (pt) {
+        out.push(_normToCanvas(pt, flip, p));
       }
     }
-  } );
+  });
 }
 
 // Iterate every enabled finger of every detected hand, invoking
 // cb( points, handIndex, fingerName ) with the finger's joint chain converted
 // to canvas space (base → tip). Shared by the flat and grouped finger collectors.
-function _eachDetectedFinger(
-  opts, p, cb
-) {
+function _eachDetectedFinger(opts, p, cb) {
   const vision = opts.vision;
   const fingers = vision?.fingers;
 
-  if ( vision?.enabled === false || !fingers?.enabled ) {
+  if (vision?.enabled === false || !fingers?.enabled) {
     return;
   }
 
-  const flip = _visionFlip( vision );
+  const flip = _visionFlip(vision);
   const maxHands = fingers.maxHands ?? 2;
-  const results = getTaskResult(
-    "hands",
-    VISION_RESULT_TTL_MS
-  )?.landmarks ?? [];
+  const results = getTaskResult("hands", VISION_RESULT_TTL_MS)?.landmarks ?? [];
 
-  results.slice(
-    0,
-    maxHands
-  ).forEach( (
-    hand, handIndex
-  ) => {
-    HAND_FINGER_NAMES.forEach( ( fingerName ) => {
-      if ( fingers[ fingerName ] === false ) {
+  results.slice(0, maxHands).forEach((hand, handIndex) => {
+    HAND_FINGER_NAMES.forEach((fingerName) => {
+      if (fingers[fingerName] === false) {
         return;
       }
 
       const points = [];
 
-      HAND_FINGER_JOINT_INDICES[ fingerName ].forEach( ( i ) => {
-        const pt = hand[ i ];
+      HAND_FINGER_JOINT_INDICES[fingerName].forEach((i) => {
+        const pt = hand[i];
 
-        if ( pt ) {
-          points.push( _normToCanvas(
-            pt,
-            flip,
-            p
-          ) );
+        if (pt) {
+          points.push(_normToCanvas(pt, flip, p));
         }
-      } );
+      });
 
-      if ( points.length > 0 ) {
-        cb(
-          points,
-          handIndex,
-          fingerName
-        );
+      if (points.length > 0) {
+        cb(points, handIndex, fingerName);
       }
-    } );
-  } );
+    });
+  });
 }
 
-function _collectFingers(
-  opts, p, out
-) {
-  _eachDetectedFinger(
-    opts,
-    p,
-    ( points ) => {
-      out.push( ...points );
-    }
-  );
+function _collectFingers(opts, p, out) {
+  _eachDetectedFinger(opts, p, (points) => {
+    out.push(...points);
+  });
 }
 
 // One ordered group per detected finger (per hand), so each finger strokes as
 // its own continuous line — like the per-finger neon traces of the
 // hand-capture series.
-function _collectFingerGroups(
-  opts, p, groups
-) {
-  _eachDetectedFinger(
-    opts,
-    p,
-    (
-      points, handIndex, fingerName
-    ) => {
-      groups.push( {
-        source: "fingers",
-        id: `hand-${ handIndex }-${ fingerName }`,
-        points
-      } );
-    }
-  );
+function _collectFingerGroups(opts, p, groups) {
+  _eachDetectedFinger(opts, p, (points, handIndex, fingerName) => {
+    groups.push({
+      source: "fingers",
+      id: `hand-${handIndex}-${fingerName}`,
+      points,
+    });
+  });
 }
 
-function _collectFace(
-  opts, p, out
-) {
+function _collectFace(opts, p, out) {
   const vision = opts.vision;
   const face = vision?.face;
 
-  if ( vision?.enabled === false || !face?.enabled ) {
+  if (vision?.enabled === false || !face?.enabled) {
     return;
   }
 
-  const flip = _visionFlip( vision );
-  const detections = getTaskResult(
-    "faces",
-    VISION_RESULT_TTL_MS
-  )?.detections ?? [];
+  const flip = _visionFlip(vision);
+  const detections = getTaskResult("faces", VISION_RESULT_TTL_MS)?.detections ?? [];
   const maxFaces = face.maxFaces ?? 1;
   const capW = mediapipe.capture?.size?.width ?? 320;
   const capH = mediapipe.capture?.size?.height ?? 240;
 
-  detections.slice(
-    0,
-    maxFaces
-  ).forEach( ( det ) => {
+  detections.slice(0, maxFaces).forEach((det) => {
     const bbox = det.boundingBox;
 
-    if ( !bbox ) {
+    if (!bbox) {
       return;
     }
 
     // FaceDetector returns pixel-space bbox relative to capture size
-    const cx = ( bbox.originX + bbox.width / 2 ) / capW;
-    const cy = ( bbox.originY + bbox.height / 2 ) / capH;
+    const cx = (bbox.originX + bbox.width / 2) / capW;
+    const cy = (bbox.originY + bbox.height / 2) / capH;
 
-    out.push( p.createVector(
-      ( flip ? 1 - cx : cx ) * p.width,
-      cy * p.height
-    ) );
-  } );
+    out.push(p.createVector((flip ? 1 - cx : cx) * p.width, cy * p.height));
+  });
 }
 
-function _collectFaceMesh(
-  opts, p, out
-) {
+function _collectFaceMesh(opts, p, out) {
   const vision = opts.vision;
   const faceMesh = vision?.faceMesh;
 
-  if ( vision?.enabled === false || !faceMesh?.enabled ) {
+  if (vision?.enabled === false || !faceMesh?.enabled) {
     return;
   }
 
-  const flip = _visionFlip( vision );
-  const faces = getTaskResult(
-    "faceMesh",
-    VISION_RESULT_TTL_MS
-  )?.faceLandmarks ?? [];
+  const flip = _visionFlip(vision);
+  const faces = getTaskResult("faceMesh", VISION_RESULT_TTL_MS)?.faceLandmarks ?? [];
   const maxFaces = faceMesh.maxFaces ?? 1;
 
-  faces.slice(
-    0,
-    maxFaces
-  ).forEach( ( landmarks ) => {
-    const center = landmarks?.[ FACE_MESH_CENTER_INDEX ];
+  faces.slice(0, maxFaces).forEach((landmarks) => {
+    const center = landmarks?.[FACE_MESH_CENTER_INDEX];
 
-    if ( center ) {
-      out.push( _normToCanvas(
-        center,
-        flip,
-        p
-      ) );
+    if (center) {
+      out.push(_normToCanvas(center, flip, p));
     }
-  } );
+  });
 }
 
-function _collectBody(
-  opts, p, out
-) {
+function _collectBody(opts, p, out) {
   const vision = opts.vision;
   const body = vision?.body;
 
-  if ( vision?.enabled === false || !body?.enabled ) {
+  if (vision?.enabled === false || !body?.enabled) {
     return;
   }
 
-  const flip = _visionFlip( vision );
+  const flip = _visionFlip(vision);
   const lm = body.landmarks ?? {};
   const maxPoses = body.maxPoses ?? 1;
   const minConf = body.confidence ?? 0.3;
-  const results = getTaskResult(
-    "poses",
-    VISION_RESULT_TTL_MS
-  )?.landmarks ?? [];
+  const results = getTaskResult("poses", VISION_RESULT_TTL_MS)?.landmarks ?? [];
 
-  results.slice(
-    0,
-    maxPoses
-  ).forEach( ( pose ) => {
+  results.slice(0, maxPoses).forEach((pose) => {
     const indices = [];
 
-    if ( lm.wrists !== false ) {
-      indices.push( ...BODY_WRIST_INDICES );
+    if (lm.wrists !== false) {
+      indices.push(...BODY_WRIST_INDICES);
     }
 
-    if ( lm.elbows ) {
-      indices.push( ...BODY_ELBOW_INDICES );
+    if (lm.elbows) {
+      indices.push(...BODY_ELBOW_INDICES);
     }
 
-    if ( lm.shoulders ) {
-      indices.push( ...BODY_SHOULDER_INDICES );
+    if (lm.shoulders) {
+      indices.push(...BODY_SHOULDER_INDICES);
     }
 
-    if ( lm.hips ) {
-      indices.push( ...BODY_HIP_INDICES );
+    if (lm.hips) {
+      indices.push(...BODY_HIP_INDICES);
     }
 
-    indices.forEach( ( i ) => {
-      const pt = pose[ i ];
+    indices.forEach((i) => {
+      const pt = pose[i];
 
-      if ( !pt || ( pt.visibility ?? 1 ) < minConf ) {
+      if (!pt || (pt.visibility ?? 1) < minConf) {
         return;
       }
 
-      out.push( _normToCanvas(
-        pt,
-        flip,
-        p
-      ) );
-    } );
-  } );
+      out.push(_normToCanvas(pt, flip, p));
+    });
+  });
 }
 
 // One ordered group per detected hand: palm (if enabled) then the fingertips in
 // thumb→pinky order, so the group strokes as a single fan across the hand.
-function _collectHandGroups(
-  opts, p, groups
-) {
+function _collectHandGroups(opts, p, groups) {
   const vision = opts.vision;
   const hands = vision?.hands;
 
-  if ( vision?.enabled === false || !hands?.enabled ) {
+  if (vision?.enabled === false || !hands?.enabled) {
     return;
   }
 
-  const flip = _visionFlip( vision );
+  const flip = _visionFlip(vision);
   const lm = hands.landmarks ?? {};
   const maxHands = hands.maxHands ?? 2;
-  const results = getTaskResult(
-    "hands",
-    VISION_RESULT_TTL_MS
-  )?.landmarks ?? [];
+  const results = getTaskResult("hands", VISION_RESULT_TTL_MS)?.landmarks ?? [];
 
-  results.slice(
-    0,
-    maxHands
-  ).forEach( (
-    hand, handIndex
-  ) => {
+  results.slice(0, maxHands).forEach((hand, handIndex) => {
     const points = [];
 
-    if ( lm.palm ) {
-      const pt = hand[ HAND_PALM_INDEX ];
+    if (lm.palm) {
+      const pt = hand[HAND_PALM_INDEX];
 
-      if ( pt ) {
-        points.push( _normToCanvas(
-          pt,
-          flip,
-          p
-        ) );
+      if (pt) {
+        points.push(_normToCanvas(pt, flip, p));
       }
     }
 
-    if ( lm.fingertips !== false ) {
-      HAND_FINGERTIP_INDICES.forEach( ( i ) => {
-        const pt = hand[ i ];
+    if (lm.fingertips !== false) {
+      HAND_FINGERTIP_INDICES.forEach((i) => {
+        const pt = hand[i];
 
-        if ( pt ) {
-          points.push( _normToCanvas(
-            pt,
-            flip,
-            p
-          ) );
+        if (pt) {
+          points.push(_normToCanvas(pt, flip, p));
         }
-      } );
+      });
     }
 
-    if ( points.length > 0 ) {
-      groups.push( {
+    if (points.length > 0) {
+      groups.push({
         source: "hands",
-        id: `hand-${ handIndex }`,
-        points
-      } );
+        id: `hand-${handIndex}`,
+        points,
+      });
     }
-  } );
+  });
 }
 
 // One ordered group per detected pose, walking BODY_CHAIN and keeping only the
 // landmark groups the caller enabled (and points above the confidence floor).
-function _collectBodyGroups(
-  opts, p, groups
-) {
+function _collectBodyGroups(opts, p, groups) {
   const vision = opts.vision;
   const body = vision?.body;
 
-  if ( vision?.enabled === false || !body?.enabled ) {
+  if (vision?.enabled === false || !body?.enabled) {
     return;
   }
 
-  const flip = _visionFlip( vision );
+  const flip = _visionFlip(vision);
   const lm = body.landmarks ?? {};
   const maxPoses = body.maxPoses ?? 1;
   const minConf = body.confidence ?? 0.3;
-  const results = getTaskResult(
-    "poses",
-    VISION_RESULT_TTL_MS
-  )?.landmarks ?? [];
+  const results = getTaskResult("poses", VISION_RESULT_TTL_MS)?.landmarks ?? [];
 
   const enabledGroups = {
     wrists: lm.wrists !== false,
     elbows: !!lm.elbows,
     shoulders: !!lm.shoulders,
-    hips: !!lm.hips
+    hips: !!lm.hips,
   };
 
-  results.slice(
-    0,
-    maxPoses
-  ).forEach( (
-    pose, poseIndex
-  ) => {
+  results.slice(0, maxPoses).forEach((pose, poseIndex) => {
     const points = [];
 
-    BODY_CHAIN.forEach( ( i ) => {
-      if ( !enabledGroups[ BODY_CHAIN_GROUP[ i ] ] ) {
+    BODY_CHAIN.forEach((i) => {
+      if (!enabledGroups[BODY_CHAIN_GROUP[i]]) {
         return;
       }
 
-      const pt = pose[ i ];
+      const pt = pose[i];
 
-      if ( !pt || ( pt.visibility ?? 1 ) < minConf ) {
+      if (!pt || (pt.visibility ?? 1) < minConf) {
         return;
       }
 
-      points.push( _normToCanvas(
-        pt,
-        flip,
-        p
-      ) );
-    } );
+      points.push(_normToCanvas(pt, flip, p));
+    });
 
-    if ( points.length > 0 ) {
-      groups.push( {
+    if (points.length > 0) {
+      groups.push({
         source: "body",
-        id: `pose-${ poseIndex }`,
-        points
-      } );
+        id: `pose-${poseIndex}`,
+        points,
+      });
     }
-  } );
+  });
 }
 
 // One ordered group per detected face, built from BlazeFace's 6 keypoints
 // (eyes, nose, mouth, ears). Falls back to the bounding-box centre if a detector
 // variant returns no keypoints, so a face always yields at least one point.
-function _collectFaceGroups(
-  opts, p, groups
-) {
+function _collectFaceGroups(opts, p, groups) {
   const vision = opts.vision;
   const face = vision?.face;
 
-  if ( vision?.enabled === false || !face?.enabled ) {
+  if (vision?.enabled === false || !face?.enabled) {
     return;
   }
 
-  const flip = _visionFlip( vision );
+  const flip = _visionFlip(vision);
   const maxFaces = face.maxFaces ?? 1;
   const minConf = face.confidence ?? 0.5;
-  const detections = getTaskResult(
-    "faces",
-    VISION_RESULT_TTL_MS
-  )?.detections ?? [];
+  const detections = getTaskResult("faces", VISION_RESULT_TTL_MS)?.detections ?? [];
 
-  detections.slice(
-    0,
-    maxFaces
-  ).forEach( (
-    det, faceIndex
-  ) => {
-    if ( ( det.categories?.[ 0 ]?.score ?? 1 ) < minConf ) {
+  detections.slice(0, maxFaces).forEach((det, faceIndex) => {
+    if ((det.categories?.[0]?.score ?? 1) < minConf) {
       return;
     }
 
     const keypoints = det.keypoints ?? [];
     const points = [];
 
-    FACE_KEYPOINT_ORDER.forEach( ( i ) => {
-      const kp = keypoints[ i ];
+    FACE_KEYPOINT_ORDER.forEach((i) => {
+      const kp = keypoints[i];
 
-      if ( kp ) {
-        points.push( _normToCanvas(
-          kp,
-          flip,
-          p
-        ) );
+      if (kp) {
+        points.push(_normToCanvas(kp, flip, p));
       }
-    } );
+    });
 
     // Fallback: a single point at the bounding-box centre (pixel-space bbox).
-    if ( points.length === 0 && det.boundingBox ) {
+    if (points.length === 0 && det.boundingBox) {
       const capW = mediapipe.capture?.size?.width ?? 320;
       const capH = mediapipe.capture?.size?.height ?? 240;
-      const cx = ( det.boundingBox.originX + det.boundingBox.width / 2 ) / capW;
-      const cy = ( det.boundingBox.originY + det.boundingBox.height / 2 ) / capH;
+      const cx = (det.boundingBox.originX + det.boundingBox.width / 2) / capW;
+      const cy = (det.boundingBox.originY + det.boundingBox.height / 2) / capH;
 
-      points.push( p.createVector(
-        ( flip ? 1 - cx : cx ) * p.width,
-        cy * p.height
-      ) );
+      points.push(p.createVector((flip ? 1 - cx : cx) * p.width, cy * p.height));
     }
 
-    if ( points.length > 0 ) {
-      groups.push( {
+    if (points.length > 0) {
+      groups.push({
         source: "face",
-        id: `face-${ faceIndex }`,
-        points
-      } );
+        id: `face-${faceIndex}`,
+        points,
+      });
     }
-  } );
+  });
 }
 
-function _collectFaceMeshGroups(
-  opts, p, groups
-) {
+function _collectFaceMeshGroups(opts, p, groups) {
   const vision = opts.vision;
   const faceMesh = vision?.faceMesh;
 
-  if ( vision?.enabled === false || !faceMesh?.enabled ) {
+  if (vision?.enabled === false || !faceMesh?.enabled) {
     return;
   }
 
-  const flip = _visionFlip( vision );
+  const flip = _visionFlip(vision);
   const maxFaces = faceMesh.maxFaces ?? 1;
-  const faces = getTaskResult(
-    "faceMesh",
-    VISION_RESULT_TTL_MS
-  )?.faceLandmarks ?? [];
+  const faces = getTaskResult("faceMesh", VISION_RESULT_TTL_MS)?.faceLandmarks ?? [];
 
-  faces.slice(
-    0,
-    maxFaces
-  ).forEach( (
-    landmarks, faceIndex
-  ) => {
-    if ( !landmarks?.length ) {
+  faces.slice(0, maxFaces).forEach((landmarks, faceIndex) => {
+    if (!landmarks?.length) {
       return;
     }
 
     // The full 468-point mesh as one group — sketches draw it as a point cloud
     // (the classic MediaPipe FaceMesh look) or index individual landmarks.
-    const points = landmarks.map( ( lm ) => _normToCanvas(
-      lm,
-      flip,
-      p
-    ) );
+    const points = landmarks.map((lm) => _normToCanvas(lm, flip, p));
 
-    groups.push( {
+    groups.push({
       source: "faceMesh",
-      id: `faceMesh-${ faceIndex }`,
-      points
-    } );
-  } );
+      id: `faceMesh-${faceIndex}`,
+      points,
+    });
+  });
 }
 
 // Temporal smoothing per group/point (lerp toward the new position). `amount` is
 // 0..1 where 0 disables it and higher values lag more (calmer, less responsive).
-function _smoothGroups(
-  groups, amount
-) {
-  if ( !( amount > 0 ) ) {
+function _smoothGroups(groups, amount) {
+  if (!(amount > 0)) {
     return groups;
   }
 
   const p = getP5();
   const seen = new Set();
 
-  groups.forEach( ( group ) => {
-    group.points = group.points.map( (
-      v, index
-    ) => {
-      const key = `${ group.id }:${ index }`;
+  groups.forEach((group) => {
+    group.points = group.points.map((v, index) => {
+      const key = `${group.id}:${index}`;
 
-      seen.add( key );
+      seen.add(key);
 
-      const prev = _groupSmoothing.get( key );
+      const prev = _groupSmoothing.get(key);
 
-      if ( !prev ) {
-        _groupSmoothing.set(
-          key,
-          {
-            x: v.x,
-            y: v.y
-          }
-        );
+      if (!prev) {
+        _groupSmoothing.set(key, {
+          x: v.x,
+          y: v.y,
+        });
 
         return v;
       }
 
-      prev.x = p.lerp(
-        prev.x,
-        v.x,
-        1 - amount
-      );
-      prev.y = p.lerp(
-        prev.y,
-        v.y,
-        1 - amount
-      );
+      prev.x = p.lerp(prev.x, v.x, 1 - amount);
+      prev.y = p.lerp(prev.y, v.y, 1 - amount);
 
-      return p.createVector(
-        prev.x,
-        prev.y
-      );
-    } );
-  } );
+      return p.createVector(prev.x, prev.y);
+    });
+  });
 
   // Drop state for points that vanished (e.g. a hand left the frame) so they
   // don't snap from a stale position when they reappear.
-  for ( const key of _groupSmoothing.keys() ) {
-    if ( !seen.has( key ) ) {
-      _groupSmoothing.delete( key );
+  for (const key of _groupSmoothing.keys()) {
+    if (!seen.has(key)) {
+      _groupSmoothing.delete(key);
     }
   }
 
   return groups;
 }
 
-function _collectOrbit(
-  opts, p, out
-) {
+function _collectOrbit(opts, p, out) {
   const orbit = opts.orbit;
 
-  if ( !orbit?.enabled ) {
+  if (!orbit?.enabled) {
     return;
   }
 
@@ -2282,34 +1850,22 @@ function _collectOrbit(
   const H = p.height - margin;
   const angle = animation.angle * speed;
 
-  for ( let i = 0; i < count; i++ ) {
+  for (let i = 0; i < count; i++) {
     const t = count > 1 ? i / count : 0;
 
-    out.push( p.createVector(
-      p.map(
-        Math.sin( angle * sinAMul + t * sinPMul ),
-        -1,
-        1,
-        margin,
-        W
+    out.push(
+      p.createVector(
+        p.map(Math.sin(angle * sinAMul + t * sinPMul), -1, 1, margin, W),
+        p.map(Math.cos(angle * cosAMul + t * cosPMul), -1, 1, margin, H),
       ),
-      p.map(
-        Math.cos( angle * cosAMul + t * cosPMul ),
-        -1,
-        1,
-        margin,
-        H
-      )
-    ) );
+    );
   }
 }
 
-function _collectPerlinNoise(
-  opts, p, out
-) {
+function _collectPerlinNoise(opts, p, out) {
   const noise = opts.perlinNoise;
 
-  if ( !noise?.enabled ) {
+  if (!noise?.enabled) {
     return;
   }
 
@@ -2319,48 +1875,30 @@ function _collectPerlinNoise(
 
   // Advance the noise offset at most once per frame so the scroll rate stays
   // independent of how many times this collector runs (see _noiseFrame above).
-  if ( _noiseFrame !== p.frameCount ) {
+  if (_noiseFrame !== p.frameCount) {
     _noiseOffset += speed;
     _noiseFrame = p.frameCount;
   }
 
-  for ( let i = 0; i < count; i++ ) {
-    out.push( p.createVector(
-      p.map(
-        p.noise(
-          _noiseOffset + i * 100,
-          0
-        ),
-        0,
-        1,
-        margin,
-        p.width - margin
+  for (let i = 0; i < count; i++) {
+    out.push(
+      p.createVector(
+        p.map(p.noise(_noiseOffset + i * 100, 0), 0, 1, margin, p.width - margin),
+        p.map(p.noise(_noiseOffset + i * 100, 1000), 0, 1, margin, p.height - margin),
       ),
-      p.map(
-        p.noise(
-          _noiseOffset + i * 100,
-          1000
-        ),
-        0,
-        1,
-        margin,
-        p.height - margin
-      )
-    ) );
+    );
   }
 }
 
-function _collectGyroscope(
-  opts, p, out
-) {
+function _collectGyroscope(opts, p, out) {
   const gyro = opts.gyroscope;
 
-  if ( !gyro?.enabled ) {
+  if (!gyro?.enabled) {
     return;
   }
 
   // Trigger lazy listener wiring on first call (see _initGyro)
-  if ( !_gyroInitialized ) {
+  if (!_gyroInitialized) {
     _initGyro();
   }
 
@@ -2369,22 +1907,22 @@ function _collectGyroscope(
   // A gap in the frames this ran on means the source was switched off and
   // back on (a paused sketch does not advance frameCount): the pose the phone
   // is held in NOW becomes the centre again.
-  if ( _gyro.lastFrame >= 0 && frame - _gyro.lastFrame > 1 ) {
-    recalibrateGyroState( _gyro.step );
+  if (_gyro.lastFrame >= 0 && frame - _gyro.lastFrame > 1) {
+    recalibrateGyroState(_gyro.step);
   }
 
   _gyro.lastFrame = frame;
 
-  const options = normalizeGyroOptions( gyro );
+  const options = normalizeGyroOptions(gyro);
 
   // Hand the acceleration peak to the frame once, then start a new one.
-  if ( frame !== _gyro.peakFrame ) {
+  if (frame !== _gyro.peakFrame) {
     _gyro.peakFrame = frame;
     _gyro.accelFrame = _gyro.motion
       ? {
-        x: _gyro.accelPeak.x,
-        y: _gyro.accelPeak.y
-      }
+          x: _gyro.accelPeak.x,
+          y: _gyro.accelPeak.y,
+        }
       : null;
     _gyro.accelPeak.x = 0;
     _gyro.accelPeak.y = 0;
@@ -2396,84 +1934,46 @@ function _collectGyroscope(
       orientation: _gyro.orientation,
       acceleration: _gyro.accelFrame,
       rotationRate: _gyro.rotationRate,
-      screenAngle: options.screenRotation ? _readScreenAngle() : 0
+      screenAngle: options.screenRotation ? _readScreenAngle() : 0,
     },
     options,
     frame,
-    ( p.deltaTime ?? 0 ) / 1000
+    (p.deltaTime ?? 0) / 1000,
   );
 
   // No reading yet (permission pending, no sensor, headless capture): publish
   // nothing rather than a pointer parked at the centre — see channels.js.
-  if ( !unit ) {
+  if (!unit) {
     return;
   }
 
-  const {
-    x, y
-  } = gyroToCanvas(
-    unit,
-    p.width,
-    p.height,
-    options.offset
-  );
+  const { x, y } = gyroToCanvas(unit, p.width, p.height, options.offset);
 
-  out.push( p.createVector(
-    x,
-    y
-  ) );
+  out.push(p.createVector(x, y));
 }
 
-function _collectMidi(
-  opts, p, out
-) {
+function _collectMidi(opts, p, out) {
   const midi = opts.midi;
 
-  if ( !midi?.enabled ) {
+  if (!midi?.enabled) {
     return;
   }
 
-  claimMidi(
-    midi,
-    getSurfaceOverride()
-  );
+  claimMidi(midi, getSurfaceOverride());
 
   // Note number (0–127) → X, velocity (0–127) → Y (loud = top)
-  for ( const [
-    note,
-    velocity
-  ] of heldMidiNotes().slice(
-      0,
-      midi.maxNotes ?? 10
-    ) ) {
-    out.push( p.createVector(
-      p.map(
-        note,
-        0,
-        127,
-        0,
-        p.width
-      ),
-      p.map(
-        velocity,
-        0,
-        127,
-        p.height,
-        0
-      )
-    ) );
+  for (const [note, velocity] of heldMidiNotes().slice(0, midi.maxNotes ?? 10)) {
+    out.push(p.createVector(p.map(note, 0, 127, 0, p.width), p.map(velocity, 0, 127, p.height, 0)));
   }
 }
 
-function _collectAudio(
-  opts, p, out
-) {
+function _collectAudio(opts, p, out) {
   const audio = opts.audio;
 
-  if ( !audio?.enabled ) {
+  if (!audio?.enabled) {
     // Toggled off in the form: release the mic right away so the browser
     // microphone indicator clears instead of lingering until dispose.
-    if ( _audioInitialized ) {
+    if (_audioInitialized) {
       _closeAudio();
       _audioInitialized = false;
       _audioDeviceId = "";
@@ -2484,67 +1984,51 @@ function _collectAudio(
 
   // Trigger lazy mic request on first call, and reopen the stream if the picker
   // switched to a different input device since the context was created.
-  if ( !_audioInitialized || _audioDeviceId !== ( audio.deviceId || "" ) ) {
-    _initAudio( opts );
+  if (!_audioInitialized || _audioDeviceId !== (audio.deviceId || "")) {
+    _initAudio(opts);
 
     return;
   }
 
-  if ( !_audioAnalyser || !_audioFreqData ) {
+  if (!_audioAnalyser || !_audioFreqData) {
     return;
   }
 
   // Resume AudioContext if it was suspended (browsers require user gesture)
-  if ( _audioContext?.state === "suspended" ) {
-    _audioContext.resume().catch( () => {} );
+  if (_audioContext?.state === "suspended") {
+    _audioContext.resume().catch(() => {});
   }
 
-  _audioAnalyser.getByteFrequencyData( _audioFreqData );
+  _audioAnalyser.getByteFrequencyData(_audioFreqData);
 
   const count = audio.count ?? 1;
   const margin = audio.margin ?? 50;
   const bins = _audioFreqData.length;
 
-  for ( let i = 0; i < count; i++ ) {
-    const binStart = Math.floor( i * bins / count );
-    const binEnd = Math.floor( ( i + 1 ) * bins / count );
+  for (let i = 0; i < count; i++) {
+    const binStart = Math.floor((i * bins) / count);
+    const binEnd = Math.floor(((i + 1) * bins) / count);
     let sum = 0;
 
-    for ( let b = binStart; b < binEnd; b++ ) {
-      sum += _audioFreqData[ b ];
+    for (let b = binStart; b < binEnd; b++) {
+      sum += _audioFreqData[b];
     }
 
-    const avg = sum / Math.max(
-      1,
-      binEnd - binStart
-    );
+    const avg = sum / Math.max(1, binEnd - binStart);
 
     // X = evenly spaced across canvas, Y = amplitude (loud = top, quiet = bottom)
-    out.push( p.createVector(
-      p.map(
-        i + 0.5,
-        0,
-        count,
-        margin,
-        p.width - margin
-      ),
-      p.map(
-        avg,
-        0,
-        255,
-        p.height - margin,
-        margin
-      )
-    ) );
+    out.push(
+      p.createVector(p.map(i + 0.5, 0, count, margin, p.width - margin), p.map(avg, 0, 255, p.height - margin, margin)),
+    );
   }
 
-  _runAudioFeatures( audio );
+  _runAudioFeatures(audio);
 }
 
-function _runAudioFeatures( audio ) {
+function _runAudioFeatures(audio) {
   const features = audio.features;
 
-  if ( !features || !_audioTimeData ) {
+  if (!features || !_audioTimeData) {
     _audioFeatures.enabled = false;
 
     return;
@@ -2552,14 +2036,14 @@ function _runAudioFeatures( audio ) {
 
   const engine = audio.engine ?? "dsp";
 
-  if ( engine !== "dsp" ) {
+  if (engine !== "dsp") {
     // Reserved seam for future ML engines (yamnet / custom TF.js model).
     _audioFeatures.enabled = false;
 
     return;
   }
 
-  _audioAnalyser.getByteTimeDomainData( _audioTimeData );
+  _audioAnalyser.getByteTimeDomainData(_audioTimeData);
 
   const sr = _audioContext.sampleRate;
   const fft = _audioAnalyser.fftSize;
@@ -2568,63 +2052,31 @@ function _runAudioFeatures( audio ) {
   _audioFeatures.sampleRate = sr;
   _audioFeatures.fftSize = fft;
 
-  if ( features.bands ) {
-    _audioFeatures.bands = getNamedBands(
-      _audioFreqData,
-      sr,
-      fft,
-      audio.bands
-    );
+  if (features.bands) {
+    _audioFeatures.bands = getNamedBands(_audioFreqData, sr, fft, audio.bands);
   }
 
-  if ( features.spectral ) {
-    _audioFeatures.spectral = spectralFeatures(
-      _audioSpectralState,
-      _audioFreqData,
-      sr,
-      fft
-    );
+  if (features.spectral) {
+    _audioFeatures.spectral = spectralFeatures(_audioSpectralState, _audioFreqData, sr, fft);
   }
 
-  if ( features.kick ) {
-    _audioFeatures.kick = detectKick(
-      _audioKickState,
-      _audioFreqData,
-      sr,
-      fft,
-      audio.kick
-    );
+  if (features.kick) {
+    _audioFeatures.kick = detectKick(_audioKickState, _audioFreqData, sr, fft, audio.kick);
   }
 
-  if ( features.onset ) {
-    _audioFeatures.onset = detectOnset(
-      _audioOnsetState,
-      _audioFreqData,
-      audio.onset
-    );
+  if (features.onset) {
+    _audioFeatures.onset = detectOnset(_audioOnsetState, _audioFreqData, audio.onset);
   }
 
-  if ( features.pitch ) {
-    _audioFeatures.pitch = detectPitch(
-      _audioPitchState,
-      _audioTimeData,
-      sr,
-      audio.pitch
-    );
+  if (features.pitch) {
+    _audioFeatures.pitch = detectPitch(_audioPitchState, _audioTimeData, sr, audio.pitch);
   }
 
-  if ( features.voice ) {
-    _audioFeatures.voice = detectVoice(
-      _audioVoiceState,
-      _audioFreqData,
-      _audioTimeData,
-      sr,
-      fft,
-      audio.voice
-    );
+  if (features.voice) {
+    _audioFeatures.voice = detectVoice(_audioVoiceState, _audioFreqData, _audioTimeData, sr, fft, audio.voice);
   }
 
-  _audioFeatures.instruments = instrumentHeuristics( _audioFeatures );
+  _audioFeatures.instruments = instrumentHeuristics(_audioFeatures);
 }
 
 /**
@@ -2654,13 +2106,13 @@ export function getAudio() {
  *   orientation: { beta: number, gamma: number } | null,
  *   rotationRate: { beta: number, gamma: number } | null }}
  */
-export function getGyroscopeStatus( gyro ) {
+export function getGyroscopeStatus(gyro) {
   const secure = typeof window === "undefined" ? true : window.isSecureContext !== false;
-  const mode = normalizeGyroOptions( gyro ?? {} ).mode;
+  const mode = normalizeGyroOptions(gyro ?? {}).mode;
   const needsMotion = mode === "acceleration" || mode === "rotation";
   let hint = null;
 
-  switch ( _gyro.state ) {
+  switch (_gyro.state) {
     case "unsupported":
       hint = "no motion sensor API in this browser";
       break;
@@ -2671,18 +2123,18 @@ export function getGyroscopeStatus( gyro ) {
       hint = "motion access denied — reload the page to be asked again";
       break;
     case "listening":
-      if ( _gyro.sawNull ) {
+      if (_gyro.sawNull) {
         hint = "no motion sensor on this device";
-      } else if ( !secure ) {
+      } else if (!secure) {
         hint = "waiting for the sensor — not HTTPS, browsers block motion events here";
       } else {
         hint = "waiting for the first sensor reading…";
       }
       break;
     case "active":
-      if ( needsMotion && !_gyro.motion ) {
-        hint = `${ mode } needs devicemotion events, none arrived — try the tilt mode`;
-      } else if ( !needsMotion && !_gyro.orientation ) {
+      if (needsMotion && !_gyro.motion) {
+        hint = `${mode} needs devicemotion events, none arrived — try the tilt mode`;
+      } else if (!needsMotion && !_gyro.orientation) {
         hint = "no orientation reading yet — try the acceleration or rotation mode";
       }
       break;
@@ -2695,7 +2147,7 @@ export function getGyroscopeStatus( gyro ) {
     hint,
     secure,
     orientation: _gyro.orientation,
-    rotationRate: _gyro.rotationRate
+    rotationRate: _gyro.rotationRate,
   };
 }
 
@@ -2705,7 +2157,7 @@ export function getGyroscopeStatus( gyro ) {
  * the source is toggled off and on; a sketch can offer it on a tap.
  */
 export function recalibrateGyroscope() {
-  recalibrateGyroState( _gyro.step );
+  recalibrateGyroState(_gyro.step);
 }
 
 /**
@@ -2725,19 +2177,19 @@ export function recalibrateGyroscope() {
  * @param {object} [opts] - the `interaction` section of sketch options
  * @returns {ReturnType<typeof computeInteractionMetrics>}
  */
-export function getInteractionMetrics( opts = options.sketch?.interaction ?? {} ) {
-  if ( opts && opts.enabled !== false ) {
-    _ensureVision( opts );
+export function getInteractionMetrics(opts = options.sketch?.interaction ?? {}) {
+  if (opts && opts.enabled !== false) {
+    _ensureVision(opts);
   }
 
-  return computeInteractionMetrics( opts );
+  return computeInteractionMetrics(opts);
 }
 
 // Gamepads matching `opts.joypad`, up to `count` (deviceId "" = any connected
 // pad; identical controllers share an id, so several may still match). Shared
 // by the left/right stick collectors so both read the same resolved pad set.
-function _resolveJoypads( joypad ) {
-  if ( !joypad?.enabled || typeof navigator.getGamepads !== "function" ) {
+function _resolveJoypads(joypad) {
+  if (!joypad?.enabled || typeof navigator.getGamepads !== "function") {
     return [];
   }
 
@@ -2745,20 +2197,20 @@ function _resolveJoypads( joypad ) {
   const deviceId = joypad.deviceId || "";
   const matched = [];
 
-  for ( const gp of navigator.getGamepads() ) {
-    if ( matched.length >= maxCount ) {
+  for (const gp of navigator.getGamepads()) {
+    if (matched.length >= maxCount) {
       break;
     }
 
-    if ( !gp || !gp.connected ) {
+    if (!gp || !gp.connected) {
       continue;
     }
 
-    if ( deviceId && gp.id !== deviceId ) {
+    if (deviceId && gp.id !== deviceId) {
       continue;
     }
 
-    matched.push( gp );
+    matched.push(gp);
   }
 
   return matched;
@@ -2767,66 +2219,33 @@ function _resolveJoypads( joypad ) {
 // Reads one stick's pair of axes, applying the deadzone and mapping to canvas
 // space. `axisIndexX`/`axisIndexY` select the left stick (0, 1) or the right
 // stick (2, 3).
-function _collectJoypadStick(
-  opts, p, out, axisIndexX, axisIndexY
-) {
+function _collectJoypadStick(opts, p, out, axisIndexX, axisIndexY) {
   const joypad = opts.joypad;
   const deadzone = joypad?.deadzone ?? 0.1;
 
-  for ( const gp of _resolveJoypads( joypad ) ) {
-    let axisX = gp.axes[ axisIndexX ] ?? 0;
-    let axisY = gp.axes[ axisIndexY ] ?? 0;
+  for (const gp of _resolveJoypads(joypad)) {
+    let axisX = gp.axes[axisIndexX] ?? 0;
+    let axisY = gp.axes[axisIndexY] ?? 0;
 
-    if ( Math.abs( axisX ) < deadzone ) {
+    if (Math.abs(axisX) < deadzone) {
       axisX = 0;
     }
 
-    if ( Math.abs( axisY ) < deadzone ) {
+    if (Math.abs(axisY) < deadzone) {
       axisY = 0;
     }
 
-    out.push( p.createVector(
-      p.map(
-        axisX,
-        -1,
-        1,
-        0,
-        p.width
-      ),
-      p.map(
-        axisY,
-        -1,
-        1,
-        0,
-        p.height
-      )
-    ) );
+    out.push(p.createVector(p.map(axisX, -1, 1, 0, p.width), p.map(axisY, -1, 1, 0, p.height)));
   }
 }
 
 // Left stick: axes[0] = X, axes[1] = Y.
-function _collectJoypadLeft(
-  opts, p, out
-) {
-  _collectJoypadStick(
-    opts,
-    p,
-    out,
-    0,
-    1
-  );
+function _collectJoypadLeft(opts, p, out) {
+  _collectJoypadStick(opts, p, out, 0, 1);
 }
 
 // Right stick: axes[2] = X, axes[3] = Y. Active by default alongside the left
 // stick whenever `joypad.enabled` is on — no separate flag to flip.
-function _collectJoypadRight(
-  opts, p, out
-) {
-  _collectJoypadStick(
-    opts,
-    p,
-    out,
-    2,
-    3
-  );
+function _collectJoypadRight(opts, p, out) {
+  _collectJoypadStick(opts, p, out, 2, 3);
 }

@@ -22,32 +22,31 @@ export type EngineCatalogEntry = {
 export const ENGINE_CATALOG: readonly EngineCatalogEntry[] = [
   {
     id: "p5",
-    label: "p5.js"
+    label: "p5.js",
   },
   {
     id: "gsap",
-    label: "GSAP"
+    label: "GSAP",
   },
   {
     id: "threejs",
-    label: "Three.js"
-  }
+    label: "Three.js",
+  },
 ];
 
-export const ENGINE_LABELS: Record<string, string> = Object.fromEntries( ENGINE_CATALOG.map( ( entry ) => [
-  entry.id,
-  entry.label
-] ) );
+export const ENGINE_LABELS: Record<string, string> = Object.fromEntries(
+  ENGINE_CATALOG.map((entry) => [entry.id, entry.label]),
+);
 
 /** Display label for an engine id, falling back to the id itself. */
-export function getEngineLabel( id: string ): string {
-  return ENGINE_LABELS[ id ] ?? id;
+export function getEngineLabel(id: string): string {
+  return ENGINE_LABELS[id] ?? id;
 }
 
 /**
  * Whether `id` is a known engine — a static equivalent of the registry's
  * `hasEngine()` that doesn't require the engine runtime to be loaded.
  */
-export function isKnownEngine( id: string ): boolean {
+export function isKnownEngine(id: string): boolean {
   return id in ENGINE_LABELS;
 }

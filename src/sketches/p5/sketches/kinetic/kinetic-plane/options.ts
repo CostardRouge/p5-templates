@@ -1,7 +1,4 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
 
 // Shared interaction defaults tuned for this sketch: six orbiting virtual
 // pointers deform the plane out of the box (matching the sketch's original
@@ -12,28 +9,26 @@ const interactionDefaults = {
   orbit: {
     ...interactionFormValues.orbit,
     enabled: true,
-    count: 6
+    count: 6,
   },
   visualization: {
     ...interactionFormValues.visualization,
-    enabled: false
-  }
+    enabled: false,
+  },
 };
 
 export const formValues = {
   texture: {
     image: null,
-    useWebcam: false
+    useWebcam: false,
   },
   grid: {
     columns: 20,
     rows: 30,
     stroke: {
-      color: [
-        0
-      ],
-      hide: false
-    }
+      color: [0],
+      hide: false,
+    },
   },
   // How the plane reacts to interaction pointers, plus the 3D sphere markers
   // rendered at each pointer and the optional webcam backdrop.
@@ -43,14 +38,10 @@ export const formValues = {
     sphereSize: 30,
     depth: 100,
     maxInfluenceDistance: 150,
-    easing: "easeOutBack"
+    easing: "easeOutBack",
   },
   interaction: interactionDefaults,
-  backgroundColor: [
-    246,
-    235,
-    225
-  ]
+  backgroundColor: [246, 235, 225],
 };
 
 // UI configuration only
@@ -61,13 +52,13 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       image: {
         component: "image",
-        label: "Image"
+        label: "Image",
       },
       useWebcam: {
         label: "Use webcam as texture",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   grid: {
     component: "nested-object",
@@ -77,13 +68,13 @@ export const formConfiguration: Record<string, any> = {
         label: "Grid columns",
         component: "slider",
         min: 1,
-        max: 100
+        max: 100,
       },
       rows: {
         label: "Grid rows",
         component: "slider",
         min: 1,
-        max: 100
+        max: 100,
       },
       stroke: {
         component: "nested-object",
@@ -91,15 +82,15 @@ export const formConfiguration: Record<string, any> = {
         fields: {
           color: {
             component: "color",
-            label: "stroke"
+            label: "stroke",
           },
           hide: {
             label: "noStroke()",
-            component: "checkbox"
-          }
-        }
-      }
-    }
+            component: "checkbox",
+          },
+        },
+      },
+    },
   },
   animation: {
     component: "nested-object",
@@ -107,40 +98,40 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       showWebcam: {
         label: "Show webcam",
-        component: "checkbox"
+        component: "checkbox",
       },
       showSpheres: {
         label: "Show spheres",
-        component: "checkbox"
+        component: "checkbox",
       },
       sphereSize: {
         label: "Sphere size",
         component: "slider",
         min: 1,
-        max: 100
+        max: 100,
       },
       depth: {
         label: "Depth",
         component: "slider",
         min: 1,
-        max: 500
+        max: 500,
       },
       maxInfluenceDistance: {
         label: "Max influence distance",
         component: "slider",
         min: 0,
         max: 500,
-        step: 0.5
+        step: 0.5,
       },
       easing: {
         component: "easing",
-        label: "Depth easing"
-      }
-    }
+        label: "Depth easing",
+      },
+    },
   },
   interaction: interactionFormConfiguration,
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

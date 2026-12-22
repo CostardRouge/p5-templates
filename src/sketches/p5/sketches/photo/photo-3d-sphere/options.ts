@@ -12,14 +12,14 @@ export const formValues = {
     sphereRadius: 920,
     photoSize: 0.82,
     photoShape: "auto",
-    zoom: -1200
+    zoom: -1200,
   },
 
   // How the tour travels from one photo to the next
   motion: {
     tourSpeed: 1,
     holdRatio: 0.45,
-    easing: "easeInOutCubic"
+    easing: "easeInOutCubic",
   },
 
   // Look & feel
@@ -27,27 +27,18 @@ export const formValues = {
     focusDim: 0.65,
     hideBackFaces: false,
     photoFrame: true,
-    frameColor: [
-      255,
-      255,
-      255,
-      255
-    ],
+    frameColor: [255, 255, 255, 255],
     frameThickness: 0.03,
-    backgroundColor: [
-      8,
-      8,
-      12
-    ],
-    variableBackgroundColor: false
-  }
+    backgroundColor: [8, 8, 12],
+    variableBackgroundColor: false,
+  },
 };
 
 // UI configuration only
 export const formConfiguration: Record<string, any> = {
   images: {
     component: "images-stack",
-    label: "Images"
+    label: "Images",
   },
 
   layout: {
@@ -60,42 +51,42 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Sphere (even spread)",
-            value: "sphere"
+            value: "sphere",
           },
           {
             label: "Ring (carousel)",
-            value: "ring"
+            value: "ring",
           },
           {
             label: "Vertical ring (wheel)",
-            value: "vertical-ring"
+            value: "vertical-ring",
           },
           {
             label: "Spiral",
-            value: "spiral"
-          }
-        ]
+            value: "spiral",
+          },
+        ],
       },
       faceCount: {
         label: "Face count (0 = one per photo)",
         component: "slider",
         min: 0,
         max: 48,
-        step: 1
+        step: 1,
       },
       sphereRadius: {
         label: "Sphere radius",
         component: "slider",
         min: 200,
         max: 1500,
-        step: 10
+        step: 10,
       },
       photoSize: {
         label: "Photo size",
         component: "slider",
         min: 0.2,
         max: 1.5,
-        step: 0.01
+        step: 0.01,
       },
       photoShape: {
         label: "Photo shape",
@@ -103,30 +94,30 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Auto (canvas)",
-            value: "auto"
+            value: "auto",
           },
           {
             label: "Portrait",
-            value: "portrait"
+            value: "portrait",
           },
           {
             label: "Square",
-            value: "square"
+            value: "square",
           },
           {
             label: "Landscape",
-            value: "landscape"
-          }
-        ]
+            value: "landscape",
+          },
+        ],
       },
       zoom: {
         label: "Zoom (Z translate)",
         component: "slider",
         min: -5000,
         max: 0,
-        step: 10
-      }
-    }
+        step: 10,
+      },
+    },
   },
 
   motion: {
@@ -138,20 +129,20 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.25,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       holdRatio: {
         label: "Hold on each photo",
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.01
+        step: 0.01,
       },
       easing: {
         label: "Transition easing",
-        component: "easing"
-      }
-    }
+        component: "easing",
+      },
+    },
   },
 
   style: {
@@ -163,35 +154,35 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       hideBackFaces: {
         label: "Hide back faces",
-        component: "checkbox"
+        component: "checkbox",
       },
       photoFrame: {
         label: "Photo frame",
-        component: "checkbox"
+        component: "checkbox",
       },
       frameColor: {
         label: "Frame color",
-        component: "color"
+        component: "color",
       },
       frameThickness: {
         label: "Frame thickness",
         component: "slider",
         min: 0,
         max: 0.45,
-        step: 0.01
+        step: 0.01,
       },
       backgroundColor: {
         label: "Background color",
-        component: "background"
+        component: "background",
       },
       variableBackgroundColor: {
         label: "Animated background color",
-        component: "checkbox"
-      }
-    }
-  }
+        component: "checkbox",
+      },
+    },
+  },
 };

@@ -5,27 +5,13 @@
  * this file is the whole of statistics' hold on the plan.
  */
 
-import type {
-  GallerySend
-} from "../gallery/sends";
-import type {
-  Rhythm
-} from "../postiz/rhythm";
-import type {
-  PlanSignal, PlanSketch
-} from "../planner/planner";
-import {
-  listening, type Listening
-} from "./listen";
-import type {
-  StatsLevel
-} from "./settings";
-import {
-  quietReason, signalLines
-} from "./signal";
-import type {
-  StatsState
-} from "./store";
+import type { GallerySend } from "../gallery/sends";
+import type { Rhythm } from "../postiz/rhythm";
+import type { PlanSignal, PlanSketch } from "../planner/planner";
+import { listening, type Listening } from "./listen";
+import type { StatsLevel } from "./settings";
+import { quietReason, signalLines } from "./signal";
+import type { StatsState } from "./store";
 
 /** What is said of the listening, under the Plan and in `plan.get`. */
 export interface PlanListening {
@@ -37,45 +23,45 @@ export interface PlanListening {
   note: string;
 }
 
-export const OFF_NOTE = "Statistics are off in this browser (menu › Publishing › Results): the plan is drawn from the calendar alone.";
-export const SHOW_NOTE = "Figures are read and shown, but the plan does not listen to them (menu › Publishing › Results).";
+export const OFF_NOTE =
+  "Statistics are off in this browser (menu › Publishing › Results): the plan is drawn from the calendar alone.";
+export const SHOW_NOTE =
+  "Figures are read and shown, but the plan does not listen to them (menu › Publishing › Results).";
 export const BOUND_NOTE = "The figures only reorder proposals, within fixed bounds; they approve and schedule nothing.";
 
-export function saidOf( l: Listening ): PlanListening {
-  if ( l.level !== "listen" ) {
+export function saidOf(l: Listening): PlanListening {
+  if (l.level !== "listen") {
     return {
       level: l.level,
       measured: l.facts.measured,
       moving: [],
-      note: l.level === "off" ? OFF_NOTE : SHOW_NOTE
+      note: l.level === "off" ? OFF_NOTE : SHOW_NOTE,
     };
   }
 
-  const moving = signalLines( l.facts );
+  const moving = signalLines(l.facts);
 
   return {
     level: l.level,
     measured: l.facts.measured,
     moving,
-    note: moving.length ? BOUND_NOTE : quietReason( l.facts )
+    note: moving.length ? BOUND_NOTE : quietReason(l.facts),
   };
 }
 
-export function heardPlan( input: {
+export function heardPlan(input: {
   sends: readonly GallerySend[];
   catalogue: readonly PlanSketch[];
   rhythm: Rhythm;
   now: number;
   level?: StatsLevel;
   state?: StatsState;
-} ): { signal: PlanSignal | undefined;
-  listening: PlanListening;
-  heard: Listening; } {
-  const heard = listening( input );
+}): { signal: PlanSignal | undefined; listening: PlanListening; heard: Listening } {
+  const heard = listening(input);
 
   return {
     signal: heard.signal,
-    listening: saidOf( heard ),
-    heard
+    listening: saidOf(heard),
+    heard,
   };
 }

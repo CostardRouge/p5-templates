@@ -1,10 +1,6 @@
-import options, {
-  syncEffectivePrevious
-} from "../options.js";
+import options, { syncEffectivePrevious } from "../options.js";
 import events from "../events.js";
-import sketch, {
-  getContainer, getP5
-} from "../sketch.js";
+import sketch, { getContainer, getP5 } from "../sketch.js";
 
 import drawSlideMeta from "./common/drawSlideMeta.js";
 import drawSlideSpecs from "./common/drawSlideSpecs.js";
@@ -22,9 +18,7 @@ import drawSlideQrCode from "./common/drawSlideQrCode.js";
 import drawSlideBreakdown from "./common/drawSlideBreakdown.js";
 
 import getMontageSketch from "./morph/index.js";
-import getBreakdownSketch, {
-  findActiveBreakdownItem
-} from "./breakdown/index.js";
+import getBreakdownSketch, { findActiveBreakdownItem } from "./breakdown/index.js";
 import animation from "../animation.js";
 import drawMontageDip from "./morph/drawMontageDip.js";
 import drawMontageSound from "./morph/drawMontageSound.js";
@@ -35,31 +29,19 @@ import {
   resolveDraggedItem,
   slideContentScope,
   GLOBAL_CONTENT_SCOPE,
-  MONTAGE_TITLE_INDEX
+  MONTAGE_TITLE_INDEX,
 } from "./contentDrag.js";
 
-import {
-  beginItemBounds,
-  endItemBounds,
-  itemBoundsKey
-} from "./common/itemBoundsRegistry.js";
+import { beginItemBounds, endItemBounds, itemBoundsKey } from "./common/itemBoundsRegistry.js";
 
-import {
-  coerceFramerate
-} from "../framerate.js";
+import { coerceFramerate } from "../framerate.js";
 
-import {
-  mergeSlideOverride
-} from "@/lib/effectiveSlideSettings";
+import { mergeSlideOverride } from "@/lib/effectiveSlideSettings";
 
-import {
-  resolveEffectiveSketch
-} from "@/lib/effectiveSketch";
+import { resolveEffectiveSketch } from "@/lib/effectiveSketch";
 
 // Safe modulo that wraps negatives too
-const wrap = (
-  i, n
-) => ( ( i % n ) + n ) % n;
+const wrap = (i, n) => ((i % n) + n) % n;
 
 const slides = {
   index: 0,
@@ -69,71 +51,62 @@ const slides = {
     // the studio imports it on every engine's page, after the engine is ready,
     // and it used to take `setSlide` from the Three.js / GSAP engine running
     // there — whose slides then all played the first one's settings.
-    window.setSlide = ( index ) => {
-      slides.setSlide( index );
+    window.setSlide = (index) => {
+      slides.setSlide(index);
     };
 
-    events.register(
-      "pre-draw",
-      () => {
-        if ( options?.slides && options?.slides.length ) {
-          getP5()?.clear();
-        }
+    events.register("pre-draw", () => {
+      if (options?.slides && options?.slides.length) {
+        getP5()?.clear();
       }
-    );
+    });
 
-    events.register(
-      "post-draw",
-      () => {
-        slides.renderCurrentSlide();
-        slides.render( options );
-        slides.renderMontageOverlay();
-        slides.renderMontageTitle();
-        slides.updateMontageSound();
-        // Last: the cut reads the finished frame off the canvas.
-        slides.renderSceneCut();
-      }
-    );
+    events.register("post-draw", () => {
+      slides.renderCurrentSlide();
+      slides.render(options);
+      slides.renderMontageOverlay();
+      slides.renderMontageTitle();
+      slides.updateMontageSound();
+      // Last: the cut reads the finished frame off the canvas.
+      slides.renderSceneCut();
+    });
 
     // After the render handler above so the drag layer hit-tests / draws on
     // top of the content items it makes draggable (mouse + touch, engine-wide).
     registerContentDrag();
 
-    events.register(
-      "post-draw",
-      () => {
-        const container = getContainer();
-        const canvas = container?.querySelector( "canvas" ) ?? document.querySelector( "canvas.p5Canvas" );
+    events.register("post-draw", () => {
+      const container = getContainer();
+      const canvas = container?.querySelector("canvas") ?? document.querySelector("canvas.p5Canvas");
 
-        if ( !canvas ) {
-          return;
-        }
-
-        if ( !slides.hasSlides ) {
-          slides.index = null;
-        } else if ( slides.index == null ) {
-          // Recover from the add-first-slide race: React calls setSlide(0)
-          // before the new slide reaches the option store, so the very next
-          // post-draw (store still slide-less) nulled the index. Rendering
-          // coerces null→0 so it looks fine, but the effective-settings
-          // resolution (per-slide animation/size overrides) stays stuck on
-          // the globals until the index is restored.
-          slides.setSlide( 0 );
-        }
-
-        // dataset values are strings — compare like-for-like or the guard
-        // never matches and the attribute is rewritten every frame.
-        const datasetIndex = String( slides.index );
-
-        if ( canvas.dataset.slide !== datasetIndex ) {
-          canvas.dataset.slide = datasetIndex;
-        }
+      if (!canvas) {
+        return;
       }
-    );
+
+      if (!slides.hasSlides) {
+        slides.index = null;
+      } else if (slides.index == null) {
+        // Recover from the add-first-slide race: React calls setSlide(0)
+        // before the new slide reaches the option store, so the very next
+        // post-draw (store still slide-less) nulled the index. Rendering
+        // coerces null→0 so it looks fine, but the effective-settings
+        // resolution (per-slide animation/size overrides) stays stuck on
+        // the globals until the index is restored.
+        slides.setSlide(0);
+      }
+
+      // dataset values are strings — compare like-for-like or the guard
+      // never matches and the attribute is rewritten every frame.
+      const datasetIndex = String(slides.index);
+
+      if (canvas.dataset.slide !== datasetIndex) {
+        canvas.dataset.slide = datasetIndex;
+      }
+    });
   },
 
   get count() {
-    return Array.isArray( options?.slides ) ? options.slides.length : 0;
+    return Array.isArray(options?.slides) ? options.slides.length : 0;
   },
 
   get hasSlides() {
@@ -141,45 +114,42 @@ const slides = {
   },
 
   get previous() {
-    if ( !this.hasSlides ) {
+    if (!this.hasSlides) {
       return undefined;
     }
 
-    return this.getSlide( this.index - 1 );
+    return this.getSlide(this.index - 1);
   },
 
   get current() {
-    if ( !this.hasSlides ) {
+    if (!this.hasSlides) {
       return undefined;
     }
 
-    return this.getSlide( this.index );
+    return this.getSlide(this.index);
   },
 
   get next() {
-    if ( !this.hasSlides ) {
+    if (!this.hasSlides) {
       return undefined;
     }
 
-    return this.getSlide( this.index + 1 );
+    return this.getSlide(this.index + 1);
   },
 
-  getSlide( index = this.index ) {
+  getSlide(index = this.index) {
     const n = this.count;
 
-    if ( !n ) {
+    if (!n) {
       return undefined;
     }
 
-    const idx = wrap(
-      Number( index ) || 0,
-      n
-    ); // ensure number + wrap
+    const idx = wrap(Number(index) || 0, n); // ensure number + wrap
 
-    return options.slides[ idx ];
+    return options.slides[idx];
   },
 
-  setSlide( index ) {
+  setSlide(index) {
     this.index = index;
     this.applyEffectiveSettings();
   },
@@ -190,32 +160,19 @@ const slides = {
    */
   applyEffectiveSettings() {
     const slide = this.current;
-    const effectiveSize = mergeSlideOverride(
-      options?.size,
-      slide?.size
-    );
-    const effectiveAnimation = mergeSlideOverride(
-      options?.animation,
-      slide?.animation
-    );
+    const effectiveSize = mergeSlideOverride(options?.size, slide?.size);
+    const effectiveAnimation = mergeSlideOverride(options?.animation, slide?.animation);
 
-    if ( effectiveSize?.width && effectiveSize?.height ) {
-      events.handle(
-        "engine-resize-canvas",
-        effectiveSize.width,
-        effectiveSize.height
-      );
+    if (effectiveSize?.width && effectiveSize?.height) {
+      events.handle("engine-resize-canvas", effectiveSize.width, effectiveSize.height);
     }
 
     // Coerced: a string framerate would pass a bare `> 0` check and then be
     // silently ignored by p5's frameRate(), leaving the loop on the old rate.
-    const framerate = coerceFramerate( effectiveAnimation?.framerate );
+    const framerate = coerceFramerate(effectiveAnimation?.framerate);
 
-    if ( framerate !== null ) {
-      events.handle(
-        "engine-framerate-change",
-        framerate
-      );
+    if (framerate !== null) {
+      events.handle("engine-framerate-change", framerate);
     }
 
     // The engine clock (animation.progression, the animation bridge,
@@ -224,19 +181,16 @@ const slides = {
     // this write a per-slide duration override would never reach the
     // running sketch: syncEffectivePrevious below updates the comparison
     // baseline, so the next handleOptionsChange wouldn't apply it either.
-    if ( effectiveAnimation && sketch.sketchOptions ) {
+    if (effectiveAnimation && sketch.sketchOptions) {
       sketch.sketchOptions.animation = {
         ...sketch.sketchOptions.animation,
-        ...effectiveAnimation
+        ...effectiveAnimation,
       };
     }
 
     // Keep previousOptions in options.js in sync so the next
     // handleOptionsChange comparison doesn't re-fire stale events.
-    syncEffectivePrevious(
-      effectiveSize,
-      effectiveAnimation
-    );
+    syncEffectivePrevious(effectiveSize, effectiveAnimation);
   },
 
   // `scope` says which content list is being rendered ("global" or
@@ -246,45 +200,34 @@ const slides = {
   // begin/endItemBounds so the renderer's reportItemBounds() call lands on
   // the right (scope, index) — that visible rectangle is what the drag layer
   // hit-tests.
-  render(
-    source, scope = GLOBAL_CONTENT_SCOPE
-  ) {
+  render(source, scope = GLOBAL_CONTENT_SCOPE) {
     // Pass the source straight through. For global content `source` is the
     // live options proxy; destructuring/spreading it would drop every key
     // (its target is empty and it has only a get trap), silently discarding
     // global `content`. `.content` is read below via the get trap instead.
-    source?.content?.forEach( (
-      rawItem, index
-    ) => {
+    source?.content?.forEach((rawItem, index) => {
       // The layer's eye, for every type at once: an item switched off draws
       // nothing, plays nothing and reports no bounds.
-      if ( rawItem?.enabled === false ) {
+      if (rawItem?.enabled === false) {
         return;
       }
 
-      const item = resolveDraggedItem(
-        scope,
-        index,
-        rawItem
-      );
+      const item = resolveDraggedItem(scope, index, rawItem);
 
-      beginItemBounds(
-        scope,
-        index
-      );
+      beginItemBounds(scope, index);
 
-      switch ( item?.type ) {
+      switch (item?.type) {
         case "background":
-          drawSlideBackground( item );
+          drawSlideBackground(item);
           break;
         case "meta":
-          drawSlideMeta( item );
+          drawSlideMeta(item);
           break;
         case "specs":
-          drawSlideSpecs( item );
+          drawSlideSpecs(item);
           break;
         case "breakdown":
-          drawSlideBreakdown( item );
+          drawSlideBreakdown(item);
           break;
         // HUD elements stack in array order like every other item —
         // reordering layers reorders their z-order (the old single "hud"
@@ -300,84 +243,52 @@ const slides = {
         case "hud-vector":
         case "hud-vector3d":
         case "hud-bounding-box":
-          drawHudElement( item );
+          drawHudElement(item);
           break;
         case "text":
-          drawSlideText( item );
+          drawSlideText(item);
           break;
         case "title":
-          drawSlideTitle( item );
+          drawSlideTitle(item);
           break;
         case "images":
-          drawSlideImages(
-            item,
-            source
-          );
+          drawSlideImages(item, source);
           break;
         case "image":
-          drawSlideImage(
-            item,
-            source
-          );
+          drawSlideImage(item, source);
           break;
         case "images-stack":
-          drawSlideImagesStack(
-            item,
-            source
-          );
+          drawSlideImagesStack(item, source);
           break;
         // An embedded sketch keeps one graphics buffer per layer, so its
         // renderer needs the layer's address — the same (scope, index) key the
         // bounds registry brackets it with.
         case "sketch":
-          drawSlideSketch(
-            item,
-            source,
-            itemBoundsKey(
-              scope,
-              index
-            )
-          );
+          drawSlideSketch(item, source, itemBoundsKey(scope, index));
           break;
         // A reel of whole sketches: its scene buffers and its composite are
         // keyed by the layer's address like an embedded sketch's buffer.
         case "sequence":
-          drawSlideSequence(
-            item,
-            source,
-            itemBoundsKey(
-              scope,
-              index
-            )
-          );
+          drawSlideSequence(item, source, itemBoundsKey(scope, index));
           break;
         case "qrcode":
-          drawSlideQrCode(
-            item,
-            source
-          );
+          drawSlideQrCode(item, source);
           break;
       }
 
       endItemBounds();
-    } );
+    });
   },
 
   renderCurrentSlide() {
     const slide = this.current;
 
-    if ( !slide ) {
+    if (!slide) {
       return;
     }
 
     // Wrapped like getSlide() so the scope matches what contentDrag targets.
-    this.render(
-      slide,
-      slideContentScope( wrap(
-        Number( this.index ) || 0,
-        this.count
-      ) )
-    );
+    this.render(slide, slideContentScope(wrap(Number(this.index) || 0, this.count)));
   },
 
   // Draw the montage "dip" fade on top of everything when the current slide is
@@ -385,11 +296,8 @@ const slides = {
   renderMontageOverlay() {
     const slide = this.current;
 
-    if ( slide?.transition?.enabled && slide.transition.style === "dip" ) {
-      drawMontageDip(
-        slide,
-        options?.slides || []
-      );
+    if (slide?.transition?.enabled && slide.transition.style === "dip") {
+      drawMontageDip(slide, options?.slides || []);
     }
   },
 
@@ -400,11 +308,8 @@ const slides = {
   updateMontageSound() {
     const slide = this.current;
 
-    if ( slide?.transition?.enabled && slide.transition.sound?.enabled ) {
-      drawMontageSound(
-        slide,
-        options?.slides || []
-      );
+    if (slide?.transition?.enabled && slide.transition.sound?.enabled) {
+      drawMontageSound(slide, options?.slides || []);
     }
   },
 
@@ -414,8 +319,8 @@ const slides = {
   renderSceneCut() {
     const cut = this.current?.cut ?? options?.cut;
 
-    if ( cut?.enabled ) {
-      drawSceneCut( cut );
+    if (cut?.enabled) {
+      drawSceneCut(cut);
     }
   },
 
@@ -424,23 +329,13 @@ const slides = {
   renderMontageTitle() {
     const slide = this.current;
 
-    if ( slide?.transition?.enabled && slide.transition.title?.enabled ) {
-      const slideIndex = wrap(
-        Number( this.index ) || 0,
-        this.count
-      );
+    if (slide?.transition?.enabled && slide.transition.title?.enabled) {
+      const slideIndex = wrap(Number(this.index) || 0, this.count);
 
       // Bracket the overlay so its reported rectangle keys to this slide's
       // montage-title target — the surface the on-canvas drag hit-tests.
-      beginItemBounds(
-        slideContentScope( slideIndex ),
-        MONTAGE_TITLE_INDEX
-      );
-      drawMontageTitle(
-        slide,
-        options?.slides || [],
-        slideIndex
-      );
+      beginItemBounds(slideContentScope(slideIndex), MONTAGE_TITLE_INDEX);
+      drawMontageTitle(slide, options?.slides || [], slideIndex);
       endItemBounds();
     }
   },
@@ -451,21 +346,17 @@ const slides = {
    * Slide settings override global settings
    * @param {object} optionsTarget - The raw options object (to avoid proxy recursion)
    */
-  getSketchSettings( optionsTarget ) {
+  getSketchSettings(optionsTarget) {
     const globalSketch = optionsTarget?.sketch || {};
     const currentSlide = this.current;
 
     // Montage slide: morph the OTHER slides' params instead of using this
     // slide's own. Single injection point — the running sketch and any
     // specs/HUD overlay that reads options.sketch both see interpolated values.
-    if ( currentSlide?.transition?.enabled ) {
-      const montage = getMontageSketch(
-        globalSketch,
-        currentSlide,
-        optionsTarget?.slides || []
-      );
+    if (currentSlide?.transition?.enabled) {
+      const montage = getMontageSketch(globalSketch, currentSlide, optionsTarget?.slides || []);
 
-      if ( montage ) {
+      if (montage) {
         return montage;
       }
     }
@@ -478,18 +369,13 @@ const slides = {
     const breakdownItem = findActiveBreakdownItem(
       optionsTarget,
       this.index,
-      Array.isArray( optionsTarget?.slides ) ? optionsTarget.slides.length : 0
+      Array.isArray(optionsTarget?.slides) ? optionsTarget.slides.length : 0,
     );
 
-    if ( breakdownItem ) {
-      const built = getBreakdownSketch(
-        globalSketch,
-        currentSlide?.sketch,
-        breakdownItem,
-        animation.progression
-      );
+    if (breakdownItem) {
+      const built = getBreakdownSketch(globalSketch, currentSlide?.sketch, breakdownItem, animation.progression);
 
-      if ( built ) {
+      if (built) {
         return built;
       }
     }
@@ -497,21 +383,17 @@ const slides = {
     // Non-montage slides use the shared, engine-agnostic per-slide merge (the
     // same resolver GSAP + Three.js go through) so there is a single source of
     // truth for how a slide's overrides layer over the global sketch block.
-    return resolveEffectiveSketch(
-      optionsTarget,
-      this.index
-    );
-  }
+    return resolveEffectiveSketch(optionsTarget, this.index);
+  },
 };
 
 // Public helpers used by React
-window.getSlide = ( index ) => slides.getSlide( index );
-window.getCurrentSlide = () => ( {
+window.getSlide = (index) => slides.getSlide(index);
+window.getCurrentSlide = () => ({
   slide: slides.current,
-  index: slides.index
-} );
-window.getSketchSettings = ( optionsTarget ) =>
-  slides.getSketchSettings( optionsTarget );
+  index: slides.index,
+});
+window.getSketchSettings = (optionsTarget) => slides.getSketchSettings(optionsTarget);
 
 window.slides = slides;
 

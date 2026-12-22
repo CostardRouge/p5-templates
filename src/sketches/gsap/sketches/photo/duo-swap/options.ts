@@ -1,10 +1,7 @@
-import {
-  getCommonPhotoValues,
-  commonPhotoConfig
-} from "@/gsap/utils/photoOptions";
+import { getCommonPhotoValues, commonPhotoConfig } from "@/gsap/utils/photoOptions";
 
 export const formValues = {
-  ...( await getCommonPhotoValues() ),
+  ...(await getCommonPhotoValues()),
 
   // Square-edged swap tiles read best; keep them gap-tight by default.
   cornerRadius: 0,
@@ -13,18 +10,14 @@ export const formValues = {
     enabled: false,
     blur: 40,
     opacity: 0.35,
-    y: 24
+    y: 24,
   },
 
   swap: false,
   splitAxis: "horizontal",
   splitRatio: 0.5,
   dividerWidth: 0,
-  dividerColor: [
-    255,
-    255,
-    255
-  ],
+  dividerColor: [255, 255, 255],
 
   columns: 1,
   rows: 2,
@@ -43,7 +36,7 @@ export const formValues = {
   blendMode: "normal",
   perspective: 850,
   breathing: 0,
-  seed: 1
+  seed: 1,
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -51,7 +44,7 @@ export const formConfiguration: Record<string, any> = {
 
   swap: {
     component: "checkbox",
-    label: "Swap images"
+    label: "Swap images",
   },
   splitAxis: {
     component: "select",
@@ -59,66 +52,66 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Vertical (side by side)",
-        value: "vertical"
+        value: "vertical",
       },
       {
         label: "Horizontal (top / bottom)",
-        value: "horizontal"
-      }
-    ]
+        value: "horizontal",
+      },
+    ],
   },
   splitRatio: {
     component: "slider",
     label: "Split position",
     min: 0.05,
     max: 0.95,
-    step: 0.01
+    step: 0.01,
   },
   dividerWidth: {
     component: "slider",
     label: "Divider width",
     min: 0,
     max: 40,
-    step: 1
+    step: 1,
   },
   dividerColor: {
     component: "color",
-    label: "Divider color"
+    label: "Divider color",
   },
   columns: {
     component: "slider",
     label: "Swap tiles across",
     min: 1,
     max: 12,
-    step: 1
+    step: 1,
   },
   rows: {
     component: "slider",
     label: "Swap tiles down",
     min: 1,
     max: 12,
-    step: 1
+    step: 1,
   },
   tileSize: {
     component: "slider",
     label: "Tile size",
     min: 0.05,
     max: 0.9,
-    step: 0.01
+    step: 0.01,
   },
   centerX: {
     component: "slider",
     label: "Tiles center X",
     min: 0,
     max: 1,
-    step: 0.01
+    step: 0.01,
   },
   centerY: {
     component: "slider",
     label: "Tiles center Y",
     min: 0,
     max: 1,
-    step: 0.01
+    step: 0.01,
   },
   transition: {
     component: "select",
@@ -126,29 +119,29 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "None (static)",
-        value: "none"
+        value: "none",
       },
       {
         label: "Fade",
-        value: "fade"
+        value: "fade",
       },
       {
         label: "Scale",
-        value: "scale"
+        value: "scale",
       },
       {
         label: "Flip",
-        value: "flip"
+        value: "flip",
       },
       {
         label: "Slide",
-        value: "slide"
+        value: "slide",
       },
       {
         label: "Wipe",
-        value: "wipe"
-      }
-    ]
+        value: "wipe",
+      },
+    ],
   },
   direction: {
     component: "select",
@@ -156,21 +149,21 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Up",
-        value: "up"
+        value: "up",
       },
       {
         label: "Down",
-        value: "down"
+        value: "down",
       },
       {
         label: "Left",
-        value: "left"
+        value: "left",
       },
       {
         label: "Right",
-        value: "right"
-      }
-    ]
+        value: "right",
+      },
+    ],
   },
   pattern: {
     component: "select",
@@ -178,68 +171,68 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Wave",
-        value: "wave"
+        value: "wave",
       },
       {
         label: "Checker",
-        value: "checker"
+        value: "checker",
       },
       {
         label: "Random",
-        value: "random"
+        value: "random",
       },
       {
         label: "Radial",
-        value: "radial"
+        value: "radial",
       },
       {
         label: "Spiral",
-        value: "spiral"
+        value: "spiral",
       },
       {
         label: "Rows",
-        value: "rows"
+        value: "rows",
       },
       {
         label: "Columns",
-        value: "columns"
-      }
-    ]
+        value: "columns",
+      },
+    ],
   },
   angle: {
     component: "slider",
     label: "Wave angle",
     min: 0,
     max: 360,
-    step: 1
+    step: 1,
   },
   tileScale: {
     component: "slider",
     label: "Tile enter scale",
     min: 0,
     max: 2,
-    step: 0.01
+    step: 0.01,
   },
   tileRotate: {
     component: "slider",
     label: "Tile enter rotation",
     min: -180,
     max: 180,
-    step: 1
+    step: 1,
   },
   spread: {
     component: "slider",
     label: "Stagger spread",
     min: 0,
     max: 0.95,
-    step: 0.01
+    step: 0.01,
   },
   overlayOpacity: {
     component: "slider",
     label: "Swap opacity",
     min: 0,
     max: 1,
-    step: 0.01
+    step: 0.01,
   },
   blendMode: {
     component: "select",
@@ -247,69 +240,69 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Normal",
-        value: "normal"
+        value: "normal",
       },
       {
         label: "Multiply",
-        value: "multiply"
+        value: "multiply",
       },
       {
         label: "Screen",
-        value: "screen"
+        value: "screen",
       },
       {
         label: "Overlay",
-        value: "overlay"
+        value: "overlay",
       },
       {
         label: "Soft light",
-        value: "soft-light"
+        value: "soft-light",
       },
       {
         label: "Hard light",
-        value: "hard-light"
+        value: "hard-light",
       },
       {
         label: "Difference",
-        value: "difference"
+        value: "difference",
       },
       {
         label: "Exclusion",
-        value: "exclusion"
+        value: "exclusion",
       },
       {
         label: "Hue",
-        value: "hue"
+        value: "hue",
       },
       {
         label: "Color",
-        value: "color"
+        value: "color",
       },
       {
         label: "Luminosity",
-        value: "luminosity"
-      }
-    ]
+        value: "luminosity",
+      },
+    ],
   },
   perspective: {
     component: "slider",
     label: "Flip perspective",
     min: 400,
     max: 3000,
-    step: 10
+    step: 10,
   },
   breathing: {
     component: "slider",
     label: "Breathing zoom",
     min: 0,
     max: 0.3,
-    step: 0.01
+    step: 0.01,
   },
   seed: {
     component: "slider",
     label: "Seed",
     min: 1,
     max: 999,
-    step: 1
-  }
+    step: 1,
+  },
 };

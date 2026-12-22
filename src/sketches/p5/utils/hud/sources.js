@@ -1,20 +1,10 @@
 import options from "../options.js";
 import animation from "../animation.js";
 import time from "../time.js";
-import {
-  getP5
-} from "../sketch.js";
-import {
-  clientToCanvas,
-  ensurePointerTracking,
-  getRawMouse
-} from "../interaction/pointerTracking.js";
-import {
-  getByPath, isProbeSource, probeSourceName
-} from "./keyPaths.js";
-import {
-  probeSourceMeta, readProbeSource
-} from "../probe.js";
+import { getP5 } from "../sketch.js";
+import { clientToCanvas, ensurePointerTracking, getRawMouse } from "../interaction/pointerTracking.js";
+import { getByPath, isProbeSource, probeSourceName } from "./keyPaths.js";
+import { probeSourceMeta, readProbeSource } from "../probe.js";
 
 /**
  * Read the running sketch's identity (name / engine label / category), exposed
@@ -23,10 +13,7 @@ import {
  * identity sources degrade to empty strings instead of throwing.
  */
 function sketchInfo() {
-  if (
-    typeof window !== "undefined" &&
-    typeof window.getSketchInfo === "function"
-  ) {
+  if (typeof window !== "undefined" && typeof window.getSketchInfo === "function") {
     try {
       return window.getSketchInfo() ?? {};
     } catch {
@@ -40,24 +27,9 @@ function sketchInfo() {
 // Fallback colours for the built-in colour sources, so the swatch always has a
 // chip to draw even when the sketch doesn't expose that param.
 const FALLBACK_COLORS = {
-  fill: [
-    0,
-    255,
-    120,
-    255
-  ],
-  stroke: [
-    255,
-    255,
-    255,
-    255
-  ],
-  background: [
-    0,
-    0,
-    0,
-    255
-  ]
+  fill: [0, 255, 120, 255],
+  stroke: [255, 255, 255, 255],
+  background: [0, 0, 0, 255],
 };
 
 /**
@@ -75,23 +47,22 @@ const FALLBACK_COLORS = {
 
 const BUILTINS = {
   fps: () => {
-    if ( time.isRecording ) {
+    if (time.isRecording) {
       return options.animation?.framerate ?? 60;
     }
 
     // Live preview: measured rate, falling back to the target until p5's
     // frameRate() has settled (it reads 0 on the very first frames).
-    const measured = Math.round( getP5()?.frameRate?.() ?? 0 );
+    const measured = Math.round(getP5()?.frameRate?.() ?? 0);
 
-    return measured > 0 ? measured : ( options.animation?.framerate ?? 60 );
+    return measured > 0 ? measured : (options.animation?.framerate ?? 60);
   },
   framerate: () => options.animation?.framerate ?? 60,
-  resolution: () => `${ options.size?.width ?? 0 }x${ options.size?.height ?? 0 }`,
+  resolution: () => `${options.size?.width ?? 0}x${options.size?.height ?? 0}`,
   width: () => options.size?.width ?? 0,
   height: () => options.size?.height ?? 0,
   frame: () => getP5()?.frameCount ?? 0,
-  frames: () =>
-    Math.round( ( options.animation?.duration ?? 0 ) * ( options.animation?.framerate ?? 0 ) ),
+  frames: () => Math.round((options.animation?.duration ?? 0) * (options.animation?.framerate ?? 0)),
   progression: () => animation.progression,
   "progress%": () => animation.progression * 100,
   seconds: () => time.seconds(),
@@ -101,13 +72,13 @@ const BUILTINS = {
 
     return p
       ? {
-        x: p.width / 2,
-        y: p.height / 2
-      }
+          x: p.width / 2,
+          y: p.height / 2,
+        }
       : {
-        x: 0,
-        y: 0
-      };
+          x: 0,
+          y: 0,
+        };
   },
   mouse: () => {
     // p5's mouseX/mouseY don't account for the ScalableViewport pan/zoom (a CSS
@@ -119,13 +90,10 @@ const BUILTINS = {
 
     const raw = getRawMouse();
 
-    if ( raw.clientX !== null ) {
-      const point = clientToCanvas(
-        raw.clientX,
-        raw.clientY
-      );
+    if (raw.clientX !== null) {
+      const point = clientToCanvas(raw.clientX, raw.clientY);
 
-      if ( point ) {
+      if (point) {
         return point;
       }
     }
@@ -134,13 +102,13 @@ const BUILTINS = {
 
     return p
       ? {
-        x: p.mouseX,
-        y: p.mouseY
-      }
+          x: p.mouseX,
+          y: p.mouseY,
+        }
       : {
-        x: 0,
-        y: 0
-      };
+          x: 0,
+          y: 0,
+        };
   },
   // Colour sources for the swatch widget: the sketch's own fill / stroke /
   // background param when present, else a sensible fallback so a chip still
@@ -153,94 +121,88 @@ const BUILTINS = {
   // friendly engine label ("p5.js" / "GSAP") and category, or "" when unknown.
   name: () => sketchInfo().name ?? "",
   engine: () => sketchInfo().engine ?? "",
-  category: () => sketchInfo().category ?? ""
+  category: () => sketchInfo().category ?? "",
 };
 
 const BUILTIN_META = {
   fps: {
-    label: "FPS"
+    label: "FPS",
   },
   framerate: {
-    label: "FPS"
+    label: "FPS",
   },
   resolution: {
-    label: "RES"
+    label: "RES",
   },
   width: {
-    label: "W"
+    label: "W",
   },
   height: {
-    label: "H"
+    label: "H",
   },
   frame: {
-    label: "FRAME"
+    label: "FRAME",
   },
   frames: {
-    label: "FRAMES"
+    label: "FRAMES",
   },
   progression: {
-    label: "PROG"
+    label: "PROG",
   },
   "progress%": {
     label: "PROGRESS",
-    unit: "%"
+    unit: "%",
   },
   seconds: {
     label: "TIME",
-    unit: "s"
+    unit: "s",
   },
   duration: {
     label: "DURATION",
-    unit: "s"
+    unit: "s",
   },
   fill: {
-    label: "FILL"
+    label: "FILL",
   },
   stroke: {
-    label: "STROKE"
+    label: "STROKE",
   },
   background: {
-    label: "BG"
+    label: "BG",
   },
   name: {
-    label: "NAME"
+    label: "NAME",
   },
   engine: {
-    label: "ENGINE"
+    label: "ENGINE",
   },
   category: {
-    label: "CATEGORY"
-  }
+    label: "CATEGORY",
+  },
 };
 
-export function isBuiltin( source ) {
-  return Object.prototype.hasOwnProperty.call(
-    BUILTINS,
-    source
-  );
+export function isBuiltin(source) {
+  return Object.hasOwn(BUILTINS, source);
 }
 
 /**
  * Resolve a binding to its current value. May be a number, string, a point
  * ({ x, y }) or a colour array, depending on the source.
  */
-export function resolveValue( source ) {
-  if ( !source ) {
+export function resolveValue(source) {
+  if (!source) {
     return undefined;
   }
 
-  if ( isBuiltin( source ) ) {
-    return BUILTINS[ source ]();
+  if (isBuiltin(source)) {
+    return BUILTINS[source]();
   }
 
-  if ( isProbeSource( source ) ) {
-    return readProbeSource( source );
+  if (isProbeSource(source)) {
+    return readProbeSource(source);
   }
 
-  return getByPath(
-    options.sketch,
-    source
-  );
+  return getByPath(options.sketch, source);
 }
 
 /**
@@ -248,25 +210,27 @@ export function resolveValue( source ) {
  * a probe's own meta when it gave one, else the last key-path segment as a
  * label.
  */
-export function resolveMeta( source ) {
-  if ( isBuiltin( source ) ) {
-    return BUILTIN_META[ source ] ?? {};
+export function resolveMeta(source) {
+  if (isBuiltin(source)) {
+    return BUILTIN_META[source] ?? {};
   }
 
-  if ( isProbeSource( source ) ) {
-    const meta = probeSourceMeta( source ) ?? {};
+  if (isProbeSource(source)) {
+    const meta = probeSourceMeta(source) ?? {};
 
     return {
-      label: meta.label ?? probeSourceName( source ).split( "." )
-        .pop(),
-      ...( meta.unit ? {
-        unit: meta.unit
-      } : {} )
+      label: meta.label ?? probeSourceName(source).split(".").pop(),
+      ...(meta.unit
+        ? {
+            unit: meta.unit,
+          }
+        : {}),
     };
   }
 
   return {
-    label: String( source ?? "" ).split( "." )
-      .pop()
+    label: String(source ?? "")
+      .split(".")
+      .pop(),
   };
 }

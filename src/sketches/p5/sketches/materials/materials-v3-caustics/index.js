@@ -1,13 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // materials-v3-caustics
@@ -97,7 +93,7 @@ const FRAGMENT = `
     slope = vec2(0.0);
     curve = vec3(0.0);
 
-    for (int i = 0; i < ${ MAX_RIPPLES }; i++) {
+    for (int i = 0; i < ${MAX_RIPPLES}; i++) {
       if (float(i) >= uRippleCount) { break; }
 
       float fi = float(i);
@@ -219,26 +215,16 @@ const FRAGMENT = `
   }
 `;
 
-const renderer = createNoiseFieldRenderer( FRAGMENT );
+const renderer = createNoiseFieldRenderer(FRAGMENT);
 
-const radians = ( degrees ) => degrees * Math.PI / 180;
+const radians = (degrees) => (degrees * Math.PI) / 180;
 
 // A screen colour as light.
-const linear = ( color ) => [
-  0,
-  1,
-  2
-].map( ( channel ) => Math.pow(
-  ( color?.[ channel ] ?? 0 ) / 255,
-  2.2
-) );
+const linear = (color) => [0, 1, 2].map((channel) => Math.pow((color?.[channel] ?? 0) / 255, 2.2));
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
@@ -246,103 +232,77 @@ sketch.draw( () => {
 
   const ripples = {
     ...defaults.ripples,
-    ...o.ripples
+    ...o.ripples,
   };
   const light = {
     ...defaults.light,
-    ...o.light
+    ...o.light,
   };
   const pool = {
     ...defaults.pool,
-    ...o.pool
+    ...o.pool,
   };
   const frame = {
     ...defaults.frame,
-    ...o.frame
+    ...o.frame,
   };
   const quality = {
     ...defaults.quality,
-    ...o.quality
+    ...o.quality,
   };
 
   const phase = animation.progression;
   const angle = animation.angle;
 
   // The camera breathes and turns a little: whole cycles, like the ripples.
-  const cycles = Math.round( frame.driftCycles );
-  const turn = radians( frame.rotation ) + radians( frame.sway ) * Math.sin( angle * cycles );
-  const zoom = frame.zoom * ( 1 + frame.breath * Math.sin( angle * cycles + 1.3 ) );
+  const cycles = Math.round(frame.driftCycles);
+  const turn = radians(frame.rotation) + radians(frame.sway) * Math.sin(angle * cycles);
+  const zoom = frame.zoom * (1 + frame.breath * Math.sin(angle * cycles + 1.3));
 
   // The glints answer to the half vector between the sun and the eye, which
   // looks straight down.
-  const sunTilt = radians( light.sunTilt );
-  const sunTurn = radians( light.sunDirection );
-  const sun = [
-    Math.sin( sunTilt ) * Math.cos( sunTurn ),
-    Math.sin( sunTilt ) * Math.sin( sunTurn ),
-    Math.cos( sunTilt )
-  ];
-  const half = [
-    sun[ 0 ],
-    sun[ 1 ],
-    sun[ 2 ] + 1
-  ];
-  const halfLength = Math.hypot( ...half );
+  const sunTilt = radians(light.sunTilt);
+  const sunTurn = radians(light.sunDirection);
+  const sun = [Math.sin(sunTilt) * Math.cos(sunTurn), Math.sin(sunTilt) * Math.sin(sunTurn), Math.cos(sunTilt)];
+  const half = [sun[0], sun[1], sun[2] + 1];
+  const halfLength = Math.hypot(...half);
 
-  renderer.render( {
+  renderer.render({
     columns: 1,
     rows: 1,
     resolutionScale: quality.renderScale,
     uniforms: {
       uPhase: phase,
-      uRippleCount: Math.max(
-        1,
-        Math.min(
-          MAX_RIPPLES,
-          Math.round( ripples.detail )
-        )
-      ),
+      uRippleCount: Math.max(1, Math.min(MAX_RIPPLES, Math.round(ripples.detail))),
       uRippleScale: ripples.scale,
       uRippleGrowth: ripples.growth,
       uRippleGain: ripples.gain,
-      uRippleSpeed: Math.max(
-        1,
-        Math.round( ripples.speed )
-      ),
+      uRippleSpeed: Math.max(1, Math.round(ripples.speed)),
       uRippleSeed: ripples.seed,
       uFocus: light.focus,
-      uSoftness: Math.max(
-        light.softness,
-        1e-3
-      ),
+      uSoftness: Math.max(light.softness, 1e-3),
       uDispersion: light.dispersion,
       uSunlight: light.sunlight,
       uAmbient: light.ambient,
       uContrast: light.contrast,
-      uGlintDir: half.map( ( v ) => v / halfLength ),
+      uGlintDir: half.map((v) => v / halfLength),
       uGlintPower: light.glints,
       uGlintSharpness: light.glintSharpness,
       uSlope: light.steepness,
       uRefraction: pool.refraction,
-      uTint: linear( pool.tint ),
+      uTint: linear(pool.tint),
       uTintAmount: pool.tintAmount,
-      uTileSize: Math.max(
-        pool.tileSize,
-        1e-3
-      ),
+      uTileSize: Math.max(pool.tileSize, 1e-3),
       uGrout: pool.grout,
-      uTileColor: linear( pool.tileColor ),
-      uAccentColor: linear( pool.accentColor ),
+      uTileColor: linear(pool.tileColor),
+      uAccentColor: linear(pool.accentColor),
       uAccentShare: pool.accentShare,
-      uGroutColor: linear( pool.groutColor ),
+      uGroutColor: linear(pool.groutColor),
       uVariation: pool.variation,
       uZoom: zoom,
-      uTurn: [
-        Math.cos( turn ),
-        Math.sin( turn )
-      ],
+      uTurn: [Math.cos(turn), Math.sin(turn)],
       uVignette: frame.vignette,
-      uExposure: frame.exposure
-    }
-  } );
-} );
+      uExposure: frame.exposure,
+    },
+  });
+});

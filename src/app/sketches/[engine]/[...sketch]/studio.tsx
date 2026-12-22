@@ -1,17 +1,8 @@
-import type {
-  Metadata
-} from "next";
-import {
-  notFound, redirect
-} from "next/navigation";
-import React from "react";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
 
-import {
-  isKnownEngine, getEngineLabel
-} from "@/engines/engineCatalog";
-import {
-  findSketchMeta
-} from "@/engines/metadata";
+import { isKnownEngine, getEngineLabel } from "@/engines/engineCatalog";
+import { findSketchMeta } from "@/engines/metadata";
 import SketchContextProvider from "@/components/ClientProcessingSketch/components/SketchProvider/SketchContextProvider";
 import SketchPage from "@/components/SketchPage/SketchPage";
 import SketchJsonLd from "@/components/SketchJsonLd/SketchJsonLd";
@@ -24,20 +15,12 @@ import {
   buildThumbnailUrl,
   formatSketchTitle,
   getBaseUrl,
-  SITE_NAME
+  SITE_NAME,
 } from "@/lib/seo";
-import type {
-  JobModel
-} from "@/types/recording.types";
-import {
-  OptionsSchema,
-  type SketchOption
-} from "@/types/sketch.types";
+import type { JobModel } from "@/types/recording.types";
+import { OptionsSchema, type SketchOption } from "@/types/sketch.types";
 import migrateLegacyHudItems from "@/utils/migrateLegacyHudItems";
-import {
-  getJSONSketchOptions,
-  getSketchMeta
-} from "@/utils/getSketchOptions";
+import { getJSONSketchOptions, getSketchMeta } from "@/utils/getSketchOptions";
 
 /* ------------------------------------------------------------------ */
 /*  Route params type                                                  */
@@ -50,79 +33,52 @@ export type RouteParams = {
 /* ------------------------------------------------------------------ */
 /*  Metadata                                                           */
 /* ------------------------------------------------------------------ */
-export async function generateMetadata( {
-  params
-}: {
-  params: Promise<RouteParams>;
-} ): Promise<Metadata> {
-  const {
-    engine: engineId, sketch
-  } = await params;
-  const sketchName = sketch[ sketch.length - 1 ];
-  const sketchMeta = findSketchMeta(
-    sketchName,
-    engineId
-  );
+export async function generateMetadata({ params }: { params: Promise<RouteParams> }): Promise<Metadata> {
+  const { engine: engineId, sketch } = await params;
+  const sketchName = sketch[sketch.length - 1];
+  const sketchMeta = findSketchMeta(sketchName, engineId);
   const baseUrl = getBaseUrl();
 
-  const engineLabel = getEngineLabel( engineId );
-  const title = formatSketchTitle( sketchName );
-  const description = buildSketchDescription(
-    title,
-    engineLabel
-  );
-  const canonicalPath = buildCanonicalPath(
-    engineId,
-    sketchName,
-    sketchMeta?.category
-  );
-  const thumbnailUrl = sketchMeta?.hasThumbnail
-    ? buildThumbnailUrl(
-      engineId,
-      sketchName,
-      baseUrl
-    )
-    : undefined;
+  const engineLabel = getEngineLabel(engineId);
+  const title = formatSketchTitle(sketchName);
+  const description = buildSketchDescription(title, engineLabel);
+  const canonicalPath = buildCanonicalPath(engineId, sketchName, sketchMeta?.category);
+  const thumbnailUrl = sketchMeta?.hasThumbnail ? buildThumbnailUrl(engineId, sketchName, baseUrl) : undefined;
 
   return {
     // Let the root layout template handle "| SITE_NAME" — only pass the page title
     title,
     description,
-    keywords: buildSketchKeywords(
-      sketchName,
-      engineLabel
-    ),
+    keywords: buildSketchKeywords(sketchName, engineLabel),
     alternates: {
-      canonical: canonicalPath
+      canonical: canonicalPath,
     },
     openGraph: {
       // Always set page-specific OG so bots get the right title/description
-      title: buildOgTitle( title ),
+      title: buildOgTitle(title),
       description,
       url: canonicalPath,
       siteName: SITE_NAME,
       type: "website",
-      ...( thumbnailUrl && {
+      ...(thumbnailUrl && {
         images: [
           {
             url: thumbnailUrl,
             width: 1200,
             height: 630,
-            alt: `${ title } sketch preview`
-          }
-        ]
-      } )
+            alt: `${title} sketch preview`,
+          },
+        ],
+      }),
     },
     twitter: {
       card: "summary_large_image",
-      title: buildOgTitle( title ),
+      title: buildOgTitle(title),
       description,
-      ...( thumbnailUrl && {
-        images: [
-          thumbnailUrl
-        ]
-      } )
-    }
+      ...(thumbnailUrl && {
+        images: [thumbnailUrl],
+      }),
+    },
   };
 }
 
@@ -150,77 +106,58 @@ export type LoadedJob = {
   options: SketchOption;
 };
 
-export async function renderStudio( {
+export async function renderStudio({
   params,
   searchParams = {},
   loadJob,
-  backendRecording = false
+  backendRecording = false,
 }: {
   params: Promise<RouteParams>;
   searchParams?: StudioSearchParams;
-  loadJob?: ( id: string ) => Promise<LoadedJob | null>;
+  loadJob?: (id: string) => Promise<LoadedJob | null>;
   backendRecording?: boolean;
-} ) {
-  const {
-    engine: engineId, sketch: sketchSegments
-  } = await params;
+}) {
+  const { engine: engineId, sketch: sketchSegments } = await params;
 
   /* ---- validate engine ------------------------------------------- */
-  if ( !isKnownEngine( engineId ) ) {
+  if (!isKnownEngine(engineId)) {
     return notFound();
   }
 
   /* ---- resolve template name from catch-all segments ------------- */
-  const sketchName = sketchSegments[ sketchSegments.length - 1 ];
+  const sketchName = sketchSegments[sketchSegments.length - 1];
 
   /* ---- validate sketch exists in metadata ------------------------ */
-  const sketchMeta = findSketchMeta(
-    sketchName,
-    engineId
-  );
+  const sketchMeta = findSketchMeta(sketchName, engineId);
 
-  if ( !sketchMeta ) {
+  if (!sketchMeta) {
     return notFound();
   }
 
   /* ---- canonical URL redirect ----------------------------------- */
-  if ( sketchMeta.category && sketchSegments.length === 1 ) {
-    redirect( `/sketches/${ engineId }/${ sketchMeta.category }/${ sketchName }` );
+  if (sketchMeta.category && sketchSegments.length === 1) {
+    redirect(`/sketches/${engineId}/${sketchMeta.category}/${sketchName}`);
   }
 
   /* ---- engine label for structured data -------------------------- */
-  const engineLabel = getEngineLabel( engineId );
+  const engineLabel = getEngineLabel(engineId);
   const baseUrl = getBaseUrl();
 
   /* ---- load options & form meta ---------------------------------- */
-  const sketchOptions = OptionsSchema.parse( {} );
+  const sketchOptions = OptionsSchema.parse({});
 
-  const {
-    formValues, formConfiguration
-  } = await getSketchMeta(
-    sketchName,
-    engineId
-  );
+  const { formValues, formConfiguration } = await getSketchMeta(sketchName, engineId);
 
-  const jsonOptions = await getJSONSketchOptions(
-    sketchName,
-    engineId
-  );
+  const jsonOptions = await getJSONSketchOptions(sketchName, engineId);
 
-  if ( jsonOptions ) {
-    Object.assign(
-      sketchOptions,
-      jsonOptions
-    );
+  if (jsonOptions) {
+    Object.assign(sketchOptions, jsonOptions);
   }
 
-  if ( formValues ) {
-    Object.assign(
-      sketchOptions,
-      {
-        sketch: structuredClone( formValues )
-      }
-    );
+  if (formValues) {
+    Object.assign(sketchOptions, {
+      sketch: structuredClone(formValues),
+    });
   }
 
   /* ---- persisted job? -------------------------------------------- */
@@ -228,20 +165,15 @@ export async function renderStudio( {
   const jobIdSearchParams = resolvedSearchParams.id;
   let persistedJob;
 
-  if ( jobIdSearchParams ) {
-    const loaded = loadJob
-      ? await loadJob( jobIdSearchParams )
-      : null;
+  if (jobIdSearchParams) {
+    const loaded = loadJob ? await loadJob(jobIdSearchParams) : null;
 
-    if ( !loaded ) {
+    if (!loaded) {
       return notFound();
     }
 
     persistedJob = loaded.job;
-    Object.assign(
-      sketchOptions,
-      loaded.options
-    );
+    Object.assign(sketchOptions, loaded.options);
     sketchOptions.id = persistedJob.id;
   }
 
@@ -258,19 +190,20 @@ export async function renderStudio( {
   const previewFramerateRaw = resolvedSearchParams.previewFramerate;
   const previewDurationRaw = resolvedSearchParams.previewDuration;
 
-  if ( resolvedSearchParams.capturing === "" && previewFramerateRaw && previewDurationRaw ) {
-    const previewFramerate = Number.parseInt(
-      previewFramerateRaw,
-      10
-    );
-    const previewDuration = Number.parseFloat( previewDurationRaw );
+  if (resolvedSearchParams.capturing === "" && previewFramerateRaw && previewDurationRaw) {
+    const previewFramerate = Number.parseInt(previewFramerateRaw, 10);
+    const previewDuration = Number.parseFloat(previewDurationRaw);
 
-    if ( Number.isFinite( previewFramerate ) && previewFramerate > 0
-      && Number.isFinite( previewDuration ) && previewDuration > 0 ) {
+    if (
+      Number.isFinite(previewFramerate) &&
+      previewFramerate > 0 &&
+      Number.isFinite(previewDuration) &&
+      previewDuration > 0
+    ) {
       sketchOptions.animation = {
         ...sketchOptions.animation,
         framerate: previewFramerate,
-        duration: previewDuration
+        duration: previewDuration,
       };
     }
   }
@@ -281,58 +214,52 @@ export async function renderStudio( {
      sketch JSON carrying the legacy single "hud" content item must be
      expanded here or the engine (and headless recording, which drives this
      same page) would silently skip them. */
-  const migratedSketchOptions = migrateLegacyHudItems( sketchOptions );
+  const migratedSketchOptions = migrateLegacyHudItems(sketchOptions);
 
   /* ---- breadcrumb items ------------------------------------------ */
-  const sketchTitle = formatSketchTitle( sketchName );
+  const sketchTitle = formatSketchTitle(sketchName);
   const breadcrumbItems = [
     {
       name: "Home",
-      url: baseUrl
+      url: baseUrl,
     },
     {
       name: "Sketches",
-      url: `${ baseUrl }/sketches`
+      url: `${baseUrl}/sketches`,
     },
     {
-      name: `${ engineLabel } Sketches`,
-      url: `${ baseUrl }/sketches/${ engineId }`
+      name: `${engineLabel} Sketches`,
+      url: `${baseUrl}/sketches/${engineId}`,
     },
     {
       name: sketchTitle,
-      url: `${ baseUrl }${ buildCanonicalPath(
-        engineId,
-        sketchName,
-        sketchMeta.category
-      ) }`
-    }
+      url: `${baseUrl}${buildCanonicalPath(engineId, sketchName, sketchMeta.category)}`,
+    },
   ];
 
   /* ---- render ---------------------------------------------------- */
   return (
     <>
       <SketchJsonLd
-        sketchName={ sketchName }
-        engineId={ engineId }
-        engineLabel={ engineLabel }
-        category={ sketchMeta.category }
-        hasThumbnail={ sketchMeta.hasThumbnail }
+        sketchName={sketchName}
+        engineId={engineId}
+        engineLabel={engineLabel}
+        category={sketchMeta.category}
+        hasThumbnail={sketchMeta.hasThumbnail}
       />
-      <BreadcrumbJsonLd items={ breadcrumbItems } />
+      <BreadcrumbJsonLd items={breadcrumbItems} />
 
       <SketchContextProvider
-        name={ sketchName }
-        engineId={ engineId }
-        category={ sketchMeta.category }
-        options={ migratedSketchOptions }
-        persistedJob={ persistedJob }
-        sketchFormValues={ formValues }
-        sketchFormConfiguration={ formConfiguration }
-        capturing={ resolvedSearchParams.capturing === "" }
-        backendRecording={ backendRecording }
-        activeSlideIndex={
-          migratedSketchOptions.slides?.length > 0 ? 0 : undefined
-        }
+        name={sketchName}
+        engineId={engineId}
+        category={sketchMeta.category}
+        options={migratedSketchOptions}
+        persistedJob={persistedJob}
+        sketchFormValues={formValues}
+        sketchFormConfiguration={formConfiguration}
+        capturing={resolvedSearchParams.capturing === ""}
+        backendRecording={backendRecording}
+        activeSlideIndex={migratedSketchOptions.slides?.length > 0 ? 0 : undefined}
       >
         <SketchPage />
       </SketchContextProvider>

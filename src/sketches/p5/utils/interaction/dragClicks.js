@@ -1,11 +1,7 @@
 import audio from "../audio.js";
 import audioAssets from "../audioAssets.js";
-import {
-  dragClickFormValues
-} from "./dragClickOptions.js";
-import {
-  diffDrags
-} from "./dragMath.js";
+import { dragClickFormValues } from "./dragClickOptions.js";
+import { diffDrags } from "./dragMath.js";
 
 /**
  * Click feedback for a draggable layer: the sound of a mouse button.
@@ -33,16 +29,8 @@ const DEFAULTS = dragClickFormValues;
 /** Pointer keys the virtual-pointer troupes use (see each sketch's module). */
 const VIRTUAL_PREFIX = "vp-";
 
-function clamp(
-  value, min, max
-) {
-  return Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
 /**
@@ -52,54 +40,36 @@ function clamp(
  * @param {string} path - Asset path for this edge ("" → synth fallback).
  * @param {object} cfg - Resolved config.
  */
-function fire(
-  events, path, cfg
-) {
-  if ( events.length === 0 ) {
+function fire(events, path, cfg) {
+  if (events.length === 0) {
     return;
   }
 
-  const count = Math.min(
-    events.length,
-    Math.max(
-      1,
-      Math.round( cfg.maxVoices )
-    )
-  );
+  const count = Math.min(events.length, Math.max(1, Math.round(cfg.maxVoices)));
   // Equal-power-ish sum: N copies of one sample would otherwise be N× louder.
-  const gain = clamp(
-    cfg.volume,
-    0,
-    1
-  ) / Math.sqrt( count );
-  const hasSample = audioAssets.ready( path );
+  const gain = clamp(cfg.volume, 0, 1) / Math.sqrt(count);
+  const hasSample = audioAssets.ready(path);
 
-  if ( !hasSample && !cfg.fallback ) {
+  if (!hasSample && !cfg.fallback) {
     return;
   }
 
-  for ( let i = 0; i < count; i++ ) {
+  for (let i = 0; i < count; i++) {
     // Detune by voice slot, not by frame or clock: a given batch of
     // simultaneous clicks sounds identical in the preview and in a capture.
-    const rate = 1 + ( ( i % 3 ) - 1 ) * cfg.spread;
+    const rate = 1 + ((i % 3) - 1) * cfg.spread;
 
-    if ( hasSample ) {
-      audioAssets.play(
-        path,
-        {
-          gain,
-          playbackRate: rate
-        }
-      );
+    if (hasSample) {
+      audioAssets.play(path, {
+        gain,
+        playbackRate: rate,
+      });
     } else {
-      audio.trigger(
-        "click",
-        {
-          preset: cfg.fallback,
-          gain,
-          rate
-        }
-      );
+      audio.trigger("click", {
+        preset: cfg.fallback,
+        gain,
+        rate,
+      });
     }
   }
 }
@@ -122,61 +92,40 @@ export function createDragClicks() {
      * @param {Map<string, number>} drags - `draggable.drags`, live.
      * @param {object} [config] - The sound options block (see DEFAULTS).
      */
-    update(
-      drags, config
-    ) {
+    update(drags, config) {
       const cfg = {
         ...DEFAULTS,
-        ...( config ?? {} )
+        ...(config ?? {}),
       };
 
       // Keep the uploaded sounds decoded (no-op once loaded), even while
       // muted — flipping `enabled` on should click immediately.
-      audioAssets.sync( [
-        cfg.down,
-        cfg.up
-      ] );
+      audioAssets.sync([cfg.down, cfg.up]);
 
       const current = drags instanceof Map ? drags : new Map();
 
-      if ( cfg.enabled === false ) {
-        previous = new Map( current );
+      if (cfg.enabled === false) {
+        previous = new Map(current);
 
         return;
       }
 
-      const {
-        downs,
-        ups
-      } = diffDrags(
-        previous,
-        current
-      );
+      const { downs, ups } = diffDrags(previous, current);
 
-      previous = new Map( current );
+      previous = new Map(current);
 
-      const keep = ( event ) => cfg.virtual !== false || !event.key.startsWith( VIRTUAL_PREFIX );
+      const keep = (event) => cfg.virtual !== false || !event.key.startsWith(VIRTUAL_PREFIX);
 
-      fire(
-        downs.filter( keep ),
-        cfg.down,
-        cfg
-      );
-      fire(
-        ups.filter( keep ),
-        cfg.up,
-        cfg
-      );
+      fire(downs.filter(keep), cfg.down, cfg);
+      fire(ups.filter(keep), cfg.up, cfg);
     },
 
     /** Forget the held handles (sketch restart) — no phantom release click. */
     reset() {
       previous = new Map();
       audioAssets.reset();
-    }
+    },
   };
 }
 
-export {
-  DEFAULTS as DRAG_CLICK_DEFAULTS, VIRTUAL_PREFIX as DRAG_CLICK_VIRTUAL_PREFIX
-};
+export { DEFAULTS as DRAG_CLICK_DEFAULTS, VIRTUAL_PREFIX as DRAG_CLICK_VIRTUAL_PREFIX };

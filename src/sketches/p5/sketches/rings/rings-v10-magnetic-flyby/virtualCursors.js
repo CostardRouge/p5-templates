@@ -39,14 +39,8 @@ const OVER = "over";
 // Artwork anchor, normalized within the image: the hand icons hang from
 // their index fingertip (same artwork family as v7–v9).
 const HOTSPOTS = {
-  [ NORMAL ]: [
-    0.42,
-    0.25
-  ],
-  [ OVER ]: [
-    0.42,
-    0.25
-  ]
+  [NORMAL]: [0.42, 0.25],
+  [OVER]: [0.42, 0.25],
 };
 
 export const VIRTUAL_CURSOR_PREFIX = "vc-";
@@ -54,7 +48,7 @@ export const VIRTUAL_CURSOR_PREFIX = "vc-";
 export const CURSOR_DEFAULTS = {
   count: 8,
   scale: 0.4,
-  hoverRadius: 55
+  hoverRadius: 55,
 };
 
 export const MOVEMENT_DEFAULTS = {
@@ -67,7 +61,7 @@ export const MOVEMENT_DEFAULTS = {
     radiusMin: 0.05,
     radiusMax: 0.95,
     rotation: 0,
-    spinTurns: 0
+    spinTurns: 0,
   },
   lissajous: {
     freqX: 3,
@@ -75,43 +69,33 @@ export const MOVEMENT_DEFAULTS = {
     phaseX: 0,
     phaseY: 0,
     amplitudeX: 0.85,
-    amplitudeY: 0.85
+    amplitudeY: 0.85,
   },
   sweep: {
     direction: "horizontal",
     span: 0.85,
-    inset: 0.06
-  }
+    inset: 0.06,
+  },
 };
 
-function clamp(
-  value, min, max
-) {
-  return Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
-function frac( value ) {
-  return ( ( value % 1 ) + 1 ) % 1;
+function frac(value) {
+  return ((value % 1) + 1) % 1;
 }
 
 // 0 → 1 → 0 across u ∈ [0, 1), the easing applied symmetrically to both
 // halves (time-reversed on the way back), meeting 1 exactly mid-cycle and 0
 // exactly at both ends — the loop-safe travel primitive for sweep and (as
 // its complement) the circle breath.
-function easedPingPong(
-  u, ease
-) {
-  return u < 0.5 ? ease( u * 2 ) : ease( 2 - u * 2 );
+function easedPingPong(u, ease) {
+  return u < 0.5 ? ease(u * 2) : ease(2 - u * 2);
 }
 
-function loadedImage( path ) {
-  const img = cache.get( "imagesMap" )?.get?.( path )?.img;
+function loadedImage(path) {
+  const img = cache.get("imagesMap")?.get?.(path)?.img;
 
   return img?.width ? img : null;
 }
@@ -127,79 +111,53 @@ function loadedImage( path ) {
  * @param {number} env.height - Canvas height (px).
  * @returns {Array<{key: string, x: number, y: number}>} one entry per cursor.
  */
-export function computeCursors(
-  movementCfg, count, env
-) {
+export function computeCursors(movementCfg, count, env) {
   const movement = {
     ...MOVEMENT_DEFAULTS,
-    ...( movementCfg ?? {} )
+    ...(movementCfg ?? {}),
   };
-  const n = clamp(
-    Math.round( count ?? CURSOR_DEFAULTS.count ),
-    1,
-    16
-  );
-  const cycles = Math.max(
-    Math.round( movement.cycles ?? MOVEMENT_DEFAULTS.cycles ),
-    1
-  );
+  const n = clamp(Math.round(count ?? CURSOR_DEFAULTS.count), 1, 16);
+  const cycles = Math.max(Math.round(movement.cycles ?? MOVEMENT_DEFAULTS.cycles), 1);
   const stagger = movement.stagger ?? 0;
   const phase = movement.phase ?? 0;
   const easeKey = movement.easing ?? MOVEMENT_DEFAULTS.easing;
-  const ease = typeof easing[ easeKey ] === "function" ? easing[ easeKey ] : ( x ) => x;
+  const ease = typeof easing[easeKey] === "function" ? easing[easeKey] : (x) => x;
   const cx = env.width / 2;
   const cy = env.height / 2;
   const cursors = [];
 
-  for ( let i = 0; i < n; i++ ) {
+  for (let i = 0; i < n; i++) {
     // Every mode rides the same per-cursor cycle clock: `cycles` passes per
     // loop, shifted by the global phase and this cursor's stagger share.
-    const u = frac( cycles * env.progress + phase + stagger * i / n );
+    const u = frac(cycles * env.progress + phase + (stagger * i) / n);
     let x = cx;
     let y = cy;
 
-    if ( movement.mode === "lissajous" ) {
+    if (movement.mode === "lissajous") {
       const cfg = {
         ...MOVEMENT_DEFAULTS.lissajous,
-        ...( movement.lissajous ?? {} )
+        ...(movement.lissajous ?? {}),
       };
-      const freqX = Math.max(
-        Math.round( cfg.freqX ),
-        1
-      );
-      const freqY = Math.max(
-        Math.round( cfg.freqY ),
-        1
-      );
+      const freqX = Math.max(Math.round(cfg.freqX), 1);
+      const freqY = Math.max(Math.round(cfg.freqY), 1);
       const theta = u * 2 * Math.PI;
 
-      x = cx + cfg.amplitudeX * env.width / 2 * Math.sin( freqX * theta + cfg.phaseX );
-      y = cy + cfg.amplitudeY * env.height / 2 * Math.cos( freqY * theta + cfg.phaseY );
-    } else if ( movement.mode === "sweep" ) {
+      x = cx + ((cfg.amplitudeX * env.width) / 2) * Math.sin(freqX * theta + cfg.phaseX);
+      y = cy + ((cfg.amplitudeY * env.height) / 2) * Math.cos(freqY * theta + cfg.phaseY);
+    } else if (movement.mode === "sweep") {
       const cfg = {
         ...MOVEMENT_DEFAULTS.sweep,
-        ...( movement.sweep ?? {} )
+        ...(movement.sweep ?? {}),
       };
       const horizontal = cfg.direction !== "vertical";
       const travelSpan = horizontal ? env.width : env.height;
       const laneSpan = horizontal ? env.height : env.width;
-      const inset = clamp(
-        cfg.inset ?? MOVEMENT_DEFAULTS.sweep.inset,
-        0,
-        0.45
-      ) * travelSpan;
-      const travel = inset + easedPingPong(
-        u,
-        ease
-      ) * ( travelSpan - 2 * inset );
+      const inset = clamp(cfg.inset ?? MOVEMENT_DEFAULTS.sweep.inset, 0, 0.45) * travelSpan;
+      const travel = inset + easedPingPong(u, ease) * (travelSpan - 2 * inset);
       // Lanes spread evenly across the perpendicular axis, centred; one
       // cursor flies the centre line.
-      const laneT = n === 1 ? 0 : i / ( n - 1 ) - 0.5;
-      const lane = laneSpan * ( 0.5 + laneT * clamp(
-        cfg.span ?? MOVEMENT_DEFAULTS.sweep.span,
-        0,
-        1
-      ) );
+      const laneT = n === 1 ? 0 : i / (n - 1) - 0.5;
+      const lane = laneSpan * (0.5 + laneT * clamp(cfg.span ?? MOVEMENT_DEFAULTS.sweep.span, 0, 1));
 
       x = horizontal ? travel : lane;
       y = horizontal ? lane : travel;
@@ -209,36 +167,24 @@ export function computeCursors(
       // out — so frame 0 shows the aligned circle the mode promises.
       const cfg = {
         ...MOVEMENT_DEFAULTS.circle,
-        ...( movement.circle ?? {} )
+        ...(movement.circle ?? {}),
       };
-      const breath = 1 - easedPingPong(
-        u,
-        ease
-      );
-      const rMin = Math.max(
-        cfg.radiusMin ?? MOVEMENT_DEFAULTS.circle.radiusMin,
-        0
-      );
-      const rMax = Math.max(
-        cfg.radiusMax ?? MOVEMENT_DEFAULTS.circle.radiusMax,
-        rMin
-      );
-      const radius = ( rMin + ( rMax - rMin ) * breath ) * Math.min(
-        env.width,
-        env.height
-      ) / 2;
-      const spinTurns = Math.round( cfg.spinTurns ?? 0 );
-      const theta = 2 * Math.PI * ( i / n + spinTurns * env.progress ) + ( cfg.rotation ?? 0 );
+      const breath = 1 - easedPingPong(u, ease);
+      const rMin = Math.max(cfg.radiusMin ?? MOVEMENT_DEFAULTS.circle.radiusMin, 0);
+      const rMax = Math.max(cfg.radiusMax ?? MOVEMENT_DEFAULTS.circle.radiusMax, rMin);
+      const radius = ((rMin + (rMax - rMin) * breath) * Math.min(env.width, env.height)) / 2;
+      const spinTurns = Math.round(cfg.spinTurns ?? 0);
+      const theta = 2 * Math.PI * (i / n + spinTurns * env.progress) + (cfg.rotation ?? 0);
 
-      x = cx + radius * Math.cos( theta );
-      y = cy + radius * Math.sin( theta );
+      x = cx + radius * Math.cos(theta);
+      y = cy + radius * Math.sin(theta);
     }
 
-    cursors.push( {
-      key: `${ VIRTUAL_CURSOR_PREFIX }${ i }`,
+    cursors.push({
+      key: `${VIRTUAL_CURSOR_PREFIX}${i}`,
       x,
-      y
-    } );
+      y,
+    });
   }
 
   return cursors;
@@ -254,49 +200,34 @@ export function computeCursors(
  * @param {object} config - The `cursors` options block (images, scale).
  * @param {Array<{x, y, over}>} cursors - From computeCursors, `over` added.
  */
-export function drawCursors(
-  p, config, cursors
-) {
+export function drawCursors(p, config, cursors) {
   const cfg = config ?? {};
 
-  if ( cfg.enabled === false || !cursors?.length ) {
+  if (cfg.enabled === false || !cursors?.length) {
     return;
   }
 
   const images = cfg.images ?? {};
-  const scale = clamp(
-    cfg.scale ?? CURSOR_DEFAULTS.scale,
-    0.02,
-    1
-  );
+  const scale = clamp(cfg.scale ?? CURSOR_DEFAULTS.scale, 0.02, 1);
 
   p.push();
-  p.imageMode( p.CORNER );
+  p.imageMode(p.CORNER);
   p.noStroke();
 
-  cursors.forEach( ( cursor ) => {
+  cursors.forEach((cursor) => {
     const iconKey = cursor.over ? OVER : NORMAL;
-    const img = loadedImage( images[ iconKey ] ) ?? loadedImage( images[ NORMAL ] );
+    const img = loadedImage(images[iconKey]) ?? loadedImage(images[NORMAL]);
 
-    if ( !img ) {
+    if (!img) {
       return;
     }
 
     const width = img.width * scale;
     const height = img.height * scale;
-    const [
-      hx,
-      hy
-    ] = HOTSPOTS[ iconKey ] ?? HOTSPOTS[ NORMAL ];
+    const [hx, hy] = HOTSPOTS[iconKey] ?? HOTSPOTS[NORMAL];
 
-    p.image(
-      img,
-      cursor.x - hx * width,
-      cursor.y - hy * height,
-      width,
-      height
-    );
-  } );
+    p.image(img, cursor.x - hx * width, cursor.y - hy * height, width, height);
+  });
 
   p.pop();
 }

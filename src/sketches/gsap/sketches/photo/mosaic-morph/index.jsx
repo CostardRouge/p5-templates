@@ -17,58 +17,32 @@ import {
   imageAt,
   imageFilterCss,
   boxShadowCss,
-  makeRandom
+  makeRandom,
 } from "@/gsap/utils";
 
-export default function MosaicMorph( {
-  options
-} ) {
+export default function MosaicMorph({ options }) {
   const sketch = options?.sketch ?? {};
   const size = options?.size ?? {
     width: 1080,
-    height: 1350
+    height: 1350,
   };
 
-  const rows = Math.max(
-    1,
-    Math.round( sketch.grid?.rows ?? 5 )
-  );
-  const columns = Math.max(
-    1,
-    Math.round( sketch.grid?.columns ?? 5 )
-  );
+  const rows = Math.max(1, Math.round(sketch.grid?.rows ?? 5));
+  const columns = Math.max(1, Math.round(sketch.grid?.columns ?? 5));
   const margin = sketch.margin ?? 64;
   const radius = sketch.cornerRadius ?? 0;
   const fit = sketch.imageFit ?? "cover";
-  const background = toCssColor(
-    sketch.backgroundColor,
-    "#0a0a0c"
-  );
-  const filter = imageFilterCss( sketch.imageEffect );
-  const shadow = boxShadowCss( sketch.shadow );
+  const background = toCssColor(sketch.backgroundColor, "#0a0a0c");
+  const filter = imageFilterCss(sketch.imageEffect);
+  const shadow = boxShadowCss(sketch.shadow);
 
-  const scatter = Math.max(
-    0,
-    Math.min(
-      1,
-      sketch.scatter ?? 0.35
-    )
-  );
+  const scatter = Math.max(0, Math.min(1, sketch.scatter ?? 0.35));
   const rotate = sketch.rotate ?? 35;
-  const scaleVar = Math.max(
-    0,
-    Math.min(
-      0.9,
-      sketch.scaleVar ?? 0.35
-    )
-  );
-  const seed = Math.round( sketch.seed ?? 11 );
+  const scaleVar = Math.max(0, Math.min(0.9, sketch.scaleVar ?? 0.35));
+  const seed = Math.round(sketch.seed ?? 11);
 
-  const urls = resolveImages( options );
-  const imageUrl = imageAt(
-    urls,
-    0
-  );
+  const urls = resolveImages(options);
+  const imageUrl = imageAt(urls, 0);
 
   const areaWidth = size.width - margin * 2;
   const areaHeight = size.height - margin * 2;
@@ -77,31 +51,27 @@ export default function MosaicMorph( {
 
   const tiles = Array.from(
     {
-      length: rows * columns
+      length: rows * columns,
     },
-    (
-      _, index
-    ) => ( {
-      row: Math.floor( index / columns ),
-      col: index % columns
-    } )
+    (_, index) => ({
+      row: Math.floor(index / columns),
+      col: index % columns,
+    }),
   );
 
   useTimeline(
-    ( {
-      tl, gsap, options: opts
-    } ) => {
+    ({ tl, gsap, options: opts }) => {
       const duration = opts?.animation?.duration ?? 12;
-      const gsapEase = toGsapEase( opts?.sketch?.ease );
-      const tileEls = gsap.utils.toArray( ".mm-tile" );
-      const random = makeRandom( seed );
+      const gsapEase = toGsapEase(opts?.sketch?.ease);
+      const tileEls = gsap.utils.toArray(".mm-tile");
+      const random = makeRandom(seed);
 
-      tileEls.forEach( ( el ) => {
+      tileEls.forEach((el) => {
         const scattered = {
-          x: ( random() * 2 - 1 ) * scatter * size.width,
-          y: ( random() * 2 - 1 ) * scatter * size.height,
-          rotation: ( random() * 2 - 1 ) * rotate,
-          scale: 1 + ( random() * 2 - 1 ) * scaleVar
+          x: (random() * 2 - 1) * scatter * size.width,
+          y: (random() * 2 - 1) * scatter * size.height,
+          rotation: (random() * 2 - 1) * rotate,
+          scale: 1 + (random() * 2 - 1) * scaleVar,
         };
 
         tl.fromTo(
@@ -110,7 +80,7 @@ export default function MosaicMorph( {
             x: 0,
             y: 0,
             rotation: 0,
-            scale: 1
+            scale: 1,
           },
           {
             ...scattered,
@@ -118,51 +88,41 @@ export default function MosaicMorph( {
             ease: gsapEase,
             yoyo: true,
             repeat: 1,
-            immediateRender: true
+            immediateRender: true,
           },
-          0
+          0,
         );
-      } );
+      });
     },
-    [
-      rows,
-      columns,
-      scatter,
-      rotate,
-      scaleVar,
-      seed,
-      margin
-    ]
+    [rows, columns, scatter, rotate, scaleVar, seed, margin],
   );
 
   return (
     <div
       className="mm-stage"
-      style={ {
+      style={{
         position: "relative",
         width: "100%",
         height: "100%",
         background,
         boxSizing: "border-box",
         padding: margin,
-        overflow: "hidden"
-      } }
+        overflow: "hidden",
+      }}
     >
       <div
         className="mm-area"
-        style={ {
+        style={{
           position: "relative",
           width: "100%",
-          height: "100%"
-        } }
+          height: "100%",
+        }}
       >
-        { tiles.map( (
-          tile, index
-        ) => (
+        {tiles.map((tile, index) => (
           <div
-            key={ index }
+            key={index}
             className="mm-tile"
-            style={ {
+            style={{
               position: "absolute",
               left: tile.col * tileWidth,
               top: tile.row * tileHeight,
@@ -172,17 +132,15 @@ export default function MosaicMorph( {
               overflow: "hidden",
               background: "#15151a",
               boxShadow: shadow,
-              backgroundImage: imageUrl ? `url("${ imageUrl }")` : undefined,
+              backgroundImage: imageUrl ? `url("${imageUrl}")` : undefined,
               backgroundRepeat: "no-repeat",
-              backgroundSize: fit === "contain"
-                ? "contain"
-                : `${ areaWidth }px ${ areaHeight }px`,
-              backgroundPosition: `${ -tile.col * tileWidth }px ${ -tile.row * tileHeight }px`,
+              backgroundSize: fit === "contain" ? "contain" : `${areaWidth}px ${areaHeight}px`,
+              backgroundPosition: `${-tile.col * tileWidth}px ${-tile.row * tileHeight}px`,
               filter,
-              willChange: "transform"
-            } }
+              willChange: "transform",
+            }}
           />
-        ) ) }
+        ))}
       </div>
     </div>
   );

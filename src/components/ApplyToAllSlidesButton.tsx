@@ -1,14 +1,11 @@
 "use client";
 
 import React from "react";
+import { CopyPlus } from "lucide-react";
+import { useFormContext } from "react-hook-form";
 import {
-  CopyPlus
-} from "lucide-react";
-import {
-  useFormContext
-} from "react-hook-form";
-import {
-  applyToAllSlides, canApplyToAllSlides
+  applyToAllSlides,
+  canApplyToAllSlides,
 } from "@/components/ClientProcessingSketch/components/SketchOptions/utils/applyToAllSlides";
 
 type ApplyToAllSlidesButtonProps = {
@@ -23,38 +20,23 @@ type ApplyToAllSlidesButtonProps = {
  * slide — so it never shows up on single-slide sketches or the global settings.
  * Sits beside the shuffle/reset controls of a block header.
  */
-export default function ApplyToAllSlidesButton( {
+export default function ApplyToAllSlidesButton({
   basePath,
-  className = "text-foreground hover:bg-theme/20 rounded-sm transition-colors"
-}: ApplyToAllSlidesButtonProps ) {
-  const {
-    getValues,
-    setValue
-  } = useFormContext();
+  className = "text-foreground hover:bg-theme/20 rounded-sm transition-colors",
+}: ApplyToAllSlidesButtonProps) {
+  const { getValues, setValue } = useFormContext();
 
-  if ( !canApplyToAllSlides(
-    getValues,
-    basePath
-  ) ) {
+  if (!canApplyToAllSlides(getValues, basePath)) {
     return null;
   }
 
-  const handleApply = ( event: React.MouseEvent ) => {
+  const handleApply = (event: React.MouseEvent) => {
     event.stopPropagation();
-    applyToAllSlides(
-      getValues,
-      setValue,
-      basePath
-    );
+    applyToAllSlides(getValues, setValue, basePath);
   };
 
   return (
-    <button
-      type="button"
-      onClick={ handleApply }
-      className={ className }
-      title="Apply to all slides"
-    >
+    <button type="button" onClick={handleApply} className={className} title="Apply to all slides">
       <CopyPlus className="w-3.5 h-3.5" />
     </button>
   );

@@ -1,26 +1,12 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import easing from "@/p5/utils/easing.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  lightDirFrom
-} from "@/p5/utils/braidShader.js";
-import {
-  cameraBasis,
-  cameraUniforms,
-  screenRay,
-  hitPlaneY
-} from "@/p5/utils/cameraRig.js";
-import {
-  initInteraction,
-  getPointerGroups
-} from "@/p5/utils/interaction/index.js";
-import {
-  drawInteractionCameraPreview
-} from "@/p5/utils/interaction/overlay.js";
+import { lightDirFrom } from "@/p5/utils/braidShader.js";
+import { cameraBasis, cameraUniforms, screenRay, hitPlaneY } from "@/p5/utils/cameraRig.js";
+import { initInteraction, getPointerGroups } from "@/p5/utils/interaction/index.js";
+import { drawInteractionCameraPreview } from "@/p5/utils/interaction/overlay.js";
 import {
   buildGrid,
   driftOffsets,
@@ -37,29 +23,13 @@ import {
   MAX_OFFSET,
   HEIGHT_MIN,
   HEIGHT_MAX,
-  WEIGHT_MAX
+  WEIGHT_MAX,
 } from "../_mesh.js";
-import {
-  coverageAt,
-  inkAt,
-  pinchOffsets
-} from "../_ink.js";
-import {
-  getMasks
-} from "../_raster.js";
-import {
-  gridFragment,
-  gridUniforms,
-  cellSize,
-  LINKS_CELL_GLSL
-} from "../_trace.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { coverageAt, inkAt, pinchOffsets } from "../_ink.js";
+import { getMasks } from "../_raster.js";
+import { gridFragment, gridUniforms, cellSize, LINKS_CELL_GLSL } from "../_trace.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // sculpt v5 — letter pinch.
@@ -114,27 +84,19 @@ import {
 
 const MAX_STEPS = 112;
 
-const FRAGMENT = gridFragment( {
+const FRAGMENT = gridFragment({
   cell: LINKS_CELL_GLSL,
-  maxSteps: MAX_STEPS
-} );
+  maxSteps: MAX_STEPS,
+});
 
-const pinchRenderer = createNoiseFieldRenderer( FRAGMENT );
+const pinchRenderer = createNoiseFieldRenderer(FRAGMENT);
 
-function clamp(
-  value, min, max
-) {
-  return Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
-function easingFn( name ) {
-  return typeof easing[ name ] === "function" ? easing[ name ] : ( x ) => x;
+function easingFn(name) {
+  return typeof easing[name] === "function" ? easing[name] : (x) => x;
 }
 
 // ── Units: what one mask does to the grid ────────────────────────────────────
@@ -144,31 +106,16 @@ function easingFn( name ) {
 const unitMemo = new Map();
 const UNIT_MEMO_MAX = 64;
 
-function buildUnit( {
-  mask,
-  grid,
-  pinch,
-  rise,
-  fall,
-  aspect,
-  seed
-} ) {
-  const target = new Float32Array( grid.count );
-  const moved = new Float32Array( grid.count );
-  const pinchX = new Float32Array( grid.count );
-  const pinchZ = new Float32Array( grid.count );
+function buildUnit({ mask, grid, pinch, rise, fall, aspect, seed }) {
+  const target = new Float32Array(grid.count);
+  const moved = new Float32Array(grid.count);
+  const pinchX = new Float32Array(grid.count);
+  const pinchZ = new Float32Array(grid.count);
   const ru = 0.5 / grid.cols;
   const rv = 0.5 / grid.rows;
 
-  for ( let n = 0; n < grid.count; n++ ) {
-    target[ n ] = coverageAt(
-      mask,
-      grid.u[ n ],
-      grid.v[ n ],
-      ru,
-      rv,
-      3
-    );
+  for (let n = 0; n < grid.count; n++) {
+    target[n] = coverageAt(mask, grid.u[n], grid.v[n], ru, rv, 3);
   }
 
   pinchOffsets(
@@ -178,45 +125,35 @@ function buildUnit( {
       pull: pinch.pull,
       reach: pinch.reach,
       inside: pinch.inside,
-      falloff: easingFn( pinch.falloff )
+      falloff: easingFn(pinch.falloff),
     },
     pinchX,
     pinchZ,
-    moved
+    moved,
   );
 
   // The set that moves is ordered — the ink and the ring it pulls in.
-  const ordered = new Float32Array( grid.count );
+  const ordered = new Float32Array(grid.count);
 
-  for ( let n = 0; n < grid.count; n++ ) {
-    ordered[ n ] = Math.max(
-      target[ n ],
-      moved[ n ]
-    );
+  for (let n = 0; n < grid.count; n++) {
+    ordered[n] = Math.max(target[n], moved[n]);
   }
 
-  const order = orderValues(
-    grid,
-    ordered,
-    {
-      mode: rise.order,
-      angle: rise.angle,
-      seed,
-      aspect
-    }
-  );
-  const fallOrder = fall.order && fall.order !== "mirror"
-    ? orderValues(
-      grid,
-      ordered,
-      {
-        mode: fall.order,
-        angle: rise.angle,
-        seed,
-        aspect
-      }
-    )
-    : null;
+  const order = orderValues(grid, ordered, {
+    mode: rise.order,
+    angle: rise.angle,
+    seed,
+    aspect,
+  });
+  const fallOrder =
+    fall.order && fall.order !== "mirror"
+      ? orderValues(grid, ordered, {
+          mode: fall.order,
+          angle: rise.angle,
+          seed,
+          aspect,
+        })
+      : null;
 
   return {
     target,
@@ -224,11 +161,11 @@ function buildUnit( {
     order,
     fallOrder,
     pinchX,
-    pinchZ
+    pinchZ,
   };
 }
 
-function getUnit( cfg ) {
+function getUnit(cfg) {
   const key = [
     cfg.mask.key,
     cfg.gridKey,
@@ -239,30 +176,27 @@ function getUnit( cfg ) {
     cfg.rise.order,
     cfg.rise.angle,
     cfg.fall.order,
-    cfg.seed
-  ].join( "|" );
-  const cached = unitMemo.get( key );
+    cfg.seed,
+  ].join("|");
+  const cached = unitMemo.get(key);
 
-  if ( cached ) {
+  if (cached) {
     return cached;
   }
 
-  const unit = buildUnit( cfg );
+  const unit = buildUnit(cfg);
 
-  unitMemo.set(
-    key,
-    unit
-  );
+  unitMemo.set(key, unit);
 
-  if ( unitMemo.size > UNIT_MEMO_MAX ) {
-    unitMemo.delete( unitMemo.keys().next().value );
+  if (unitMemo.size > UNIT_MEMO_MAX) {
+    unitMemo.delete(unitMemo.keys().next().value);
   }
 
   return unit;
 }
 
 // ── Per-instance state: the grid and its frame buffers ───────────────────────
-const state = sketch.state( () => ( {
+const state = sketch.state(() => ({
   gridKey: null,
   grid: null,
   offX: null,
@@ -277,57 +211,49 @@ const state = sketch.state( () => ( {
   cursorTarget: null,
   cursorLag: null,
   fallOrders: [],
-  morphUnits: []
-} ) );
+  morphUnits: [],
+}));
 
-function ensureGrid(
-  field, aspect
-) {
-  const key = [
-    field.density,
-    field.layout,
-    field.jitter,
-    field.seed,
-    aspect.toFixed( 4 )
-  ].join( "|" );
+function ensureGrid(field, aspect) {
+  const key = [field.density, field.layout, field.jitter, field.seed, aspect.toFixed(4)].join("|");
 
-  if ( state.gridKey === key ) {
+  if (state.gridKey === key) {
     return state.grid;
   }
 
-  const grid = buildGrid( {
+  const grid = buildGrid({
     cols: field.density,
     aspect,
     jitter: field.jitter,
     seed: field.seed,
-    layout: field.layout
-  } );
+    layout: field.layout,
+  });
 
   state.gridKey = key;
   state.grid = grid;
-  state.offX = new Float32Array( grid.count );
-  state.offZ = new Float32Array( grid.count );
-  state.driftX = new Float32Array( grid.count );
-  state.driftZ = new Float32Array( grid.count );
-  state.heights = new Float32Array( grid.count );
-  state.progress = new Float32Array( grid.count );
-  state.field = new Uint8Array( grid.count * 4 );
-  state.links = new Uint8Array( grid.count * 4 );
-  state.bounds = new Uint8Array( grid.count * 4 );
-  state.cursorTarget = new Float32Array( grid.count );
-  state.cursorLag = new Float32Array( grid.count );
+  state.offX = new Float32Array(grid.count);
+  state.offZ = new Float32Array(grid.count);
+  state.driftX = new Float32Array(grid.count);
+  state.driftZ = new Float32Array(grid.count);
+  state.heights = new Float32Array(grid.count);
+  state.progress = new Float32Array(grid.count);
+  state.field = new Uint8Array(grid.count * 4);
+  state.links = new Uint8Array(grid.count * 4);
+  state.bounds = new Uint8Array(grid.count * 4);
+  state.cursorTarget = new Float32Array(grid.count);
+  state.cursorLag = new Float32Array(grid.count);
 
   return grid;
 }
 
-sketch.setup( async() => {
+sketch.setup(async () => {
   state.gridKey = null;
   state.grid = null;
 
-  await initInteraction( options.sketch?.interaction ?? {} );
-} );
+  await initInteraction(options.sketch?.interaction ?? {});
+});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const text = o.text ?? {};
@@ -344,106 +270,79 @@ sketch.draw( () => {
   const interaction = o.interaction ?? {};
   const camera = o.camera ?? {};
   const colors = o.colors ?? {};
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
   const light = o.light ?? {};
   const rendering = o.rendering ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const aspect = p.width / p.height;
   const progression = animation.progression;
   const t = animation.angle;
 
   // ── The text, one mask per unit ──────────────────────────────────────────
-  const units = textUnits(
-    text.value ?? "SCULPT",
-    text.group ?? "letter"
-  );
-  const masks = getMasks(
-    units,
-    {
-      fontName: text.font ?? "multicoloure",
-      size: text.size ?? 0.78,
-      weight: text.weight ?? 0,
-      offset: text.offset,
-      aspect
-    }
-  );
+  const units = textUnits(text.value ?? "SCULPT", text.group ?? "letter");
+  const masks = getMasks(units, {
+    fontName: text.font ?? "multicoloure",
+    size: text.size ?? 0.78,
+    weight: text.weight ?? 0,
+    offset: text.offset,
+    aspect,
+  });
 
   // Font still loading: background only until it resolves.
-  if ( !masks ) {
+  if (!masks) {
     return;
   }
 
   // ── The sheet ────────────────────────────────────────────────────────────
   const fieldCfg = {
-    density: clamp(
-      Math.round( field.density ?? 40 ),
-      12,
-      96
-    ),
+    density: clamp(Math.round(field.density ?? 40), 12, 96),
     layout: field.layout ?? "grid",
     jitter: field.jitter ?? 0.1,
-    seed: Math.round( field.seed ?? 7 )
+    seed: Math.round(field.seed ?? 7),
   };
-  const grid = ensureGrid(
-    fieldCfg,
-    aspect
-  );
+  const grid = ensureGrid(fieldCfg, aspect);
   const pinchCfg = {
-    pull: clamp(
-      pinch.pull ?? 0.45,
-      0,
-      MAX_OFFSET
-    ),
+    pull: clamp(pinch.pull ?? 0.45, 0, MAX_OFFSET),
     reach: pinch.reach ?? 2.5,
-    inside: clamp(
-      pinch.inside ?? 1,
-      0,
-      1
-    ),
-    falloff: pinch.falloff ?? "easeInOutSine"
+    inside: clamp(pinch.inside ?? 1, 0, 1),
+    falloff: pinch.falloff ?? "easeInOutSine",
   };
   const riseCfg = {
     order: rise.order ?? "radial-out",
-    angle: rise.angle ?? 0
+    angle: rise.angle ?? 0,
   };
   const fallCfg = {
-    order: fall.order ?? "mirror"
+    order: fall.order ?? "mirror",
   };
-  const prepared = masks.map( ( mask ) => getUnit( {
-    mask,
-    grid,
-    gridKey: state.gridKey,
-    pinch: pinchCfg,
-    rise: riseCfg,
-    fall: fallCfg,
-    aspect,
-    seed: fieldCfg.seed
-  } ) );
+  const prepared = masks.map((mask) =>
+    getUnit({
+      mask,
+      grid,
+      gridKey: state.gridKey,
+      pinch: pinchCfg,
+      rise: riseCfg,
+      fall: fallCfg,
+      aspect,
+      seed: fieldCfg.seed,
+    }),
+  );
 
   // ── The beat: heights (for the tube weights), then the pinch morph ───────
-  const repeats = Math.max(
-    1,
-    Math.round( rhythm.repeats ?? 1 )
-  );
+  const repeats = Math.max(1, Math.round(rhythm.repeats ?? 1));
   const tBeats = progression * units.length * repeats;
 
   state.fallOrders.length = 0;
 
-  for ( const unit of prepared ) {
-    state.fallOrders.push( unit.fallOrder );
+  for (const unit of prepared) {
+    state.fallOrders.push(unit.fallOrder);
   }
 
   const rhythmCfg = {
@@ -451,39 +350,29 @@ sketch.draw( () => {
     transition: rhythm.transition ?? "morph",
     rise: {
       spread: rise.spread ?? 0.6,
-      ease: easingFn( rise.easing ?? "easeOutBack" )
+      ease: easingFn(rise.easing ?? "easeOutBack"),
     },
     fall: {
       spread: fall.spread ?? rise.spread ?? 0.6,
-      ease: easingFn( fall.easing ?? "easeInCubic" ),
+      ease: easingFn(fall.easing ?? "easeInCubic"),
       mirror: fallCfg.order === "mirror",
-      order: fallCfg.order === "mirror" ? null : state.fallOrders
-    }
+      order: fallCfg.order === "mirror" ? null : state.fallOrders,
+    },
   };
-  const stage = computeHeights(
-    prepared,
-    tBeats,
-    rhythmCfg,
-    state.heights
-  );
+  const stage = computeHeights(prepared, tBeats, rhythmCfg, state.heights);
 
   // The pinch travels between units on the ORDERED set (the ink plus the
   // ring it pulls in), staggered like the heights.
   state.morphUnits.length = 0;
 
-  for ( const unit of prepared ) {
-    state.morphUnits.push( {
+  for (const unit of prepared) {
+    state.morphUnits.push({
       target: unit.ordered,
-      order: unit.order
-    } );
+      order: unit.order,
+    });
   }
 
-  morphProgress(
-    state.morphUnits,
-    tBeats,
-    rhythmCfg,
-    state.progress
-  );
+  morphProgress(state.morphUnits, tBeats, rhythmCfg, state.progress);
 
   // ── Offsets: the pinch, lerped, plus the loop-clock drift ────────────────
   driftOffsets(
@@ -493,63 +382,42 @@ sketch.draw( () => {
       scale: field.driftScale ?? 1,
       cycles: field.driftCycles ?? 1,
       seed: fieldCfg.seed,
-      progression
+      progression,
     },
     state.driftX,
-    state.driftZ
+    state.driftZ,
   );
 
-  const a = prepared[ stage.current ];
-  const b = prepared[ stage.next ];
+  const a = prepared[stage.current];
+  const b = prepared[stage.next];
 
-  for ( let n = 0; n < grid.count; n++ ) {
-    const s = state.progress[ n ];
-    const px = a.pinchX[ n ] + ( b.pinchX[ n ] - a.pinchX[ n ] ) * s;
-    const pz = a.pinchZ[ n ] + ( b.pinchZ[ n ] - a.pinchZ[ n ] ) * s;
+  for (let n = 0; n < grid.count; n++) {
+    const s = state.progress[n];
+    const px = a.pinchX[n] + (b.pinchX[n] - a.pinchX[n]) * s;
+    const pz = a.pinchZ[n] + (b.pinchZ[n] - a.pinchZ[n]) * s;
 
     // The pinch already carries the jitter; the drift is added on top.
-    state.offX[ n ] = clamp(
-      px + state.driftX[ n ] - grid.jx[ n ],
-      -MAX_OFFSET,
-      MAX_OFFSET
-    );
-    state.offZ[ n ] = clamp(
-      pz + state.driftZ[ n ] - grid.jz[ n ],
-      -MAX_OFFSET,
-      MAX_OFFSET
-    );
+    state.offX[n] = clamp(px + state.driftX[n] - grid.jx[n], -MAX_OFFSET, MAX_OFFSET);
+    state.offZ[n] = clamp(pz + state.driftZ[n] - grid.jz[n], -MAX_OFFSET, MAX_OFFSET);
   }
 
   // ── Camera ───────────────────────────────────────────────────────────────
-  const sheetRadius = Math.hypot(
+  const sheetRadius = Math.hypot(aspect, 1);
+  const basis = cameraBasis(camera, {
+    radius: sheetRadius,
     aspect,
-    1
-  );
-  const basis = cameraBasis(
-    camera,
-    {
-      radius: sheetRadius,
-      aspect,
-      progression
-    }
-  );
+    progression,
+  });
 
   // ── Cursor: the sheet sticks to the pointer ──────────────────────────────
   const cursorMode = cursor.mode ?? "attract";
   const cursorOn = cursorMode !== "off" && interaction.enabled !== false;
 
-  if ( cursorOn ) {
-    const cursors = sheetCursors(
-      getPointerGroups( interaction ),
-      basis,
-      p.width,
-      p.height,
-      aspect,
-      {
-        screenRay,
-        hitPlaneY
-      }
-    );
+  if (cursorOn) {
+    const cursors = sheetCursors(getPointerGroups(interaction), basis, p.width, p.height, aspect, {
+      screenRay,
+      hitPlaneY,
+    });
 
     cursorField(
       grid,
@@ -557,79 +425,58 @@ sketch.draw( () => {
       state.offZ,
       cursors,
       cursor.radius ?? 0.22,
-      easingFn( cursor.falloff ?? "easeOutQuad" ),
+      easingFn(cursor.falloff ?? "easeOutQuad"),
       aspect,
-      state.cursorTarget
+      state.cursorTarget,
     );
 
-    const follow = 1 - clamp(
-      cursor.lag ?? 0.5,
-      0,
-      0.95
-    );
+    const follow = 1 - clamp(cursor.lag ?? 0.5, 0, 0.95);
     const strength = cursor.strength ?? 0.6;
     const lag = state.cursorLag;
 
-    for ( let n = 0; n < grid.count; n++ ) {
-      lag[ n ] += ( state.cursorTarget[ n ] - lag[ n ] ) * follow;
+    for (let n = 0; n < grid.count; n++) {
+      lag[n] += (state.cursorTarget[n] - lag[n]) * follow;
 
-      if ( lag[ n ] < 1e-4 ) {
-        lag[ n ] = 0;
+      if (lag[n] < 1e-4) {
+        lag[n] = 0;
         continue;
       }
 
-      if ( cursorMode === "lift" ) {
-        state.heights[ n ] = Math.min(
-          HEIGHT_MAX,
-          state.heights[ n ] + strength * lag[ n ]
-        );
-      } else if ( cursorMode === "press" ) {
-        state.heights[ n ] = Math.max(
-          HEIGHT_MIN,
-          state.heights[ n ] - strength * lag[ n ]
-        );
-      } else if ( cursors.length ) {
+      if (cursorMode === "lift") {
+        state.heights[n] = Math.min(HEIGHT_MAX, state.heights[n] + strength * lag[n]);
+      } else if (cursorMode === "press") {
+        state.heights[n] = Math.max(HEIGHT_MIN, state.heights[n] - strength * lag[n]);
+      } else if (cursors.length) {
         // Attract: slide toward the nearest cursor, in cell units.
         const i = n % grid.cols;
-        const j = ( n - i ) / grid.cols;
-        const u = ( i + 0.5 + state.offX[ n ] ) / grid.cols;
-        const v = ( j + 0.5 + state.offZ[ n ] ) / grid.rows;
+        const j = (n - i) / grid.cols;
+        const u = (i + 0.5 + state.offX[n]) / grid.cols;
+        const v = (j + 0.5 + state.offZ[n]) / grid.rows;
         let best = null;
         let bestDist = Infinity;
 
-        for ( const c of cursors ) {
-          const dist = Math.hypot(
-            ( c.u - u ) * aspect,
-            c.v - v
-          );
+        for (const c of cursors) {
+          const dist = Math.hypot((c.u - u) * aspect, c.v - v);
 
-          if ( dist < bestDist ) {
+          if (dist < bestDist) {
             bestDist = dist;
             best = c;
           }
         }
 
-        const pull = strength * lag[ n ] * 0.5;
+        const pull = strength * lag[n] * 0.5;
 
-        state.offX[ n ] = clamp(
-          state.offX[ n ] + ( best.u - u ) * grid.cols * pull,
-          -MAX_OFFSET,
-          MAX_OFFSET
-        );
-        state.offZ[ n ] = clamp(
-          state.offZ[ n ] + ( best.v - v ) * grid.rows * pull,
-          -MAX_OFFSET,
-          MAX_OFFSET
-        );
+        state.offX[n] = clamp(state.offX[n] + (best.u - u) * grid.cols * pull, -MAX_OFFSET, MAX_OFFSET);
+        state.offZ[n] = clamp(state.offZ[n] + (best.v - v) * grid.rows * pull, -MAX_OFFSET, MAX_OFFSET);
       }
     }
-  } else if ( state.cursorLag ) {
-    state.cursorLag.fill( 0 );
+  } else if (state.cursorLag) {
+    state.cursorLag.fill(0);
   }
 
   // ── Links, then the textures ─────────────────────────────────────────────
-  const currentMask = masks[ stage.current ];
-  const nextMask = masks[ stage.next ];
+  const currentMask = masks[stage.current];
+  const nextMask = masks[stage.next];
   const inTransition = stage.q > 0;
 
   linkWeights(
@@ -641,91 +488,36 @@ sketch.draw( () => {
       reach: links.reach ?? "8",
       rule: links.rule ?? "ink",
       maxLength: links.maxLength ?? 1.9,
-      inkAt: (
-        u, v
-      ) => inkAt(
-        currentMask,
-        u,
-        v
-      ) || ( inTransition && inkAt(
-        nextMask,
-        u,
-        v
-      ) )
+      inkAt: (u, v) => inkAt(currentMask, u, v) || (inTransition && inkAt(nextMask, u, v)),
     },
-    state.links
+    state.links,
   );
-  packField(
-    grid,
-    state.offX,
-    state.offZ,
-    state.heights,
-    state.field
-  );
+  packField(grid, state.offX, state.offZ, state.heights, state.field);
 
-  const extremes = packBounds(
-    grid,
-    state.heights,
-    state.bounds
-  );
+  const extremes = packBounds(grid, state.heights, state.bounds);
 
   // ── Material, in world units derived from the cell ───────────────────────
-  const cellMin = cellSize(
-    grid,
-    aspect
-  );
-  const thickness = cellMin * ( material.thickness ?? 0.35 );
-  const tubeRest = thickness * ( links.restWeight ?? 0.35 );
-  const tubeGain = thickness * ( links.gain ?? 0.3 );
-  const bead = cellMin * ( field.bead ?? 0.12 );
+  const cellMin = cellSize(grid, aspect);
+  const thickness = cellMin * (material.thickness ?? 0.35);
+  const tubeRest = thickness * (links.restWeight ?? 0.35);
+  const tubeGain = thickness * (links.gain ?? 0.3);
+  const bead = cellMin * (field.bead ?? 0.12);
   const fusion = material.fusion ?? 0.3;
-  const smoothK = Math.max(
-    cellMin * fusion,
-    1e-4
-  );
-  const height = Math.max(
-    relief.height ?? 0,
-    0
-  );
-  const squeezeNow = squeezeAt(
-    stage.q,
-    clamp(
-      squeeze.amount ?? 0.6,
-      0,
-      0.95
-    ),
-    clamp(
-      squeeze.overshoot ?? 0.25,
-      0,
-      1
-    )
-  );
+  const smoothK = Math.max(cellMin * fusion, 1e-4);
+  const height = Math.max(relief.height ?? 0, 0);
+  const squeezeNow = squeezeAt(stage.q, clamp(squeeze.amount ?? 0.6, 0, 0.95), clamp(squeeze.overshoot ?? 0.25, 0, 1));
   // Bounds at the widest the squeeze can make anything, for the widest tube
   // THIS frame (a link's weight never exceeds the sheet's highest point).
-  const widest = 1 + clamp(
-    squeeze.overshoot ?? 0.25,
-    0,
-    1
-  );
-  const maxRadius = Math.max(
-    bead,
-    tubeRest + tubeGain * clamp(
-      extremes.max,
-      0,
-      WEIGHT_MAX
-    )
-  ) * widest;
+  const widest = 1 + clamp(squeeze.overshoot ?? 0.25, 0, 1);
+  const maxRadius = Math.max(bead, tubeRest + tubeGain * clamp(extremes.max, 0, WEIGHT_MAX)) * widest;
 
   // ── Palette / lighting ───────────────────────────────────────────────────
   const timeScale = o.timeScale ?? 1;
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0.5 ) * timeScale * p.TAU * hueSpread );
-  const lightDir = lightDirFrom(
-    light.azimuth ?? -1.1,
-    light.elevation ?? 0.7
-  );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0.5) * timeScale * p.TAU * hueSpread);
+  const lightDir = lightDirFrom(light.azimuth ?? -1.1, light.elevation ?? 0.7);
 
-  pinchRenderer.render( {
+  pinchRenderer.render({
     columns: 1,
     rows: 1,
     resolutionScale: rendering.resolutionScale ?? 0.7,
@@ -734,22 +526,22 @@ sketch.draw( () => {
       uField: {
         data: state.field,
         width: grid.cols,
-        height: grid.rows
+        height: grid.rows,
       },
       uLinks: {
         data: state.links,
         width: grid.cols,
-        height: grid.rows
+        height: grid.rows,
       },
       uBounds: {
         data: state.bounds,
         width: grid.cols,
-        height: grid.rows
-      }
+        height: grid.rows,
+      },
     },
     uniforms: {
       uT: t,
-      ...gridUniforms( {
+      ...gridUniforms({
         grid,
         aspect,
         height,
@@ -757,14 +549,14 @@ sketch.draw( () => {
         reachCells: maxRadius / cellMin + fusion / 4,
         maxRadius,
         extremes,
-        scene: "links"
-      } ),
+        scene: "links",
+      }),
       uBead: bead,
       uTubeRest: tubeRest,
       uTubeGain: tubeGain,
       uSqueeze: squeezeNow,
-      ...cameraUniforms( basis ),
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      ...cameraUniforms(basis),
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 2.6,
@@ -781,12 +573,9 @@ sketch.draw( () => {
       uFresnelPower: light.fresnelPower ?? 2.2,
       uRimStrength: light.rimStrength ?? 0.6,
       uLook: {
-        int: ( material.look ?? "tube" ) === "fringe" ? 1 : 0
+        int: (material.look ?? "tube") === "fringe" ? 1 : 0,
       },
-      uFringeWidth: Math.max(
-        material.fringeWidth ?? 1,
-        0.05
-      ),
+      uFringeWidth: Math.max(material.fringeWidth ?? 1, 0.05),
       uFringeGlow: material.fringeGlow ?? 3,
       uFringeBody: material.fringeBody ?? 0.1,
       // Cast shadows stay off: a shadow ray meets a cell wall at every step
@@ -797,12 +586,12 @@ sketch.draw( () => {
       uMaxDist: basis.distance + 2 * sheetRadius + 2 * height + 2,
       uAberration: 0,
       uAberrationMode: {
-        int: 0
-      }
-    }
-  } );
+        int: 0,
+      },
+    },
+  });
 
-  if ( cursorOn ) {
-    drawInteractionCameraPreview( interaction );
+  if (cursorOn) {
+    drawInteractionCameraPreview(interaction);
   }
-} );
+});

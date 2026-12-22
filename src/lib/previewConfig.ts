@@ -38,11 +38,11 @@ export const PREVIEW_VARIANTS: ReadonlyArray<PreviewVariant> = [
   {
     filename: "preview.webm",
     width: 360,
-    height: 450
+    height: 450,
   },
   {
     filename: "preview-md.webm",
     width: 540,
-    height: 675
-  }
+    height: 675,
+  },
 ];

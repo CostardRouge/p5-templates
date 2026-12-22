@@ -7,32 +7,32 @@ import {
   interactionDefaults,
   interactionMixValues,
   interactionMixConfig,
-  interactionFormConfiguration
+  interactionFormConfiguration,
 } from "../_options";
 
 const MODE_OPTIONS = [
   {
     label: "F2 − F1 (cracked cells)",
-    value: "f2-f1"
+    value: "f2-f1",
   },
   {
     label: "F1 (bubbles)",
-    value: "f1"
+    value: "f1",
   },
   {
     label: "F2",
-    value: "f2"
+    value: "f2",
   },
   {
     label: "F1 × F2 (soft cells)",
-    value: "f1xf2"
-  }
+    value: "f1xf2",
+  },
 ];
 
 export const formValues = {
   sites: {
     ...sitesValues,
-    count: 36
+    count: 36,
   },
   quality: metricValues,
   render: {
@@ -42,16 +42,11 @@ export const formValues = {
     invert: false,
     contrast: 1,
     scale: 1,
-    hueSpeed: 0
+    hueSpeed: 0,
   },
   interactionMix: interactionMixValues,
   interaction: interactionDefaults,
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ]
+  backgroundColor: [0, 0, 0, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -64,48 +59,48 @@ export const formConfiguration: Record<string, any> = {
       mode: {
         label: "Cellular mode",
         component: "select",
-        options: MODE_OPTIONS
+        options: MODE_OPTIONS,
       },
       palette: {
         label: "Palette",
         component: "select",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       grayscale: {
         label: "Grayscale",
-        component: "checkbox"
+        component: "checkbox",
       },
       invert: {
         label: "Invert",
-        component: "checkbox"
+        component: "checkbox",
       },
       contrast: {
         label: "Contrast (gamma)",
         component: "slider",
         min: 0.2,
         max: 5,
-        step: 0.05
+        step: 0.05,
       },
       scale: {
         label: "Distance scale",
         component: "slider",
         min: 0.2,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       hueSpeed: {
         label: "Hue scroll speed",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   interactionMix: interactionMixConfig,
   interaction: interactionFormConfiguration,
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

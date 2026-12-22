@@ -1,6 +1,4 @@
-import {
-  Redo, Undo
-} from "lucide-react";
+import { Redo, Undo } from "lucide-react";
 
 import useFormUndoRedo from "@/components/ClientProcessingSketch/components/SketchOptions/components/FormUndoRedo/hooks/useFormUndoRedo";
 
@@ -11,21 +9,19 @@ import useFormUndoRedo from "@/components/ClientProcessingSketch/components/Sket
  * without toggling them.
  */
 export default function UndoRedo() {
-  const {
-    redo, undo, canUndo, canRedo
-  } = useFormUndoRedo();
+  const { redo, undo, canUndo, canRedo } = useFormUndoRedo();
 
   return (
     <div className="flex gap-1">
       <button
         type="button"
-        onClick={ ( e ) => {
+        onClick={(e) => {
           e.stopPropagation();
           undo();
-        } }
-        disabled={ !canUndo }
+        }}
+        disabled={!canUndo}
         className="text-xs flex items-center text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
-        title={ canUndo ? "Undo (Cmd/Ctrl+Z)" : "No history to undo" }
+        title={canUndo ? "Undo (Cmd/Ctrl+Z)" : "No history to undo"}
         aria-label="Undo"
       >
         <Undo className="h-3.5" />
@@ -33,13 +29,13 @@ export default function UndoRedo() {
 
       <button
         type="button"
-        onClick={ ( e ) => {
+        onClick={(e) => {
           e.stopPropagation();
           redo();
-        } }
-        disabled={ !canRedo }
+        }}
+        disabled={!canRedo}
         className="text-xs flex items-center text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
-        title={ canRedo ? "Redo (Cmd/Ctrl+Shift+Z)" : "No history to redo" }
+        title={canRedo ? "Redo (Cmd/Ctrl+Shift+Z)" : "No history to redo"}
         aria-label="Redo"
       >
         <Redo className="h-3.5" />

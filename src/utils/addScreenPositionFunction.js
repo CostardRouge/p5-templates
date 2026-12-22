@@ -3,172 +3,133 @@
 
 // See: https://editor.p5js.org/bohnacker/sketches/nUk3bVW7b on how to use it
 
-import {
-  loadP5Class
-} from "@/p5/utils/sketch.js";
+import { loadP5Class } from "@/p5/utils/sketch.js";
 
-export default async function addScreenPositionFunction( p5Instance ) {
+export default async function addScreenPositionFunction(p5Instance) {
   let p = p5Instance || this;
   const p5Class = await loadP5Class();
 
   // find out which context we're in (2D or WEBGL)
   const R_2D = 0;
   const R_WEBGL = 1;
-  let context = getObjectName( p._renderer.drawingContext ).search( "2D" ) >= 0 ? R_2D : R_WEBGL;
+  let context = getObjectName(p._renderer.drawingContext).search("2D") >= 0 ? R_2D : R_WEBGL;
 
   // the stack to keep track of matrices when using push and pop
-  if ( context == R_2D ) {
-    p._renderer.matrixStack = [
-      new p5Class.Matrix( 4 )
-    ];
+  if (context == R_2D) {
+    p._renderer.matrixStack = [new p5Class.Matrix(4)];
   }
 
   // In WebGL, where p5 last drew: p5 1.x only knew its model-view matrix once a
   // shape had used it, and the sketches were tuned on that answer.
-  let drawnModelView = new p5Class.Matrix( 4 );
+  let drawnModelView = new p5Class.Matrix(4);
 
-  if ( context == R_WEBGL ) {
+  if (context == R_WEBGL) {
     const setGlobalUniforms = p._renderer._setGlobalUniforms;
 
-    p._renderer._setGlobalUniforms = function( ...args ) {
-      setGlobalUniforms.apply(
-        this,
-        args
-      );
-      drawnModelView = this.states.uModelMatrix.copy().mult( this.states.uViewMatrix );
+    p._renderer._setGlobalUniforms = function (...args) {
+      setGlobalUniforms.apply(this, args);
+      drawnModelView = this.states.uModelMatrix.copy().mult(this.states.uViewMatrix);
     };
   }
 
   // replace all necessary functions to keep track of transformations
 
-  if ( p.draw instanceof Function ) {
+  if (p.draw instanceof Function) {
     let drawNative = p.draw;
 
-    p.draw = function( ...args ) {
-      if ( context == R_2D ) {
-        p._renderer.matrixStack = [
-          new p5Class.Matrix( 4 )
-        ];
+    p.draw = function (...args) {
+      if (context == R_2D) {
+        p._renderer.matrixStack = [new p5Class.Matrix(4)];
       }
-      drawNative.apply(
-        p,
-        args
-      );
+      drawNative.apply(p, args);
     };
   }
 
-  if ( p.resetMatrix instanceof Function ) {
+  if (p.resetMatrix instanceof Function) {
     let resetMatrixNative = p.resetMatrix;
 
-    p.resetMatrix = function( ...args ) {
-      if ( context == R_2D ) {
-        p._renderer.matrixStack = [
-          new p5Class.Matrix( 4 )
-        ];
+    p.resetMatrix = function (...args) {
+      if (context == R_2D) {
+        p._renderer.matrixStack = [new p5Class.Matrix(4)];
       }
-      resetMatrixNative.apply(
-        p,
-        args
-      );
+      resetMatrixNative.apply(p, args);
     };
   }
 
-  if ( p.translate instanceof Function ) {
+  if (p.translate instanceof Function) {
     let translateNative = p.translate;
 
-    p.translate = function( ...args ) {
-      if ( context == R_2D ) {
-        last( p._renderer.matrixStack ).translate( args );
+    p.translate = function (...args) {
+      if (context == R_2D) {
+        last(p._renderer.matrixStack).translate(args);
       }
-      translateNative.apply(
-        p,
-        args
-      );
+      translateNative.apply(p, args);
     };
   }
 
-  if ( p.rotate instanceof Function ) {
+  if (p.rotate instanceof Function) {
     let rotateNative = p.rotate;
 
-    p.rotate = function( ...args ) {
-      if ( context == R_2D ) {
-        let rad = p._toRadians( args[ 0 ] );
+    p.rotate = function (...args) {
+      if (context == R_2D) {
+        let rad = p._toRadians(args[0]);
 
-        last( p._renderer.matrixStack ).rotateZ( rad );
+        last(p._renderer.matrixStack).rotateZ(rad);
       }
-      rotateNative.apply(
-        p,
-        args
-      );
+      rotateNative.apply(p, args);
     };
   }
 
-  if ( p.rotateX instanceof Function ) {
+  if (p.rotateX instanceof Function) {
     let rotateXNative = p.rotateX;
 
-    p.rotateX = function( ...args ) {
-      if ( context == R_2D ) {
-        let rad = p._toRadians( args[ 0 ] );
+    p.rotateX = function (...args) {
+      if (context == R_2D) {
+        let rad = p._toRadians(args[0]);
 
-        last( p._renderer.matrixStack ).rotateX( rad );
+        last(p._renderer.matrixStack).rotateX(rad);
       }
-      rotateXNative.apply(
-        p,
-        args
-      );
+      rotateXNative.apply(p, args);
     };
   }
-  if ( p.rotateY instanceof Function ) {
+  if (p.rotateY instanceof Function) {
     let rotateYNative = p.rotateY;
 
-    p.rotateY = function( ...args ) {
-      if ( context == R_2D ) {
-        let rad = p._toRadians( args[ 0 ] );
+    p.rotateY = function (...args) {
+      if (context == R_2D) {
+        let rad = p._toRadians(args[0]);
 
-        last( p._renderer.matrixStack ).rotateY( rad );
+        last(p._renderer.matrixStack).rotateY(rad);
       }
-      rotateYNative.apply(
-        p,
-        args
-      );
+      rotateYNative.apply(p, args);
     };
   }
-  if ( p.rotateZ instanceof Function ) {
+  if (p.rotateZ instanceof Function) {
     let rotateZNative = p.rotateZ;
 
-    p.rotateZ = function( ...args ) {
-      if ( context == R_2D ) {
-        let rad = p._toRadians( args[ 0 ] );
+    p.rotateZ = function (...args) {
+      if (context == R_2D) {
+        let rad = p._toRadians(args[0]);
 
-        last( p._renderer.matrixStack ).rotateZ( rad );
+        last(p._renderer.matrixStack).rotateZ(rad);
       }
-      rotateZNative.apply(
-        p,
-        args
-      );
+      rotateZNative.apply(p, args);
     };
   }
 
-  if ( p.scale instanceof Function ) {
+  if (p.scale instanceof Function) {
     let scaleNative = p.scale;
 
-    p.scale = function( ...args ) {
-      if ( context == R_2D ) {
-        let m = last( p._renderer.matrixStack );
-        let sx = args[ 0 ];
-        let sy = args[ 1 ] || sx;
-        let sz = context == R_2D ? 1 : args[ 2 ];
+    p.scale = function (...args) {
+      if (context == R_2D) {
+        let m = last(p._renderer.matrixStack);
+        let sx = args[0];
+        let sy = args[1] || sx;
+        let sz = context == R_2D ? 1 : args[2];
 
-        m.scale( [
-          sx,
-          sy,
-          sz
-        ] );
+        m.scale([sx, sy, sz]);
       }
-      scaleNative.apply(
-        p,
-        args
-      );
+      scaleNative.apply(p, args);
     };
   }
 
@@ -176,152 +137,121 @@ export default async function addScreenPositionFunction( p5Instance ) {
   // Solved: Matrix multiplication had to be in reversed order.
   // Still, this looks like it could be simplified.
 
-  if ( p.shearX instanceof Function ) {
+  if (p.shearX instanceof Function) {
     let shearXNative = p.shearX;
 
-    p.shearX = function( ...args ) {
-      if ( context == R_2D ) {
-        let rad = p._toRadians( args[ 0 ] );
+    p.shearX = function (...args) {
+      if (context == R_2D) {
+        let rad = p._toRadians(args[0]);
         let stack = p._renderer.matrixStack;
-        let m = last( stack );
-        let sm = new p5Class.Matrix( 4 );
+        let m = last(stack);
+        let sm = new p5Class.Matrix(4);
 
-        sm.mat4[ 4 ] = Math.tan( rad );
-        sm.mult( m );
-        stack[ stack.length - 1 ] = sm;
+        sm.mat4[4] = Math.tan(rad);
+        sm.mult(m);
+        stack[stack.length - 1] = sm;
       }
-      shearXNative.apply(
-        p,
-        args
-      );
+      shearXNative.apply(p, args);
     };
   }
 
-  if ( p.shearY instanceof Function ) {
+  if (p.shearY instanceof Function) {
     let shearYNative = p.shearY;
 
-    p.shearY = function( ...args ) {
-      if ( context == R_2D ) {
-        let rad = p._toRadians( args[ 0 ] );
+    p.shearY = function (...args) {
+      if (context == R_2D) {
+        let rad = p._toRadians(args[0]);
         let stack = p._renderer.matrixStack;
-        let m = last( stack );
-        let sm = new p5Class.Matrix( 4 );
+        let m = last(stack);
+        let sm = new p5Class.Matrix(4);
 
-        sm.mat4[ 1 ] = Math.tan( rad );
-        sm.mult( m );
-        stack[ stack.length - 1 ] = sm;
+        sm.mat4[1] = Math.tan(rad);
+        sm.mult(m);
+        stack[stack.length - 1] = sm;
       }
-      shearYNative.apply(
-        p,
-        args
-      );
+      shearYNative.apply(p, args);
     };
   }
 
-  if ( p.applyMatrix instanceof Function ) {
+  if (p.applyMatrix instanceof Function) {
     let applyMatrixNative = p.applyMatrix;
 
-    p.applyMatrix = function( ...args ) {
-      if ( context == R_2D ) {
+    p.applyMatrix = function (...args) {
+      if (context == R_2D) {
         let stack = p._renderer.matrixStack;
-        let m = last( stack );
-        let sm = new p5Class.Matrix( 4 );
+        let m = last(stack);
+        let sm = new p5Class.Matrix(4);
 
-        sm.mat4[ 0 ] = args[ 0 ];
-        sm.mat4[ 1 ] = args[ 1 ];
-        sm.mat4[ 4 ] = args[ 2 ];
-        sm.mat4[ 5 ] = args[ 3 ];
-        sm.mat4[ 12 ] = args[ 4 ];
-        sm.mat4[ 13 ] = args[ 5 ];
-        sm.mult( m );
-        stack[ stack.length - 1 ] = sm;
+        sm.mat4[0] = args[0];
+        sm.mat4[1] = args[1];
+        sm.mat4[4] = args[2];
+        sm.mat4[5] = args[3];
+        sm.mat4[12] = args[4];
+        sm.mat4[13] = args[5];
+        sm.mult(m);
+        stack[stack.length - 1] = sm;
       }
-      applyMatrixNative.apply(
-        p,
-        args
-      );
+      applyMatrixNative.apply(p, args);
     };
   }
 
-  if ( p.push instanceof Function ) {
+  if (p.push instanceof Function) {
     let pushNative = p.push;
 
-    p.push = function( ...args ) {
-      if ( context == R_2D ) {
-        let m = last( p._renderer.matrixStack );
+    p.push = function (...args) {
+      if (context == R_2D) {
+        let m = last(p._renderer.matrixStack);
 
-        p._renderer.matrixStack.push( m.copy() );
+        p._renderer.matrixStack.push(m.copy());
       }
-      pushNative.apply(
-        p,
-        args
-      );
+      pushNative.apply(p, args);
     };
   }
-  if ( p.pop instanceof Function ) {
+  if (p.pop instanceof Function) {
     let popNative = p.pop;
 
-    p.pop = function( ...args ) {
-      if ( context == R_2D ) {
+    p.pop = function (...args) {
+      if (context == R_2D) {
         p._renderer.matrixStack.pop();
       }
-      popNative.apply(
-        p,
-        args
-      );
+      popNative.apply(p, args);
     };
   }
 
-  p.screenPosition = function(
-    x, y, z
-  ) {
-    if ( x instanceof p5Class.Vector ) {
+  p.screenPosition = function (x, y, z) {
+    if (x instanceof p5Class.Vector) {
       let v = x;
 
       x = v.x;
       y = v.y;
       z = v.z;
-    } else if ( x instanceof Array ) {
+    } else if (x instanceof Array) {
       let rg = x;
 
-      x = rg[ 0 ];
-      y = rg[ 1 ];
-      z = rg[ 2 ] || 0;
+      x = rg[0];
+      y = rg[1];
+      z = rg[2] || 0;
     }
     z = z || 0;
 
-    if ( context == R_2D ) {
-      let m = last( p._renderer.matrixStack );
+    if (context == R_2D) {
+      let m = last(p._renderer.matrixStack);
       // probably not needed:
       // let mInv = (new p5Class.Matrix( 4 )).invert(m);
 
-      let v = p.createVector(
-        x,
-        y,
-        z
-      );
-      let vCanvas = multMatrixVector(
-        m,
-        v
-      );
+      let v = p.createVector(x, y, z);
+      let vCanvas = multMatrixVector(m, v);
 
       // console.log(vCanvas);
       return vCanvas;
     } else {
-      let v = p.createVector(
-        x,
-        y,
-        z
-      );
+      let v = p.createVector(x, y, z);
 
       // Calculate the ModelViewProjection Matrix.
-      let mvp = drawnModelView.copy().mult( p._renderer.states.uPMatrix );
+      let mvp = drawnModelView.copy().mult(p._renderer.states.uPMatrix);
 
       // Transform the vector to Normalized Device Coordinate.
-      let vNDC = multMatrixVector(
-        mvp,
-        v
-      );
+      let vNDC = multMatrixVector(mvp, v);
 
       // Transform vector from NDC to Canvas coordinates.
       let vCanvas = p.createVector();
@@ -336,24 +266,22 @@ export default async function addScreenPositionFunction( p5Instance ) {
 
   // helper functions ---------------------------
 
-  function last( arr ) {
-    return arr[ arr.length - 1 ];
+  function last(arr) {
+    return arr[arr.length - 1];
   }
 
-  function getObjectName( obj ) {
+  function getObjectName(obj) {
     var funcNameRegex = /function (.{1,})\(/;
-    var results = ( funcNameRegex ).exec( ( obj ).constructor.toString() );
+    var results = funcNameRegex.exec(obj.constructor.toString());
 
-    return ( results && results.length > 1 ) ? results[ 1 ] : "";
+    return results && results.length > 1 ? results[1] : "";
   }
 
   /* Multiply a 4x4 homogeneous matrix by a Vector4 considered as point
-	 * (ie, subject to translation). */
-  function multMatrixVector(
-    m, v
-  ) {
-    if ( !( m instanceof p5Class.Matrix ) || !( v instanceof p5Class.Vector ) ) {
-      print( "multMatrixVector : Invalid arguments" );
+   * (ie, subject to translation). */
+  function multMatrixVector(m, v) {
+    if (!(m instanceof p5Class.Matrix) || !(v instanceof p5Class.Vector)) {
+      print("multMatrixVector : Invalid arguments");
       return;
     }
 
@@ -361,13 +289,13 @@ export default async function addScreenPositionFunction( p5Instance ) {
     var mat = m.mat4;
 
     // Multiply in column major order.
-    _dest.x = mat[ 0 ] * v.x + mat[ 4 ] * v.y + mat[ 8 ] * v.z + mat[ 12 ];
-    _dest.y = mat[ 1 ] * v.x + mat[ 5 ] * v.y + mat[ 9 ] * v.z + mat[ 13 ];
-    _dest.z = mat[ 2 ] * v.x + mat[ 6 ] * v.y + mat[ 10 ] * v.z + mat[ 14 ];
-    var w = mat[ 3 ] * v.x + mat[ 7 ] * v.y + mat[ 11 ] * v.z + mat[ 15 ];
+    _dest.x = mat[0] * v.x + mat[4] * v.y + mat[8] * v.z + mat[12];
+    _dest.y = mat[1] * v.x + mat[5] * v.y + mat[9] * v.z + mat[13];
+    _dest.z = mat[2] * v.x + mat[6] * v.y + mat[10] * v.z + mat[14];
+    var w = mat[3] * v.x + mat[7] * v.y + mat[11] * v.z + mat[15];
 
-    if ( Math.abs( w ) > Number.EPSILON ) {
-      _dest.mult( 1.0 / w );
+    if (Math.abs(w) > Number.EPSILON) {
+      _dest.mult(1.0 / w);
     }
 
     return _dest;

@@ -7,9 +7,7 @@
  * these helpers do that translation, and nothing else.
  */
 import clamp from "@/utils/clamp";
-import {
-  EMBED_SIZE_MAX, EMBED_SIZE_MIN
-} from "@/lib/embedOptions";
+import { EMBED_SIZE_MAX, EMBED_SIZE_MIN } from "@/lib/embedOptions";
 
 export type EmbedFrameSize = {
   width: number;
@@ -25,20 +23,12 @@ export type EmbedFrameSize = {
  * Sides are rounded to whole pixels and clamped to the schema's bounds, so a
  * collapsed (0-height) frame still yields a bootable canvas.
  */
-export function resolveFillSize(
-  frameWidth: number,
-  frameHeight: number,
-  marginFactor = 1
-): EmbedFrameSize {
-  const side = ( value: number ) => clamp(
-    Math.round( value * marginFactor ),
-    EMBED_SIZE_MIN,
-    EMBED_SIZE_MAX
-  );
+export function resolveFillSize(frameWidth: number, frameHeight: number, marginFactor = 1): EmbedFrameSize {
+  const side = (value: number) => clamp(Math.round(value * marginFactor), EMBED_SIZE_MIN, EMBED_SIZE_MAX);
 
   return {
-    width: side( frameWidth ),
-    height: side( frameHeight )
+    width: side(frameWidth),
+    height: side(frameHeight),
   };
 }
 
@@ -50,37 +40,32 @@ export function resolveFillSize(
  * resolution — every slide that defines a size is rewritten too. Slides without
  * an override are left alone: they already follow the global size.
  */
-export function applyEmbedSize<T extends Record<string, any>>(
-  options: T,
-  size: EmbedFrameSize
-): T {
+export function applyEmbedSize<T extends Record<string, any>>(options: T, size: EmbedFrameSize): T {
   const slides = options?.slides;
   const next: Record<string, any> = {
     ...options,
     size: {
-      ...size
-    }
+      ...size,
+    },
   };
 
-  if ( Array.isArray( slides ) && slides.length > 0 ) {
-    next.slides = slides.map( ( slide ) =>
+  if (Array.isArray(slides) && slides.length > 0) {
+    next.slides = slides.map((slide) =>
       slide && typeof slide === "object" && slide.size
         ? {
-          ...slide,
-          size: {
-            ...size
+            ...slide,
+            size: {
+              ...size,
+            },
           }
-        }
-        : slide );
+        : slide,
+    );
   }
 
   return next as T;
 }
 
 /** True when two resolutions are the same — used to skip no-op resize churn. */
-export function isSameSize(
-  a: EmbedFrameSize | null | undefined,
-  b: EmbedFrameSize | null | undefined
-): boolean {
-  return Boolean( a && b && a.width === b.width && a.height === b.height );
+export function isSameSize(a: EmbedFrameSize | null | undefined, b: EmbedFrameSize | null | undefined): boolean {
+  return Boolean(a && b && a.width === b.width && a.height === b.height);
 }

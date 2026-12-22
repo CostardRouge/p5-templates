@@ -15,8 +15,8 @@
     "build": "next build",
     "build:static": "STATIC_EXPORT=true BACKEND_RECORDING=false NOTIFICATIONS=false INTERACTION_BINDINGS=true next build",
     "start": "next start",
-    "lint": "eslint --cache --cache-location .next/cache/eslint src scripts eslint.config.mjs next.config.ts postcss.config.mjs",
-    "lint:fix": "eslint --cache --cache-location .next/cache/eslint --fix src scripts eslint.config.mjs next.config.ts postcss.config.mjs",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
     "format": "npm run lint:fix",
     "typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
     "typecheck:watch": "node node_modules/typescript7/bin/tsc --noEmit --watch",
@@ -71,7 +71,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@stylistic/eslint-plugin": "^5.10.0",
+    "@biomejs/biome": "^2.6.11",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -83,11 +83,6 @@
     "@types/three": "^0.187.0",
     "@types/web-push": "^3.6.3",
     "chokidar": "^6.0.1",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "^16.5.1",
-    "eslint-plugin-next": "^0.0.0",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
     "fast-check": "^4.11.0",
     "husky": "^9.1.7",
     "jest": "^30.5.2",
@@ -102,7 +97,7 @@
   },
   "lint-staged": {
     "**/*.{js,jsx,ts,tsx,mjs,cjs}": [
-      "eslint --cache --cache-location .next/cache/eslint --fix"
+      "biome check --write --no-errors-on-unmatched"
     ]
   }
 }

@@ -62,10 +62,12 @@ export type AutoplayPolicy = "on" | "off" | "desktop";
  * - `"fill"`            — track the iframe's own box, re-sizing with it
  * - `null`              — leave the sketch's stored size alone
  */
-export type EmbedSize = {
-  width: number;
-  height: number;
-} | typeof EMBED_SIZE_FILL;
+export type EmbedSize =
+  | {
+      width: number;
+      height: number;
+    }
+  | typeof EMBED_SIZE_FILL;
 
 export type EmbedHash = {
   /** Decoded sketch-params delta, or null when absent/undecodable. */
@@ -82,44 +84,24 @@ export type EmbedHash = {
 
 /* ---- base64url ---------------------------------------------------- */
 
-function bytesToBase64Url( bytes: Uint8Array ): string {
+function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = "";
 
-  for ( let i = 0; i < bytes.length; i++ ) {
-    binary += String.fromCharCode( bytes[ i ] );
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
   }
 
-  return btoa( binary )
-    .replace(
-      /\+/g,
-      "-"
-    )
-    .replace(
-      /\//g,
-      "_"
-    )
-    .replace(
-      /=+$/,
-      ""
-    );
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function base64UrlToBytes( value: string ): Uint8Array {
-  const normalized = value
-    .replace(
-      /-/g,
-      "+"
-    )
-    .replace(
-      /_/g,
-      "/"
-    );
-  const padded = normalized + "=".repeat( ( 4 - ( normalized.length % 4 ) ) % 4 );
-  const binary = atob( padded );
-  const bytes = new Uint8Array( binary.length );
+function base64UrlToBytes(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
 
-  for ( let i = 0; i < binary.length; i++ ) {
-    bytes[ i ] = binary.charCodeAt( i );
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
   }
 
   return bytes;
@@ -130,10 +112,10 @@ function base64UrlToBytes( value: string ): Uint8Array {
 /**
  * Encode a sketch-params delta into the opaque `o=` token. Unicode-safe.
  */
-export function encodeEmbedOptions( delta: Record<string, unknown> ): string {
-  const json = JSON.stringify( delta ?? {} );
+export function encodeEmbedOptions(delta: Record<string, unknown>): string {
+  const json = JSON.stringify(delta ?? {});
 
-  return bytesToBase64Url( new TextEncoder().encode( json ) );
+  return bytesToBase64Url(new TextEncoder().encode(json));
 }
 
 /**
@@ -141,12 +123,12 @@ export function encodeEmbedOptions( delta: Record<string, unknown> ): string {
  * input (bad base64, non-JSON, or a non-object payload) so a corrupted URL
  * degrades to "render the defaults" instead of throwing.
  */
-export function decodeEmbedOptions( encoded: string ): Record<string, unknown> | null {
+export function decodeEmbedOptions(encoded: string): Record<string, unknown> | null {
   try {
-    const json = new TextDecoder().decode( base64UrlToBytes( encoded ) );
-    const parsed = JSON.parse( json );
+    const json = new TextDecoder().decode(base64UrlToBytes(encoded));
+    const parsed = JSON.parse(json);
 
-    if ( parsed && typeof parsed === "object" && !Array.isArray( parsed ) ) {
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       return parsed as Record<string, unknown>;
     }
 
@@ -158,35 +140,29 @@ export function decodeEmbedOptions( encoded: string ): Record<string, unknown> |
 
 /* ---- delta vs defaults -------------------------------------------- */
 
-const UNCHANGED = Symbol( "unchanged" );
+const UNCHANGED = Symbol("unchanged");
 
-function isPlainObject( value: unknown ): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray( value );
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function diffValue(
-  current: unknown,
-  base: unknown
-): unknown | typeof UNCHANGED {
-  if ( isPlainObject( current ) && isPlainObject( base ) ) {
+function diffValue(current: unknown, base: unknown): unknown | typeof UNCHANGED {
+  if (isPlainObject(current) && isPlainObject(base)) {
     const out: Record<string, unknown> = {};
 
-    for ( const key of Object.keys( current ) ) {
-      const diff = diffValue(
-        current[ key ],
-        base[ key ]
-      );
+    for (const key of Object.keys(current)) {
+      const diff = diffValue(current[key], base[key]);
 
-      if ( diff !== UNCHANGED ) {
-        out[ key ] = diff;
+      if (diff !== UNCHANGED) {
+        out[key] = diff;
       }
     }
 
-    return Object.keys( out ).length > 0 ? out : UNCHANGED;
+    return Object.keys(out).length > 0 ? out : UNCHANGED;
   }
 
   // Arrays and primitives compare whole (JSON): a changed array ships in full.
-  return JSON.stringify( current ) === JSON.stringify( base ) ? UNCHANGED : current;
+  return JSON.stringify(current) === JSON.stringify(base) ? UNCHANGED : current;
 }
 
 /**
@@ -197,14 +173,11 @@ function diffValue(
  */
 export function diffSketchOptions(
   current: Record<string, unknown> | undefined,
-  defaults: Record<string, unknown> | undefined
+  defaults: Record<string, unknown> | undefined,
 ): Record<string, unknown> {
-  const diff = diffValue(
-    current ?? {},
-    defaults ?? {}
-  );
+  const diff = diffValue(current ?? {}, defaults ?? {});
 
-  return diff === UNCHANGED || !isPlainObject( diff ) ? {} : diff;
+  return diff === UNCHANGED || !isPlainObject(diff) ? {} : diff;
 }
 
 /* ---- size ---------------------------------------------------------- */
@@ -214,39 +187,38 @@ export function diffSketchOptions(
  * `fill` or a pair of in-range integers, so a mangled URL degrades to "use the
  * sketch's own size" instead of booting a 0×0 (or 40000×40000) canvas.
  */
-export function parseEmbedSize( value: string | null | undefined ): EmbedSize | null {
-  if ( !value ) {
+export function parseEmbedSize(value: string | null | undefined): EmbedSize | null {
+  if (!value) {
     return null;
   }
 
-  if ( value === EMBED_SIZE_FILL ) {
+  if (value === EMBED_SIZE_FILL) {
     return EMBED_SIZE_FILL;
   }
 
-  const match = /^(\d+)x(\d+)$/i.exec( value.trim() );
+  const match = /^(\d+)x(\d+)$/i.exec(value.trim());
 
-  if ( !match ) {
+  if (!match) {
     return null;
   }
 
-  const width = Number( match[ 1 ] );
-  const height = Number( match[ 2 ] );
-  const inRange = ( side: number ) =>
-    Number.isFinite( side ) && side >= EMBED_SIZE_MIN && side <= EMBED_SIZE_MAX;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  const inRange = (side: number) => Number.isFinite(side) && side >= EMBED_SIZE_MIN && side <= EMBED_SIZE_MAX;
 
-  if ( !inRange( width ) || !inRange( height ) ) {
+  if (!inRange(width) || !inRange(height)) {
     return null;
   }
 
   return {
     width,
-    height
+    height,
   };
 }
 
 /** Serialise a resolution back into its `s=` token. Inverse of `parseEmbedSize`. */
-export function formatEmbedSize( size: EmbedSize ): string {
-  return size === EMBED_SIZE_FILL ? EMBED_SIZE_FILL : `${ size.width }x${ size.height }`;
+export function formatEmbedSize(size: EmbedSize): string {
+  return size === EMBED_SIZE_FILL ? EMBED_SIZE_FILL : `${size.width}x${size.height}`;
 }
 
 /* ---- hash parsing ------------------------------------------------- */
@@ -255,28 +227,23 @@ export function formatEmbedSize( size: EmbedSize ): string {
  * Parse an embed URL fragment (with or without the leading `#`) into its
  * decoded options delta and control whitelist.
  */
-export function parseEmbedHash( hash: string ): EmbedHash {
-  const params = new URLSearchParams( hash.replace(
-    /^#/,
-    ""
-  ) );
-  const rawOptions = params.get( EMBED_OPTIONS_HASH_KEY );
-  const rawControls = params.get( EMBED_CONTROLS_HASH_KEY );
-  const rawAutoplay = params.get( EMBED_AUTOPLAY_HASH_KEY );
+export function parseEmbedHash(hash: string): EmbedHash {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  const rawOptions = params.get(EMBED_OPTIONS_HASH_KEY);
+  const rawControls = params.get(EMBED_CONTROLS_HASH_KEY);
+  const rawAutoplay = params.get(EMBED_AUTOPLAY_HASH_KEY);
 
   return {
-    options: rawOptions ? decodeEmbedOptions( rawOptions ) : null,
+    options: rawOptions ? decodeEmbedOptions(rawOptions) : null,
     controls: rawControls
       ? rawControls
-        .split( "," )
-        .map( ( path ) => path.trim() )
-        .filter( Boolean )
+          .split(",")
+          .map((path) => path.trim())
+          .filter(Boolean)
       : null,
-    autoplay: rawAutoplay === "off" || rawAutoplay === "desktop"
-      ? rawAutoplay
-      : "on",
-    size: parseEmbedSize( params.get( EMBED_SIZE_HASH_KEY ) ),
-    margin: params.get( EMBED_MARGIN_HASH_KEY ) === "1"
+    autoplay: rawAutoplay === "off" || rawAutoplay === "desktop" ? rawAutoplay : "on",
+    size: parseEmbedSize(params.get(EMBED_SIZE_HASH_KEY)),
+    margin: params.get(EMBED_MARGIN_HASH_KEY) === "1",
   };
 }
 
@@ -294,49 +261,34 @@ export function buildEmbedHash(
     autoplay?: AutoplayPolicy;
     size?: EmbedSize | null;
     margin?: boolean;
-  }
+  },
 ): string {
   const params = new URLSearchParams();
-  const hasDelta = delta && Object.keys( delta ).length > 0;
+  const hasDelta = delta && Object.keys(delta).length > 0;
 
-  if ( hasDelta ) {
-    params.set(
-      EMBED_OPTIONS_HASH_KEY,
-      encodeEmbedOptions( delta )
-    );
+  if (hasDelta) {
+    params.set(EMBED_OPTIONS_HASH_KEY, encodeEmbedOptions(delta));
   }
 
-  if ( controls && controls.length > 0 ) {
-    params.set(
-      EMBED_CONTROLS_HASH_KEY,
-      controls.join( "," )
-    );
+  if (controls && controls.length > 0) {
+    params.set(EMBED_CONTROLS_HASH_KEY, controls.join(","));
   }
 
-  if ( extra?.autoplay === "off" || extra?.autoplay === "desktop" ) {
-    params.set(
-      EMBED_AUTOPLAY_HASH_KEY,
-      extra.autoplay
-    );
+  if (extra?.autoplay === "off" || extra?.autoplay === "desktop") {
+    params.set(EMBED_AUTOPLAY_HASH_KEY, extra.autoplay);
   }
 
-  if ( extra?.size ) {
-    params.set(
-      EMBED_SIZE_HASH_KEY,
-      formatEmbedSize( extra.size )
-    );
+  if (extra?.size) {
+    params.set(EMBED_SIZE_HASH_KEY, formatEmbedSize(extra.size));
   }
 
-  if ( extra?.margin ) {
-    params.set(
-      EMBED_MARGIN_HASH_KEY,
-      "1"
-    );
+  if (extra?.margin) {
+    params.set(EMBED_MARGIN_HASH_KEY, "1");
   }
 
   const query = params.toString();
 
-  return query ? `#${ query }` : "";
+  return query ? `#${query}` : "";
 }
 
 /**
@@ -349,17 +301,17 @@ export function resolveAutoplay(
   environment: {
     reducedMotion: boolean;
     mobile: boolean;
-  }
+  },
 ): boolean {
-  if ( environment.reducedMotion ) {
+  if (environment.reducedMotion) {
     return false;
   }
 
-  if ( policy === "off" ) {
+  if (policy === "off") {
     return false;
   }
 
-  if ( policy === "desktop" && environment.mobile ) {
+  if (policy === "desktop" && environment.mobile) {
     return false;
   }
 

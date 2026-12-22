@@ -6,46 +6,30 @@ import mappers from "@/p5/utils/mappers.js";
 import animation from "@/p5/utils/animation.js";
 import imageUtils from "@/p5/utils/imageUtils.js";
 
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { getP5 } from "@/p5/utils/sketch.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-const canvases = sketch.state( () => ( {} ) );
+const canvases = sketch.state(() => ({}));
 
-sketch.setup( () => {
+sketch.setup(() => {
   const p = getP5();
 
-  canvases.blurredLayer = p.createGraphics(
-    p.width,
-    p.height
-  );
+  canvases.blurredLayer = p.createGraphics(p.width, p.height);
 
   // canvases.background.pixelDensity(options.backgroundPixelDensity || 0.0175);
 
-  paintBackground( resolveBackground( options.sketch.backgroundColor ) );
+  paintBackground(resolveBackground(options.sketch.backgroundColor));
 
-  paintBackground(
-    resolveBackground( options.sketch.backgroundColor ),
-    canvases.blurredLayer
-  );
-} );
+  paintBackground(resolveBackground(options.sketch.backgroundColor), canvases.blurredLayer);
+});
 
-sketch.draw( (
-  time, center, favoriteColor
-) => {
+sketch.draw((time, center, favoriteColor) => {
   const p = getP5();
 
   p.clear();
-  paintBackground( resolveBackground( options.sketch.backgroundColor ) );
+  paintBackground(resolveBackground(options.sketch.backgroundColor));
 
-  paintBackground(
-    resolveBackground( options.sketch.backgroundColor ),
-    canvases.blurredLayer
-  );
+  paintBackground(resolveBackground(options.sketch.backgroundColor), canvases.blurredLayer);
 
   const images = imageUtils.getImages();
 
@@ -53,34 +37,17 @@ sketch.draw( (
   const rows = options.sketch?.rows ?? 4; // columns*p.height/p.width;
   const columns = options.sketch?.columns ?? 3; // rows*p.width/p.height;
   const gridOptions = {
-    topLeft: p.createVector(
-      borderSize,
-      borderSize
-    ),
-    topRight: p.createVector(
-      p.width - borderSize,
-      borderSize
-    ),
-    bottomLeft: p.createVector(
-      borderSize,
-      p.height - borderSize
-    ),
-    bottomRight: p.createVector(
-      p.width - borderSize,
-      p.height - borderSize
-    ),
+    topLeft: p.createVector(borderSize, borderSize),
+    topRight: p.createVector(p.width - borderSize, borderSize),
+    bottomLeft: p.createVector(borderSize, p.height - borderSize),
+    bottomRight: p.createVector(p.width - borderSize, p.height - borderSize),
     rows,
     columns,
-    centered: false
+    centered: false,
   };
-  const {
-    cells: gridCells
-  } = grid.create( gridOptions );
+  const { cells: gridCells } = grid.create(gridOptions);
 
-  paintBackground(
-    resolveBackground( options.sketch.backgroundColor ),
-    canvases.blurredLayer
-  );
+  paintBackground(resolveBackground(options.sketch.backgroundColor), canvases.blurredLayer);
 
   // gridCells.forEach( ({ position, xIndex, yIndex, width: W, height: H }) => {
   //     const { x, y } = position;
@@ -108,53 +75,27 @@ sketch.draw( (
   //     });
   // });
 
-  const imageObjectAtIndex = mappers.circularIndex(
-    animation.progression * images.length,
-    images
-  );
+  const imageObjectAtIndex = mappers.circularIndex(animation.progression * images.length, images);
   const imageAtIndex = imageObjectAtIndex?.img;
 
-  if ( !imageAtIndex ) {
+  if (!imageAtIndex) {
     return;
   }
 
-  imageUtils.marginImage( {
+  imageUtils.marginImage({
     img: imageAtIndex,
-    position: p.createVector(
-      p.width / 2,
-      p.height / 2
-    ),
+    position: p.createVector(p.width / 2, p.height / 2),
     graphics: canvases.blurredLayer,
     center: true,
-    fill: true
-  } );
+    fill: true,
+  });
 
-  p.image(
-    canvases.blurredLayer,
-    0,
-    0,
-    p.width,
-    p.height
-  );
-  p.filter(
-    p.BLUR,
-    options.sketch?.blur ?? 9,
-    true
-  );
-  p.filter(
-    p.POSTERIZE,
-    options.sketch.posterize ?? 9,
-    true
-  );
+  p.image(canvases.blurredLayer, 0, 0, p.width, p.height);
+  p.filter(p.BLUR, options.sketch?.blur ?? 9, true);
+  p.filter(p.POSTERIZE, options.sketch.posterize ?? 9, true);
 
-  gridCells.forEach( (
-    {
-      position, xIndex, yIndex, width: W, height: H
-    }, cellIndex
-  ) => {
-    const {
-      x, y
-    } = position;
+  gridCells.forEach(({ position, xIndex, yIndex, width: W, height: H }, cellIndex) => {
+    const { x, y } = position;
     const imageObjectAtIndex = mappers.circularIndex(
       cellIndex,
       // (
@@ -164,26 +105,23 @@ sketch.draw( (
       //         +yIndex/rows
       //     )
       // ),
-      images
+      images,
     );
 
     const imageAtIndex = imageObjectAtIndex.img;
 
-    imageUtils.marginImage( {
+    imageUtils.marginImage({
       img: imageAtIndex,
-      position: p.createVector(
-        x + W / 2,
-        y + H / 2
-      ),
+      position: p.createVector(x + W / 2, y + H / 2),
       boundary: {
         height: H,
-        width: W
+        width: W,
       },
       center: true,
       // fill: true,
       scale: 1,
       clip: true,
-      margin: 10
-    } );
-  } );
-} );
+      margin: 10,
+    });
+  });
+});

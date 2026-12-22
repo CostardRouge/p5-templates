@@ -1,9 +1,6 @@
 "use client";
 
-import React from "react";
-import {
-  useFormContext, useWatch
-} from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import ContentArrayProvider from "../ContentArrayProvider/ContentArrayProvider";
 import SketchAssetsProvider from "../SketchAssetsProvider/SketchAssetsProvider";
@@ -14,7 +11,7 @@ type ContentLayersProps = {
   /** The layer whose inspector was last opened — marked in the list so coming
    *  back from one lands you where you were. */
   selectedPath: string | null;
-  onSelect: ( itemPath: string ) => void;
+  onSelect: (itemPath: string) => void;
 };
 
 /**
@@ -36,19 +33,13 @@ type ContentLayersProps = {
  * assets belong to its scope: an image in a slide layer resolves against that
  * slide's asset list, not the sketch's.
  */
-export default function ContentLayers( {
-  activeSlideIndex,
-  selectedPath,
-  onSelect
-}: ContentLayersProps ) {
-  const {
-    control
-  } = useFormContext();
+export default function ContentLayers({ activeSlideIndex, selectedPath, onSelect }: ContentLayersProps) {
+  const { control } = useFormContext();
 
-  const jobId = useWatch( {
+  const jobId = useWatch({
     control,
-    name: "id"
-  } ) as string | undefined;
+    name: "id",
+  }) as string | undefined;
 
   const hasActiveSlide = activeSlideIndex !== undefined;
 
@@ -61,31 +52,31 @@ export default function ContentLayers( {
           replaced remounted for the same reason. */}
       {hasActiveSlide && (
         <SketchAssetsProvider
-          key={ `slides.${ activeSlideIndex }.content` }
-          scope={ {
-            slide: activeSlideIndex
-          } }
-          assetsName={ `slides.${ activeSlideIndex }.assets` }
-          jobId={ jobId }
+          key={`slides.${activeSlideIndex}.content`}
+          scope={{
+            slide: activeSlideIndex,
+          }}
+          assetsName={`slides.${activeSlideIndex}.assets`}
+          jobId={jobId}
         >
-          <ContentArrayProvider name={ `slides.${ activeSlideIndex }.content` }>
+          <ContentArrayProvider name={`slides.${activeSlideIndex}.content`}>
             <LayerGroup
               label="this slide"
-              baseFieldName={ `slides.${ activeSlideIndex }.content` }
-              selectedPath={ selectedPath }
-              onSelect={ onSelect }
+              baseFieldName={`slides.${activeSlideIndex}.content`}
+              selectedPath={selectedPath}
+              onSelect={onSelect}
             />
           </ContentArrayProvider>
         </SketchAssetsProvider>
       )}
 
-      <SketchAssetsProvider scope="global" assetsName="assets" jobId={ jobId }>
+      <SketchAssetsProvider scope="global" assetsName="assets" jobId={jobId}>
         <ContentArrayProvider name="content">
           <LayerGroup
-            label={ hasActiveSlide ? "shared by all slides" : undefined }
+            label={hasActiveSlide ? "shared by all slides" : undefined}
             baseFieldName="content"
-            selectedPath={ selectedPath }
-            onSelect={ onSelect }
+            selectedPath={selectedPath}
+            onSelect={onSelect}
           />
         </ContentArrayProvider>
       </SketchAssetsProvider>

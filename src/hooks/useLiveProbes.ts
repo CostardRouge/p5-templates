@@ -14,58 +14,47 @@
  * Mount it where the list is wanted (a picker's panel, the inspector card), so
  * nothing is subscribed the rest of the time.
  */
-import {
-  useEffect, useRef, useState
-} from "react";
-import {
-  getProbesSnapshot, subscribeProbes, type ProbeEntry, type ProbeSnapshot
-} from "@/lib/probeBridge";
+import { useEffect, useRef, useState } from "react";
+import { getProbesSnapshot, subscribeProbes, type ProbeEntry, type ProbeSnapshot } from "@/lib/probeBridge";
 
 /** The static side of an entry: what a list or a picker needs. */
 export type LiveProbe = Pick<ProbeEntry, "name" | "shape" | "label" | "unit" | "fold">;
 
-function signatureOf( snapshot: ProbeSnapshot ): string {
-  return snapshot.map( ( entry ) => `${ entry.name }:${ entry.shape }:${ entry.fold }` )
-    .join( "|" );
+function signatureOf(snapshot: ProbeSnapshot): string {
+  return snapshot.map((entry) => `${entry.name}:${entry.shape}:${entry.fold}`).join("|");
 }
 
-function staticOf( snapshot: ProbeSnapshot ): LiveProbe[] {
-  return snapshot.map( ( entry ) => ( {
+function staticOf(snapshot: ProbeSnapshot): LiveProbe[] {
+  return snapshot.map((entry) => ({
     name: entry.name,
     shape: entry.shape,
     label: entry.label,
     unit: entry.unit,
-    fold: entry.fold
-  } ) );
+    fold: entry.fold,
+  }));
 }
 
 export function useLiveProbes(): LiveProbe[] {
-  const [
-    probes,
-    setProbes
-  ] = useState<LiveProbe[]>( () => staticOf( getProbesSnapshot() ) );
-  const signature = useRef( signatureOf( getProbesSnapshot() ) );
+  const [probes, setProbes] = useState<LiveProbe[]>(() => staticOf(getProbesSnapshot()));
+  const signature = useRef(signatureOf(getProbesSnapshot()));
 
-  useEffect(
-    () => {
-      const read = ( snapshot: ProbeSnapshot ) => {
-        const next = signatureOf( snapshot );
+  useEffect(() => {
+    const read = (snapshot: ProbeSnapshot) => {
+      const next = signatureOf(snapshot);
 
-        if ( next === signature.current ) {
-          return;
-        }
+      if (next === signature.current) {
+        return;
+      }
 
-        signature.current = next;
-        setProbes( staticOf( snapshot ) );
-      };
+      signature.current = next;
+      setProbes(staticOf(snapshot));
+    };
 
-      // The engine may have published since the initial state was computed.
-      read( getProbesSnapshot() );
+    // The engine may have published since the initial state was computed.
+    read(getProbesSnapshot());
 
-      return subscribeProbes( read );
-    },
-    []
-  );
+    return subscribeProbes(read);
+  }, []);
 
   return probes;
 }

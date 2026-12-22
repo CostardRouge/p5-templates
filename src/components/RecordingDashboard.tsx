@@ -1,69 +1,46 @@
 "use client";
 
-import {
-  useEffect, useState
-} from "react";
-import {
-  useRecordingQueue
-} from "@/hooks/useRecordingQueue";
-import {
-  QueueHealthResponse
-} from "@/types/recording.types";
+import { useEffect, useState } from "react";
+import { useRecordingQueue } from "@/hooks/useRecordingQueue";
+import { QueueHealthResponse } from "@/types/recording.types";
 
 export function RecordingDashboard() {
-  const {
-    getQueueHealth, controlQueue, isLoading, error
-  } =
-    useRecordingQueue();
-  const [
-    health,
-    setHealth
-  ] = useState<QueueHealthResponse | null>( null );
-  const [
-    refreshInterval,
-    setRefreshInterval
-  ] = useState<NodeJS.Timeout | null>( null );
+  const { getQueueHealth, controlQueue, isLoading, error } = useRecordingQueue();
+  const [health, setHealth] = useState<QueueHealthResponse | null>(null);
+  const [refreshInterval, setRefreshInterval] = useState<NodeJS.Timeout | null>(null);
 
-  useEffect(
-    () => {
-      const fetchHealth = async() => {
-        const healthData = await getQueueHealth();
+  useEffect(() => {
+    const fetchHealth = async () => {
+      const healthData = await getQueueHealth();
 
-        if ( healthData ) {
-          setHealth( healthData );
-        }
-      };
+      if (healthData) {
+        setHealth(healthData);
+      }
+    };
 
-      fetchHealth();
+    fetchHealth();
 
-      // Set up auto-refresh every 5 seconds
-      const interval = setInterval(
-        fetchHealth,
-        5000
-      );
+    // Set up auto-refresh every 5 seconds
+    const interval = setInterval(fetchHealth, 5000);
 
-      setRefreshInterval( interval );
+    setRefreshInterval(interval);
 
-      return () => {
-        if ( interval ) {
-          clearInterval( interval );
-        }
-      };
-    },
-    [
-      getQueueHealth
-    ]
-  );
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [getQueueHealth]);
 
-  const handlePauseQueue = async() => {
-    await controlQueue( "pause" );
+  const handlePauseQueue = async () => {
+    await controlQueue("pause");
   };
 
-  const handleResumeQueue = async() => {
-    await controlQueue( "resume" );
+  const handleResumeQueue = async () => {
+    await controlQueue("resume");
   };
 
-  if ( error ) {
+  if (error) {
     return (
       <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
         <h3 className="text-red-800 font-semibold">Error</h3>
@@ -79,23 +56,17 @@ export function RecordingDashboard() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-blue-500 p-4 rounded-xl">
               <h3 className="text-sm font-medium text-blue-100">Waiting</h3>
-              <p className="text-2xl font-bold text-blue-600">
-                {health.waiting}
-              </p>
+              <p className="text-2xl font-bold text-blue-600">{health.waiting}</p>
             </div>
 
             <div className="bg-yellow-500 p-4 rounded-xl">
               <h3 className="text-sm font-medium text-yellow-100">Active</h3>
-              <p className="text-2xl font-bold text-yellow-600">
-                {health.active}
-              </p>
+              <p className="text-2xl font-bold text-yellow-600">{health.active}</p>
             </div>
 
             <div className="p-4 rounded-xl bg-green-700">
               <h3 className="text-sm font-medium text-green-100">Completed</h3>
-              <p className="text-2xl font-bold text-green-900">
-                {health.completed}
-              </p>
+              <p className="text-2xl font-bold text-green-900">{health.completed}</p>
             </div>
 
             <div className="bg-red-700 p-4 rounded-xl">
@@ -107,15 +78,15 @@ export function RecordingDashboard() {
 
         <div className="mt-6 flex gap-4">
           <button
-            onClick={ handlePauseQueue }
-            disabled={ isLoading }
+            onClick={handlePauseQueue}
+            disabled={isLoading}
             className="px-4 py-2 bg-yellow-500 text-foreground rounded-xl hover:bg-yellow-600 disabled:opacity-50"
           >
             Pause
           </button>
           <button
-            onClick={ handleResumeQueue }
-            disabled={ isLoading }
+            onClick={handleResumeQueue}
+            disabled={isLoading}
             className="px-4 py-2 bg-green-700 text-foreground rounded-xl hover:bg-green-600 disabled:opacity-50"
           >
             Resume

@@ -1,6 +1,4 @@
-import type {
-  NextConfig
-} from "next";
+import type { NextConfig } from "next";
 
 /* Two builds from one tree (docs/memory/deployment.md, "The front is static").
  *
@@ -15,30 +13,14 @@ import type {
  * both. A name that does not match is not a route at all, so the static build
  * never even compiles the server code. */
 const STATIC_EXPORT = process.env.STATIC_EXPORT === "true";
-const PLAIN_EXTENSIONS = [
-  "tsx",
-  "ts",
-  "jsx",
-  "js"
-];
+const PLAIN_EXTENSIONS = ["tsx", "ts", "jsx", "js"];
 
 const nextConfig: NextConfig = {
   // Full build: a self-contained server bundle (.next/standalone) so the
   // runtime image only ships the modules actually traced by the build instead
   // of the whole node_modules tree. Started with `node server.js`.
   output: STATIC_EXPORT ? "export" : "standalone",
-  pageExtensions: [
-    ...( STATIC_EXPORT
-      ? [
-        "static.tsx",
-        "static.ts"
-      ]
-      : [
-        "server.tsx",
-        "server.ts"
-      ] ),
-    ...PLAIN_EXTENSIONS
-  ],
+  pageExtensions: [...(STATIC_EXPORT ? ["static.tsx", "static.ts"] : ["server.tsx", "server.ts"]), ...PLAIN_EXTENSIONS],
   distDir: process.env.NEXT_BUILD_DIR || ".next",
   poweredByHeader: false,
   devIndicators: false,
@@ -53,14 +35,7 @@ const nextConfig: NextConfig = {
   // that list are added here (see node_modules/next/dist/lib/
   // server-external-packages.json). Browser deps used for client-side recording
   // (mediabunny, gif.js) are deliberately NOT listed — they must stay bundled.
-  serverExternalPackages: [
-    "@aws-sdk/s3-request-presigner",
-    "archiver",
-    "tar",
-    "bullmq",
-    "ioredis",
-    "web-push"
-  ],
+  serverExternalPackages: ["@aws-sdk/s3-request-presigner", "archiver", "tar", "bullmq", "ioredis", "web-push"],
 
   // Dev-only: which hosts may pull /_next resources. "*" is NOT a wildcard —
   // Next matches entries as hostnames, so an unlisted host still gets a 403 on
@@ -69,22 +44,12 @@ const nextConfig: NextConfig = {
   // browser (and anything embedding the /embed route from another local port)
   // asks for; the LAN addresses are there so sketches open on a phone or tablet
   // — orientation, touch and gyroscope cannot be tested any other way.
-  allowedDevOrigins: [
-    "*",
-    "localhost",
-    "127.0.0.1",
-    "192.168.1.161",
-    "192.168.1.119",
-    "172.20.10.2",
-    "172.20.10.3"
-  ],
+  allowedDevOrigins: ["*", "localhost", "127.0.0.1", "192.168.1.161", "192.168.1.119", "172.20.10.2", "172.20.10.3"],
   crossOrigin: "anonymous",
-  // Next 16 removed `next lint` and with it the `eslint` config key — linting
-  // was already never part of `next build` here (it ran as its own CI job).
   env: {
     NEXT_PUBLIC_BACKEND_RECORDING: process.env.BACKEND_RECORDING,
     NEXT_PUBLIC_NOTIFICATIONS: process.env.NOTIFICATIONS,
-    NEXT_PUBLIC_INTERACTION_BINDINGS: process.env.INTERACTION_BINDINGS
+    NEXT_PUBLIC_INTERACTION_BINDINGS: process.env.INTERACTION_BINDINGS,
   },
 
   // Allow the /embed route to be framed by other sites (the whole point of an
@@ -95,10 +60,12 @@ const nextConfig: NextConfig = {
   // The static export cannot send headers nor redirect: public/_headers and
   // public/_redirects carry the same rules to Cloudflare (a test keeps them in
   // step with these two functions).
-  ...( STATIC_EXPORT ? {} : {
-    headers,
-    redirects
-  } )
+  ...(STATIC_EXPORT
+    ? {}
+    : {
+        headers,
+        redirects,
+      }),
 };
 
 async function headers() {
@@ -110,10 +77,10 @@ async function headers() {
       headers: [
         {
           key: "Content-Security-Policy",
-          value: `frame-ancestors ${ frameAncestors }`
-        }
-      ]
-    }
+          value: `frame-ancestors ${frameAncestors}`,
+        },
+      ],
+    },
   ];
 }
 
@@ -126,13 +93,13 @@ async function redirects() {
     {
       source: "/templates",
       destination: "/sketches",
-      permanent: true
+      permanent: true,
     },
     {
       source: "/templates/:path*",
       destination: "/sketches/:path*",
-      permanent: true
-    }
+      permanent: true,
+    },
   ];
 }
 

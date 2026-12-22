@@ -14,23 +14,15 @@
  * The panel clamps its radius to half its short side, which is where a large
  * radius draws a pill; the second bound is that case solved for the same rule.
  */
-export function cornerPadding(
-  radius, w, h, margin
-) {
-  if ( !( radius > margin ) ) {
+export function cornerPadding(radius, w, h, margin) {
+  if (!(radius > margin)) {
     return margin;
   }
 
-  const rounded = radius * ( 1 - Math.SQRT1_2 ) + margin * Math.SQRT1_2;
-  const pill = ( Math.min(
-    w,
-    h
-  ) / 2 ) * ( Math.SQRT2 - 1 ) + margin;
+  const rounded = radius * (1 - Math.SQRT1_2) + margin * Math.SQRT1_2;
+  const pill = (Math.min(w, h) / 2) * (Math.SQRT2 - 1) + margin;
 
-  return Math.min(
-    rounded,
-    pill
-  );
+  return Math.min(rounded, pill);
 }
 
 /**
@@ -39,42 +31,16 @@ export function cornerPadding(
  * `padding` a person asked for. No radius and no asked padding is the panel as
  * it always was.
  */
-export function panelBox( {
-  x,
-  y,
-  w,
-  h,
-  padX = 0,
-  padY = padX,
-  padding = 0,
-  radius = 0
-} ) {
-  const corner = cornerPadding(
-    radius,
-    w,
-    h,
-    Math.min(
-      padX,
-      padY
-    )
-  );
-  const extra = Math.max(
-    0,
-    Number( padding ) || 0
-  );
-  const left = Math.max(
-    padX,
-    corner
-  ) + extra;
-  const top = Math.max(
-    padY,
-    corner
-  ) + extra;
+export function panelBox({ x, y, w, h, padX = 0, padY = padX, padding = 0, radius = 0 }) {
+  const corner = cornerPadding(radius, w, h, Math.min(padX, padY));
+  const extra = Math.max(0, Number(padding) || 0);
+  const left = Math.max(padX, corner) + extra;
+  const top = Math.max(padY, corner) + extra;
 
   return {
     x: x - left,
     y: y - top,
     w: w + left * 2,
-    h: h + top * 2
+    h: h + top * 2,
   };
 }

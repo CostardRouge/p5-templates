@@ -1,6 +1,4 @@
-import {
-  blendSelectOptions
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { blendSelectOptions } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
 
 // Default values only
 export const formValues = {
@@ -16,9 +14,9 @@ export const formValues = {
         scale: 0.5,
         posX: 0,
         posY: 0,
-        fit: "contain"
-      }
-    }
+        fit: "contain",
+      },
+    },
   ],
 
   decay: 0.71,
@@ -27,11 +25,7 @@ export const formValues = {
   blur: 1,
   blendMode: "source-over",
 
-  backgroundColor: [
-    10,
-    10,
-    12
-  ]
+  backgroundColor: [10, 10, 12],
 };
 
 // UI configuration only
@@ -39,7 +33,7 @@ export const formConfiguration: Record<string, any> = {
   videos: {
     component: "asset-stack",
     kind: "videos",
-    label: "Videos"
+    label: "Videos",
   },
 
   decay: {
@@ -47,7 +41,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Trail persistence",
     min: 0,
     max: 0.99,
-    step: 0.01
+    step: 0.01,
   },
 
   zoom: {
@@ -55,7 +49,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Feedback zoom",
     min: 0.9,
     max: 1.1,
-    step: 0.005
+    step: 0.005,
   },
 
   rotation: {
@@ -63,7 +57,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Feedback rotation (deg/frame)",
     min: -5,
     max: 5,
-    step: 0.1
+    step: 0.1,
   },
 
   blur: {
@@ -71,17 +65,17 @@ export const formConfiguration: Record<string, any> = {
     label: "Blur",
     min: 0,
     max: 6,
-    step: 1
+    step: 1,
   },
 
   blendMode: {
     component: "select",
     label: "Blend mode",
-    options: blendSelectOptions
+    options: blendSelectOptions,
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

@@ -1,9 +1,5 @@
-import {
-  BaseRecorder
-} from "../BaseRecorder";
-import {
-  getAudioBridge
-} from "@/lib/audioBridge";
+import { BaseRecorder } from "../BaseRecorder";
+import { getAudioBridge } from "@/lib/audioBridge";
 import type {
   CaptureSource,
   FrameEncoder,
@@ -11,7 +7,7 @@ import type {
   RecorderHost,
   RecorderResult,
   RecordingFormat,
-  RecordingSoundtrack
+  RecordingSoundtrack,
 } from "../types";
 
 /**
@@ -42,13 +38,13 @@ export class AsyncLoopRecorder extends BaseRecorder {
     private host: RecorderHost,
     public readonly format: RecordingFormat,
     private encoderFactory: FrameEncoderFactory,
-    private soundtrack?: RecordingSoundtrack
+    private soundtrack?: RecordingSoundtrack,
   ) {
     super();
   }
 
   async start(): Promise<void> {
-    if ( this._isRecording ) {
+    if (this._isRecording) {
       return;
     }
 
@@ -56,8 +52,8 @@ export class AsyncLoopRecorder extends BaseRecorder {
 
     const totalFrames = this.host.totalFrames;
 
-    if ( !Number.isFinite( totalFrames ) || totalFrames <= 0 ) {
-      throw new Error( "AsyncLoopRecorder: host.totalFrames must be a positive number." );
+    if (!Number.isFinite(totalFrames) || totalFrames <= 0) {
+      throw new Error("AsyncLoopRecorder: host.totalFrames must be a positive number.");
     }
 
     // Put the host into deterministic, frame-stepped time BEFORE anything
@@ -76,21 +72,19 @@ export class AsyncLoopRecorder extends BaseRecorder {
     try {
       await this.host.resetToStart();
 
-      const {
-        width, height
-      } = source;
+      const { width, height } = source;
 
-      if ( !width || !height ) {
-        throw new Error( "AsyncLoopRecorder: capture source has no dimensions." );
+      if (!width || !height) {
+        throw new Error("AsyncLoopRecorder: capture source has no dimensions.");
       }
 
-      this.encoder = this.encoderFactory( {
+      this.encoder = this.encoderFactory({
         width,
         height,
         frameRate: this.host.frameRate,
-        totalFrames
-      } );
-    } catch( error ) {
+        totalFrames,
+      });
+    } catch (error) {
       // Setup failure must not leave the host stuck in paused/recording state.
       this.exitDeterministic();
       this.resumeHost();
@@ -106,68 +100,53 @@ export class AsyncLoopRecorder extends BaseRecorder {
     // encoder has no audio track (gif, audio codec unavailable).
     const audioBridge = getAudioBridge();
 
-    if ( audioBridge && this.encoder?.hasAudioTrack ) {
+    if (audioBridge && this.encoder?.hasAudioTrack) {
       audioBridge.beginCapture();
       this.audioCaptureActive = true;
     }
 
     this.cancelled = false;
     this._isRecording = true;
-    this.emit(
-      "start",
-      undefined as never
-    );
+    this.emit("start", undefined as never);
 
-    this.runPromise = this.run(
-      source,
-      totalFrames
-    );
+    this.runPromise = this.run(source, totalFrames);
 
     // Swallow the rejection here — `stop()` is the one that surfaces it
     // to the caller. Without this, the unhandled rejection from an early
     // failure (e.g. immediate cancel) would taint the global handler.
-    this.runPromise.catch( () => undefined );
+    this.runPromise.catch(() => undefined);
   }
 
-  private async run(
-    source: CaptureSource,
-    totalFrames: number
-  ): Promise<RecorderResult> {
+  private async run(source: CaptureSource, totalFrames: number): Promise<RecorderResult> {
     try {
-      for ( let frame = 0; frame < totalFrames; frame++ ) {
-        if ( this.cancelled ) {
-          throw new Error( "Recording cancelled." );
+      for (let frame = 0; frame < totalFrames; frame++) {
+        if (this.cancelled) {
+          throw new Error("Recording cancelled.");
         }
 
-        await this.host.seekAndDraw( frame );
+        await this.host.seekAndDraw(frame);
 
         // Ensure the surface reflects this frame, then hand the resulting
         // image source to the encoder. For canvas engines this is the live
         // canvas; for DOM engines the mirror canvas is rasterised here.
         const image = await source.readFrame();
 
-        await this.encoder!.addFrame( image );
+        await this.encoder!.addFrame(image);
 
-        this.emit(
-          "progress",
-          {
-            frame: frame + 1,
-            totalFrames,
-            percentage: ( ( frame + 1 ) / totalFrames ) * 100,
-            stage: "capturing"
-          }
-        );
+        this.emit("progress", {
+          frame: frame + 1,
+          totalFrames,
+          percentage: ((frame + 1) / totalFrames) * 100,
+          stage: "capturing",
+        });
       }
 
-      this.emit(
-        "progress",
-        {
-          frame: totalFrames,
-          totalFrames,
-          percentage: 100,
-          stage: "encoding"
-        }
-      );
+      this.emit("progress", {
+        frame: totalFrames,
+        totalFrames,
+        percentage: 100,
+        stage: "encoding",
+      });
 
       // Render the logged audio events into a single AudioBuffer aligned
       // with the frame loop (events past the clip duration are dropped)
@@ -179,60 +158,55 @@ export class AsyncLoopRecorder extends BaseRecorder {
       // A sound he chose must never be dropped quietly: an encoder that ended
       // up without an audio track (no codec for this container here) fails
       // the run with the reason instead of handing over a silent video.
-      if ( this.soundtrack && this.format !== "gif" && !this.encoder?.hasAudioTrack ) {
-        throw new Error( `This browser cannot encode sound into ${ this.format === "mp4" ? "an mp4 (no AAC encoder)" : "a webm (no Opus encoder)" }: the video would go out silent.` );
+      if (this.soundtrack && this.format !== "gif" && !this.encoder?.hasAudioTrack) {
+        throw new Error(
+          `This browser cannot encode sound into ${this.format === "mp4" ? "an mp4 (no AAC encoder)" : "a webm (no Opus encoder)"}: the video would go out silent.`,
+        );
       }
 
-      if ( this.soundtrack && this.encoder?.hasAudioTrack && this.encoder.addAudioBuffer ) {
-        const audioBuffer = await this.soundtrack.render( totalFrames / this.host.frameRate );
+      if (this.soundtrack && this.encoder?.hasAudioTrack && this.encoder.addAudioBuffer) {
+        const audioBuffer = await this.soundtrack.render(totalFrames / this.host.frameRate);
 
-        if ( this.audioCaptureActive ) {
+        if (this.audioCaptureActive) {
           getAudioBridge()?.endCapture();
           this.audioCaptureActive = false;
         }
 
-        await this.encoder.addAudioBuffer( audioBuffer );
-      } else if (
-        this.audioCaptureActive &&
-        this.encoder?.hasAudioTrack &&
-        this.encoder.addAudioBuffer
-      ) {
+        await this.encoder.addAudioBuffer(audioBuffer);
+      } else if (this.audioCaptureActive && this.encoder?.hasAudioTrack && this.encoder.addAudioBuffer) {
         const audioBridge = getAudioBridge();
 
-        if ( audioBridge ) {
+        if (audioBridge) {
           const duration = totalFrames / this.host.frameRate;
-          const audioBuffer = await audioBridge.renderOffline( {
-            duration
-          } );
+          const audioBuffer = await audioBridge.renderOffline({
+            duration,
+          });
 
           audioBridge.endCapture();
           this.audioCaptureActive = false;
 
-          await this.encoder.addAudioBuffer( audioBuffer );
+          await this.encoder.addAudioBuffer(audioBuffer);
         }
       }
 
       const blob = await this.encoder!.finalize();
 
-      if ( this.cancelled ) {
-        throw new Error( "Recording cancelled." );
+      if (this.cancelled) {
+        throw new Error("Recording cancelled.");
       }
 
       const result: RecorderResult = {
         blob,
         mimeType: this.encoder!.mimeType,
-        fileExtension: this.encoder!.fileExtension
+        fileExtension: this.encoder!.fileExtension,
       };
 
-      this.emit(
-        "progress",
-        {
-          frame: totalFrames,
-          totalFrames,
-          percentage: 100,
-          stage: "finalizing"
-        }
-      );
+      this.emit("progress", {
+        frame: totalFrames,
+        totalFrames,
+        percentage: 100,
+        stage: "finalizing",
+      });
 
       // Tear down (and resume the host) BEFORE emitting "stop" — listeners
       // (e.g. the recording hook's cleanup) decide the final play/pause
@@ -240,27 +214,18 @@ export class AsyncLoopRecorder extends BaseRecorder {
       // last word. Emitting first would let `resumeHost()` below run after
       // the listener's decision and silently override it back to playing.
       this.teardown();
-      this.emit(
-        "stop",
-        result
-      );
+      this.emit("stop", result);
 
       return result;
-    } catch( error ) {
-      const err = error instanceof Error ? error : new Error( String( error ) );
+    } catch (error) {
+      const err = error instanceof Error ? error : new Error(String(error));
 
       this.teardown();
 
-      if ( this.cancelled ) {
-        this.emit(
-          "cancel",
-          undefined as never
-        );
+      if (this.cancelled) {
+        this.emit("cancel", undefined as never);
       } else {
-        this.emit(
-          "error",
-          err
-        );
+        this.emit("error", err);
       }
 
       throw err;
@@ -276,7 +241,7 @@ export class AsyncLoopRecorder extends BaseRecorder {
     // Always exit capture mode — leaving it on would silence the next
     // interactive session as `trigger()` would keep logging instead of
     // playing.
-    if ( this.audioCaptureActive ) {
+    if (this.audioCaptureActive) {
       getAudioBridge()?.endCapture();
       this.audioCaptureActive = false;
     }
@@ -289,15 +254,15 @@ export class AsyncLoopRecorder extends BaseRecorder {
   }
 
   stop(): Promise<RecorderResult> {
-    if ( !this.runPromise ) {
-      return Promise.reject( new Error( "AsyncLoopRecorder: stop() called before start()." ) );
+    if (!this.runPromise) {
+      return Promise.reject(new Error("AsyncLoopRecorder: stop() called before start()."));
     }
 
     return this.runPromise;
   }
 
   cancel(): void {
-    if ( !this._isRecording ) {
+    if (!this._isRecording) {
       return;
     }
 
@@ -305,7 +270,7 @@ export class AsyncLoopRecorder extends BaseRecorder {
   }
 
   private resumeHost(): void {
-    if ( !this.hostPaused ) {
+    if (!this.hostPaused) {
       return;
     }
     this.hostPaused = false;
@@ -318,7 +283,7 @@ export class AsyncLoopRecorder extends BaseRecorder {
   }
 
   private enterDeterministic(): void {
-    if ( this.deterministicActive ) {
+    if (this.deterministicActive) {
       return;
     }
     this.deterministicActive = true;
@@ -331,7 +296,7 @@ export class AsyncLoopRecorder extends BaseRecorder {
   }
 
   private exitDeterministic(): void {
-    if ( !this.deterministicActive ) {
+    if (!this.deterministicActive) {
       return;
     }
     this.deterministicActive = false;

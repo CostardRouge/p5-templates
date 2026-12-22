@@ -1,16 +1,13 @@
 "use client";
 
 import type React from "react";
-import {
-  useController, useFormContext
-} from "react-hook-form";
+import { useController, useFormContext } from "react-hook-form";
 
-import Vector3DPad, {
-  type Vector3DInputConfig, type Vector3DValue
-} from "./Vector3DPad";
+import Vector3DPad, { type Vector3DInputConfig, type Vector3DValue } from "./Vector3DPad";
 
 export type {
-  Vector3DInputConfig, Vector3DValue
+  Vector3DInputConfig,
+  Vector3DValue,
 } from "./Vector3DPad";
 
 type Props = Pick<React.ComponentProps<typeof Vector3DPad>, "live"> & {
@@ -24,36 +21,30 @@ type Props = Pick<React.ComponentProps<typeof Vector3DPad>, "live"> & {
  * alongside them — the same merge the 2D pad does, so the triple can live
  * inside a larger value object.
  */
-export default function ControlledVector3DInput( {
-  name, config, live
-}: Props ) {
-  const {
-    control
-  } = useFormContext();
+export default function ControlledVector3DInput({ name, config, live }: Props) {
+  const { control } = useFormContext();
 
-  const {
-    field
-  } = useController( {
+  const { field } = useController({
     name,
-    control
-  } );
+    control,
+  });
 
   const raw = field.value as Partial<Vector3DValue> | undefined;
 
   return (
     <Vector3DPad
-      value={ raw }
-      onChange={ ( next ) =>
-        field.onChange( {
-          ...( raw && typeof raw === "object" ? raw : {} ),
+      value={raw}
+      onChange={(next) =>
+        field.onChange({
+          ...(raw && typeof raw === "object" ? raw : {}),
           x: next.x,
           y: next.y,
-          z: next.z
-        } )
+          z: next.z,
+        })
       }
-      config={ config }
-      ariaLabel={ name }
-      live={ live }
+      config={config}
+      ariaLabel={name}
+      live={live}
     />
   );
 }

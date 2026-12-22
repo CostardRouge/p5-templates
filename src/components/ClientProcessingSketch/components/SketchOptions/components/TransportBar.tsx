@@ -2,9 +2,7 @@
 
 import React from "react";
 import clsx from "clsx";
-import {
-  Pause, Play
-} from "lucide-react";
+import { Pause, Play } from "lucide-react";
 
 import AnimationProgressionBar from "@/components/AnimationProgressionBar";
 import useGlobalHotkey from "@/hooks/useGlobalHotkey";
@@ -34,26 +32,24 @@ type TransportBarProps = {
  * Playback state lives in the sketch context (engine + `looping`), so the
  * button stays in sync with the page-visibility pause.
  */
-export default function TransportBar( {
+export default function TransportBar({
   onOpenCapture,
   recording = false,
   onSeekStart,
   onSeekEnd,
   className,
-  style
-}: TransportBarProps ) {
-  const {
-    looping, locked, toggle: togglePlayback
-  } = usePlaybackToggle();
+  style,
+}: TransportBarProps) {
+  const { looping, locked, toggle: togglePlayback } = usePlaybackToggle();
 
   // Spacebar toggles play/pause from anywhere on the page, matching the
   // convention of every video/timeline editor. Locked out while recording,
   // mirroring the button's own `disabled`.
-  useGlobalHotkey( {
+  useGlobalHotkey({
     code: "Space",
     onTrigger: togglePlayback,
-    enabled: !locked
-  } );
+    enabled: !locked,
+  });
 
   return (
     <div
@@ -62,38 +58,21 @@ export default function TransportBar( {
       // A bar, not an island: full width, flush with the bottom edge, square
       // corners and a single top rule. It is the floor every other panel
       // stacks on, so it carries no radius and no shadow of its own.
-      className={ clsx(
-        "flex h-12 w-full items-center gap-2 border-t border-theme glass px-3",
-        className
-      ) }
-      style={ style }
+      className={clsx("flex h-12 w-full items-center gap-2 border-t border-theme glass px-3", className)}
+      style={style}
     >
       <button
         type="button"
-        onClick={ togglePlayback }
-        disabled={ locked }
-        title={
-          locked
-            ? "Locked while recording"
-            : looping
-              ? "Pause animation"
-              : "Play animation"
-        }
-        aria-label={ looping ? "Pause playback" : "Start playback" }
+        onClick={togglePlayback}
+        disabled={locked}
+        title={locked ? "Locked while recording" : looping ? "Pause animation" : "Play animation"}
+        aria-label={looping ? "Pause playback" : "Start playback"}
         className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
       >
-        {looping ? (
-          <Pause className="h-4 w-4" />
-        ) : (
-          <Play className="h-4 w-4" />
-        )}
+        {looping ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
       </button>
 
-      <AnimationProgressionBar
-        variant="inline"
-        onSeekStart={ onSeekStart }
-        onSeekEnd={ onSeekEnd }
-      />
+      <AnimationProgressionBar variant="inline" onSeekStart={onSeekStart} onSeekEnd={onSeekEnd} />
 
       {/* Snapshot: the current frame as a PNG, beside the record dot — one
           still, one moving image, the two ways out of the sketch. It also
@@ -110,16 +89,16 @@ export default function TransportBar( {
           interface — the same meaning it already carries on mobile. */}
       <button
         type="button"
-        onClick={ onOpenCapture }
+        onClick={onOpenCapture}
         title="Recording and export options"
         aria-label="Open the capture dialog"
         className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-hover"
       >
         <span
-          className={ clsx(
+          className={clsx(
             "block h-3.5 w-3.5 rounded-full bg-red-500/80 transition-colors",
-            recording && "animate-pulse bg-red-500"
-          ) }
+            recording && "animate-pulse bg-red-500",
+          )}
         />
       </button>
     </div>

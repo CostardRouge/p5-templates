@@ -15,20 +15,11 @@
  * Reusing `@/p5/utils/exif` keeps the friendly-name maps a single source of
  * truth across both engines.
  */
-import {
-  useEffect, useState
-} from "react";
+import { useEffect, useState } from "react";
 
-import exif, {
-  friendlyCameraModelNames,
-  friendlyLensModelNames
-} from "@/p5/utils/exif.js";
+import exif, { friendlyCameraModelNames, friendlyLensModelNames } from "@/p5/utils/exif.js";
 
-export {
-  exif,
-  friendlyCameraModelNames,
-  friendlyLensModelNames
-};
+export { exif, friendlyCameraModelNames, friendlyLensModelNames };
 
 /**
  * Read + normalise the EXIF tags of an image URL. Always fetches the raw bytes
@@ -36,21 +27,21 @@ export {
  * uploads — and hands them to the shared reader. Resolves to `null` on any
  * failure so a template can fall back to placeholders / manual overrides.
  */
-export async function loadExifFromUrl( url ) {
-  if ( !url || typeof fetch !== "function" ) {
+export async function loadExifFromUrl(url) {
+  if (!url || typeof fetch !== "function") {
     return null;
   }
 
   try {
-    const response = await fetch( url );
+    const response = await fetch(url);
 
-    if ( !response.ok ) {
+    if (!response.ok) {
       return null;
     }
 
     const buffer = await response.arrayBuffer();
 
-    return await exif.load( buffer );
+    return await exif.load(buffer);
   } catch {
     return null;
   }
@@ -64,30 +55,22 @@ export async function loadExifFromUrl( url ) {
  * leaves the template on its previous value rather than flashing empty — and
  * the cancelled flag guarantees no state update fires after unmount.
  */
-export function useExif( url ) {
-  const [
-    data,
-    setData
-  ] = useState( null );
+export function useExif(url) {
+  const [data, setData] = useState(null);
 
-  useEffect(
-    () => {
-      let cancelled = false;
+  useEffect(() => {
+    let cancelled = false;
 
-      loadExifFromUrl( url ).then( ( tags ) => {
-        if ( !cancelled && tags ) {
-          setData( tags );
-        }
-      } );
+    loadExifFromUrl(url).then((tags) => {
+      if (!cancelled && tags) {
+        setData(tags);
+      }
+    });
 
-      return () => {
-        cancelled = true;
-      };
-    },
-    [
-      url
-    ]
-  );
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
 
   return data;
 }
@@ -100,41 +83,39 @@ export function useExif( url ) {
  * Keyed off the joined URL list so it only re-loads when the set of images
  * actually changes — not on every render (a fresh `urls` array each time).
  */
-export function useExifList( urls ) {
-  const key = ( Array.isArray( urls ) ? urls : [] ).join( "|" );
+export function useExifList(urls) {
+  const key = (Array.isArray(urls) ? urls : []).join("|");
 
-  const [
-    map,
-    setMap
-  ] = useState( {} );
+  const [map, setMap] = useState({});
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
       let cancelled = false;
-      const list = Array.isArray( urls ) ? urls : [];
+      const list = Array.isArray(urls) ? urls : [];
 
-      list.forEach( ( url ) => {
-        if ( !url ) {
+      list.forEach((url) => {
+        if (!url) {
           return;
         }
 
-        loadExifFromUrl( url ).then( ( tags ) => {
-          if ( cancelled || !tags ) {
+        loadExifFromUrl(url).then((tags) => {
+          if (cancelled || !tags) {
             return;
           }
 
-          setMap( ( prev ) => {
-            if ( prev[ url ] ) {
+          setMap((prev) => {
+            if (prev[url]) {
               return prev;
             }
 
             return {
               ...prev,
-              [ url ]: tags
+              [url]: tags,
             };
-          } );
-        } );
-      } );
+          });
+        });
+      });
 
       return () => {
         cancelled = true;
@@ -142,10 +123,7 @@ export function useExifList( urls ) {
     },
     // Re-run only when the *set* of URLs changes (the joined key is stable
     // across renders, unlike the freshly-built `urls` array).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      key
-    ]
+    [key],
   );
 
   return map;

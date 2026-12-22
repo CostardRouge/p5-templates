@@ -1,12 +1,6 @@
-import {
-  NextRequest, NextResponse
-} from "next/server";
-import {
-  getJobById
-} from "@/lib/jobStore";
-import {
-  deleteRecordingJob
-} from "@/lib/deleteRecordingJob";
+import { NextRequest, NextResponse } from "next/server";
+import { getJobById } from "@/lib/jobStore";
+import { deleteRecordingJob } from "@/lib/deleteRecordingJob";
 
 /**
  * GET /api/recordings/[id]
@@ -15,40 +9,31 @@ import {
 export async function GET(
   _req: NextRequest,
   {
-    params
+    params,
   }: {
     params: Promise<{
       id: string;
     }>;
-  }
+  },
 ) {
-  const jobId = ( await params ).id;
+  const jobId = (await params).id;
 
   try {
-    const job = await getJobById( jobId );
+    const job = await getJobById(jobId);
 
-    if ( !job ) {
-      return new NextResponse(
-        "Job not found",
-        {
-          status: 404
-        }
-      );
+    if (!job) {
+      return new NextResponse("Job not found", {
+        status: 404,
+      });
     }
 
-    return NextResponse.json( job );
-  } catch( error ) {
-    console.error(
-      `[GET /api/recordings/${ jobId }]`,
-      error
-    );
+    return NextResponse.json(job);
+  } catch (error) {
+    console.error(`[GET /api/recordings/${jobId}]`, error);
 
-    return new NextResponse(
-      "Internal Server Error",
-      {
-        status: 500
-      }
-    );
+    return new NextResponse("Internal Server Error", {
+      status: 500,
+    });
   }
 }
 
@@ -60,58 +45,43 @@ export async function GET(
 export async function DELETE(
   _req: NextRequest,
   {
-    params
+    params,
   }: {
     params: Promise<{
       id: string;
     }>;
-  }
+  },
 ) {
-  const jobId = ( await params ).id;
+  const jobId = (await params).id;
 
   try {
-    const outcome = await deleteRecordingJob( jobId );
+    const outcome = await deleteRecordingJob(jobId);
 
-    if ( outcome === "not-found" ) {
-      return new NextResponse(
-        "Job not found",
-        {
-          status: 404
-        }
-      );
+    if (outcome === "not-found") {
+      return new NextResponse("Job not found", {
+        status: 404,
+      });
     }
 
-    if ( outcome === "not-finalized" ) {
-      return new NextResponse(
-        "Job is not finalized and cannot be deleted",
-        {
-          status: 400
-        }
-      );
+    if (outcome === "not-finalized") {
+      return new NextResponse("Job is not finalized and cannot be deleted", {
+        status: 400,
+      });
     }
 
-    if ( outcome === "failed" ) {
-      return new NextResponse(
-        "Failed to delete job from database",
-        {
-          status: 500
-        }
-      );
+    if (outcome === "failed") {
+      return new NextResponse("Failed to delete job from database", {
+        status: 500,
+      });
     }
 
-    return NextResponse.json( {
-      deleted: true
-    } );
-  } catch( error ) {
-    console.error(
-      `[DELETE /api/recordings/${ jobId }]`,
-      error
-    );
-    return new NextResponse(
-      "Internal Server Error",
-      {
-        status: 500
-      }
-    );
+    return NextResponse.json({
+      deleted: true,
+    });
+  } catch (error) {
+    console.error(`[DELETE /api/recordings/${jobId}]`, error);
+    return new NextResponse("Internal Server Error", {
+      status: 500,
+    });
   }
 }

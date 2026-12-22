@@ -1,22 +1,9 @@
 import events from "../events.js";
-import sketch, {
-  getP5
-} from "../sketch.js";
-import {
-  isPaused
-} from "../loopControl.js";
-import {
-  getSketchOptions,
-  setSketchOptions
-} from "../../shared/syncSketchOptions.js";
-import {
-  getCanvasDisplayScale,
-  clientToCanvas
-} from "../interaction/pointerTracking.js";
-import {
-  getItemBounds,
-  clearItemBounds
-} from "./common/itemBoundsRegistry.js";
+import sketch, { getP5 } from "../sketch.js";
+import { isPaused } from "../loopControl.js";
+import { getSketchOptions, setSketchOptions } from "../../shared/syncSketchOptions.js";
+import { getCanvasDisplayScale, clientToCanvas } from "../interaction/pointerTracking.js";
+import { getItemBounds, clearItemBounds } from "./common/itemBoundsRegistry.js";
 
 // ── On-canvas drag for template content items ──────────────────────────────
 // Every positioned content item — the global "content" list edited in the
@@ -61,7 +48,7 @@ import {
 // position of their own: "background" (fills the canvas), "meta" (four corner
 // labels, each pinned to its corner) and the HUD elements (anchored by their
 // own `offset` — see OFFSET_DRAGGABLE_TYPES below).
-const DRAGGABLE_TYPES = new Set( [
+const DRAGGABLE_TYPES = new Set([
   "text",
   "title",
   "image",
@@ -70,23 +57,20 @@ const DRAGGABLE_TYPES = new Set( [
   "specs",
   "breakdown",
   "sketch",
-  "sequence"
-] );
+  "sequence",
+]);
 
 // Items whose renderer offsets the anchor by the item's own margins:
 // `string.write` draws them at (margin + position) * size (see drawSlideText /
 // drawSlideTitle), so their grab anchor sits margin-shifted and a drag writes
 // position = pointer − margin. Everything else anchors at position * size.
-const MARGIN_ANCHORED_TYPES = new Set( [
-  "text",
-  "title"
-] );
+const MARGIN_ANCHORED_TYPES = new Set(["text", "title"]);
 
 // HUD element types anchored by a normalized `offset` instead of `position` —
 // a drag writes item.offset. hud-crosshairs (positioned by a data source) and
 // hud-bounding-box (a region rect) place themselves differently and aren't
 // draggable.
-const OFFSET_DRAGGABLE_TYPES = new Set( [
+const OFFSET_DRAGGABLE_TYPES = new Set([
   "hud-badge",
   "hud-gauge",
   "hud-sparkline",
@@ -94,49 +78,49 @@ const OFFSET_DRAGGABLE_TYPES = new Set( [
   "hud-swatch",
   "hud-readout",
   "hud-vector",
-  "hud-vector3d"
-] );
+  "hud-vector3d",
+]);
 
 // Per-type offset defaults (mirroring the Hud*ItemSchema defaults) so an
 // element with no persisted offset still resolves the anchor point it draws at.
 const OFFSET_DEFAULTS = {
   "hud-badge": {
     x: 0.95,
-    y: 0.06
+    y: 0.06,
   },
   "hud-gauge": {
     x: 0.05,
-    y: 0.9
+    y: 0.9,
   },
   "hud-sparkline": {
     x: 0.95,
-    y: 0.9
+    y: 0.9,
   },
   "hud-counter": {
     x: 0.05,
-    y: 0.85
+    y: 0.85,
   },
   "hud-swatch": {
     x: 0.95,
-    y: 0.2
+    y: 0.2,
   },
   "hud-readout": {
     x: 0.05,
-    y: 0.12
+    y: 0.12,
   },
   "hud-vector": {
     x: 0.95,
-    y: 0.75
+    y: 0.75,
   },
   "hud-vector3d": {
     x: 0.95,
-    y: 0.75
-  }
+    y: 0.75,
+  },
 };
 
 // The field a drag writes back for a given item type.
-function dragField( type ) {
-  return OFFSET_DRAGGABLE_TYPES.has( type ) ? "offset" : "position";
+function dragField(type) {
+  return OFFSET_DRAGGABLE_TYPES.has(type) ? "offset" : "position";
 }
 
 // Pick-up radius around an item's anchor point, in ON-SCREEN (CSS) pixels.
@@ -152,18 +136,8 @@ const ANCHOR_ARM_SCREEN_PX = 7;
 
 // Affordance colours: neutral white while the pointer only hovers an item,
 // blue once it is held.
-const HOVER_COLOR = [
-  255,
-  255,
-  255,
-  170
-];
-const GRAB_COLOR = [
-  120,
-  200,
-  255,
-  230
-];
+const HOVER_COLOR = [255, 255, 255, 170];
+const GRAB_COLOR = [120, 200, 255, 230];
 
 export const GLOBAL_CONTENT_SCOPE = "global";
 
@@ -177,11 +151,11 @@ export const MONTAGE_TITLE_INDEX = "montage-title";
 // Renderer defaults for the montage title anchor (mirrors drawMontageTitle).
 const MONTAGE_TITLE_DEFAULTS = {
   x: 0.95,
-  y: 0.08
+  y: 0.08,
 };
 
-export function slideContentScope( index ) {
-  return `slide:${ index }`;
+export function slideContentScope(index) {
+  return `slide:${index}`;
 }
 
 // Live drag overrides: `${scope}:${contentIndex}` → normalized { x, y }
@@ -207,76 +181,68 @@ let lastHoverKey = null;
 let domListeners = null;
 let unregisterPostDraw = null;
 
-function clamp01( value ) {
-  return Math.min(
-    1,
-    Math.max(
-      0,
-      value
-    )
-  );
+function clamp01(value) {
+  return Math.min(1, Math.max(0, value));
 }
 
 // The renderers' fallback anchors when an item has no position yet (matching
 // each schema's own `position` default; everything else centres).
-function positionDefaults( type ) {
-  switch ( type ) {
+function positionDefaults(type) {
+  switch (type) {
     case "qrcode":
       return {
         x: 0.5,
-        y: 0.82
+        y: 0.82,
       };
     case "specs":
       return {
         x: 0.05,
-        y: 0.06
+        y: 0.06,
       };
     case "breakdown":
       return {
         x: 0.06,
-        y: 0.08
+        y: 0.08,
       };
     case "text":
       return {
         x: 0,
-        y: 0.5
+        y: 0.5,
       };
     case "title":
       return {
         x: 0,
-        y: 0
+        y: 0,
       };
     default:
       return {
         x: 0.5,
-        y: 0.5
+        y: 0.5,
       };
   }
 }
 
 // The margin a MARGIN_ANCHORED_TYPES item shifts its anchor by (matching the
 // renderers' own `parseFloatDefault` fallback).
-function itemMargin( item ) {
-  if ( !MARGIN_ANCHORED_TYPES.has( item?.type ) ) {
+function itemMargin(item) {
+  if (!MARGIN_ANCHORED_TYPES.has(item?.type)) {
     return {
       h: 0,
-      v: 0
+      v: 0,
     };
   }
 
-  const horizontal = Number.parseFloat( item.margin?.horizontal );
-  const vertical = Number.parseFloat( item.margin?.vertical );
+  const horizontal = Number.parseFloat(item.margin?.horizontal);
+  const vertical = Number.parseFloat(item.margin?.vertical);
 
   return {
-    h: Number.isFinite( horizontal ) ? horizontal : 0.015,
-    v: Number.isFinite( vertical ) ? vertical : 0.015
+    h: Number.isFinite(horizontal) ? horizontal : 0.015,
+    v: Number.isFinite(vertical) ? vertical : 0.015,
   };
 }
 
-function overrideKey(
-  scope, index
-) {
-  return `${ scope }:${ index }`;
+function overrideKey(scope, index) {
+  return `${scope}:${index}`;
 }
 
 /**
@@ -285,32 +251,27 @@ function overrideKey(
  * slides.render() for every content item; returns the item untouched when no
  * drag is in flight.
  */
-export function resolveDraggedItem(
-  scope, index, item
-) {
-  if ( overrides.size === 0 || !scope || !item ) {
+export function resolveDraggedItem(scope, index, item) {
+  if (overrides.size === 0 || !scope || !item) {
     return item;
   }
 
-  const override = overrides.get( overrideKey(
-    scope,
-    index
-  ) );
+  const override = overrides.get(overrideKey(scope, index));
 
-  if ( !override ) {
+  if (!override) {
     return item;
   }
 
   // Position-anchored items write `position`; HUD elements write `offset`.
-  const field = dragField( item.type );
+  const field = dragField(item.type);
 
   return {
     ...item,
-    [ field ]: {
-      ...( item[ field ] ?? {} ),
+    [field]: {
+      ...(item[field] ?? {}),
       x: override.x,
-      y: override.y
-    }
+      y: override.y,
+    },
   };
 }
 
@@ -321,85 +282,68 @@ export function resolveDraggedItem(
  * outside slides.render()'s content loop, so it can't go through
  * resolveDraggedItem).
  */
-export function resolveMontageTitlePosition(
-  slideIndex, position
-) {
-  if ( overrides.size === 0 ) {
+export function resolveMontageTitlePosition(slideIndex, position) {
+  if (overrides.size === 0) {
     return position;
   }
 
-  const override = overrides.get( overrideKey(
-    slideContentScope( slideIndex ),
-    MONTAGE_TITLE_INDEX
-  ) );
+  const override = overrides.get(overrideKey(slideContentScope(slideIndex), MONTAGE_TITLE_INDEX));
 
   return override ?? position;
 }
 
 // Same wrap as slides/index.js uses to resolve the rendered slide, so the scope
 // written here always matches the scope slides.render() renders with.
-function currentSlideIndex( count ) {
-  const raw = typeof window !== "undefined"
-    ? window.getCurrentSlide?.()?.index
-    : 0;
-  const index = Number( raw ) || 0;
+function currentSlideIndex(count) {
+  const raw = typeof window !== "undefined" ? window.getCurrentSlide?.()?.index : 0;
+  const index = Number(raw) || 0;
 
-  return ( ( index % count ) + count ) % count;
+  return ((index % count) + count) % count;
 }
 
 // Every draggable content item on screen right now, as pixel-space grab targets
 // carrying where they came from (scope + index) so a move knows where to write
 // back. Current slide items first, then the global list — slides.render() draws
 // them in that order too.
-function collectTargets( p ) {
+function collectTargets(p) {
   const store = getSketchOptions();
   const targets = [];
 
-  const add = (
-    scope, content
-  ) => {
-    if ( !Array.isArray( content ) ) {
+  const add = (scope, content) => {
+    if (!Array.isArray(content)) {
       return;
     }
 
-    content.forEach( (
-      item, index
-    ) => {
+    content.forEach((item, index) => {
       // A layer switched off by its eye is not there to grab. Checked here for
       // every type, because the anchor-disc fallback would still catch it, and
       // so would the bounds of its last drawing (a stopped sketch keeps them).
-      if ( !item || item.enabled === false ) {
+      if (!item || item.enabled === false) {
         return;
       }
 
       // An offset-anchored HUD element: same grab target shape, but the drag
       // writes item.offset (see dragField).
-      if ( OFFSET_DRAGGABLE_TYPES.has( item.type ) ) {
-        const defaults = OFFSET_DEFAULTS[ item.type ];
-        const override = overrides.get( overrideKey(
-          scope,
-          index
-        ) );
+      if (OFFSET_DRAGGABLE_TYPES.has(item.type)) {
+        const defaults = OFFSET_DEFAULTS[item.type];
+        const override = overrides.get(overrideKey(scope, index));
         const offset = override ?? item.offset ?? {};
 
-        targets.push( {
-          x: ( offset.x ?? defaults.x ) * p.width,
-          y: ( offset.y ?? defaults.y ) * p.height,
-          bounds: getItemBounds(
-            scope,
-            index
-          ),
+        targets.push({
+          x: (offset.x ?? defaults.x) * p.width,
+          y: (offset.y ?? defaults.y) * p.height,
+          bounds: getItemBounds(scope, index),
           scope,
           index,
           type: item.type,
           marginX: 0,
-          marginY: 0
-        } );
+          marginY: 0,
+        });
 
         return;
       }
 
-      if ( !DRAGGABLE_TYPES.has( item.type ) ) {
+      if (!DRAGGABLE_TYPES.has(item.type)) {
         return;
       }
 
@@ -408,80 +352,57 @@ function collectTargets( p ) {
       // hit-test's anchor-disc fallback would otherwise still grab it at its
       // unused stored position even though it reports no bounds.
       // One whose panel is not drawn has nothing to grab for the same reason.
-      if (
-        item.type === "breakdown" && (
-          item.placement === "roaming" ||
-          item.showPanel === false
-        )
-      ) {
+      if (item.type === "breakdown" && (item.placement === "roaming" || item.showPanel === false)) {
         return;
       }
 
-      const defaults = positionDefaults( item.type );
-      const override = overrides.get( overrideKey(
-        scope,
-        index
-      ) );
+      const defaults = positionDefaults(item.type);
+      const override = overrides.get(overrideKey(scope, index));
       const position = override ?? item.position ?? {};
-      const margin = itemMargin( item );
+      const margin = itemMargin(item);
 
-      targets.push( {
-        x: ( ( position.x ?? defaults.x ) + margin.h ) * p.width,
-        y: ( ( position.y ?? defaults.y ) + margin.v ) * p.height,
+      targets.push({
+        x: ((position.x ?? defaults.x) + margin.h) * p.width,
+        y: ((position.y ?? defaults.y) + margin.v) * p.height,
         // Where the item was actually drawn (canvas px), when its renderer
         // reported it — the primary grab surface.
-        bounds: getItemBounds(
-          scope,
-          index
-        ),
+        bounds: getItemBounds(scope, index),
         scope,
         index,
         marginX: margin.h,
-        marginY: margin.v
-      } );
-    } );
+        marginY: margin.v,
+      });
+    });
   };
 
-  const slidesArray = Array.isArray( store.slides ) ? store.slides : [];
+  const slidesArray = Array.isArray(store.slides) ? store.slides : [];
 
-  if ( slidesArray.length > 0 ) {
-    const slideIndex = currentSlideIndex( slidesArray.length );
-    const slide = slidesArray[ slideIndex ];
+  if (slidesArray.length > 0) {
+    const slideIndex = currentSlideIndex(slidesArray.length);
+    const slide = slidesArray[slideIndex];
 
-    add(
-      slideContentScope( slideIndex ),
-      slide?.content
-    );
+    add(slideContentScope(slideIndex), slide?.content);
 
     // Montage variant-title overlay: a slide-level positioned label, draggable
     // when the current slide's montage transition and its title are both on.
-    if ( slide?.transition?.enabled && slide.transition.title?.enabled ) {
-      const scope = slideContentScope( slideIndex );
-      const override = overrides.get( overrideKey(
-        scope,
-        MONTAGE_TITLE_INDEX
-      ) );
+    if (slide?.transition?.enabled && slide.transition.title?.enabled) {
+      const scope = slideContentScope(slideIndex);
+      const override = overrides.get(overrideKey(scope, MONTAGE_TITLE_INDEX));
       const position = override ?? slide.transition.title.position ?? {};
 
-      targets.push( {
-        x: ( position.x ?? MONTAGE_TITLE_DEFAULTS.x ) * p.width,
-        y: ( position.y ?? MONTAGE_TITLE_DEFAULTS.y ) * p.height,
-        bounds: getItemBounds(
-          scope,
-          MONTAGE_TITLE_INDEX
-        ),
+      targets.push({
+        x: (position.x ?? MONTAGE_TITLE_DEFAULTS.x) * p.width,
+        y: (position.y ?? MONTAGE_TITLE_DEFAULTS.y) * p.height,
+        bounds: getItemBounds(scope, MONTAGE_TITLE_INDEX),
         scope,
         index: MONTAGE_TITLE_INDEX,
         marginX: 0,
-        marginY: 0
-      } );
+        marginY: 0,
+      });
     }
   }
 
-  add(
-    GLOBAL_CONTENT_SCOPE,
-    store.content
-  );
+  add(GLOBAL_CONTENT_SCOPE, store.content);
 
   return targets;
 }
@@ -503,19 +424,15 @@ function boundsPadding() {
  * frame. Targets are in draw order (current slide first, then global, each
  * list front-to-back), so the LAST hit is the one drawn on top.
  */
-function hitTest(
-  point, targets
-) {
+function hitTest(point, targets) {
   const radius = grabRadius();
   const pad = boundsPadding();
   let hit = -1;
 
-  targets.forEach( (
-    target, index
-  ) => {
+  targets.forEach((target, index) => {
     const bounds = target.bounds;
 
-    if ( bounds ) {
+    if (bounds) {
       if (
         point.x >= bounds.x - pad &&
         point.x <= bounds.x + bounds.w + pad &&
@@ -531,10 +448,10 @@ function hitTest(
     const dx = target.x - point.x;
     const dy = target.y - point.y;
 
-    if ( dx * dx + dy * dy <= radius * radius ) {
+    if (dx * dx + dy * dy <= radius * radius) {
       hit = index;
     }
-  } );
+  });
 
   return hit;
 }
@@ -543,49 +460,34 @@ function hitTest(
 // The grab offset (anchor − pointer at grab time) is preserved so the item
 // follows the hand from wherever it was picked up instead of snapping its
 // anchor under the cursor.
-function applyMove(
-  p, point
-) {
-  if ( !activeDrag ) {
+function applyMove(p, point) {
+  if (!activeDrag) {
     return;
   }
 
-  overrides.set(
-    overrideKey(
-      activeDrag.scope,
-      activeDrag.index
-    ),
-    {
-      x: clamp01( point.x / p.width + activeDrag.offsetX - activeDrag.marginX ),
-      y: clamp01( point.y / p.height + activeDrag.offsetY - activeDrag.marginY )
-    }
-  );
+  overrides.set(overrideKey(activeDrag.scope, activeDrag.index), {
+    x: clamp01(point.x / p.width + activeDrag.offsetX - activeDrag.marginX),
+    y: clamp01(point.y / p.height + activeDrag.offsetY - activeDrag.marginY),
+  });
 }
 
 // Apply the pending overrides to one content list. Returns the new list, or
 // null when nothing in it was dragged.
-function applyToContent(
-  scope, content
-) {
-  if ( !Array.isArray( content ) ) {
+function applyToContent(scope, content) {
+  if (!Array.isArray(content)) {
     return null;
   }
 
   let changed = false;
 
-  const next = content.map( (
-    item, index
-  ) => {
-    if ( !item ) {
+  const next = content.map((item, index) => {
+    if (!item) {
       return item;
     }
 
-    const override = overrides.get( overrideKey(
-      scope,
-      index
-    ) );
+    const override = overrides.get(overrideKey(scope, index));
 
-    if ( !override ) {
+    if (!override) {
       return item;
     }
 
@@ -593,17 +495,17 @@ function applyToContent(
 
     // Position-anchored items persist `position`; HUD elements persist
     // `offset` (see dragField).
-    const field = dragField( item.type );
+    const field = dragField(item.type);
 
     return {
       ...item,
-      [ field ]: {
-        ...( item[ field ] ?? {} ),
+      [field]: {
+        ...(item[field] ?? {}),
         x: override.x,
-        y: override.y
-      }
+        y: override.y,
+      },
     };
-  } );
+  });
 
   return changed ? next : null;
 }
@@ -611,51 +513,40 @@ function applyToContent(
 // Persist the dragged positions into the saved options so they survive reloads
 // and are exported with the template.
 function persistOverrides() {
-  if ( overrides.size === 0 ) {
+  if (overrides.size === 0) {
     return;
   }
 
   const store = getSketchOptions();
   const update = {};
 
-  const nextContent = applyToContent(
-    GLOBAL_CONTENT_SCOPE,
-    store.content
-  );
+  const nextContent = applyToContent(GLOBAL_CONTENT_SCOPE, store.content);
 
-  if ( nextContent ) {
+  if (nextContent) {
     update.content = nextContent;
   }
 
-  const slidesArray = Array.isArray( store.slides ) ? store.slides : [];
+  const slidesArray = Array.isArray(store.slides) ? store.slides : [];
   let slidesChanged = false;
 
-  const nextSlides = slidesArray.map( (
-    slide, slideIndex
-  ) => {
-    const scope = slideContentScope( slideIndex );
+  const nextSlides = slidesArray.map((slide, slideIndex) => {
+    const scope = slideContentScope(slideIndex);
     let nextSlide = slide;
 
-    const nextContentList = applyToContent(
-      scope,
-      slide?.content
-    );
+    const nextContentList = applyToContent(scope, slide?.content);
 
-    if ( nextContentList ) {
+    if (nextContentList) {
       nextSlide = {
         ...nextSlide,
-        content: nextContentList
+        content: nextContentList,
       };
     }
 
     // Montage title position lives at slide.transition.title.position — not in
     // the content list, so it persists here rather than through applyToContent.
-    const titleOverride = overrides.get( overrideKey(
-      scope,
-      MONTAGE_TITLE_INDEX
-    ) );
+    const titleOverride = overrides.get(overrideKey(scope, MONTAGE_TITLE_INDEX));
 
-    if ( titleOverride && slide?.transition?.title ) {
+    if (titleOverride && slide?.transition?.title) {
       nextSlide = {
         ...nextSlide,
         transition: {
@@ -663,46 +554,38 @@ function persistOverrides() {
           title: {
             ...nextSlide.transition.title,
             position: {
-              ...( nextSlide.transition.title.position ?? {} ),
+              ...(nextSlide.transition.title.position ?? {}),
               x: titleOverride.x,
-              y: titleOverride.y
-            }
-          }
-        }
+              y: titleOverride.y,
+            },
+          },
+        },
       };
     }
 
-    if ( nextSlide !== slide ) {
+    if (nextSlide !== slide) {
       slidesChanged = true;
     }
 
     return nextSlide;
-  } );
+  });
 
-  if ( slidesChanged ) {
+  if (slidesChanged) {
     update.slides = nextSlides;
   }
 
   overrides.clear();
 
-  if ( Object.keys( update ).length > 0 ) {
-    setSketchOptions(
-      update,
-      "p5"
-    );
+  if (Object.keys(update).length > 0) {
+    setSketchOptions(update, "p5");
   }
 }
 
 // A static (noLoop) sketch won't redraw on its own, so nudge it once so the
 // moved item and its ring show immediately. A looping sketch redraws anyway —
 // don't double-draw it.
-function requestRedraw( p ) {
-  if (
-    p &&
-    typeof p.isLooping === "function" &&
-    !p.isLooping() &&
-    typeof p.redraw === "function"
-  ) {
+function requestRedraw(p) {
+  if (p && typeof p.isLooping === "function" && !p.isLooping() && typeof p.redraw === "function") {
     p.redraw();
   }
 }
@@ -712,18 +595,18 @@ function requestRedraw( p ) {
 // must not draw a frame while the sketch is explicitly paused. `isLooping()`
 // alone can't tell "paused" apart from "static by design", which used to make
 // hovering (and mouse-leave) force a frame even while paused.
-function requestHoverRedraw( p ) {
-  if ( isPaused( p ) ) {
+function requestHoverRedraw(p) {
+  if (isPaused(p)) {
     return;
   }
 
-  requestRedraw( p );
+  requestRedraw(p);
 }
 
-function setCursor( value ) {
+function setCursor(value) {
   const element = sketch.getCanvasElement?.();
 
-  if ( element && element.style.cursor !== value ) {
+  if (element && element.style.cursor !== value) {
     element.style.cursor = value;
   }
 }
@@ -736,49 +619,43 @@ function setCursor( value ) {
 // Content types whose right-click opens a menu on the canvas, answered in
 // React by CanvasItemMenu. Event name duplicated in CONTENT_ITEM_MENU_EVENT
 // (constants/drawer-events.ts) — keep the two literals in sync.
-const ITEM_MENU_TYPES = new Set( [
-  "hud-vector3d"
-] );
+const ITEM_MENU_TYPES = new Set(["hud-vector3d"]);
 
-function emitContentItemMenu(
-  target, event
-) {
-  window.dispatchEvent( new CustomEvent(
-    "studio:content-item-menu",
-    {
+function emitContentItemMenu(target, event) {
+  window.dispatchEvent(
+    new CustomEvent("studio:content-item-menu", {
       detail: {
         scope: target.scope,
         index: target.index,
         type: target.type,
         clientX: event.clientX,
-        clientY: event.clientY
-      }
-    }
-  ) );
+        clientY: event.clientY,
+      },
+    }),
+  );
 }
 
-function emitContentItemSelect( target ) {
-  if ( typeof window === "undefined" || !target ) {
+function emitContentItemSelect(target) {
+  if (typeof window === "undefined" || !target) {
     return;
   }
 
-  window.dispatchEvent( new CustomEvent(
-    "studio:content-item-select",
-    {
+  window.dispatchEvent(
+    new CustomEvent("studio:content-item-select", {
       detail: {
         scope: target.scope,
-        index: target.index
-      }
-    }
-  ) );
+        index: target.index,
+      },
+    }),
+  );
 }
 
 // ── Pointer handlers (capture phase on window, ahead of the viewport) ───────
 
-function onPointerDown( event ) {
+function onPointerDown(event) {
   const p = getP5();
 
-  if ( !p ) {
+  if (!p) {
     return;
   }
 
@@ -786,32 +663,26 @@ function onPointerDown( event ) {
 
   // Only presses that land directly on the sketch canvas are ours; UI chrome
   // and empty page area fall through untouched so normal panning still works.
-  if ( !element || event.target !== element ) {
+  if (!element || event.target !== element) {
     return;
   }
 
   // Left button / primary pointer only.
-  if ( event.pointerType === "mouse" && event.button !== 0 ) {
+  if (event.pointerType === "mouse" && event.button !== 0) {
     return;
   }
 
-  const point = clientToCanvas(
-    event.clientX,
-    event.clientY
-  );
+  const point = clientToCanvas(event.clientX, event.clientY);
 
-  if ( !point ) {
+  if (!point) {
     return;
   }
 
-  const targets = collectTargets( p );
-  const hit = hitTest(
-    point,
-    targets
-  );
+  const targets = collectTargets(p);
+  const hit = hitTest(point, targets);
 
   // Missed every item — let the viewport pan as usual.
-  if ( hit === -1 ) {
+  if (hit === -1) {
     return;
   }
 
@@ -819,10 +690,10 @@ function onPointerDown( event ) {
   event.stopImmediatePropagation();
   event.preventDefault();
 
-  const target = targets[ hit ];
+  const target = targets[hit];
 
   // Surface the pressed item in the options panel (click or drag-start).
-  emitContentItemSelect( target );
+  emitContentItemSelect(target);
 
   activeDrag = {
     pointerId: event.pointerId,
@@ -833,142 +704,115 @@ function onPointerDown( event ) {
     // Anchor − pointer at grab time (normalized), so the item follows from
     // where it was picked up instead of jumping its anchor under the cursor.
     offsetX: target.x / p.width - point.x / p.width,
-    offsetY: target.y / p.height - point.y / p.height
+    offsetY: target.y / p.height - point.y / p.height,
   };
 
   try {
-    element.setPointerCapture?.( event.pointerId );
+    element.setPointerCapture?.(event.pointerId);
   } catch {
     // Capture is best-effort; window listeners already see every move.
   }
 
-  applyMove(
-    p,
-    point
-  );
-  setCursor( "grabbing" );
-  requestRedraw( p );
+  applyMove(p, point);
+  setCursor("grabbing");
+  requestRedraw(p);
 }
 
 // A right-click on an item with a canvas menu opens it (and selects the item,
 // as a press would); anywhere else the browser's own menu is left alone.
-function onContextMenu( event ) {
+function onContextMenu(event) {
   const p = getP5();
   const element = sketch.getCanvasElement?.();
 
-  if ( !p || !element || event.target !== element ) {
+  if (!p || !element || event.target !== element) {
     return;
   }
 
-  const point = clientToCanvas(
-    event.clientX,
-    event.clientY
-  );
+  const point = clientToCanvas(event.clientX, event.clientY);
 
-  if ( !point ) {
+  if (!point) {
     return;
   }
 
-  const targets = collectTargets( p );
-  const hit = hitTest(
-    point,
-    targets
-  );
-  const target = targets[ hit ];
+  const targets = collectTargets(p);
+  const hit = hitTest(point, targets);
+  const target = targets[hit];
 
-  if ( !target || !ITEM_MENU_TYPES.has( target.type ) ) {
+  if (!target || !ITEM_MENU_TYPES.has(target.type)) {
     return;
   }
 
   event.preventDefault();
   event.stopImmediatePropagation();
-  emitContentItemSelect( target );
-  emitContentItemMenu(
-    target,
-    event
-  );
+  emitContentItemSelect(target);
+  emitContentItemMenu(target, event);
 }
 
-function onPointerMove( event ) {
+function onPointerMove(event) {
   // Active drag: follow the exact pointer that grabbed.
-  if ( activeDrag && event.pointerId === activeDrag.pointerId ) {
+  if (activeDrag && event.pointerId === activeDrag.pointerId) {
     event.stopImmediatePropagation();
 
     const p = getP5();
-    const point = p && clientToCanvas(
-      event.clientX,
-      event.clientY
-    );
+    const point = p && clientToCanvas(event.clientX, event.clientY);
 
-    if ( p && point ) {
-      applyMove(
-        p,
-        point
-      );
-      requestRedraw( p );
+    if (p && point) {
+      applyMove(p, point);
+      requestRedraw(p);
     }
 
     return;
   }
 
-  if ( activeDrag ) {
+  if (activeDrag) {
     return;
   }
 
   // Hover (mouse/pen only): update the ring + cursor. Never stops the event, so
   // panning empty canvas still works.
-  if ( event.pointerType === "touch" ) {
+  if (event.pointerType === "touch") {
     return;
   }
 
   const p = getP5();
   const element = sketch.getCanvasElement?.();
 
-  if ( !p || !element || event.target !== element ) {
-    if ( hoverPoint ) {
+  if (!p || !element || event.target !== element) {
+    if (hoverPoint) {
       hoverPoint = null;
       lastHoverKey = null;
-      setCursor( "" );
-      requestHoverRedraw( p );
+      setCursor("");
+      requestHoverRedraw(p);
     }
 
     return;
   }
 
-  const point = clientToCanvas(
-    event.clientX,
-    event.clientY
-  );
+  const point = clientToCanvas(event.clientX, event.clientY);
 
-  if ( !point ) {
+  if (!point) {
     return;
   }
 
   hoverPoint = point;
 
-  const targets = collectTargets( p );
-  const hit = hitTest(
-    point,
-    targets
-  );
-  const key = hit === -1 ? null : overrideKey(
-    targets[ hit ].scope,
-    targets[ hit ].index
-  );
+  const targets = collectTargets(p);
+  const hit = hitTest(point, targets);
+  const key = hit === -1 ? null : overrideKey(targets[hit].scope, targets[hit].index);
 
-  setCursor( hit === -1 ? "" : "move" );
+  setCursor(hit === -1 ? "" : "move");
 
   // Only force a redraw when the hovered item actually changes, so a static
   // sketch shows/hides the ring without redrawing on every mouse move — and
   // not at all while explicitly paused.
-  if ( key !== lastHoverKey ) {
+  if (key !== lastHoverKey) {
     lastHoverKey = key;
-    requestHoverRedraw( p );
+    requestHoverRedraw(p);
   }
 }
 
-function onPointerUp( event ) {
-  if ( !activeDrag || event.pointerId !== activeDrag.pointerId ) {
+function onPointerUp(event) {
+  if (!activeDrag || event.pointerId !== activeDrag.pointerId) {
     return;
   }
 
@@ -977,15 +821,15 @@ function onPointerUp( event ) {
   const element = sketch.getCanvasElement?.();
 
   try {
-    element?.releasePointerCapture?.( event.pointerId );
+    element?.releasePointerCapture?.(event.pointerId);
   } catch {
     // Ignore — the capture may already be gone.
   }
 
   persistOverrides();
   activeDrag = null;
-  setCursor( "" );
-  requestRedraw( getP5() );
+  setCursor("");
+  requestRedraw(getP5());
 }
 
 // ── Ring affordance (drawn on top of the content items each draw) ───────────
@@ -993,16 +837,16 @@ function onPointerUp( event ) {
 function drawAffordance() {
   const p = getP5();
 
-  if ( !p ) {
+  if (!p) {
     return;
   }
 
-  const targets = collectTargets( p );
+  const targets = collectTargets(p);
 
-  if ( targets.length === 0 ) {
+  if (targets.length === 0) {
     // Nothing draggable on screen — drop stale overrides so a removed item's
     // ghost position can't resurface if items are re-added.
-    if ( !activeDrag ) {
+    if (!activeDrag) {
       overrides.clear();
     }
 
@@ -1012,58 +856,37 @@ function drawAffordance() {
   const hovers = new Set();
   const grabbed = new Set();
 
-  targets.forEach( (
-    target, index
-  ) => {
-    if (
-      activeDrag &&
-      target.scope === activeDrag.scope &&
-      target.index === activeDrag.index
-    ) {
-      grabbed.add( index );
+  targets.forEach((target, index) => {
+    if (activeDrag && target.scope === activeDrag.scope && target.index === activeDrag.index) {
+      grabbed.add(index);
     }
-  } );
+  });
 
-  if ( !activeDrag && hoverPoint ) {
-    const hit = hitTest(
-      hoverPoint,
-      targets
-    );
+  if (!activeDrag && hoverPoint) {
+    const hit = hitTest(hoverPoint, targets);
 
-    if ( hit !== -1 ) {
-      hovers.add( hit );
+    if (hit !== -1) {
+      hovers.add(hit);
     }
   }
 
-  if ( hovers.size === 0 && grabbed.size === 0 ) {
+  if (hovers.size === 0 && grabbed.size === 0) {
     return;
   }
 
   // Outline the grabbable surface itself — the item's visible rectangle —
   // so the affordance shows exactly what a press will pick up. Anchor circle
   // only for items without reported bounds (a renderer that reported none).
-  const outline = (
-    target, color, weight
-  ) => {
-    p.stroke( ...color );
-    p.strokeWeight( weight );
+  const outline = (target, color, weight) => {
+    p.stroke(...color);
+    p.strokeWeight(weight);
 
-    if ( target.bounds ) {
+    if (target.bounds) {
       const pad = boundsPadding() / 2;
 
-      p.rect(
-        target.bounds.x - pad,
-        target.bounds.y - pad,
-        target.bounds.w + pad * 2,
-        target.bounds.h + pad * 2,
-        6
-      );
+      p.rect(target.bounds.x - pad, target.bounds.y - pad, target.bounds.w + pad * 2, target.bounds.h + pad * 2, 6);
     } else {
-      p.circle(
-        target.x,
-        target.y,
-        grabRadius()
-      );
+      p.circle(target.x, target.y, grabRadius());
     }
   };
 
@@ -1076,133 +899,64 @@ function drawAffordance() {
   // of numbers; with it, the outline says what you can grab and the anchor says
   // what the numbers mean. Sized in SCREEN pixels (like the pick-up radius) so
   // it stays legible whatever the canvas buffer size.
-  const anchor = (
-    target, color, weight
-  ) => {
+  const anchor = (target, color, weight) => {
     const scale = getCanvasDisplayScale();
     const ring = ANCHOR_RING_SCREEN_PX * scale;
     const arm = ANCHOR_ARM_SCREEN_PX * scale;
 
-    p.stroke( ...color );
-    p.strokeWeight( weight );
+    p.stroke(...color);
+    p.strokeWeight(weight);
 
     // Leader line to the nearest edge of the drawn rectangle when the anchor
     // falls outside it, so the marker reads as part of the item and not as a
     // second, unrelated thing on the canvas.
-    if ( target.bounds ) {
-      const nearestX = Math.min(
-        Math.max(
-          target.x,
-          target.bounds.x
-        ),
-        target.bounds.x + target.bounds.w
-      );
-      const nearestY = Math.min(
-        Math.max(
-          target.y,
-          target.bounds.y
-        ),
-        target.bounds.y + target.bounds.h
-      );
+    if (target.bounds) {
+      const nearestX = Math.min(Math.max(target.x, target.bounds.x), target.bounds.x + target.bounds.w);
+      const nearestY = Math.min(Math.max(target.y, target.bounds.y), target.bounds.y + target.bounds.h);
 
-      if ( nearestX !== target.x || nearestY !== target.y ) {
-        p.line(
-          target.x,
-          target.y,
-          nearestX,
-          nearestY
-        );
+      if (nearestX !== target.x || nearestY !== target.y) {
+        p.line(target.x, target.y, nearestX, nearestY);
       }
     }
 
-    p.line(
-      target.x - arm,
-      target.y,
-      target.x + arm,
-      target.y
-    );
-    p.line(
-      target.x,
-      target.y - arm,
-      target.x,
-      target.y + arm
-    );
-    p.circle(
-      target.x,
-      target.y,
-      ring
-    );
+    p.line(target.x - arm, target.y, target.x + arm, target.y);
+    p.line(target.x, target.y - arm, target.x, target.y + arm);
+    p.circle(target.x, target.y, ring);
   };
 
   p.push();
   p.noFill();
 
-  hovers.forEach( ( index ) => {
-    outline(
-      targets[ index ],
-      HOVER_COLOR,
-      2
-    );
-    anchor(
-      targets[ index ],
-      HOVER_COLOR,
-      1.5
-    );
-  } );
+  hovers.forEach((index) => {
+    outline(targets[index], HOVER_COLOR, 2);
+    anchor(targets[index], HOVER_COLOR, 1.5);
+  });
 
-  grabbed.forEach( ( index ) => {
-    outline(
-      targets[ index ],
-      GRAB_COLOR,
-      3
-    );
-    anchor(
-      targets[ index ],
-      GRAB_COLOR,
-      2
-    );
-  } );
+  grabbed.forEach((index) => {
+    outline(targets[index], GRAB_COLOR, 3);
+    anchor(targets[index], GRAB_COLOR, 2);
+  });
 
   p.pop();
 }
 
 function detachDom() {
-  if ( domListeners && typeof window !== "undefined" ) {
-    window.removeEventListener(
-      "pointerdown",
-      domListeners.down,
-      {
-        capture: true
-      }
-    );
-    window.removeEventListener(
-      "pointermove",
-      domListeners.move,
-      {
-        capture: true
-      }
-    );
-    window.removeEventListener(
-      "pointerup",
-      domListeners.up,
-      {
-        capture: true
-      }
-    );
-    window.removeEventListener(
-      "pointercancel",
-      domListeners.up,
-      {
-        capture: true
-      }
-    );
-    window.removeEventListener(
-      "contextmenu",
-      domListeners.menu,
-      {
-        capture: true
-      }
-    );
+  if (domListeners && typeof window !== "undefined") {
+    window.removeEventListener("pointerdown", domListeners.down, {
+      capture: true,
+    });
+    window.removeEventListener("pointermove", domListeners.move, {
+      capture: true,
+    });
+    window.removeEventListener("pointerup", domListeners.up, {
+      capture: true,
+    });
+    window.removeEventListener("pointercancel", domListeners.up, {
+      capture: true,
+    });
+    window.removeEventListener("contextmenu", domListeners.menu, {
+      capture: true,
+    });
   }
 
   domListeners = null;
@@ -1224,53 +978,30 @@ export function registerContentDrag() {
   // Re-arm from a clean slate: the previous sketch's listeners are orphaned.
   detachDom();
 
-  if ( typeof window !== "undefined" ) {
+  if (typeof window !== "undefined") {
     domListeners = {
       down: onPointerDown,
       move: onPointerMove,
       up: onPointerUp,
-      menu: onContextMenu
+      menu: onContextMenu,
     };
-    window.addEventListener(
-      "pointerdown",
-      domListeners.down,
-      {
-        capture: true
-      }
-    );
-    window.addEventListener(
-      "pointermove",
-      domListeners.move,
-      {
-        capture: true
-      }
-    );
-    window.addEventListener(
-      "pointerup",
-      domListeners.up,
-      {
-        capture: true
-      }
-    );
-    window.addEventListener(
-      "pointercancel",
-      domListeners.up,
-      {
-        capture: true
-      }
-    );
-    window.addEventListener(
-      "contextmenu",
-      domListeners.menu,
-      {
-        capture: true
-      }
-    );
+    window.addEventListener("pointerdown", domListeners.down, {
+      capture: true,
+    });
+    window.addEventListener("pointermove", domListeners.move, {
+      capture: true,
+    });
+    window.addEventListener("pointerup", domListeners.up, {
+      capture: true,
+    });
+    window.addEventListener("pointercancel", domListeners.up, {
+      capture: true,
+    });
+    window.addEventListener("contextmenu", domListeners.menu, {
+      capture: true,
+    });
   }
 
   unregisterPostDraw?.();
-  unregisterPostDraw = events.register(
-    "post-draw",
-    drawAffordance
-  );
+  unregisterPostDraw = events.register("post-draw", drawAffordance);
 }

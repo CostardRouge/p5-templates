@@ -1,35 +1,25 @@
-
 export const formValues = {
   layout: {
     xCount: 1,
     yCount: 1,
     sizeDivisor: 3.5,
-    axis: "vertical-third" as
-      | "vertical"
-      | "horizontal"
-      | "horizontal-narrow"
-      | "horizontal-third"
-      | "vertical-third"
+    axis: "vertical-third" as "vertical" | "horizontal" | "horizontal-narrow" | "horizontal-third" | "vertical-third",
   },
   spiral: {
     lerpSteps: 350,
     waveAmplitudeDivisor: 1.5,
-    circleSize: 120
+    circleSize: 120,
   },
   motion: {
     angleModSpeed: 1,
     waveTimeScale: 2,
     timeMin: -8,
-    timeMax: 8
+    timeMax: 8,
   },
   colors: {
-    hueSpeed: 1
+    hueSpeed: 1,
   },
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -42,21 +32,21 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 10,
-        step: 1
+        step: 1,
       },
       yCount: {
         label: "Y count",
         component: "slider",
         min: 1,
         max: 10,
-        step: 1
+        step: 1,
       },
       sizeDivisor: {
         label: "Size divisor",
         component: "slider",
         min: 1,
         max: 12,
-        step: 0.1
+        step: 0.1,
       },
       axis: {
         label: "Axis",
@@ -64,27 +54,27 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Vertical",
-            value: "vertical"
+            value: "vertical",
           },
           {
             label: "Horizontal",
-            value: "horizontal"
+            value: "horizontal",
           },
           {
             label: "Horizontal narrow",
-            value: "horizontal-narrow"
+            value: "horizontal-narrow",
           },
           {
             label: "Horizontal third",
-            value: "horizontal-third"
+            value: "horizontal-third",
           },
           {
             label: "Vertical third",
-            value: "vertical-third"
-          }
-        ]
-      }
-    }
+            value: "vertical-third",
+          },
+        ],
+      },
+    },
   },
   spiral: {
     component: "nested-object",
@@ -95,23 +85,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 20,
         max: 2000,
-        step: 1
+        step: 1,
       },
       waveAmplitudeDivisor: {
         label: "Wave amplitude divisor",
         component: "slider",
         min: 0.2,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       circleSize: {
         label: "Circle size",
         component: "slider",
         min: 1,
         max: 500,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   motion: {
     component: "nested-object",
@@ -122,30 +112,30 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       waveTimeScale: {
         label: "Wave time scale",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       timeMin: {
         label: "Inner time min",
         component: "slider",
         min: -30,
         max: 0,
-        step: 0.1
+        step: 0.1,
       },
       timeMax: {
         label: "Inner time max",
         component: "slider",
         min: 0,
         max: 30,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -156,12 +146,12 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

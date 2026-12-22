@@ -8,7 +8,7 @@ export const formValues = {
     growth: 1.16,
     gain: 0.72,
     speed: 3,
-    seed: 7
+    seed: 7,
   },
   light: {
     focus: 1.25,
@@ -21,35 +21,19 @@ export const formValues = {
     glintSharpness: 9000,
     steepness: 0.35,
     sunTilt: 50,
-    sunDirection: 40
+    sunDirection: 40,
   },
   pool: {
     refraction: 0.02,
-    tint: [
-      120,
-      225,
-      235
-    ],
+    tint: [120, 225, 235],
     tintAmount: 0.55,
     tileSize: 0.085,
     grout: 0.004,
-    tileColor: [
-      88,
-      196,
-      226
-    ],
-    accentColor: [
-      38,
-      120,
-      196
-    ],
+    tileColor: [88, 196, 226],
+    accentColor: [38, 120, 196],
     accentShare: 0.14,
-    groutColor: [
-      214,
-      240,
-      246
-    ],
-    variation: 0.12
+    groutColor: [214, 240, 246],
+    variation: 0.12,
   },
   frame: {
     zoom: 1,
@@ -58,11 +42,11 @@ export const formValues = {
     breath: 0.02,
     driftCycles: 1,
     vignette: 0.5,
-    exposure: 1.2
+    exposure: 1.2,
   },
   quality: {
-    renderScale: 1
-  }
+    renderScale: 1,
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -75,44 +59,44 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.3,
         max: 8,
-        step: 0.05
+        step: 0.05,
       },
       detail: {
         label: "Detail (ripple components)",
         component: "slider",
         min: 2,
         max: 40,
-        step: 1
+        step: 1,
       },
       growth: {
         label: "How much finer each next ripple is",
         component: "slider",
         min: 1.02,
         max: 1.6,
-        step: 0.005
+        step: 0.005,
       },
       gain: {
         label: "How much lower each next ripple is",
         component: "slider",
         min: 0.4,
         max: 1,
-        step: 0.005
+        step: 0.005,
       },
       speed: {
         label: "Speed (turns per loop of the longest ripple)",
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       seed: {
         label: "Seed (another pool)",
         component: "slider",
         min: 0,
         max: 50,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   light: {
     component: "nested-object",
@@ -123,79 +107,79 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       softness: {
         label: "Softness (blunts the brightest lines)",
         component: "slider",
         min: 0.005,
         max: 1,
-        step: 0.005
+        step: 0.005,
       },
       contrast: {
         label: "Contrast (thins the net)",
         component: "slider",
         min: 0.3,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       dispersion: {
         label: "Dispersion (colour fringes along the lines)",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.005
+        step: 0.005,
       },
       sunlight: {
         label: "Sunlight (the net's brightness)",
         component: "slider",
         min: 0,
         max: 4,
-        step: 0.01
+        step: 0.01,
       },
       ambient: {
         label: "Ambient (what the floor gets between the lines)",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       glints: {
         label: "Glints (the sun off the surface)",
         component: "slider",
         min: 0,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       glintSharpness: {
         label: "Glint sharpness",
         component: "slider",
         min: 20,
         max: 20000,
-        step: 10
+        step: 10,
       },
       steepness: {
         label: "Surface steepness (for the glints)",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       sunTilt: {
         label: "Sun tilt (\u00b0 from straight overhead)",
         component: "slider",
         min: 0,
         max: 60,
-        step: 0.5
+        step: 0.5,
       },
       sunDirection: {
         label: "Sun direction (\u00b0)",
         component: "slider",
         min: -180,
         max: 180,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   pool: {
     component: "nested-object",
@@ -206,60 +190,60 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.2,
-        step: 0.001
+        step: 0.001,
       },
       tint: {
         label: "Water colour",
-        component: "color"
+        component: "color",
       },
       tintAmount: {
         label: "Water colour amount",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       tileSize: {
         label: "Tile size (\u00d7 the canvas height)",
         component: "slider",
         min: 0.02,
         max: 1,
-        step: 0.005
+        step: 0.005,
       },
       grout: {
         label: "Grout width",
         component: "slider",
         min: 0,
         max: 0.03,
-        step: 0.0005
+        step: 0.0005,
       },
       tileColor: {
         label: "Tile colour",
-        component: "color"
+        component: "color",
       },
       accentColor: {
         label: "Accent tile colour",
-        component: "color"
+        component: "color",
       },
       accentShare: {
         label: "Share of accent tiles",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       groutColor: {
         label: "Grout colour",
-        component: "color"
+        component: "color",
       },
       variation: {
         label: "Tile-to-tile variation",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   frame: {
     component: "nested-object",
@@ -270,51 +254,51 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.3,
         max: 4,
-        step: 0.01
+        step: 0.01,
       },
       rotation: {
         label: "Rotation (\u00b0)",
         component: "slider",
         min: -180,
         max: 180,
-        step: 1
+        step: 1,
       },
       sway: {
         label: "Sway (\u00b0 of slow turn)",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       breath: {
         label: "Breath (slow zoom in and out)",
         component: "slider",
         min: 0,
         max: 0.2,
-        step: 0.005
+        step: 0.005,
       },
       driftCycles: {
         label: "Sways per loop",
         component: "slider",
         min: 0,
         max: 4,
-        step: 1
+        step: 1,
       },
       vignette: {
         label: "Vignette",
         component: "slider",
         min: 0,
         max: 1.5,
-        step: 0.01
+        step: 0.01,
       },
       exposure: {
         label: "Exposure",
         component: "slider",
         min: 0.2,
         max: 4,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   quality: {
     component: "nested-object",
@@ -325,8 +309,8 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.3,
         max: 1,
-        step: 0.05
-      }
-    }
-  }
+        step: 0.05,
+      },
+    },
+  },
 };

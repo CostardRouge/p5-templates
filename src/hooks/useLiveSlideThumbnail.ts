@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  useCallback, useSyncExternalStore
-} from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 export const LIVE_SLIDE_THUMBNAIL_KEY = "sketchbook:live-slide-thumbnail";
 
@@ -15,37 +13,34 @@ let hydrated = false;
 const listeners = new Set<() => void>();
 
 function hydrate() {
-  if ( hydrated || typeof window === "undefined" ) {
+  if (hydrated || typeof window === "undefined") {
     return;
   }
 
   hydrated = true;
 
   try {
-    const raw = localStorage.getItem( LIVE_SLIDE_THUMBNAIL_KEY );
+    const raw = localStorage.getItem(LIVE_SLIDE_THUMBNAIL_KEY);
 
-    if ( raw === null ) {
+    if (raw === null) {
       return;
     }
 
-    const parsed = JSON.parse( raw ) as unknown;
+    const parsed = JSON.parse(raw) as unknown;
 
-    if ( typeof parsed === "boolean" ) {
+    if (typeof parsed === "boolean") {
       live = parsed;
     }
-  } catch( error ) {
-    console.warn(
-      `Failed to read ${ LIVE_SLIDE_THUMBNAIL_KEY } from localStorage:`,
-      error
-    );
+  } catch (error) {
+    console.warn(`Failed to read ${LIVE_SLIDE_THUMBNAIL_KEY} from localStorage:`, error);
   }
 }
 
-function subscribe( listener: () => void ) {
-  listeners.add( listener );
+function subscribe(listener: () => void) {
+  listeners.add(listener);
 
   return () => {
-    listeners.delete( listener );
+    listeners.delete(listener);
   };
 }
 
@@ -63,26 +58,20 @@ export function getLiveSlideThumbnail(): boolean {
   return getSnapshot();
 }
 
-export function setLiveSlideThumbnail( next: boolean ): void {
+export function setLiveSlideThumbnail(next: boolean): void {
   live = next;
 
   try {
-    localStorage.setItem(
-      LIVE_SLIDE_THUMBNAIL_KEY,
-      JSON.stringify( next )
-    );
-  } catch( error ) {
-    console.warn(
-      `Failed to save ${ LIVE_SLIDE_THUMBNAIL_KEY } to localStorage:`,
-      error
-    );
+    localStorage.setItem(LIVE_SLIDE_THUMBNAIL_KEY, JSON.stringify(next));
+  } catch (error) {
+    console.warn(`Failed to save ${LIVE_SLIDE_THUMBNAIL_KEY} to localStorage:`, error);
   }
 
-  listeners.forEach( ( listener ) => listener() );
+  listeners.forEach((listener) => listener());
 }
 
-export function subscribeLiveSlideThumbnail( listener: () => void ): () => void {
-  return subscribe( listener );
+export function subscribeLiveSlideThumbnail(listener: () => void): () => void {
+  return subscribe(listener);
 }
 
 /** Test-only: reset the module-level store between test cases. */
@@ -97,19 +86,12 @@ export function __resetLiveSlideThumbnail() {
  * replaced the `LIVE_THUMBNAIL` build flag.
  */
 export function useLiveSlideThumbnail() {
-  const liveSlideThumbnail = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot
-  );
+  const liveSlideThumbnail = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const toggleLiveSlideThumbnail = useCallback(
-    () => setLiveSlideThumbnail( !getSnapshot() ),
-    []
-  );
+  const toggleLiveSlideThumbnail = useCallback(() => setLiveSlideThumbnail(!getSnapshot()), []);
 
   return {
     liveSlideThumbnail,
-    toggleLiveSlideThumbnail
+    toggleLiveSlideThumbnail,
   };
 }

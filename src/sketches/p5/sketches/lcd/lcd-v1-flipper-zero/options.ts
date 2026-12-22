@@ -1,32 +1,32 @@
 const sceneOptions = [
   {
     label: "Cycle through the screens",
-    value: "cycle"
+    value: "cycle",
   },
   {
     label: "Main menu",
-    value: "menu"
+    value: "menu",
   },
   {
     label: "Frequency analyzer",
-    value: "scanner"
+    value: "scanner",
   },
   {
     label: "Raw signal capture",
-    value: "signal"
+    value: "signal",
   },
   {
     label: "Card reader",
-    value: "reader"
+    value: "reader",
   },
   {
     label: "Typed message",
-    value: "message"
+    value: "message",
   },
   {
     label: "Dithered plasma",
-    value: "plasma"
-  }
+    value: "plasma",
+  },
 ];
 
 export const formValues = {
@@ -38,15 +38,15 @@ export const formValues = {
       signal: true,
       reader: true,
       message: true,
-      plasma: true
+      plasma: true,
     },
     transition: 0.15,
     invert: false,
-    seed: 7
+    seed: 7,
   },
   message: {
     text: "Hack the planet!",
-    scale: 2
+    scale: 2,
   },
   display: {
     fill: 0.88,
@@ -56,35 +56,19 @@ export const formValues = {
     shadowOpacity: 0.28,
     persistence: 0.22,
     vignette: 0.35,
-    glare: 0.1
+    glare: 0.1,
   },
   bezel: {
     enabled: true,
     padding: 6,
     radius: 5,
-    color: [
-      28,
-      28,
-      30
-    ] as number[]
+    color: [28, 28, 30] as number[],
   },
   colors: {
-    backlight: [
-      255,
-      130,
-      0
-    ] as number[],
-    ink: [
-      22,
-      12,
-      4
-    ] as number[],
-    background: [
-      14,
-      14,
-      16
-    ] as number[]
-  }
+    backlight: [255, 130, 0] as number[],
+    ink: [22, 12, 4] as number[],
+    background: [14, 14, 16] as number[],
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -95,7 +79,7 @@ export const formConfiguration: Record<string, any> = {
       scene: {
         label: "Screen",
         component: "select",
-        options: sceneOptions
+        options: sceneOptions,
       },
       include: {
         component: "nested-object",
@@ -103,49 +87,49 @@ export const formConfiguration: Record<string, any> = {
         fields: {
           menu: {
             label: "Main menu",
-            component: "checkbox"
+            component: "checkbox",
           },
           scanner: {
             label: "Frequency analyzer",
-            component: "checkbox"
+            component: "checkbox",
           },
           signal: {
             label: "Raw signal capture",
-            component: "checkbox"
+            component: "checkbox",
           },
           reader: {
             label: "Card reader",
-            component: "checkbox"
+            component: "checkbox",
           },
           message: {
             label: "Typed message",
-            component: "checkbox"
+            component: "checkbox",
           },
           plasma: {
             label: "Dithered plasma",
-            component: "checkbox"
-          }
-        }
+            component: "checkbox",
+          },
+        },
       },
       transition: {
         label: "Dissolve (share of each screen)",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       invert: {
         label: "Invert (light pixels on dark)",
-        component: "checkbox"
+        component: "checkbox",
       },
       seed: {
         label: "Seed (codes, noise, card ID)",
         component: "slider",
         min: 0,
         max: 999,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   message: {
     component: "nested-object",
@@ -153,16 +137,16 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       text: {
         label: "Text",
-        component: "text"
+        component: "text",
       },
       scale: {
         label: "Text scale (shrinks to fit)",
         component: "slider",
         min: 1,
         max: 4,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   display: {
     component: "nested-object",
@@ -173,58 +157,58 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.2,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       gap: {
         label: "Pixel gap",
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.01
+        step: 0.01,
       },
       unlit: {
         label: "Unlit pixel visibility",
         component: "slider",
         min: 0,
         max: 0.3,
-        step: 0.01
+        step: 0.01,
       },
       shadow: {
         label: "Pixel shadow offset",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       shadowOpacity: {
         label: "Pixel shadow opacity",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       persistence: {
         label: "Persistence (slow crystal smear)",
         component: "slider",
         min: 0,
         max: 0.8,
-        step: 0.01
+        step: 0.01,
       },
       vignette: {
         label: "Backlight falloff",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       glare: {
         label: "Glass glare",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   bezel: {
     component: "nested-object",
@@ -232,27 +216,27 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Show bezel",
-        component: "checkbox"
+        component: "checkbox",
       },
       padding: {
         label: "Padding (in LCD pixels)",
         component: "slider",
         min: 0,
         max: 24,
-        step: 1
+        step: 1,
       },
       radius: {
         label: "Corner radius (in LCD pixels)",
         component: "slider",
         min: 0,
         max: 24,
-        step: 0.5
+        step: 0.5,
       },
       color: {
         label: "Color",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -260,16 +244,16 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       backlight: {
         label: "Backlight",
-        component: "color"
+        component: "color",
       },
       ink: {
         label: "Pixels",
-        component: "color"
+        component: "color",
       },
       background: {
         label: "Background",
-        component: "color"
-      }
-    }
-  }
+        component: "color",
+      },
+    },
+  },
 };

@@ -12,42 +12,42 @@
 export const PALETTE_OPTIONS = [
   {
     value: "rainbow",
-    label: "Rainbow"
+    label: "Rainbow",
   },
   {
     value: "rainbow-trip",
-    label: "Rainbow trip"
+    label: "Rainbow trip",
   },
   {
     value: "purple",
-    label: "Purple"
+    label: "Purple",
   },
   {
     value: "pink",
-    label: "Pink"
+    label: "Pink",
   },
   {
     value: "red",
-    label: "Red"
+    label: "Red",
   },
   {
     value: "gold",
-    label: "Gold"
+    label: "Gold",
   },
   {
     value: "ember",
-    label: "Ember"
+    label: "Ember",
   },
   {
     value: "ocean",
-    label: "Ocean"
-  }
+    label: "Ocean",
+  },
 ];
 
 export function getPaletteSelectField() {
   return {
     component: "select",
     label: "Palette",
-    options: PALETTE_OPTIONS
+    options: PALETTE_OPTIONS,
   };
 }

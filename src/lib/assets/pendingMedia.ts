@@ -17,15 +17,12 @@ const inFlight = new Set<Promise<unknown>>();
  * Register a media-related promise. The same promise can be tracked more
  * than once; each registration is tracked independently.
  */
-export function trackPendingMedia<T>( promise: Promise<T> ): Promise<T> {
-  inFlight.add( promise );
+export function trackPendingMedia<T>(promise: Promise<T>): Promise<T> {
+  inFlight.add(promise);
 
-  const remove = () => inFlight.delete( promise );
+  const remove = () => inFlight.delete(promise);
 
-  promise.then(
-    remove,
-    remove
-  );
+  promise.then(remove, remove);
 
   return promise;
 }
@@ -36,9 +33,9 @@ export function trackPendingMedia<T>( promise: Promise<T> ): Promise<T> {
  * keeps draining until the set is empty).
  */
 export async function awaitPendingMedia(): Promise<void> {
-  while ( inFlight.size > 0 ) {
-    const snapshot = Array.from( inFlight );
+  while (inFlight.size > 0) {
+    const snapshot = Array.from(inFlight);
 
-    await Promise.allSettled( snapshot );
+    await Promise.allSettled(snapshot);
   }
 }

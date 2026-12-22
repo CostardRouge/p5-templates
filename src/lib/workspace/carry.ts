@@ -1,21 +1,9 @@
-import {
-  readCampaigns
-} from "@/lib/planner/campaignStore";
-import {
-  readChoices
-} from "@/lib/planner/planStore";
-import {
-  readConnection, type PostizConnection
-} from "@/lib/postiz/store";
-import {
-  readDraft, type Publication
-} from "@/lib/postiz/publishStore";
-import {
-  readLevel
-} from "@/lib/stats/settings";
-import {
-  readStats, STATS_KEY
-} from "@/lib/stats/store";
+import { readCampaigns } from "@/lib/planner/campaignStore";
+import { readChoices } from "@/lib/planner/planStore";
+import { readConnection, type PostizConnection } from "@/lib/postiz/store";
+import { readDraft, type Publication } from "@/lib/postiz/publishStore";
+import { readLevel } from "@/lib/stats/settings";
+import { readStats, STATS_KEY } from "@/lib/stats/store";
 
 /**
  * What a browser hands another one besides its gallery: the Plan, the
@@ -58,171 +46,154 @@ export interface CarryOutcome {
   postizPending: boolean;
 }
 
-function carriedKey( key: string ): boolean {
-  return key === PLAN_KEY || key === CAMPAIGNS_KEY || key === STATS_KEY || key === LEVEL_KEY || key === POSTIZ_KEY
-    || key.startsWith( PUBLISH_PREFIX ) || key.startsWith( VARIANTS_PREFIX );
+function carriedKey(key: string): boolean {
+  return (
+    key === PLAN_KEY ||
+    key === CAMPAIGNS_KEY ||
+    key === STATS_KEY ||
+    key === LEVEL_KEY ||
+    key === POSTIZ_KEY ||
+    key.startsWith(PUBLISH_PREFIX) ||
+    key.startsWith(VARIANTS_PREFIX)
+  );
 }
 
-function parse( raw: string | null ): unknown {
+function parse(raw: string | null): unknown {
   try {
-    return raw === null ? undefined : JSON.parse( raw );
+    return raw === null ? undefined : JSON.parse(raw);
   } catch {
     return undefined;
   }
 }
 
-function record( raw: unknown ): Record<string, unknown> {
-  return raw && typeof raw === "object" && !Array.isArray( raw ) ? raw as Record<string, unknown> : {};
+function record(raw: unknown): Record<string, unknown> {
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
 }
 
 /** A connection minus its key, or null. Pure. */
-export function withoutKey( raw: unknown ): CarriedPostiz | null {
+export function withoutKey(raw: unknown): CarriedPostiz | null {
   // The reader insists on a key; lend it one so the rest is checked the same way.
-  const conn = readConnection( {
-    ...record( raw ),
-    apiKey: "-"
-  } );
+  const conn = readConnection({
+    ...record(raw),
+    apiKey: "-",
+  });
 
-  if ( !conn ) {
+  if (!conn) {
     return null;
   }
 
-  const {
-    apiKey: _apiKey, ...rest
-  } = conn;
+  const { apiKey: _apiKey, ...rest } = conn;
 
   return rest;
 }
 
 /** Everything this browser carries, read from `storage`. */
-export function collectCarried( storage: Storage ): Carried {
+export function collectCarried(storage: Storage): Carried {
   const out: Carried = {};
 
-  for ( let i = 0; i < storage.length; i++ ) {
-    const key = storage.key( i );
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
 
-    if ( !key || !carriedKey( key ) ) {
+    if (!key || !carriedKey(key)) {
       continue;
     }
 
-    const value = parse( storage.getItem( key ) );
+    const value = parse(storage.getItem(key));
 
-    if ( value === undefined ) {
+    if (value === undefined) {
       continue;
     }
-    if ( key === POSTIZ_KEY ) {
-      const conn = withoutKey( value );
+    if (key === POSTIZ_KEY) {
+      const conn = withoutKey(value);
 
-      if ( conn ) {
-        out[ key ] = conn;
+      if (conn) {
+        out[key] = conn;
       }
       continue;
     }
-    out[ key ] = value;
+    out[key] = value;
   }
 
   return out;
 }
 
 /** An archive's `local` section read back: only carried keys, as an object. Pure. */
-export function readCarried( raw: unknown ): Carried {
-  return Object.fromEntries( Object.entries( record( raw ) ).filter( ( [
-    key
-  ] ) => carriedKey( key ) ) );
+export function readCarried(raw: unknown): Carried {
+  return Object.fromEntries(Object.entries(record(raw)).filter(([key]) => carriedKey(key)));
 }
 
-function publicationsOf( raw: unknown ): Publication[] {
-  const list = record( raw ).publications;
+function publicationsOf(raw: unknown): Publication[] {
+  const list = record(raw).publications;
 
-  return Array.isArray( list ) ? list.filter( ( p ): p is Publication => {
-    const r = record( p );
+  return Array.isArray(list)
+    ? list.filter((p): p is Publication => {
+        const r = record(p);
 
-    return Array.isArray( r.postIds ) && typeof r.sentAt === "number";
-  } ) : [];
+        return Array.isArray(r.postIds) && typeof r.sentAt === "number";
+      })
+    : [];
 }
 
 /** A send's identity: its Postiz posts, else the instant it left. */
-function sendId( p: Publication ): string {
-  return p.postIds.length ? p.postIds.join( "," ) : `at:${ p.sentAt }`;
+function sendId(p: Publication): string {
+  return p.postIds.length ? p.postIds.join(",") : `at:${p.sentAt}`;
 }
 
 /** This browser's sends plus the carried ones it lacks, oldest first, capped as the store caps them. Pure. */
-export function mergePublications(
-  here: readonly Publication[], carried: readonly Publication[]
-): Publication[] {
-  const seen = new Set( here.map( sendId ) );
+export function mergePublications(here: readonly Publication[], carried: readonly Publication[]): Publication[] {
+  const seen = new Set(here.map(sendId));
 
-  return [
-    ...here,
-    ...carried.filter( ( p ) => !seen.has( sendId( p ) ) )
-  ].sort( (
-    a, b
-  ) => a.sentAt - b.sentAt ).slice( -MAX_PUBLICATIONS );
+  return [...here, ...carried.filter((p) => !seen.has(sendId(p)))]
+    .sort((a, b) => a.sentAt - b.sentAt)
+    .slice(-MAX_PUBLICATIONS);
 }
 
 /**
  * The value to store for `key`, given what this browser has (`undefined` when
  * nothing) and what came; `undefined` back means leave the key as it is. Pure.
  */
-export function mergeOne(
-  key: string, here: unknown, carried: unknown, now: number
-): unknown {
-  if ( key.startsWith( PUBLISH_PREFIX ) ) {
-    const draft = readDraft( record( here === undefined ? carried : here ).draft );
-    const publications = mergePublications(
-      publicationsOf( here ),
-      publicationsOf( carried )
-    );
+export function mergeOne(key: string, here: unknown, carried: unknown, now: number): unknown {
+  if (key.startsWith(PUBLISH_PREFIX)) {
+    const draft = readDraft(record(here === undefined ? carried : here).draft);
+    const publications = mergePublications(publicationsOf(here), publicationsOf(carried));
 
     return {
       draft,
-      publications
+      publications,
     };
   }
-  if ( key === STATS_KEY ) {
-    const mine = readStats( here );
-    const theirs = readStats( carried );
+  if (key === STATS_KEY) {
+    const mine = readStats(here);
+    const theirs = readStats(carried);
 
     return {
       ...mine,
       posts: {
         ...theirs.posts,
-        ...mine.posts
-      }
+        ...mine.posts,
+      },
     };
   }
-  if ( key === CAMPAIGNS_KEY ) {
-    const mine = readCampaigns(
-      here,
-      now
-    );
-    const ids = new Set( mine.map( ( c ) => c.id ) );
+  if (key === CAMPAIGNS_KEY) {
+    const mine = readCampaigns(here, now);
+    const ids = new Set(mine.map((c) => c.id));
 
     return {
-      campaigns: [
-        ...mine,
-        ...readCampaigns(
-          carried,
-          now
-        ).filter( ( c ) => !ids.has( c.id ) )
-      ]
+      campaigns: [...mine, ...readCampaigns(carried, now).filter((c) => !ids.has(c.id))],
     };
   }
   // Below: one whole value, never merged — this browser's wins when it has one.
-  if ( here !== undefined ) {
+  if (here !== undefined) {
     return undefined;
   }
-  if ( key === PLAN_KEY ) {
-    return readChoices(
-      carried,
-      now
-    );
+  if (key === PLAN_KEY) {
+    return readChoices(carried, now);
   }
-  if ( key === LEVEL_KEY ) {
-    return readLevel( carried );
+  if (key === LEVEL_KEY) {
+    return readLevel(carried);
   }
-  if ( key.startsWith( VARIANTS_PREFIX ) ) {
-    return Array.isArray( carried ) ? carried : undefined;
+  if (key.startsWith(VARIANTS_PREFIX)) {
+    return Array.isArray(carried) ? carried : undefined;
   }
 
   return undefined;
@@ -234,81 +205,57 @@ export function mergeOne(
  * and usual formats it lacks are added; with none, the settings wait under
  * `PENDING_POSTIZ_KEY` for the key to be pasted.
  */
-export function applyCarried(
-  storage: Storage, carried: Carried, now: number = Date.now()
-): CarryOutcome {
+export function applyCarried(storage: Storage, carried: Carried, now: number = Date.now()): CarryOutcome {
   const written: string[] = [];
   let postizPending = false;
-  const put = (
-    key: string, value: unknown
-  ) => {
-    const text = JSON.stringify( value );
+  const put = (key: string, value: unknown) => {
+    const text = JSON.stringify(value);
 
-    if ( storage.getItem( key ) !== text ) {
-      storage.setItem(
-        key,
-        text
-      );
-      written.push( key );
+    if (storage.getItem(key) !== text) {
+      storage.setItem(key, text);
+      written.push(key);
     }
   };
 
-  for ( const [
-    key,
-    value
-  ] of Object.entries( readCarried( carried ) ) ) {
-    if ( key === POSTIZ_KEY ) {
-      const theirs = withoutKey( value );
+  for (const [key, value] of Object.entries(readCarried(carried))) {
+    if (key === POSTIZ_KEY) {
+      const theirs = withoutKey(value);
 
-      if ( !theirs ) {
+      if (!theirs) {
         continue;
       }
 
-      const mine = readConnection( parse( storage.getItem( POSTIZ_KEY ) ) );
+      const mine = readConnection(parse(storage.getItem(POSTIZ_KEY)));
 
-      if ( !mine ) {
-        put(
-          PENDING_POSTIZ_KEY,
-          theirs
-        );
+      if (!mine) {
+        put(PENDING_POSTIZ_KEY, theirs);
         postizPending = true;
-      } else if ( mine.apiBase === theirs.apiBase ) {
-        put(
-          POSTIZ_KEY,
-          {
-            ...mine,
-            handles: {
-              ...theirs.handles,
-              ...mine.handles
-            },
-            usual: {
-              ...theirs.usual,
-              ...mine.usual
-            }
-          }
-        );
+      } else if (mine.apiBase === theirs.apiBase) {
+        put(POSTIZ_KEY, {
+          ...mine,
+          handles: {
+            ...theirs.handles,
+            ...mine.handles,
+          },
+          usual: {
+            ...theirs.usual,
+            ...mine.usual,
+          },
+        });
       }
       continue;
     }
 
-    const next = mergeOne(
-      key,
-      parse( storage.getItem( key ) ),
-      value,
-      now
-    );
+    const next = mergeOne(key, parse(storage.getItem(key)), value, now);
 
-    if ( next !== undefined ) {
-      put(
-        key,
-        next
-      );
+    if (next !== undefined) {
+      put(key, next);
     }
   }
 
   return {
     written,
-    postizPending
+    postizPending,
   };
 }
 
@@ -319,85 +266,66 @@ export function applyCarried(
  * decided. The Postiz connection keeps this browser's key; with no connection
  * here, it waits under `PENDING_POSTIZ_KEY` as an import does.
  */
-export function writeCarried(
-  storage: Storage, merged: Carried
-): CarryOutcome {
+export function writeCarried(storage: Storage, merged: Carried): CarryOutcome {
   const written: string[] = [];
   let postizPending = false;
-  const put = (
-    key: string, value: unknown
-  ) => {
-    const text = JSON.stringify( value );
+  const put = (key: string, value: unknown) => {
+    const text = JSON.stringify(value);
 
-    if ( storage.getItem( key ) !== text ) {
-      storage.setItem(
-        key,
-        text
-      );
-      written.push( key );
+    if (storage.getItem(key) !== text) {
+      storage.setItem(key, text);
+      written.push(key);
     }
   };
 
-  for ( const [
-    key,
-    value
-  ] of Object.entries( readCarried( merged ) ) ) {
-    if ( value === undefined ) {
+  for (const [key, value] of Object.entries(readCarried(merged))) {
+    if (value === undefined) {
       continue;
     }
-    if ( key === POSTIZ_KEY ) {
-      const theirs = withoutKey( value );
-      const mine = readConnection( parse( storage.getItem( POSTIZ_KEY ) ) );
+    if (key === POSTIZ_KEY) {
+      const theirs = withoutKey(value);
+      const mine = readConnection(parse(storage.getItem(POSTIZ_KEY)));
 
-      if ( !theirs ) {
+      if (!theirs) {
         continue;
       }
-      if ( mine ) {
-        const next = readConnection( {
+      if (mine) {
+        const next = readConnection({
           ...theirs,
-          apiKey: mine.apiKey
-        } );
+          apiKey: mine.apiKey,
+        });
 
         // Another Postiz's settings never land on this browser's key.
-        if ( next && theirs.apiBase === mine.apiBase && JSON.stringify( withoutKey( mine ) ) !== JSON.stringify( theirs ) ) {
-          put(
-            POSTIZ_KEY,
-            next
-          );
+        if (next && theirs.apiBase === mine.apiBase && JSON.stringify(withoutKey(mine)) !== JSON.stringify(theirs)) {
+          put(POSTIZ_KEY, next);
         }
       } else {
-        put(
-          PENDING_POSTIZ_KEY,
-          theirs
-        );
+        put(PENDING_POSTIZ_KEY, theirs);
         postizPending = true;
       }
       continue;
     }
-    put(
-      key,
-      value
-    );
+    put(key, value);
   }
 
   return {
     written,
-    postizPending
+    postizPending,
   };
 }
 
 /** The carried Postiz settings waiting for a key, or null. */
-export function pendingPostiz( storage: Storage | null ): CarriedPostiz | null {
+export function pendingPostiz(storage: Storage | null): CarriedPostiz | null {
   try {
-    return storage ? withoutKey( parse( storage.getItem( PENDING_POSTIZ_KEY ) ) ) : null;
+    return storage ? withoutKey(parse(storage.getItem(PENDING_POSTIZ_KEY))) : null;
   } catch {
     return null;
   }
 }
 
-export function clearPendingPostiz( storage: Storage | null ): void {
+export function clearPendingPostiz(storage: Storage | null): void {
   try {
-    storage?.removeItem( PENDING_POSTIZ_KEY );
+    storage?.removeItem(PENDING_POSTIZ_KEY);
   } catch {
     // Nothing to clear.
   }

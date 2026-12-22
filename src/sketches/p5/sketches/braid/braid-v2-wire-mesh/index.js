@@ -1,7 +1,5 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 import {
@@ -11,15 +9,10 @@ import {
   braidShadingGlsl,
   lightDirFrom,
   focalFromFov,
-  lipschitzDivisor
+  lipschitzDivisor,
 } from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // braid v2 — wire mesh.
@@ -70,7 +63,7 @@ import {
 const MAX_STEPS = 128; // sphere-trace iterations per ray
 
 const FRAGMENT = `
-  ${ BRAID_UNIFORMS_GLSL }
+  ${BRAID_UNIFORMS_GLSL}
 
   // ── Wire-mesh geometry ──
   uniform float uSpacing;     // wire pitch (world units between wires)
@@ -83,7 +76,7 @@ const FRAGMENT = `
   uniform float uWeftHueMod;  // weft hue-band period (divides scrollRows: 4 or 2)
   uniform float uCentreLipschitz; // CPU safety divisor for the march
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Warp crimp envelope: dead straight under tension below the front, fully
   // crimped just before the first weft row lands — so no crossing ever meets
@@ -153,21 +146,18 @@ const FRAGMENT = `
     return mod(j, 4.0) + 4.0;
   }
 
-  ${ braidShadingGlsl( {
-    maxSteps: MAX_STEPS
-  } ) }
+  ${braidShadingGlsl({
+    maxSteps: MAX_STEPS,
+  })}
 
-  ${ BRAID_CAMERA_MAIN_GLSL }
+  ${BRAID_CAMERA_MAIN_GLSL}
 `;
 
-const meshRenderer = createNoiseFieldRenderer( FRAGMENT );
+const meshRenderer = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const mesh = o.mesh ?? {};
@@ -179,93 +169,65 @@ sketch.draw( () => {
   const rendering = o.rendering ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const timeScale = o.timeScale ?? 1;
   const t = animation.angle;
 
   // The plain-weave pattern repeats every 2 rows, so the scroll must advance a
   // whole EVEN number of rows per loop for the seam to be invisible.
-  const scrollRows = 2 * Math.round( ( ( mesh.scrollRows ?? 2 ) * timeScale ) / 2 );
+  const scrollRows = 2 * Math.round(((mesh.scrollRows ?? 2) * timeScale) / 2);
 
   // The weft's hue-band period must divide the rows scrolled per loop, or the
   // bands land shifted when the loop restarts: full 4-band cycle when the
   // scroll allows it, row parity otherwise.
-  const weftHueMod = Math.abs( scrollRows ) % 4 === 0 ? 4 : 2;
+  const weftHueMod = Math.abs(scrollRows) % 4 === 0 ? 4 : 2;
 
   // Hue scroll — whole palette periods per loop (same rule as the siblings).
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0) * timeScale * p.TAU * hueSpread);
 
-  const spacing = Math.max(
-    mesh.spacing ?? 0.55,
-    0.05
-  );
+  const spacing = Math.max(mesh.spacing ?? 0.55, 0.05);
   const wireRadius = mesh.wireRadius ?? 0.07;
 
   // Clearance floor: crossings are separated by 2·amp, so amp ≥ 1.15·r keeps
   // every over/under pass at least ~15% clear of touching.
-  const amp = Math.max(
-    mesh.crimp ?? 0.12,
-    1.15 * wireRadius
-  );
+  const amp = Math.max(mesh.crimp ?? 0.12, 1.15 * wireRadius);
 
   const frontY = front.height ?? -1.2;
-  const frontW = Math.max(
-    front.sharpness ?? 0.35,
-    0.05
-  );
+  const frontW = Math.max(front.sharpness ?? 0.35, 0.05);
 
   // ── Lipschitz bound ──────────────────────────────────────────────────────
   // The cross-section distance ignores the crimp tangent (max slope a·π/s)
   // and the warp's crimp ramp (smoothstep max slope 1.5 / (2w) times a).
-  const crimpSlope = ( amp * Math.PI ) / spacing;
-  const rampSlope = ( 1.5 / ( 2 * frontW ) ) * amp;
-  const centreLipschitz = lipschitzDivisor( crimpSlope + rampSlope );
+  const crimpSlope = (amp * Math.PI) / spacing;
+  const rampSlope = (1.5 / (2 * frontW)) * amp;
+  const centreLipschitz = lipschitzDivisor(crimpSlope + rampSlope);
 
   const fov = camera.fov ?? 55;
-  const focal = focalFromFov( fov );
+  const focal = focalFromFov(fov);
   const camDist = camera.distance ?? 6.5;
 
   // Shuttle span: cover the visible width (plus roll headroom) at the mesh
   // plane so an emerging row starts fully off-screen and ends fully on.
-  const aspect = Math.max(
-    1,
-    p.width / p.height
-  );
-  const halfW = ( camDist / focal ) * aspect * 1.6 + spacing;
+  const aspect = Math.max(1, p.width / p.height);
+  const halfW = (camDist / focal) * aspect * 1.6 + spacing;
 
   const orientation = o.orientation ?? {};
   const ox = orientation.x ?? 0;
   const oy = orientation.y ?? 1;
-  const roll = Math.hypot(
-    ox,
-    oy
-  ) > 1e-3
-    ? Math.atan2(
-      oy,
-      ox
-    ) - Math.PI / 2
-    : 0;
+  const roll = Math.hypot(ox, oy) > 1e-3 ? Math.atan2(oy, ox) - Math.PI / 2 : 0;
 
-  const lightDir = lightDirFrom(
-    light.azimuth ?? -1.1,
-    light.elevation ?? 0.5
-  );
+  const lightDir = lightDirFrom(light.azimuth ?? -1.1, light.elevation ?? 0.5);
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  meshRenderer.render( {
+  meshRenderer.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -275,7 +237,7 @@ sketch.draw( () => {
       uSpacing: spacing,
       uWireRadius: wireRadius,
       uAmp: amp,
-      uScrollVel: ( scrollRows * spacing ) / p.TAU,
+      uScrollVel: (scrollRows * spacing) / p.TAU,
       uFrontY: frontY,
       uFrontW: frontW,
       uHalfW: halfW,
@@ -286,7 +248,7 @@ sketch.draw( () => {
       uPitch: camera.pitch ?? 0.45,
       uYaw: camera.yaw ?? 0.35,
       uRoll: roll,
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 2.6,
@@ -308,8 +270,8 @@ sketch.draw( () => {
       uMaxDist: camDist + 10,
       uAberration: aberration.amount ?? 2,
       uAberrationMode: {
-        int: ( aberration.mode ?? "radial" ) === "horizontal" ? 1 : 0
-      }
-    }
-  } );
-} );
+        int: (aberration.mode ?? "radial") === "horizontal" ? 1 : 0,
+      },
+    },
+  });
+});

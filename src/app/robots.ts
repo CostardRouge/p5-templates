@@ -1,9 +1,5 @@
-import type {
-  MetadataRoute
-} from "next";
-import {
-  getBaseUrl
-} from "@/lib/seo";
+import type { MetadataRoute } from "next";
+import { getBaseUrl } from "@/lib/seo";
 
 // Written once at build: the static export requires it, and the content
 // only changes with a deploy anyway.
@@ -17,13 +13,9 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: [
-          "/api/",
-          "/_next/",
-          "/sw.js"
-        ]
-      }
+        disallow: ["/api/", "/_next/", "/sw.js"],
+      },
     ],
-    sitemap: `${ baseUrl }/sitemap.xml`
+    sitemap: `${baseUrl}/sitemap.xml`,
   };
 }

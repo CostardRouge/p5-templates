@@ -5,7 +5,7 @@ import {
   backgroundFormConfiguration,
   renderingFormValues,
   renderingFormConfiguration,
-  rotationFormConfiguration
+  rotationFormConfiguration,
 } from "../_form.js";
 
 // peaks-sphere's geometry, verbatim (sphere / peaks / surface / noise /
@@ -17,7 +17,7 @@ export const formValues = {
     radiusY: 250,
     radiusZ: 250,
     meridians: 38,
-    parallels: 10
+    parallels: 10,
   },
   peaks: {
     spikeLengthMax: 311,
@@ -26,8 +26,8 @@ export const formValues = {
     point: {
       strokeWeightMin: 0.5,
       strokeWeightMax: 62,
-      strokeWeightEasing: "easeOutQuint"
-    }
+      strokeWeightEasing: "easeOutQuint",
+    },
   },
   surface: {
     noiseScale: 3.9,
@@ -35,11 +35,11 @@ export const formValues = {
     animated: false,
     contrast: 2.57,
     contrastEasing: "easeInOutQuad",
-    noiseOffset: 150
+    noiseOffset: 150,
   },
   body: {
     enabled: true,
-    scale: 0.6
+    scale: 0.6,
   },
   rotation: {
     enabled: true,
@@ -47,16 +47,16 @@ export const formValues = {
     xMultiplier: 3,
     yMultiplier: 5,
     zMultiplier: 0,
-    spinTurns: 2
+    spinTurns: 2,
   },
   noise: {
     seed: 4259,
     detail: 5,
-    falloff: 0.43
+    falloff: 0.43,
   },
   material: materialFormValues,
   background: backgroundFormValues,
-  rendering: renderingFormValues
+  rendering: renderingFormValues,
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -69,37 +69,37 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 10,
         max: 600,
-        step: 1
+        step: 1,
       },
       radiusY: {
         label: "Radius Y",
         component: "slider",
         min: 10,
         max: 600,
-        step: 1
+        step: 1,
       },
       radiusZ: {
         label: "Radius Z",
         component: "slider",
         min: 10,
         max: 600,
-        step: 1
+        step: 1,
       },
       meridians: {
         label: "Meridians (longitude)",
         component: "slider",
         min: 1,
         max: 120,
-        step: 1
+        step: 1,
       },
       parallels: {
         label: "Parallels (latitude)",
         component: "slider",
         min: 1,
         max: 60,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   peaks: {
     component: "nested-object",
@@ -110,18 +110,18 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 600,
-        step: 1
+        step: 1,
       },
       spikeLengthMin: {
         label: "Min spike length",
         component: "slider",
         min: 0,
         max: 300,
-        step: 1
+        step: 1,
       },
       depthEasing: {
         component: "easing",
-        label: "Depth easing (the spike's taper along its length)"
+        label: "Depth easing (the spike's taper along its length)",
       },
       point: {
         component: "nested-object",
@@ -132,22 +132,22 @@ export const formConfiguration: Record<string, any> = {
             component: "slider",
             min: 0.5,
             max: 500,
-            step: 0.5
+            step: 0.5,
           },
           strokeWeightMax: {
             label: "Thickness at the base",
             component: "slider",
             min: 0.5,
             max: 500,
-            step: 0.5
+            step: 0.5,
           },
           strokeWeightEasing: {
             component: "easing",
-            label: "Thickness easing"
-          }
-        }
-      }
-    }
+            label: "Thickness easing",
+          },
+        },
+      },
+    },
   },
   surface: {
     component: "nested-object",
@@ -158,38 +158,38 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.1,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       noiseSpeed: {
         label: "Animation speed",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       animated: {
         label: "Animated?",
-        component: "checkbox"
+        component: "checkbox",
       },
       contrast: {
         label: "Contrast (height variation)",
         component: "slider",
         min: 0.1,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       contrastEasing: {
         component: "easing",
-        label: "Contrast easing"
+        label: "Contrast easing",
       },
       noiseOffset: {
         label: "Noise offset (shift pattern)",
         component: "slider",
         min: 0,
         max: 200,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   body: {
     component: "nested-object",
@@ -197,16 +197,16 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Draw the body?",
-        component: "checkbox"
+        component: "checkbox",
       },
       scale: {
         label: "Body scale (× the sphere radii)",
         component: "slider",
         min: 0.5,
         max: 1.5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   rotation: rotationFormConfiguration,
   noise: {
@@ -218,27 +218,27 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 9999,
-        step: 1
+        step: 1,
       },
       detail: {
         label: "Detail (octaves)",
         component: "slider",
         min: 1,
         max: 8,
-        step: 1
+        step: 1,
       },
       falloff: {
         label: "Falloff",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
-  material: materialFormConfiguration( {
-    structureLabel: "Terrain height → colour"
-  } ),
+  material: materialFormConfiguration({
+    structureLabel: "Terrain height → colour",
+  }),
   background: backgroundFormConfiguration,
-  rendering: renderingFormConfiguration
+  rendering: renderingFormConfiguration,
 };

@@ -25,261 +25,228 @@
 
 // jest-environment-jsdom doesn't expose Node's structuredClone; the
 // option-sync layer relies on it being a browser global.
-if ( typeof globalThis.structuredClone !== "function" ) {
-  globalThis.structuredClone = ( value: unknown ) =>
-    JSON.parse( JSON.stringify( value ) );
+if (typeof globalThis.structuredClone !== "function") {
+  globalThis.structuredClone = (value: unknown) => JSON.parse(JSON.stringify(value));
 }
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-const events = require( "@/p5/utils/events.js" ).default;
-const sketch = require( "@/p5/utils/sketch.js" ).default;
-const {
-  setContainer
-} = require( "@/p5/utils/sketch.js" );
-const slides = require( "@/p5/utils/slides/index.js" ).default;
-const {
-  registerEvents: registerOptionsEvents
-} = require( "@/p5/utils/options.js" );
-const {
-  setSketchOptions, getSketchOptions
-} = require( "@/p5/shared/syncSketchOptions.js" );
-/* eslint-enable @typescript-eslint/no-require-imports */
+const events = require("@/p5/utils/events.js").default;
+const sketch = require("@/p5/utils/sketch.js").default;
+const { setContainer } = require("@/p5/utils/sketch.js");
+const slides = require("@/p5/utils/slides/index.js").default;
+const { registerEvents: registerOptionsEvents } = require("@/p5/utils/options.js");
+const { setSketchOptions, getSketchOptions } = require("@/p5/shared/syncSketchOptions.js");
 
-function resetStore( opts: Record<string, unknown> ) {
+function resetStore(opts: Record<string, unknown>) {
   const store = getSketchOptions();
 
-  for ( const key of Object.keys( store ) ) {
-    delete store[ key ];
+  for (const key of Object.keys(store)) {
+    delete store[key];
   }
-  Object.assign(
-    store,
-    JSON.parse( JSON.stringify( opts ) )
-  );
+  Object.assign(store, JSON.parse(JSON.stringify(opts)));
 }
 
-function freshOptions( overrides: Record<string, unknown> = {} ) {
+function freshOptions(overrides: Record<string, unknown> = {}) {
   return {
     size: {
       width: 1080,
-      height: 1350
+      height: 1350,
     },
     animation: {
       framerate: 60,
-      duration: 12
+      duration: 12,
     },
     slides: [],
-    ...overrides
+    ...overrides,
   };
 }
 
-describe(
-  "per-slide effective duration",
-  () => {
-    beforeEach( () => {
-      // Reset module-level state shared across tests.
-      events.registeredEvents = {};
-      slides.index = 0;
-      sketch.sketchOptions = {
-        size: {
-          width: 1080,
-          height: 1350
-        },
-        animation: {
-          framerate: 60,
-          duration: 12
-        }
-      };
+describe("per-slide effective duration", () => {
+  beforeEach(() => {
+    // Reset module-level state shared across tests.
+    events.registeredEvents = {};
+    slides.index = 0;
+    sketch.sketchOptions = {
+      size: {
+        width: 1080,
+        height: 1350,
+      },
+      animation: {
+        framerate: 60,
+        duration: 12,
+      },
+    };
 
-      document.body.innerHTML = "";
-      setContainer( null );
-    } );
+    document.body.innerHTML = "";
+    setContainer(null);
+  });
 
-    test(
-      "applyEffectiveSettings pushes the slide's duration into sketch.sketchOptions",
-      () => {
-        resetStore( freshOptions( {
-          slides: [
-            {
-              name: "Slide 1",
-              animation: {
-                framerate: 60,
-                duration: 4
-              }
-            }
-          ]
-        } ) );
-
-        slides.setSlide( 0 );
-
-        expect( sketch.sketchOptions.animation.duration ).toBe( 4 );
-        expect( sketch.sketchOptions.animation.framerate ).toBe( 60 );
-      }
-    );
-
-    test(
-      "switching between slides with different durations updates the engine clock each time",
-      () => {
-        resetStore( freshOptions( {
-          slides: [
-            {
-              name: "Slide 1",
-              animation: {
-                framerate: 60,
-                duration: 4
-              }
+  test("applyEffectiveSettings pushes the slide's duration into sketch.sketchOptions", () => {
+    resetStore(
+      freshOptions({
+        slides: [
+          {
+            name: "Slide 1",
+            animation: {
+              framerate: 60,
+              duration: 4,
             },
-            {
-              name: "Slide 2",
-              animation: {
-                framerate: 60,
-                duration: 8
-              }
-            }
-          ]
-        } ) );
-
-        slides.setSlide( 0 );
-        expect( sketch.sketchOptions.animation.duration ).toBe( 4 );
-
-        slides.setSlide( 1 );
-        expect( sketch.sketchOptions.animation.duration ).toBe( 8 );
-
-        slides.setSlide( 0 );
-        expect( sketch.sketchOptions.animation.duration ).toBe( 4 );
-      }
+          },
+        ],
+      }),
     );
 
-    test(
-      "slide without animation override falls back to the global animation",
-      () => {
-        resetStore( freshOptions( {
-          slides: [
-            {
-              name: "Slide 1"
-            }
-          ]
-        } ) );
+    slides.setSlide(0);
 
-        slides.setSlide( 0 );
+    expect(sketch.sketchOptions.animation.duration).toBe(4);
+    expect(sketch.sketchOptions.animation.framerate).toBe(60);
+  });
 
-        expect( sketch.sketchOptions.animation.duration ).toBe( 12 );
-      }
+  test("switching between slides with different durations updates the engine clock each time", () => {
+    resetStore(
+      freshOptions({
+        slides: [
+          {
+            name: "Slide 1",
+            animation: {
+              framerate: 60,
+              duration: 4,
+            },
+          },
+          {
+            name: "Slide 2",
+            animation: {
+              framerate: 60,
+              duration: 8,
+            },
+          },
+        ],
+      }),
     );
 
-    test(
-      "option-store changes to the slide duration apply even when slides.index is null",
-      () => {
-        resetStore( freshOptions( {
-          slides: [
-            {
-              name: "Slide 1",
-              animation: {
-                framerate: 60,
-                duration: 12
-              }
-            }
-          ]
-        } ) );
+    slides.setSlide(0);
+    expect(sketch.sketchOptions.animation.duration).toBe(4);
 
-        // Activate the options subscription the way sketch.start() does.
-        registerOptionsEvents();
-        events.handle( "pre-setup" );
+    slides.setSlide(1);
+    expect(sketch.sketchOptions.animation.duration).toBe(8);
 
-        // Simulate the add-first-slide race aftermath: the index was nulled
-        // by a post-draw that ran before the store update landed.
-        slides.index = null;
+    slides.setSlide(0);
+    expect(sketch.sketchOptions.animation.duration).toBe(4);
+  });
 
-        // User edits the slide duration in the form → store update.
-        const next = JSON.parse( JSON.stringify( getSketchOptions() ) );
-
-        next.slides[ 0 ].animation.duration = 3;
-        setSketchOptions(
-          next,
-          "react"
-        );
-
-        expect( sketch.sketchOptions.animation.duration ).toBe( 3 );
-      }
+  test("slide without animation override falls back to the global animation", () => {
+    resetStore(
+      freshOptions({
+        slides: [
+          {
+            name: "Slide 1",
+          },
+        ],
+      }),
     );
 
-    test(
-      "post-draw recovers a nulled slides.index once slides exist in the store",
-      () => {
-        resetStore( freshOptions( {
-          slides: [
-            {
-              name: "Slide 1",
-              animation: {
-                framerate: 60,
-                duration: 5
-              }
-            }
-          ]
-        } ) );
+    slides.setSlide(0);
 
-        // post-draw needs a canvas to do its bookkeeping.
-        const container = document.createElement( "div" );
-        const canvas = document.createElement( "canvas" );
+    expect(sketch.sketchOptions.animation.duration).toBe(12);
+  });
 
-        canvas.className = "p5Canvas";
-        container.appendChild( canvas );
-        document.body.appendChild( container );
-        setContainer( container );
-
-        slides.registerEvents();
-        slides.index = null;
-
-        events.handle( "post-draw" );
-
-        expect( slides.index ).toBe( 0 );
-        expect( sketch.sketchOptions.animation.duration ).toBe( 5 );
-      }
+  test("option-store changes to the slide duration apply even when slides.index is null", () => {
+    resetStore(
+      freshOptions({
+        slides: [
+          {
+            name: "Slide 1",
+            animation: {
+              framerate: 60,
+              duration: 12,
+            },
+          },
+        ],
+      }),
     );
 
-    test(
-      "post-draw still nulls the index when the store has no slides",
-      () => {
-        resetStore( freshOptions() );
+    // Activate the options subscription the way sketch.start() does.
+    registerOptionsEvents();
+    events.handle("pre-setup");
 
-        const container = document.createElement( "div" );
-        const canvas = document.createElement( "canvas" );
+    // Simulate the add-first-slide race aftermath: the index was nulled
+    // by a post-draw that ran before the store update landed.
+    slides.index = null;
 
-        canvas.className = "p5Canvas";
-        container.appendChild( canvas );
-        document.body.appendChild( container );
-        setContainer( container );
+    // User edits the slide duration in the form → store update.
+    const next = JSON.parse(JSON.stringify(getSketchOptions()));
 
-        slides.registerEvents();
-        slides.index = 0;
+    next.slides[0].animation.duration = 3;
+    setSketchOptions(next, "react");
 
-        events.handle( "post-draw" );
+    expect(sketch.sketchOptions.animation.duration).toBe(3);
+  });
 
-        expect( slides.index ).toBeNull();
-      }
+  test("post-draw recovers a nulled slides.index once slides exist in the store", () => {
+    resetStore(
+      freshOptions({
+        slides: [
+          {
+            name: "Slide 1",
+            animation: {
+              framerate: 60,
+              duration: 5,
+            },
+          },
+        ],
+      }),
     );
-  }
-);
 
-describe(
-  "window.setSlide",
-  () => {
-    test(
-      "is taken when a p5 sketch starts, not when the module is loaded",
-      () => {
-        const other = jest.fn();
+    // post-draw needs a canvas to do its bookkeeping.
+    const container = document.createElement("div");
+    const canvas = document.createElement("canvas");
 
-        window.setSlide = other;
-        jest.isolateModules( () => {
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
-          require( "@/p5/utils/slides/index.js" );
-        } );
-        expect( window.setSlide ).toBe( other );
+    canvas.className = "p5Canvas";
+    container.appendChild(canvas);
+    document.body.appendChild(container);
+    setContainer(container);
 
-        slides.registerEvents();
-        window.setSlide( 1 );
-        expect( other ).not.toHaveBeenCalled();
-        expect( slides.index ).toBe( 1 );
-      }
-    );
-  }
-);
+    slides.registerEvents();
+    slides.index = null;
+
+    events.handle("post-draw");
+
+    expect(slides.index).toBe(0);
+    expect(sketch.sketchOptions.animation.duration).toBe(5);
+  });
+
+  test("post-draw still nulls the index when the store has no slides", () => {
+    resetStore(freshOptions());
+
+    const container = document.createElement("div");
+    const canvas = document.createElement("canvas");
+
+    canvas.className = "p5Canvas";
+    container.appendChild(canvas);
+    document.body.appendChild(container);
+    setContainer(container);
+
+    slides.registerEvents();
+    slides.index = 0;
+
+    events.handle("post-draw");
+
+    expect(slides.index).toBeNull();
+  });
+});
+
+describe("window.setSlide", () => {
+  test("is taken when a p5 sketch starts, not when the module is loaded", () => {
+    const other = jest.fn();
+
+    window.setSlide = other;
+    jest.isolateModules(() => {
+      require("@/p5/utils/slides/index.js");
+    });
+    expect(window.setSlide).toBe(other);
+
+    slides.registerEvents();
+    window.setSlide(1);
+    expect(other).not.toHaveBeenCalled();
+    expect(slides.index).toBe(1);
+  });
+});

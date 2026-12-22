@@ -1,12 +1,8 @@
-import {
-  Page
-} from "playwright";
+import { Page } from "playwright";
 import sharp from "sharp";
 import fs from "node:fs/promises";
 import path from "path";
-import {
-  detectCaptureSurface, readCaptureFrame
-} from "@/utils/captureSurface";
+import { detectCaptureSurface, readCaptureFrame } from "@/utils/captureSurface";
 
 /**
  * Captures a clean thumbnail from a canvas element using Canvas API
@@ -41,45 +37,33 @@ export async function captureCanvasThumbnail(
     quality?: number;
     format?: ThumbnailFormat;
     resize?: ResizeOptions;
-  }
+  },
 ) {
-  const {
-    quality = 90, format = "jpeg", resize
-  } = options ?? {};
+  const { quality = 90, format = "jpeg", resize } = options ?? {};
 
-  const buffer = await captureCanvasBuffer( page );
+  const buffer = await captureCanvasBuffer(page);
 
-  await writeThumbnail(
-    buffer,
-    thumbnailPath,
-    {
-      format,
-      quality,
-      resize
-    }
-  );
+  await writeThumbnail(buffer, thumbnailPath, {
+    format,
+    quality,
+    resize,
+  });
 }
 
 /**
  * Capture a raw PNG frame from the current sketch's canvas. Use this when you
  * need to write multiple variants (e.g. 1x + 2x) from a single render.
  */
-export async function captureCanvasBuffer( page: Page ): Promise<Buffer> {
+export async function captureCanvasBuffer(page: Page): Promise<Buffer> {
   // Wait for the sketch to be ready — generic engine routes flag readiness
   // with `[data-engine-ready]`; legacy p5 routes use the loaded canvas class.
-  await page.waitForSelector(
-    "[data-engine-ready], canvas.p5Canvas.loaded",
-    {
-      timeout: 30000
-    }
-  );
+  await page.waitForSelector("[data-engine-ready], canvas.p5Canvas.loaded", {
+    timeout: 30000,
+  });
 
-  const surface = await detectCaptureSurface( page );
+  const surface = await detectCaptureSurface(page);
 
-  return readCaptureFrame(
-    page,
-    surface
-  );
+  return readCaptureFrame(page, surface);
 }
 
 /**
@@ -93,41 +77,42 @@ export async function writeThumbnail(
     format: ThumbnailFormat;
     quality?: number;
     resize?: ResizeOptions;
-  }
+  },
 ) {
-  const {
-    format, quality = 90, resize
-  } = options;
+  const { format, quality = 90, resize } = options;
 
-  await fs.mkdir(
-    path.dirname( thumbnailPath ),
-    {
-      recursive: true
-    }
-  );
+  await fs.mkdir(path.dirname(thumbnailPath), {
+    recursive: true,
+  });
 
-  let sharpInstance = sharp( buffer );
+  let sharpInstance = sharp(buffer);
 
-  if ( resize ) {
-    sharpInstance = sharpInstance.resize( {
+  if (resize) {
+    sharpInstance = sharpInstance.resize({
       width: resize.width,
       height: resize.height,
       fit: resize.fit ?? "cover",
-      kernel: sharp.kernel.lanczos3
-    } );
+      kernel: sharp.kernel.lanczos3,
+    });
   }
 
-  if ( format === "jpeg" ) {
-    await sharpInstance.jpeg( {
-      quality
-    } ).toFile( thumbnailPath );
-  } else if ( format === "webp" ) {
-    await sharpInstance.webp( {
-      quality
-    } ).toFile( thumbnailPath );
+  if (format === "jpeg") {
+    await sharpInstance
+      .jpeg({
+        quality,
+      })
+      .toFile(thumbnailPath);
+  } else if (format === "webp") {
+    await sharpInstance
+      .webp({
+        quality,
+      })
+      .toFile(thumbnailPath);
   } else {
-    await sharpInstance.png( {
-      quality
-    } ).toFile( thumbnailPath );
+    await sharpInstance
+      .png({
+        quality,
+      })
+      .toFile(thumbnailPath);
   }
 }

@@ -1,56 +1,39 @@
-import {
-  mergeChangedInPlace
-} from "./utils.js";
+import { mergeChangedInPlace } from "./utils.js";
 
 export const EVENT = "sketch-options";
 
 globalThis.sketchOptions ??= {};
 
-let current = globalThis.sketchOptions;
+const current = globalThis.sketchOptions;
 
-export function setSketchOptions(
-  update, origin = "react"
-) {
+export function setSketchOptions(update, origin = "react") {
   // Mutate the store in place so existing references stay live, writing (and
   // cloning) only the values that actually changed — no full-tree clones or
   // JSON round-trips per update; this runs at pointer-drag frequency.
-  if ( !mergeChangedInPlace(
-    current,
-    update
-  ) ) {
+  if (!mergeChangedInPlace(current, update)) {
     return;
   }
 
   globalThis.sketchOptions = current;
 
-  window.dispatchEvent( new CustomEvent(
-    EVENT,
-    {
+  window.dispatchEvent(
+    new CustomEvent(EVENT, {
       detail: {
         opts: current,
-        origin
-      }
-    }
-  ) );
+        origin,
+      },
+    }),
+  );
 }
 
-export function subscribeSketchOptions( cb ) {
-  const handler = ( e ) => {
-    cb(
-      e.detail.opts,
-      e.detail.origin
-    );
+export function subscribeSketchOptions(cb) {
+  const handler = (e) => {
+    cb(e.detail.opts, e.detail.origin);
   };
 
-  window.addEventListener(
-    EVENT,
-    handler
-  );
+  window.addEventListener(EVENT, handler);
 
-  return () => window.removeEventListener(
-    EVENT,
-    handler
-  );
+  return () => window.removeEventListener(EVENT, handler);
 }
 
 export const getSketchOptions = () => globalThis.sketchOptions ?? current;

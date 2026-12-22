@@ -1,6 +1,4 @@
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
+import { getP5 } from "@/p5/utils/sketch.js";
 
 // ── Shared webcam capture ───────────────────────────────────────────────────
 // A reusable live-camera source for sketches. The webcam-device-select picker
@@ -20,12 +18,12 @@ import {
 
 const STRAY_SELECTOR = "video[data-webcam-capture]";
 
-function _stopStream( videoEl ) {
+function _stopStream(videoEl) {
   try {
     const stream = videoEl?.srcObject;
 
-    if ( stream?.getTracks ) {
-      stream.getTracks().forEach( ( track ) => track.stop() );
+    if (stream?.getTracks) {
+      stream.getTracks().forEach((track) => track.stop());
     }
   } catch {
     // srcObject may already be gone (element torn down) — nothing to release.
@@ -35,49 +33,47 @@ function _stopStream( videoEl ) {
 // Build getUserMedia constraints. A specific device is requested with `exact`
 // (p5 accepts a constraints object in place of the VIDEO constant); "" lets the
 // browser pick its default camera.
-function _constraints(
-  deviceId, width, height
-) {
+function _constraints(deviceId, width, height) {
   const video = {
     width: {
-      ideal: width
+      ideal: width,
     },
     height: {
-      ideal: height
-    }
+      ideal: height,
+    },
   };
 
-  if ( deviceId ) {
+  if (deviceId) {
     video.deviceId = {
-      exact: deviceId
+      exact: deviceId,
     };
   }
 
   return {
     audio: false,
-    video
+    video,
   };
 }
 
-function attach( getConfig ) {
+function attach(getConfig) {
   // Sweep <video> elements left behind by a previous sketch / hot reload so we
   // never keep a second camera open behind the new one.
-  if ( typeof document !== "undefined" ) {
-    document.querySelectorAll( STRAY_SELECTOR ).forEach( ( el ) => {
-      _stopStream( el );
+  if (typeof document !== "undefined") {
+    document.querySelectorAll(STRAY_SELECTOR).forEach((el) => {
+      _stopStream(el);
       el.remove();
-    } );
+    });
   }
 
   let element = null;
   let signature = "";
 
   function release() {
-    if ( !element ) {
+    if (!element) {
       return;
     }
 
-    _stopStream( element.elt );
+    _stopStream(element.elt);
 
     // remove() can throw if p5 already tore the element down (hot reload) —
     // dispose defensively so a stray failure never crashes the draw loop.
@@ -89,71 +85,49 @@ function attach( getConfig ) {
     signature = "";
   }
 
-  function open( cfg ) {
+  function open(cfg) {
     const p = getP5();
 
-    if ( !p ) {
+    if (!p) {
       return;
     }
 
     release();
 
-    const width = Math.max(
-      1,
-      Math.round( cfg.width ?? 1280 )
-    );
-    const height = Math.max(
-      1,
-      Math.round( cfg.height ?? 720 )
-    );
+    const width = Math.max(1, Math.round(cfg.width ?? 1280));
+    const height = Math.max(1, Math.round(cfg.height ?? 720));
     const deviceId = cfg.deviceId || "";
 
     // We mirror at draw time (so toggling flip never reopens the camera), so the
     // capture itself is never flipped here.
-    element = p.createCapture(
-      _constraints(
-        deviceId,
-        width,
-        height
-      ),
-      {
-        flipped: false
-      }
-    );
-    element.elt.setAttribute(
-      "data-webcam-capture",
-      ""
-    );
+    element = p.createCapture(_constraints(deviceId, width, height), {
+      flipped: false,
+    });
+    element.elt.setAttribute("data-webcam-capture", "");
     element.hide();
 
-    signature = `${ deviceId }|${ width }|${ height }`;
+    signature = `${deviceId}|${width}|${height}`;
   }
 
   // Reconcile the live capture with the current options once per access.
   function ensure() {
     const cfg = getConfig() ?? {};
-    const width = Math.max(
-      1,
-      Math.round( cfg.width ?? 1280 )
-    );
-    const height = Math.max(
-      1,
-      Math.round( cfg.height ?? 720 )
-    );
+    const width = Math.max(1, Math.round(cfg.width ?? 1280));
+    const height = Math.max(1, Math.round(cfg.height ?? 720));
     const deviceId = cfg.deviceId || "";
-    const next = `${ deviceId }|${ width }|${ height }`;
+    const next = `${deviceId}|${width}|${height}`;
 
-    if ( !element || next !== signature ) {
-      open( cfg );
+    if (!element || next !== signature) {
+      open(cfg);
     }
 
     return element;
   }
 
-  function isReady( el ) {
+  function isReady(el) {
     const video = el?.elt;
 
-    return Boolean( video && video.videoWidth && video.videoHeight );
+    return Boolean(video && video.videoWidth && video.videoHeight);
   }
 
   return {
@@ -164,21 +138,21 @@ function attach( getConfig ) {
     element() {
       const el = ensure();
 
-      return isReady( el ) ? el : null;
+      return isReady(el) ? el : null;
     },
 
     /** Whether the capture currently has a decodable frame. */
     ready() {
-      return isReady( element );
+      return isReady(element);
     },
 
     /** Stop the camera and drop the capture element. */
     dispose() {
       release();
-    }
+    },
   };
 }
 
 export default {
-  attach
+  attach,
 };

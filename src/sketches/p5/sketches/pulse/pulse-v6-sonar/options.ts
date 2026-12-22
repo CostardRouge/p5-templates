@@ -1,15 +1,11 @@
-import {
-  layoutFormConfiguration
-} from "../_form";
-import {
-  housePaletteField
-} from "@/p5/utils/palettes.js";
+import { layoutFormConfiguration } from "../_form";
+import { housePaletteField } from "@/p5/utils/palettes.js";
 
 export const formValues = {
   layout: {
     xCount: 1,
     yCount: 1,
-    sizeDivisor: 3
+    sizeDivisor: 3,
   },
   spiral: {
     shadowsCount: 10,
@@ -20,22 +16,17 @@ export const formValues = {
     opacityEnd: 1,
     angleSubdivisions: 5,
     ringRippleMin: 1,
-    ringRippleMax: 5
+    ringRippleMax: 5,
   },
   colors: {
     palette: "rainbow",
     hueSpeed: 1,
     opacityPulseSpeed: 5,
-    opacityPulseMaxFactor: 10
+    opacityPulseMaxFactor: 10,
   },
   background: {
-    color: [
-      0,
-      0,
-      0,
-      255
-    ] as number[]
-  }
+    color: [0, 0, 0, 255] as number[],
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -49,95 +40,93 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 50,
-        step: 1
+        step: 1,
       },
       shadowIndexStep: {
         label: "Shadow step",
         component: "slider",
         min: 0.001,
         max: 0.5,
-        step: 0.001
+        step: 0.001,
       },
       weightStart: {
         label: "Weight start",
         component: "slider",
         min: 1,
         max: 600,
-        step: 1
+        step: 1,
       },
       weightEnd: {
         label: "Weight end",
         component: "slider",
         min: 1,
         max: 600,
-        step: 1
+        step: 1,
       },
       opacityStart: {
         label: "Opacity start",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       opacityEnd: {
         label: "Opacity end",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       angleSubdivisions: {
         label: "Angle subdivisions",
         component: "slider",
         min: 1,
         max: 32,
-        step: 1
+        step: 1,
       },
       ringRippleMin: {
         label: "Ring ripple min",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       ringRippleMax: {
         label: "Ring ripple max",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   colors: {
     component: "nested-object",
     label: "Colors",
     fields: {
-      palette: housePaletteField( [
-        "rainbow"
-      ] ),
+      palette: housePaletteField(["rainbow"]),
       hueSpeed: {
         label: "Hue speed",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       opacityPulseSpeed: {
         label: "Opacity pulse speed",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       opacityPulseMaxFactor: {
         label: "Opacity pulse max factor",
         component: "slider",
         min: 1,
         max: 100,
-        step: 0.5
-      }
-    }
+        step: 0.5,
+      },
+    },
   },
   background: {
     component: "nested-object",
@@ -146,8 +135,8 @@ export const formConfiguration: Record<string, any> = {
       color: {
         component: "background",
         palette: "../colors/palette",
-        label: "Background color"
-      }
-    }
-  }
+        label: "Background color",
+      },
+    },
+  },
 };

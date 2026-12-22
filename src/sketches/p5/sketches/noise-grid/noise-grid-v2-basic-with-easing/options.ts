@@ -1,16 +1,14 @@
-import {
-  shaderPaletteFields, shaderPaletteFormValues
-} from "@/p5/utils/palettes.js";
+import { shaderPaletteFields, shaderPaletteFormValues } from "@/p5/utils/palettes.js";
 
 export const formValues = {
   grid: {
     rows: 137,
-    columns: 147
+    columns: 147,
   },
   noise: {
     seed: 42,
     detail: 4,
-    falloff: 0.59
+    falloff: 0.59,
   },
   offsets: {
     xSpeed: 0.08,
@@ -18,31 +16,27 @@ export const formValues = {
     zSpeed: 0.5,
     xRangeDivisor: 0.5,
     yRangeDivisor: 1.4,
-    zRangeDivisor: 0.5
+    zRangeDivisor: 0.5,
   },
   angle: {
-    cycles: 7
+    cycles: 7,
   },
   stroke: {
     weightEasing: "easeInOutExpo",
     weightMin: 7,
-    weightMaxScale: 0.35
+    weightMaxScale: 0.35,
   },
   translation: {
     xMultiplier: 1,
-    yMultiplier: 1
+    yMultiplier: 1,
   },
   colors: {
     ...shaderPaletteFormValues,
     hueRange: Math.PI / 2,
     hueOffset: 0,
-    opacityFactor: 1.5
+    opacityFactor: 1.5,
   },
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -55,16 +49,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 300,
-        step: 1
+        step: 1,
       },
       columns: {
         label: "Columns",
         component: "slider",
         min: 1,
         max: 300,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   noise: {
     component: "nested-object",
@@ -75,23 +69,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 9999,
-        step: 1
+        step: 1,
       },
       detail: {
         label: "Detail (octaves)",
         component: "slider",
         min: 1,
         max: 32,
-        step: 1
+        step: 1,
       },
       falloff: {
         label: "Falloff",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   offsets: {
     component: "nested-object",
@@ -102,44 +96,44 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.01
+        step: 0.01,
       },
       ySpeed: {
         label: "Y speed",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.01
+        step: 0.01,
       },
       zSpeed: {
         label: "Z speed",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.01
+        step: 0.01,
       },
       xRangeDivisor: {
         label: "X range divisor",
         component: "slider",
         min: 0.5,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       yRangeDivisor: {
         label: "Y range divisor",
         component: "slider",
         min: 0.5,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       zRangeDivisor: {
         label: "Z range divisor",
         component: "slider",
         min: 0.5,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   angle: {
     component: "nested-object",
@@ -150,9 +144,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 12,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   stroke: {
     component: "nested-object",
@@ -160,23 +154,23 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       weightEasing: {
         component: "easing",
-        label: "Weight easing"
+        label: "Weight easing",
       },
       weightMin: {
         label: "Weight min",
         component: "slider",
         min: 0,
         max: 200,
-        step: 1
+        step: 1,
       },
       weightMaxScale: {
         label: "Weight max scale (× cell size)",
         component: "slider",
         min: 0,
         max: 4,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   translation: {
     component: "nested-object",
@@ -187,48 +181,48 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -3,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       yMultiplier: {
         label: "Y multiplier",
         component: "slider",
         min: -3,
         max: 3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   colors: {
     component: "nested-object",
     label: "Colors",
     fields: {
-      ...shaderPaletteFields( "rainbow" ),
+      ...shaderPaletteFields("rainbow"),
       hueRange: {
         label: "Hue range",
         component: "slider",
         min: 0,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       hueOffset: {
         label: "Hue offset",
         component: "slider",
         min: -Math.PI,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       opacityFactor: {
         label: "Opacity factor",
         component: "slider",
         min: 0.1,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

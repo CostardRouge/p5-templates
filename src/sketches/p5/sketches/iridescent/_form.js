@@ -28,9 +28,7 @@
 // wrap back to the first stop, or mirror back down the ramp.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import {
-  PALETTE_PRESET_OPTIONS
-} from "../../utils/palettes.js";
+import { PALETTE_PRESET_OPTIONS } from "../../utils/palettes.js";
 
 // ── Palettes ─────────────────────────────────────────────────────────────────
 // Named looks for the ramp, picked in `ramp.palette` with the palette picker
@@ -47,9 +45,7 @@ import {
 // unprinted stop and an overprint mix, with near-flat bands — pair them with
 // `finish.grain` for the stipple of a real print.
 // The presets live in utils/palettes.js, shared with the shader sketches.
-export {
-  PALETTES
-} from "../../utils/palettes.js";
+export { PALETTES } from "../../utils/palettes.js";
 
 // The picker's options: the custom look first (drawn live from the form's own
 // stops and background), then every preset with what its tile needs to draw
@@ -60,7 +56,7 @@ export {
 const PALETTE_OVERRIDES_RAMP = {
   field: "palette",
   equals: "custom",
-  note: "Set by the palette. Pick Custom in the palette to edit, or use Edit a copy."
+  note: "Set by the palette. Pick Custom in the palette to edit, or use Edit a copy.",
 };
 
 export const PALETTE_OPTIONS = [
@@ -68,9 +64,9 @@ export const PALETTE_OPTIONS = [
     value: "custom",
     label: "Custom",
     group: "Your own",
-    description: "The stops and the background set below"
+    description: "The stops and the background set below",
   },
-  ...PALETTE_PRESET_OPTIONS
+  ...PALETTE_PRESET_OPTIONS,
 ];
 
 // The reference's palette, in ramp order: blue → green → cream → pink → wine →
@@ -79,70 +75,46 @@ export const materialFormValues = {
   ramp: {
     palette: "custom",
     stops: [
-      [
-        52,
-        72,
-        228
-      ],
-      [
-        72,
-        150,
-        30
-      ],
-      [
-        242,
-        232,
-        196
-      ],
-      [
-        242,
-        84,
-        136
-      ],
-      [
-        128,
-        6,
-        46
-      ],
-      [
-        16,
-        18,
-        56
-      ]
+      [52, 72, 228],
+      [72, 150, 30],
+      [242, 232, 196],
+      [242, 84, 136],
+      [128, 6, 46],
+      [16, 18, 56],
     ],
     hardness: 0.35,
     bands: 0.75,
     fold: "wrap",
     offset: 0,
     cyclesPerLoop: 1,
-    driftCurve: "linear"
+    driftCurve: "linear",
   },
   combine: "add",
   facing: {
     weight: 1,
     formula: "angle",
     power: 2,
-    curve: "linear"
+    curve: "linear",
   },
   light: {
     weight: 0.6,
     direction: {
       x: 0.5,
       y: 0.6,
-      z: -0.6
+      z: -0.6,
     },
     wrap: 0,
-    curve: "linear"
+    curve: "linear",
   },
   structure: {
     weight: 0.3,
-    curve: "linear"
+    curve: "linear",
   },
   stagger: {
     weight: 0,
     axis: "index",
     cycles: 1,
-    curve: "linear"
+    curve: "linear",
   },
   wave: {
     weight: 0,
@@ -150,18 +122,18 @@ export const materialFormValues = {
     cycles: 1,
     speed: 1,
     shape: "sine",
-    curve: "linear"
+    curve: "linear",
   },
   shading: 0.12,
   finish: {
     grain: 0,
-    grainSize: 1.5
+    grainSize: 1.5,
   },
   fog: {
     amount: 0,
     start: 400,
-    end: 1600
-  }
+    end: 1600,
+  },
 };
 
 // The background is the shared `background` control (utils/background.js):
@@ -172,33 +144,25 @@ export const materialFormValues = {
 // paper paints while one is picked, and the form's own colours paint on the
 // custom look (or whenever "Own" is chosen).
 export const backgroundFormValues = {
-  top: [
-    178,
-    188,
-    206
-  ],
-  bottom: [
-    202,
-    210,
-    226
-  ],
+  top: [178, 188, 206],
+  bottom: [202, 210, 226],
   source: "palette",
   kind: "linear",
   angle: 180,
   center: {
     x: 0.5,
-    y: 0.5
+    y: 0.5,
   },
   radius: 1,
   strength: 1,
   easing: "linear",
   motion: "none",
-  cycles: 1
+  cycles: 1,
 };
 
 export const renderingFormValues = {
   supersample: "2",
-  detail: 1
+  detail: 1,
 };
 
 // The coordinates an offset term (stagger, wave) can run along. The position
@@ -207,40 +171,40 @@ export const renderingFormValues = {
 export const AXIS_OPTIONS = [
   {
     value: "index",
-    label: "Spike index (the order they are laid out in)"
+    label: "Spike index (the order they are laid out in)",
   },
   {
     value: "column",
-    label: "Column (around)"
+    label: "Column (around)",
   },
   {
     value: "row",
-    label: "Row (along)"
+    label: "Row (along)",
   },
   {
     value: "x",
-    label: "Position x"
+    label: "Position x",
   },
   {
     value: "y",
-    label: "Position y"
+    label: "Position y",
   },
   {
     value: "z",
-    label: "Position z"
+    label: "Position z",
   },
   {
     value: "radial",
-    label: "Distance from the main axis"
+    label: "Distance from the main axis",
   },
   {
     value: "distance",
-    label: "Distance from the centre"
+    label: "Distance from the centre",
   },
   {
     value: "angle",
-    label: "Angle around the main axis"
-  }
+    label: "Angle around the main axis",
+  },
 ];
 
 /**
@@ -248,13 +212,13 @@ export const AXIS_OPTIONS = [
  * structure term with (terrain, height, depth…), since the slider means
  * nothing without it; `fogRange` sizes the fog sliders to the sketch's units.
  */
-export function materialFormConfiguration( {
+export function materialFormConfiguration({
   structureLabel = "Structure → colour",
   fogRange = {
     max: 4000,
-    step: 10
-  }
-} = {} ) {
+    step: 10,
+  },
+} = {}) {
   return {
     component: "nested-object",
     label: "Iridescent material",
@@ -274,8 +238,8 @@ export function materialFormConfiguration( {
               value: "custom",
               stops: "stops",
               hardness: "hardness",
-              paper: "../../background"
-            }
+              paper: "../../background",
+            },
           },
           stops: {
             label: "Stops, in order (the ramp loops back to the first)",
@@ -285,8 +249,8 @@ export function materialFormConfiguration( {
             maxItems: 12,
             itemConfig: {
               label: "Stop",
-              component: "color"
-            }
+              component: "color",
+            },
           },
           hardness: {
             label: "Band hardness (0 = soft blend, 1 = flat bands)",
@@ -294,18 +258,18 @@ export function materialFormConfiguration( {
             // Same rule, no second note: the stops just above say why.
             inactiveUnless: {
               ...PALETTE_OVERRIDES_RAMP,
-              note: undefined
+              note: undefined,
             },
             min: 0,
             max: 1,
-            step: 0.01
+            step: 0.01,
           },
           bands: {
             label: "Ramp cycles across the shape terms (0 → 1)",
             component: "slider",
             min: 0.1,
             max: 4,
-            step: 0.05
+            step: 0.05,
           },
           fold: {
             label: "Past the last stop…",
@@ -313,33 +277,33 @@ export function materialFormConfiguration( {
             options: [
               {
                 value: "wrap",
-                label: "Wrap back to the first stop"
+                label: "Wrap back to the first stop",
               },
               {
                 value: "mirror",
-                label: "Mirror back down the ramp"
-              }
-            ]
+                label: "Mirror back down the ramp",
+              },
+            ],
           },
           offset: {
             label: "Ramp offset (which stop faces the camera)",
             component: "slider",
             min: 0,
             max: 1,
-            step: 0.01
+            step: 0.01,
           },
           cyclesPerLoop: {
             label: "Colour drift: whole cycles per loop",
             component: "slider",
             min: -4,
             max: 4,
-            step: 1
+            step: 1,
           },
           driftCurve: {
             component: "easing",
-            label: "Drift curve (how the drift moves through the loop)"
-          }
-        }
+            label: "Drift curve (how the drift moves through the loop)",
+          },
+        },
       },
       combine: {
         label: "How the shape terms combine",
@@ -347,13 +311,13 @@ export function materialFormConfiguration( {
         options: [
           {
             value: "add",
-            label: "Add (weights sum)"
+            label: "Add (weights sum)",
           },
           {
             value: "multiply",
-            label: "Multiply (each term fades the others)"
-          }
-        ]
+            label: "Multiply (each term fades the others)",
+          },
+        ],
       },
       facing: {
         component: "nested-object",
@@ -364,7 +328,7 @@ export function materialFormConfiguration( {
             component: "slider",
             min: 0,
             max: 2,
-            step: 0.01
+            step: 0.01,
           },
           formula: {
             label: "Formula",
@@ -372,34 +336,34 @@ export function materialFormConfiguration( {
             options: [
               {
                 value: "angle",
-                label: "Angle to the lens, 0° → 90° (even spread)"
+                label: "Angle to the lens, 0° → 90° (even spread)",
               },
               {
                 value: "cosine",
-                label: "1 − cos (bands gather at the rim)"
+                label: "1 − cos (bands gather at the rim)",
               },
               {
                 value: "fresnel",
-                label: "Fresnel: (1 − cos) ^ power (thin rim)"
+                label: "Fresnel: (1 − cos) ^ power (thin rim)",
               },
               {
                 value: "inverse",
-                label: "Inverted angle (rim first, centre last)"
-              }
-            ]
+                label: "Inverted angle (rim first, centre last)",
+              },
+            ],
           },
           power: {
             label: "Fresnel power",
             component: "slider",
             min: 0.25,
             max: 8,
-            step: 0.05
+            step: 0.05,
           },
           curve: {
             component: "easing",
-            label: "Curve"
-          }
-        }
+            label: "Curve",
+          },
+        },
       },
       light: {
         component: "nested-object",
@@ -410,7 +374,7 @@ export function materialFormConfiguration( {
             component: "slider",
             min: 0,
             max: 2,
-            step: 0.01
+            step: 0.01,
           },
           direction: {
             component: "vector3d",
@@ -419,20 +383,20 @@ export function materialFormConfiguration( {
             min: -1,
             max: 1,
             step: 0.01,
-            yDown: true
+            yDown: true,
           },
           wrap: {
             label: "Wrap (0 = hard terminator, 1 = reaches the far side)",
             component: "slider",
             min: 0,
             max: 1,
-            step: 0.01
+            step: 0.01,
           },
           curve: {
             component: "easing",
-            label: "Curve"
-          }
-        }
+            label: "Curve",
+          },
+        },
       },
       structure: {
         component: "nested-object",
@@ -443,13 +407,13 @@ export function materialFormConfiguration( {
             component: "slider",
             min: 0,
             max: 2,
-            step: 0.01
+            step: 0.01,
           },
           curve: {
             component: "easing",
-            label: "Curve"
-          }
-        }
+            label: "Curve",
+          },
+        },
       },
       stagger: {
         component: "nested-object",
@@ -460,25 +424,25 @@ export function materialFormConfiguration( {
             component: "slider",
             min: -2,
             max: 2,
-            step: 0.01
+            step: 0.01,
           },
           axis: {
             label: "Along",
             component: "select",
-            options: AXIS_OPTIONS
+            options: AXIS_OPTIONS,
           },
           cycles: {
             label: "Repeats across the structure",
             component: "slider",
             min: 0.1,
             max: 8,
-            step: 0.1
+            step: 0.1,
           },
           curve: {
             component: "easing",
-            label: "Curve"
-          }
-        }
+            label: "Curve",
+          },
+        },
       },
       wave: {
         component: "nested-object",
@@ -489,26 +453,26 @@ export function materialFormConfiguration( {
             component: "slider",
             min: -2,
             max: 2,
-            step: 0.01
+            step: 0.01,
           },
           axis: {
             label: "Along",
             component: "select",
-            options: AXIS_OPTIONS
+            options: AXIS_OPTIONS,
           },
           cycles: {
             label: "Wavelengths across the structure",
             component: "slider",
             min: 0.1,
             max: 8,
-            step: 0.1
+            step: 0.1,
           },
           speed: {
             label: "Speed: whole wavelengths per loop (negative = backwards)",
             component: "slider",
             min: -6,
             max: 6,
-            step: 1
+            step: 1,
           },
           shape: {
             label: "Shape",
@@ -516,30 +480,30 @@ export function materialFormConfiguration( {
             options: [
               {
                 value: "sine",
-                label: "Sine (smooth)"
+                label: "Sine (smooth)",
               },
               {
                 value: "triangle",
-                label: "Triangle (linear up and down)"
+                label: "Triangle (linear up and down)",
               },
               {
                 value: "saw",
-                label: "Saw (ramps up, snaps back)"
-              }
-            ]
+                label: "Saw (ramps up, snaps back)",
+              },
+            ],
           },
           curve: {
             component: "easing",
-            label: "Curve"
-          }
-        }
+            label: "Curve",
+          },
+        },
       },
       shading: {
         label: "Shading (darken the far side)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       finish: {
         component: "nested-object",
@@ -550,16 +514,16 @@ export function materialFormConfiguration( {
             component: "slider",
             min: 0,
             max: 0.5,
-            step: 0.01
+            step: 0.01,
           },
           grainSize: {
             label: "Grain size (screen px)",
             component: "slider",
             min: 1,
             max: 8,
-            step: 0.5
-          }
-        }
+            step: 0.5,
+          },
+        },
       },
       fog: {
         component: "nested-object",
@@ -570,25 +534,25 @@ export function materialFormConfiguration( {
             component: "slider",
             min: 0,
             max: 1,
-            step: 0.01
+            step: 0.01,
           },
           start: {
             label: "Starts at (distance from the eye)",
             component: "slider",
             min: 0,
             max: fogRange.max,
-            step: fogRange.step
+            step: fogRange.step,
           },
           end: {
             label: "Full at (distance from the eye)",
             component: "slider",
             min: 0,
             max: fogRange.max,
-            step: fogRange.step
-          }
-        }
-      }
-    }
+            step: fogRange.step,
+          },
+        },
+      },
+    },
   };
 }
 
@@ -601,8 +565,8 @@ export const backgroundFormConfiguration = {
   presetsOnly: true,
   colors: {
     from: "top",
-    to: "bottom"
-  }
+    to: "bottom",
+  },
 };
 
 export const renderingFormConfiguration = {
@@ -615,26 +579,26 @@ export const renderingFormConfiguration = {
       options: [
         {
           value: "1",
-          label: "Off (1×)"
+          label: "Off (1×)",
         },
         {
           value: "2",
-          label: "2× (default)"
+          label: "2× (default)",
         },
         {
           value: "3",
-          label: "3× (exports)"
-        }
-      ]
+          label: "3× (exports)",
+        },
+      ],
     },
     detail: {
       label: "Mesh detail (quality ↔ speed)",
       component: "slider",
       min: 0.25,
       max: 2,
-      step: 0.05
-    }
-  }
+      step: 0.05,
+    },
+  },
 };
 
 export const rotationFormConfiguration = {
@@ -643,42 +607,42 @@ export const rotationFormConfiguration = {
   fields: {
     enabled: {
       label: "Animated wobble?",
-      component: "checkbox"
+      component: "checkbox",
     },
     angleMax: {
       label: "Wobble amplitude",
       component: "slider",
       min: 0,
       max: Math.PI,
-      step: 0.01
+      step: 0.01,
     },
     xMultiplier: {
       label: "X wobble speed",
       component: "slider",
       min: -9,
       max: 9,
-      step: 1
+      step: 1,
     },
     yMultiplier: {
       label: "Y wobble speed",
       component: "slider",
       min: -9,
       max: 9,
-      step: 1
+      step: 1,
     },
     zMultiplier: {
       label: "Z wobble speed",
       component: "slider",
       min: -9,
       max: 9,
-      step: 1
+      step: 1,
     },
     spinTurns: {
       label: "Whole turns per loop (around y)",
       component: "slider",
       min: -4,
       max: 4,
-      step: 1
-    }
-  }
+      step: 1,
+    },
+  },
 };

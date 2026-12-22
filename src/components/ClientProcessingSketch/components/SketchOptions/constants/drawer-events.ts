@@ -62,5 +62,5 @@ export const STUDIO_LEFT_RAIL_WIDTH_VAR = "--studio-left-rail-width";
 export const STUDIO_RIGHT_RAIL_WIDTH_VAR = "--studio-right-rail-width";
 
 /** `var(...)` reads of the two rail widths, with the defaults as fallbacks. */
-export const LEFT_RAIL_WIDTH = `var(${ STUDIO_LEFT_RAIL_WIDTH_VAR }, 20rem)`;
-export const RIGHT_RAIL_WIDTH = `var(${ STUDIO_RIGHT_RAIL_WIDTH_VAR }, 18rem)`;
+export const LEFT_RAIL_WIDTH = `var(${STUDIO_LEFT_RAIL_WIDTH_VAR}, 20rem)`;
+export const RIGHT_RAIL_WIDTH = `var(${STUDIO_RIGHT_RAIL_WIDTH_VAR}, 18rem)`;

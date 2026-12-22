@@ -1,10 +1,5 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
-import {
-  housePaletteField
-} from "@/p5/utils/palettes.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
+import { housePaletteField } from "@/p5/utils/palettes.js";
 
 // Default values only
 export const formValues = {
@@ -18,13 +13,13 @@ export const formValues = {
       enabled: true,
       source: {
         ...interactionFormValues.vision.source,
-        showPreview: false
+        showPreview: false,
       },
       faceMesh: {
         ...interactionFormValues.vision.faceMesh,
-        enabled: true
-      }
-    }
+        enabled: true,
+      },
+    },
   },
 
   // Base dot size — mouth-open swells it at runtime.
@@ -33,14 +28,10 @@ export const formValues = {
   // Palette rotation — smile warms it at runtime.
   hueOffset: 0,
 
-  backgroundColor: [
-    8,
-    10,
-    18
-  ],
+  backgroundColor: [8, 10, 18],
   colors: {
-    palette: "rainbow"
-  }
+    palette: "rainbow",
+  },
 };
 
 // UI configuration only
@@ -52,7 +43,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Point size",
     min: 1,
     max: 16,
-    step: 0.5
+    step: 0.5,
   },
 
   hueOffset: {
@@ -60,21 +51,19 @@ export const formConfiguration: Record<string, any> = {
     label: "Palette hue offset",
     min: -Math.PI,
     max: Math.PI,
-    step: 0.01
+    step: 0.01,
   },
 
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
+    label: "Background color",
   },
   colors: {
     component: "nested-object",
     label: "Colors",
     fields: {
-      palette: housePaletteField( [
-        "rainbow"
-      ] )
-    }
-  }
+      palette: housePaletteField(["rainbow"]),
+    },
+  },
 };

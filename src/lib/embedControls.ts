@@ -1,6 +1,4 @@
-import type {
-  FieldConfig
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import type { FieldConfig } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
 
 /**
  * Resolves the `#c=` control whitelist against a sketch's `formConfiguration`
@@ -32,55 +30,47 @@ export type ResolvedEmbedControl = {
 
 export function resolveEmbedControls(
   formConfiguration: Record<string, FieldConfig> | undefined,
-  controls: string[] | null | undefined
+  controls: string[] | null | undefined,
 ): ResolvedEmbedControl[] {
-  if ( !formConfiguration || !controls || controls.length === 0 ) {
+  if (!formConfiguration || !controls || controls.length === 0) {
     return [];
   }
 
-  const paths = controls.includes( EMBED_CONTROLS_ALL )
-    ? Object.keys( formConfiguration )
-    : controls;
+  const paths = controls.includes(EMBED_CONTROLS_ALL) ? Object.keys(formConfiguration) : controls;
 
   const resolved: ResolvedEmbedControl[] = [];
   const seen = new Set<string>();
 
-  for ( const rawPath of paths ) {
+  for (const rawPath of paths) {
     const segments = rawPath
-      .split( "." )
-      .map( ( segment ) => segment.trim() )
-      .filter( Boolean );
+      .split(".")
+      .map((segment) => segment.trim())
+      .filter(Boolean);
 
-    if ( segments.length === 0 || seen.has( segments.join( "." ) ) ) {
+    if (segments.length === 0 || seen.has(segments.join("."))) {
       continue;
     }
 
-    let config: FieldConfig | undefined = formConfiguration[ segments[ 0 ] ];
+    let config: FieldConfig | undefined = formConfiguration[segments[0]];
 
-    for ( let i = 1; i < segments.length && config; i++ ) {
-      config = ( config as { fields?: Record<string, FieldConfig> } ).fields?.[ segments[ i ] ];
+    for (let i = 1; i < segments.length && config; i++) {
+      config = (config as { fields?: Record<string, FieldConfig> }).fields?.[segments[i]];
     }
 
-    if ( !config ) {
+    if (!config) {
       continue;
     }
 
-    const fieldName = segments[ segments.length - 1 ];
-    const parentSegments = segments.slice(
-      0,
-      -1
-    );
+    const fieldName = segments[segments.length - 1];
+    const parentSegments = segments.slice(0, -1);
 
-    seen.add( segments.join( "." ) );
-    resolved.push( {
-      path: segments.join( "." ),
+    seen.add(segments.join("."));
+    resolved.push({
+      path: segments.join("."),
       fieldName,
-      fieldBasePath: [
-        "sketch",
-        ...parentSegments
-      ].join( "." ),
-      config
-    } );
+      fieldBasePath: ["sketch", ...parentSegments].join("."),
+      config,
+    });
   }
 
   return resolved;

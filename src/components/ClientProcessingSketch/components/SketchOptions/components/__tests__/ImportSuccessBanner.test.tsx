@@ -2,72 +2,58 @@
  * @jest-environment jsdom
  */
 
-import React from "react";
-import {
-  act, fireEvent, render, screen
-} from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import ImportSuccessBanner from "../ImportSuccessBanner";
 
-describe(
-  "ImportSuccessBanner",
-  () => {
-    beforeEach( () => {
-      jest.useFakeTimers();
-    } );
+describe("ImportSuccessBanner", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
 
-    afterEach( () => {
-      jest.useRealTimers();
-    } );
+  afterEach(() => {
+    jest.useRealTimers();
+  });
 
-    it(
-      "announces a success politely and dismisses itself",
-      () => {
-        const onDismiss = jest.fn();
+  it("announces a success politely and dismisses itself", () => {
+    const onDismiss = jest.fn();
 
-        render( <ImportSuccessBanner
-          message="Options imported successfully"
-          onDismiss={ onDismiss }
-        /> );
+    render(<ImportSuccessBanner message="Options imported successfully" onDismiss={onDismiss} />);
 
-        expect( screen.getByRole( "status" ).textContent ).toContain( "Options imported successfully" );
+    expect(screen.getByRole("status").textContent).toContain("Options imported successfully");
 
-        act( () => {
-          jest.advanceTimersByTime( 3400 );
-        } );
+    act(() => {
+      jest.advanceTimersByTime(3400);
+    });
 
-        expect( onDismiss ).toHaveBeenCalledTimes( 1 );
-      }
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a refused import on screen as an alert until the user dismisses it", () => {
+    const onDismiss = jest.fn();
+
+    render(
+      <ImportSuccessBanner
+        tone="error"
+        message="Import refused, nothing was changed — content.0: Invalid input"
+        onDismiss={onDismiss}
+      />,
     );
 
-    it(
-      "keeps a refused import on screen as an alert until the user dismisses it",
-      () => {
-        const onDismiss = jest.fn();
+    expect(screen.getByRole("alert").textContent).toContain("content.0");
 
-        render( <ImportSuccessBanner
-          tone="error"
-          message="Import refused, nothing was changed — content.0: Invalid input"
-          onDismiss={ onDismiss }
-        /> );
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
 
-        expect( screen.getByRole( "alert" ).textContent ).toContain( "content.0" );
+    expect(onDismiss).not.toHaveBeenCalled();
 
-        act( () => {
-          jest.advanceTimersByTime( 60_000 );
-        } );
-
-        expect( onDismiss ).not.toHaveBeenCalled();
-
-        fireEvent.click( screen.getByRole(
-          "button",
-          {
-            name: "Dismiss"
-          }
-        ) );
-
-        expect( onDismiss ).toHaveBeenCalledTimes( 1 );
-      }
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Dismiss",
+      }),
     );
-  }
-);
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});

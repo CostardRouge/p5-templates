@@ -1,12 +1,6 @@
-import sketch, {
-  getP5
-} from "../../sketch.js";
-import {
-  renderNestedSketchLayer
-} from "../../nestedSketch.js";
-import {
-  reportItemBounds
-} from "./itemBoundsRegistry.js";
+import sketch, { getP5 } from "../../sketch.js";
+import { renderNestedSketchLayer } from "../../nestedSketch.js";
+import { reportItemBounds } from "./itemBoundsRegistry.js";
 
 // Layer shapes offered beside "follow the host canvas" (SketchLayerAspectRatio
 // in sketch.types.ts). Width / height, so the height falls out of the width.
@@ -18,7 +12,7 @@ const ASPECT_RATIOS = {
   "9:16": 9 / 16,
   "3:2": 3 / 2,
   "4:3": 4 / 3,
-  "16:9": 16 / 9
+  "16:9": 16 / 9,
 };
 
 /**
@@ -33,17 +27,15 @@ const ASPECT_RATIOS = {
  * `sizing: "scale"` uses it to get the box at 1, which is the canvas the
  * embedded sketch lays itself out for before being scaled into the real box.
  */
-export function layerBox(
-  p, item, scaleOverride
-) {
+export function layerBox(p, item, scaleOverride) {
   const scale = scaleOverride ?? item.scale ?? 1;
   const width = p.width * scale;
-  const ratio = ASPECT_RATIOS[ item.aspectRatio ];
+  const ratio = ASPECT_RATIOS[item.aspectRatio];
   const height = ratio ? width / ratio : p.height * scale;
 
   return {
     width,
-    height
+    height,
   };
 }
 
@@ -56,23 +48,16 @@ export function layerBox(
  * it lands on the page. Keeping the two apart is what lets a heavy sketch be
  * cheap without also being small.
  */
-export default function drawSlideSketch(
-  item, _slideOptions, key
-) {
+export default function drawSlideSketch(item, _slideOptions, key) {
   const p = getP5();
 
-  if ( !p || !item?.sketch || item.enabled === false ) {
+  if (!p || !item?.sketch || item.enabled === false) {
     return;
   }
 
-  const {
-    width, height
-  } = layerBox(
-    p,
-    item
-  );
+  const { width, height } = layerBox(p, item);
 
-  if ( !( width > 0 ) || !( height > 0 ) ) {
+  if (!(width > 0) || !(height > 0)) {
     return;
   }
 
@@ -83,41 +68,32 @@ export default function drawSlideSketch(
   // `scale` shrinks the whole render instead of cropping it, which is the only
   // thing that works for a sketch drawing at absolute pixel sizes (peaks-sphere
   // draws a 250px-radius sphere whatever canvas it is given).
-  const layout = item.sizing === "scale"
-    ? layerBox(
-      p,
-      item,
-      1
-    )
-    : {
-      width,
-      height
-    };
+  const layout =
+    item.sizing === "scale"
+      ? layerBox(p, item, 1)
+      : {
+          width,
+          height,
+        };
 
   const buffer = renderNestedSketchLayer(
     key,
     item,
-    Math.max(
-      1,
-      Math.round( layout.width )
-    ),
-    Math.max(
-      1,
-      Math.round( layout.height )
-    ),
-    item.resolution ?? 1
+    Math.max(1, Math.round(layout.width)),
+    Math.max(1, Math.round(layout.height)),
+    item.resolution ?? 1,
   );
 
-  if ( !buffer ) {
+  if (!buffer) {
     return;
   }
 
-  const x = p.width * ( item.position?.x ?? 0.5 );
-  const y = p.height * ( item.position?.y ?? 0.5 );
+  const x = p.width * (item.position?.x ?? 0.5);
+  const y = p.height * (item.position?.y ?? 0.5);
 
   p.push();
 
-  if ( sketch.sketchOptions?.type === "webgl" ) {
+  if (sketch.sketchOptions?.type === "webgl") {
     // A layer is a flat overlay, and on a WEBGL host it is one textured quad —
     // so it inherits whatever transform the host's draw left standing. A 3D
     // sketch that rotates the world and does not pop (common: the rotation IS
@@ -129,51 +105,31 @@ export default function drawSlideSketch(
     // (A host that moves the camera itself still carries the layer with it;
     // resetMatrix restores the view matrix, not the camera.)
     p.resetMatrix();
-    p.translate(
-      -p.width / 2,
-      -p.height / 2
-    );
+    p.translate(-p.width / 2, -p.height / 2);
   }
 
-  if ( item.blend ) {
-    p.blendMode( item.blend );
+  if (item.blend) {
+    p.blendMode(item.blend);
   }
 
   const opacity = item.opacity ?? 1;
 
-  if ( opacity < 1 ) {
-    p.tint(
-      255,
-      Math.round( opacity * 255 )
-    );
+  if (opacity < 1) {
+    p.tint(255, Math.round(opacity * 255));
   }
 
-  p.translate(
-    x,
-    y
-  );
-  p.rotate( item.rotation ?? 0 );
-  p.imageMode( p.CENTER );
-  p.image(
-    buffer,
-    0,
-    0,
-    width,
-    height
-  );
+  p.translate(x, y);
+  p.rotate(item.rotation ?? 0);
+  p.imageMode(p.CENTER);
+  p.image(buffer, 0, 0, width, height);
 
   p.pop();
   // push/pop does not restore the blend mode in p5, and a layer left on
   // "multiply" would tint every item drawn after it.
-  p.blendMode( p.BLEND );
+  p.blendMode(p.BLEND);
 
   // The drawn rectangle, for the on-canvas drag's hit-test. Rotation is not
   // folded in: the registry stores axis-aligned rects, and a rotated layer is
   // still grabbed by the box it spans.
-  reportItemBounds(
-    x - width / 2,
-    y - height / 2,
-    width,
-    height
-  );
+  reportItemBounds(x - width / 2, y - height / 2, width, height);
 }

@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 
-import {
-  getEngineLabel
-} from "@/engines/engineCatalog";
+import { getEngineLabel } from "@/engines/engineCatalog";
 
 type Props = {
   engineId: string;
@@ -29,46 +27,25 @@ type Props = {
  * Back closed it instead of returning to the list or the home page. A new tab
  * is still one long-press / middle-click away.
  */
-export default function SketchBreadcrumb( {
-  engineId,
-  name,
-  category,
-  activeSlideIndex
-}: Props ) {
-  const engineLabel = getEngineLabel( engineId );
-  const sketchHref = category
-    ? `/sketches/${ engineId }/${ category }/${ name }`
-    : `/sketches/${ engineId }/${ name }`;
+export default function SketchBreadcrumb({ engineId, name, category, activeSlideIndex }: Props) {
+  const engineLabel = getEngineLabel(engineId);
+  const sketchHref = category ? `/sketches/${engineId}/${category}/${name}` : `/sketches/${engineId}/${name}`;
 
   return (
     <p className="truncate">
-      <Link
-        href={ `/sketches/${ engineId }` }
-      >
-        {engineLabel}
-      </Link>
+      <Link href={`/sketches/${engineId}`}>{engineLabel}</Link>
 
       {category && (
         <>
           <span className="text-xs">{" · "}</span>
-          <Link
-            href={ `/sketches/${ engineId }?category=${ encodeURIComponent( category ) }` }
-          >
-            {category}
-          </Link>
+          <Link href={`/sketches/${engineId}?category=${encodeURIComponent(category)}`}>{category}</Link>
         </>
       )}
 
       <span className="text-xs">{" · "}</span>
-      <Link
-        href={ sketchHref }
-      >
-        {name}
-      </Link>
+      <Link href={sketchHref}>{name}</Link>
 
-      <span>
-        {activeSlideIndex !== undefined && ` · slide ${ activeSlideIndex + 1 }`}
-      </span>
+      <span>{activeSlideIndex !== undefined && ` · slide ${activeSlideIndex + 1}`}</span>
     </p>
   );
 }

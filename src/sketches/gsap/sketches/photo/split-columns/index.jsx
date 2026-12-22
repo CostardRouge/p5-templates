@@ -14,96 +14,57 @@ import {
   imageAt,
   imageFilterCss,
   boxShadowCss,
-  seamlessScroll
+  seamlessScroll,
 } from "@/gsap/utils";
 
-export default function SplitColumns( {
-  options
-} ) {
+export default function SplitColumns({ options }) {
   const sketch = options?.sketch ?? {};
   const size = options?.size ?? {
     width: 1080,
-    height: 1350
+    height: 1350,
   };
 
-  const columns = Math.max(
-    1,
-    Math.min(
-      10,
-      Math.round( sketch.columns ?? 4 )
-    )
-  );
+  const columns = Math.max(1, Math.min(10, Math.round(sketch.columns ?? 4)));
   const margin = sketch.margin ?? 0;
   const gap = sketch.gap ?? 16;
   const colGap = sketch.colGap ?? 16;
   const itemAspect = sketch.itemAspect ?? 0.75;
-  const baseSpeed = Math.max(
-    1,
-    Math.round( sketch.baseSpeed ?? 1 )
-  );
-  const speedStep = Math.max(
-    0,
-    Math.round( sketch.speedStep ?? 0 )
-  );
+  const baseSpeed = Math.max(1, Math.round(sketch.baseSpeed ?? 1));
+  const speedStep = Math.max(0, Math.round(sketch.speedStep ?? 0));
   const alternate = sketch.alternate ?? true;
   const reverseAll = sketch.reverseAll ?? false;
-  const parallax = Math.max(
-    0,
-    Math.min(
-      0.6,
-      sketch.parallax ?? 0.12
-    )
-  );
+  const parallax = Math.max(0, Math.min(0.6, sketch.parallax ?? 0.12));
 
   const radius = sketch.cornerRadius ?? 16;
   const fit = sketch.imageFit ?? "cover";
-  const background = toCssColor(
-    sketch.backgroundColor,
-    "#0a0a0c"
-  );
-  const filter = imageFilterCss( sketch.imageEffect );
-  const shadow = boxShadowCss( sketch.shadow );
+  const background = toCssColor(sketch.backgroundColor, "#0a0a0c");
+  const filter = imageFilterCss(sketch.imageEffect);
+  const shadow = boxShadowCss(sketch.shadow);
 
-  const urls = resolveImages( options );
+  const urls = resolveImages(options);
 
-  const usableWidth = size.width - margin * 2 - colGap * ( columns - 1 );
-  const colWidth = Math.max(
-    1,
-    usableWidth / columns
-  );
+  const usableWidth = size.width - margin * 2 - colGap * (columns - 1);
+  const colWidth = Math.max(1, usableWidth / columns);
   const itemHeight = colWidth / itemAspect;
-  const itemsPerSet = Math.max(
-    2,
-    Math.ceil( size.height / ( itemHeight + gap ) ) + 1
-  );
-  const setHeight = itemsPerSet * ( itemHeight + gap );
+  const itemsPerSet = Math.max(2, Math.ceil(size.height / (itemHeight + gap)) + 1);
+  const setHeight = itemsPerSet * (itemHeight + gap);
 
-  const center = ( columns - 1 ) / 2;
-  const maxDistance = Math.max(
-    1,
-    center
-  );
+  const center = (columns - 1) / 2;
+  const maxDistance = Math.max(1, center);
 
   const colConfigs = Array.from(
     {
-      length: columns
+      length: columns,
     },
-    (
-      _, c
-    ) => {
+    (_, c) => {
       const items = Array.from(
         {
-          length: itemsPerSet * 2
+          length: itemsPerSet * 2,
         },
-        (
-          __, i
-        ) => imageAt(
-          urls,
-          c * 5 + i
-        )
+        (__, i) => imageAt(urls, c * 5 + i),
       );
-      const reverse = reverseAll !== ( alternate && c % 2 === 1 );
-      const distanceFromCenter = Math.abs( c - center ) / maxDistance;
+      const reverse = reverseAll !== (alternate && c % 2 === 1);
+      const distanceFromCenter = Math.abs(c - center) / maxDistance;
       const scale = 1 - parallax * distanceFromCenter;
       const shade = parallax * distanceFromCenter * 0.9;
 
@@ -112,51 +73,33 @@ export default function SplitColumns( {
         reverse,
         cycles: baseSpeed + c * speedStep,
         scale,
-        shade
+        shade,
       };
-    }
+    },
   );
 
   useTimeline(
-    ( {
-      tl, gsap, options: opts
-    } ) => {
+    ({ tl, gsap, options: opts }) => {
       const duration = opts?.animation?.duration ?? 12;
-      const tracks = gsap.utils.toArray( ".sc-track" );
+      const tracks = gsap.utils.toArray(".sc-track");
 
-      tracks.forEach( (
-        track, c
-      ) => {
-        seamlessScroll(
-          tl,
-          track,
-          {
-            axis: "y",
-            distance: Number( track.dataset.loopDistance ),
-            cycles: colConfigs[ c ]?.cycles ?? baseSpeed,
-            reverse: colConfigs[ c ]?.reverse ?? false,
-            duration
-          }
-        );
-      } );
+      tracks.forEach((track, c) => {
+        seamlessScroll(tl, track, {
+          axis: "y",
+          distance: Number(track.dataset.loopDistance),
+          cycles: colConfigs[c]?.cycles ?? baseSpeed,
+          reverse: colConfigs[c]?.reverse ?? false,
+          duration,
+        });
+      });
     },
-    [
-      columns,
-      itemsPerSet,
-      setHeight,
-      baseSpeed,
-      speedStep,
-      alternate,
-      reverseAll,
-      itemAspect,
-      parallax
-    ]
+    [columns, itemsPerSet, setHeight, baseSpeed, speedStep, alternate, reverseAll, itemAspect, parallax],
   );
 
   return (
     <div
       className="sc-stage"
-      style={ {
+      style={{
         position: "relative",
         width: "100%",
         height: "100%",
@@ -166,28 +109,26 @@ export default function SplitColumns( {
         padding: margin,
         display: "flex",
         flexDirection: "row",
-        gap: colGap
-      } }
+        gap: colGap,
+      }}
     >
-      { colConfigs.map( (
-        col, c
-      ) => (
+      {colConfigs.map((col, c) => (
         <div
-          key={ c }
+          key={c}
           className="sc-col"
-          style={ {
+          style={{
             position: "relative",
             flex: "1 1 0",
             height: "100%",
             overflow: "hidden",
-            transform: `scale(${ col.scale })`,
-            transformOrigin: "center center"
-          } }
+            transform: `scale(${col.scale})`,
+            transformOrigin: "center center",
+          }}
         >
           <div
             className="sc-track"
-            data-loop-distance={ setHeight }
-            style={ {
+            data-loop-distance={setHeight}
+            style={{
               position: "absolute",
               top: 0,
               left: 0,
@@ -195,16 +136,14 @@ export default function SplitColumns( {
               display: "flex",
               flexDirection: "column",
               gap,
-              willChange: "transform"
-            } }
+              willChange: "transform",
+            }}
           >
-            { col.items.map( (
-              url, i
-            ) => (
+            {col.items.map((url, i) => (
               <div
-                key={ i }
+                key={i}
                 className="sc-item"
-                style={ {
+                style={{
                   position: "relative",
                   flex: "0 0 auto",
                   width: "100%",
@@ -212,40 +151,38 @@ export default function SplitColumns( {
                   borderRadius: radius,
                   overflow: "hidden",
                   background: "#15151a",
-                  boxShadow: shadow
-                } }
+                  boxShadow: shadow,
+                }}
               >
-                { url
-                  ? (
-                    <img
-                      src={ url }
-                      alt=""
-                      style={ {
-                        position: "absolute",
-                        inset: 0,
-                        width: "100%",
-                        height: "100%",
-                        objectFit: fit,
-                        filter
-                      } }
-                    />
-                  )
-                  : null }
+                {url ? (
+                  <img
+                    src={url}
+                    alt=""
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: fit,
+                      filter,
+                    }}
+                  />
+                ) : null}
               </div>
-            ) ) }
+            ))}
           </div>
           <div
             className="sc-shade"
-            style={ {
+            style={{
               position: "absolute",
               inset: 0,
               background: "#000",
               opacity: col.shade,
-              pointerEvents: "none"
-            } }
+              pointerEvents: "none",
+            }}
           />
         </div>
-      ) ) }
+      ))}
     </div>
   );
 }

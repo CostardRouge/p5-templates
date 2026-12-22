@@ -1,7 +1,5 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 import {
@@ -11,15 +9,10 @@ import {
   braidShadingGlsl,
   lightDirFrom,
   focalFromFov,
-  lipschitzDivisor
+  lipschitzDivisor,
 } from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // braid v4 — torus knot (laid-rope grommet).
@@ -66,7 +59,7 @@ const MAX_STRANDS = 12; // matches the "strands" slider max
 const MAX_STEPS = 128; // sphere-trace iterations per ray
 
 const FRAGMENT = `
-  ${ BRAID_UNIFORMS_GLSL }
+  ${BRAID_UNIFORMS_GLSL}
 
   // ── Torus rope geometry ──
   uniform float uRingR;     // main ring radius (torus major)
@@ -77,7 +70,7 @@ const FRAGMENT = `
   uniform float uSpin;      // poloidal roll over time (whole turns/loop)
   uniform float uLipschitz; // CPU safety divisor for the bent-space march
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Poloidal angle of the whole bundle at ring-angle u (+ the rolling spin).
   float layPhase(float u) {
@@ -90,7 +83,7 @@ const FRAGMENT = `
     float phase = layPhase(u);
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_STRANDS }; k++) {
+    for (int k = 0; k < ${MAX_STRANDS}; k++) {
       if (float(k) >= uStrands) { break; }
 
       float th = TAU * float(k) / uStrands + phase;
@@ -110,7 +103,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_STRANDS }; k++) {
+    for (int k = 0; k < ${MAX_STRANDS}; k++) {
       if (float(k) >= uStrands) { break; }
 
       float th = TAU * float(k) / uStrands + phase;
@@ -123,21 +116,18 @@ const FRAGMENT = `
     return bestK;
   }
 
-  ${ braidShadingGlsl( {
-    maxSteps: MAX_STEPS
-  } ) }
+  ${braidShadingGlsl({
+    maxSteps: MAX_STEPS,
+  })}
 
-  ${ BRAID_CAMERA_MAIN_GLSL }
+  ${BRAID_CAMERA_MAIN_GLSL}
 `;
 
-const knotRenderer = createNoiseFieldRenderer( FRAGMENT );
+const knotRenderer = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const rope = o.rope ?? {};
@@ -148,83 +138,53 @@ sketch.draw( () => {
   const rendering = o.rendering ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const timeScale = o.timeScale ?? 1;
   const t = animation.angle;
 
   // All time-driven rates snap to whole turns per loop for the seamless spin.
-  const spinTurns = Math.round( ( rope.spin ?? 1 ) * timeScale );
-  const orbitTurns = Math.round( ( camera.orbitSpeed ?? 1 ) * timeScale );
+  const spinTurns = Math.round((rope.spin ?? 1) * timeScale);
+  const orbitTurns = Math.round((camera.orbitSpeed ?? 1) * timeScale);
 
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0) * timeScale * p.TAU * hueSpread);
 
-  const strands = Math.min(
-    rope.strands ?? 3,
-    MAX_STRANDS
-  );
-  const turns = Math.round( rope.turns ?? 5 );
+  const strands = Math.min(rope.strands ?? 3, MAX_STRANDS);
+  const turns = Math.round(rope.turns ?? 5);
   const tubeR = rope.tubeRadius ?? 0.16;
 
   // Clearance floor: N strands on the lay circle are 2π/N apart, so a minor
   // radius of 1.15·tubeR / sin(π/N) keeps every pair from touching.
-  const minorFloor = strands >= 2
-    ? ( 1.15 * tubeR ) / Math.sin( Math.PI / strands )
-    : 0;
-  const minorR = Math.max(
-    rope.minorRadius ?? 0.4,
-    minorFloor
-  );
+  const minorFloor = strands >= 2 ? (1.15 * tubeR) / Math.sin(Math.PI / strands) : 0;
+  const minorR = Math.max(rope.minorRadius ?? 0.4, minorFloor);
 
   // Ring floor: keep the hole open (bundle radius clears the centre).
-  const ringR = Math.max(
-    rope.ringRadius ?? 1.6,
-    ( minorR + tubeR ) * 1.2
-  );
+  const ringR = Math.max(rope.ringRadius ?? 1.6, (minorR + tubeR) * 1.2);
 
   // Bent-space Lipschitz: the lay drifts minorR·turns per radian of u over an
   // arc length ≈ (R − minorR), so the field's slope is bounded by their ratio.
-  const lipschitz = lipschitzDivisor( ( minorR * turns ) / Math.max(
-    ringR - minorR,
-    0.1
-  ) );
+  const lipschitz = lipschitzDivisor((minorR * turns) / Math.max(ringR - minorR, 0.1));
 
   const fov = camera.fov ?? 50;
-  const focal = focalFromFov( fov );
+  const focal = focalFromFov(fov);
   const camDist = camera.distance ?? 8.5;
 
   const orientation = o.orientation ?? {};
   const ox = orientation.x ?? 0;
   const oy = orientation.y ?? 1;
-  const roll = Math.hypot(
-    ox,
-    oy
-  ) > 1e-3
-    ? Math.atan2(
-      oy,
-      ox
-    ) - Math.PI / 2
-    : 0;
+  const roll = Math.hypot(ox, oy) > 1e-3 ? Math.atan2(oy, ox) - Math.PI / 2 : 0;
 
-  const lightDir = lightDirFrom(
-    light.azimuth ?? -1.1,
-    light.elevation ?? 0.5
-  );
+  const lightDir = lightDirFrom(light.azimuth ?? -1.1, light.elevation ?? 0.5);
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  knotRenderer.render( {
+  knotRenderer.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -241,9 +201,9 @@ sketch.draw( () => {
       uCamDist: camDist,
       uFocal: focal,
       uPitch: camera.pitch ?? 0.42,
-      uYaw: ( camera.yaw ?? 0 ) + t * orbitTurns,
+      uYaw: (camera.yaw ?? 0) + t * orbitTurns,
       uRoll: roll,
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 2.6,
@@ -265,8 +225,8 @@ sketch.draw( () => {
       uMaxDist: camDist + 12,
       uAberration: aberration.amount ?? 2,
       uAberrationMode: {
-        int: ( aberration.mode ?? "radial" ) === "horizontal" ? 1 : 0
-      }
-    }
-  } );
-} );
+        int: (aberration.mode ?? "radial") === "horizontal" ? 1 : 0,
+      },
+    },
+  });
+});

@@ -1,9 +1,5 @@
-import {
-  getP5
-} from "../../sketch.js";
-import {
-  panelBox
-} from "./panelBox.js";
+import { getP5 } from "../../sketch.js";
+import { panelBox } from "./panelBox.js";
 
 /**
  * Tight vertical glyph box of a single line of `text` drawn at (x, y) with the
@@ -15,32 +11,22 @@ import {
  * the nominal em box (which reads as "more space on top than bottom"). Falls
  * back to ascent/descent metrics when the font is still loading.
  */
-export function measureVerticalTextBox(
-  font, text, x, y, size
-) {
+export function measureVerticalTextBox(font, text, x, y, size) {
   const p = getP5();
 
   p.push();
-  p.textFont( font );
-  p.textSize( size );
-  p.textAlign(
-    p.LEFT,
-    p.TOP
-  );
+  p.textFont(font);
+  p.textSize(size);
+  p.textAlign(p.LEFT, p.TOP);
 
   let top = y;
   let bottom = y + size;
 
-  if ( font && typeof font.textBounds === "function" && font.font && text ) {
+  if (font && typeof font.textBounds === "function" && font.font && text) {
     try {
-      const box = font.textBounds(
-        text,
-        x,
-        y,
-        size
-      );
+      const box = font.textBounds(text, x, y, size);
 
-      if ( box && Number.isFinite( box.y ) && Number.isFinite( box.h ) ) {
+      if (box && Number.isFinite(box.y) && Number.isFinite(box.h)) {
         top = box.y;
         bottom = box.y + box.h;
       }
@@ -64,7 +50,7 @@ export function measureVerticalTextBox(
 
   return {
     top,
-    bottom
+    bottom,
   };
 }
 
@@ -84,7 +70,7 @@ export function measureVerticalTextBox(
  * Drawn under a normal BLEND mode so a semi-transparent black actually darkens
  * the pixels underneath, independent of the item's own blend mode.
  */
-export default function drawItemBackground( {
+export default function drawItemBackground({
   x: contentX,
   y: contentY,
   w: contentW,
@@ -96,11 +82,9 @@ export default function drawItemBackground( {
   radius = 0,
   alpha = 1,
   stroke,
-  strokeWeight = 0
-} ) {
-  const {
-    x, y, w, h
-  } = panelBox( {
+  strokeWeight = 0,
+}) {
+  const { x, y, w, h } = panelBox({
     x: contentX,
     y: contentY,
     w: contentW,
@@ -108,69 +92,48 @@ export default function drawItemBackground( {
     padX,
     padY,
     padding,
-    radius
-  } );
+    radius,
+  });
 
-  if ( w <= 0 || h <= 0 ) {
+  if (w <= 0 || h <= 0) {
     return;
   }
 
-  const fillAlpha = Array.isArray( color ) ? ( color[ 3 ] ?? 255 ) * alpha : 0;
-  const hasStroke = Array.isArray( stroke ) && strokeWeight > 0;
-  const strokeAlpha = hasStroke ? ( stroke[ 3 ] ?? 255 ) * alpha : 0;
+  const fillAlpha = Array.isArray(color) ? (color[3] ?? 255) * alpha : 0;
+  const hasStroke = Array.isArray(stroke) && strokeWeight > 0;
+  const strokeAlpha = hasStroke ? (stroke[3] ?? 255) * alpha : 0;
 
   // A fully transparent panel (the default) paints nothing — the common case.
-  if ( fillAlpha <= 0 && strokeAlpha <= 0 ) {
+  if (fillAlpha <= 0 && strokeAlpha <= 0) {
     return;
   }
 
   const p = getP5();
-  const r = Math.max(
-    0,
-    Math.min(
-      radius,
-      w / 2,
-      h / 2
-    )
-  );
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
 
   p.push();
-  p.blendMode( p.BLEND );
-  p.rectMode( p.CORNER );
+  p.blendMode(p.BLEND);
+  p.rectMode(p.CORNER);
 
-  if ( fillAlpha > 0 ) {
-    const fill = p.color(
-      color[ 0 ] ?? 0,
-      color[ 1 ] ?? 0,
-      color[ 2 ] ?? 0
-    );
+  if (fillAlpha > 0) {
+    const fill = p.color(color[0] ?? 0, color[1] ?? 0, color[2] ?? 0);
 
-    fill.setAlpha( fillAlpha );
-    p.fill( fill );
+    fill.setAlpha(fillAlpha);
+    p.fill(fill);
   } else {
     p.noFill();
   }
 
-  if ( strokeAlpha > 0 ) {
-    const line = p.color(
-      stroke[ 0 ] ?? 0,
-      stroke[ 1 ] ?? 0,
-      stroke[ 2 ] ?? 0
-    );
+  if (strokeAlpha > 0) {
+    const line = p.color(stroke[0] ?? 0, stroke[1] ?? 0, stroke[2] ?? 0);
 
-    line.setAlpha( strokeAlpha );
-    p.stroke( line );
-    p.strokeWeight( strokeWeight );
+    line.setAlpha(strokeAlpha);
+    p.stroke(line);
+    p.strokeWeight(strokeWeight);
   } else {
     p.noStroke();
   }
 
-  p.rect(
-    x,
-    y,
-    w,
-    h,
-    r
-  );
+  p.rect(x, y, w, h, r);
   p.pop();
 }

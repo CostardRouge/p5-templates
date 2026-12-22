@@ -27,26 +27,14 @@
 // keeps the base value the user set instead of snapping to the bottom of its
 // range. Never publish a placeholder value for an absent device.
 
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
-import {
-  AUDIO_BANDS
-} from "./sources.js";
-import {
-  clamp01, buildChannelsFromDebug, midiControlChannels, midiNoteChannels
-} from "./channelsAdapter.js";
-import {
-  gestureChannelValues
-} from "./gestureMath.js";
-import {
-  getMidiControls, getMidiDeviceName, getMidiLastControl, sampleMidiNoteLevels, settleMidi
-} from "./midi.js";
+import { getP5 } from "@/p5/utils/sketch.js";
+import { AUDIO_BANDS } from "./sources.js";
+import { clamp01, buildChannelsFromDebug, midiControlChannels, midiNoteChannels } from "./channelsAdapter.js";
+import { gestureChannelValues } from "./gestureMath.js";
+import { getMidiControls, getMidiDeviceName, getMidiLastControl, sampleMidiNoteLevels, settleMidi } from "./midi.js";
 
 // Re-export so consumers (and tests) can reach the pure adapter via channels.js.
-export {
-  buildChannelsFromDebug
-};
+export { buildChannelsFromDebug };
 
 // The interaction handler (index.js → MediaPipe/audio) is loaded LAZILY, never
 // statically: a static import would pull MediaPipe into the core module-eval
@@ -58,19 +46,19 @@ let _interaction = null;
 let _interactionLoading = false;
 
 function _ensureInteractionModule() {
-  if ( _interaction || _interactionLoading ) {
+  if (_interaction || _interactionLoading) {
     return;
   }
 
   _interactionLoading = true;
-  import( "./index.js" )
-    .then( ( mod ) => {
+  import("./index.js")
+    .then((mod) => {
       _interaction = mod;
-    } )
-    .catch( () => {} )
-    .finally( () => {
+    })
+    .catch(() => {})
+    .finally(() => {
       _interactionLoading = false;
-    } );
+    });
 }
 
 // ── Raw pointer tracking (baseline mouse) ───────────────────────────────────
@@ -79,99 +67,93 @@ function _ensureInteractionModule() {
 let _listening = false;
 const _rawPointer = {
   clientX: null,
-  clientY: null
+  clientY: null,
 };
 
 function _ensurePointerListener() {
-  if ( _listening || typeof window === "undefined" ) {
+  if (_listening || typeof window === "undefined") {
     return;
   }
 
   _listening = true;
 
-  const onMove = ( e ) => {
+  const onMove = (e) => {
     _rawPointer.clientX = e.clientX;
     _rawPointer.clientY = e.clientY;
   };
 
-  window.addEventListener(
-    "pointermove",
-    onMove,
-    {
-      passive: true
-    }
-  );
+  window.addEventListener("pointermove", onMove, {
+    passive: true,
+  });
 }
 
 // Convert viewport clientX/clientY to a 0..1 fraction of the p5 canvas, honoring
 // any CSS transform on the canvas's ancestors via getBoundingClientRect().
 function _pointerFraction() {
-  if ( typeof document === "undefined" || _rawPointer.clientX === null ) {
+  if (typeof document === "undefined" || _rawPointer.clientX === null) {
     return {
       x: 0.5,
-      y: 0.5
+      y: 0.5,
     };
   }
 
-  const canvas = document.querySelector( "canvas.p5Canvas" );
+  const canvas = document.querySelector("canvas.p5Canvas");
 
-  if ( !canvas ) {
+  if (!canvas) {
     return {
       x: 0.5,
-      y: 0.5
+      y: 0.5,
     };
   }
 
   const rect = canvas.getBoundingClientRect();
 
-  if ( rect.width === 0 || rect.height === 0 ) {
+  if (rect.width === 0 || rect.height === 0) {
     return {
       x: 0.5,
-      y: 0.5
+      y: 0.5,
     };
   }
 
   return {
-    x: clamp01( ( _rawPointer.clientX - rect.left ) / rect.width ),
-    y: clamp01( ( _rawPointer.clientY - rect.top ) / rect.height )
+    x: clamp01((_rawPointer.clientX - rect.left) / rect.width),
+    y: clamp01((_rawPointer.clientY - rect.top) / rect.height),
   };
 }
 
 // Semantic audio scalar channels from getAudio().bands (each already 0..1).
 // `audio.level` is the mean of the available bands. Populated only when the
 // sketch enabled `interaction.audio` with band features.
-function _collectAudioChannels(
-  interactionOpts, channels
-) {
-  if ( !interactionOpts.audio?.enabled || !_interaction ) {
+function _collectAudioChannels(interactionOpts, channels) {
+  if (!interactionOpts.audio?.enabled || !_interaction) {
     return;
   }
 
   const bands = _interaction.getAudio()?.bands;
 
-  if ( !bands ) {
+  if (!bands) {
     return;
   }
 
   let sum = 0;
   let count = 0;
 
-  for ( const name of AUDIO_BANDS ) {
-    const value = bands[ name ];
+  for (const name of AUDIO_BANDS) {
+    const value = bands[name];
 
-    if ( typeof value === "number" ) {
-      channels[ `audio.${ name }` ] = {
+    if (typeof value === "number") {
+      channels[`audio.${name}`] = {
         type: "scalar",
-        value: clamp01( value )
+        value: clamp01(value),
       };
       sum += value;
       count += 1;
     }
   }
 
-  channels[ "audio.level" ] = {
+  channels["audio.level"] = {
     type: "scalar",
-    value: count > 0 ? clamp01( sum / count ) : 0
+    value: count > 0 ? clamp01(sum / count) : 0,
   };
 }
 
@@ -179,27 +161,20 @@ function _collectAudioChannels(
 // pad the controller has actually sent. Populated only while the sketch enables
 // `interaction.midi`, which is also what claims the port (see _collectMidi in
 // the handler).
-function _collectMidiChannels(
-  interactionOpts, channels
-) {
-  if ( !interactionOpts.midi?.enabled ) {
+function _collectMidiChannels(interactionOpts, channels) {
+  if (!interactionOpts.midi?.enabled) {
     return;
   }
 
   Object.assign(
     channels,
-    midiControlChannels(
-      getMidiControls(),
-      getMidiLastControl()
-    ),
-    midiNoteChannels( sampleMidiNoteLevels() )
+    midiControlChannels(getMidiControls(), getMidiLastControl()),
+    midiNoteChannels(sampleMidiNoteLevels()),
   );
 }
 
 /** The name of the one MIDI input being listened to, or "" (see midi.js). */
-export {
-  getMidiDeviceName as midiPortName
-};
+export { getMidiDeviceName as midiPortName };
 
 // Semantic hand/face gesture scalar channels from getInteractionMetrics()
 // (each already normalized 0..1 by gestureChannelValues). The metrics read the
@@ -207,28 +182,26 @@ export {
 // adds the open/closed · fingers · depth · pinch · spread derivation on top —
 // no extra inference. Populated when the sketch enabled a hand tracker
 // (hands / fingers) or the face tracker.
-function _collectGestureChannels(
-  interactionOpts, channels
-) {
+function _collectGestureChannels(interactionOpts, channels) {
   const vision = interactionOpts.vision;
 
-  if ( vision?.enabled === false || !_interaction ) {
+  if (vision?.enabled === false || !_interaction) {
     return;
   }
 
   const wantsHands = vision?.hands?.enabled || vision?.fingers?.enabled;
   const wantsFace = vision?.face?.enabled || vision?.faceMesh?.enabled;
 
-  if ( !wantsHands && !wantsFace ) {
+  if (!wantsHands && !wantsFace) {
     return;
   }
 
-  const values = gestureChannelValues( _interaction.getInteractionMetrics( interactionOpts ) );
+  const values = gestureChannelValues(_interaction.getInteractionMetrics(interactionOpts));
 
-  for ( const id in values ) {
-    channels[ id ] = {
+  for (const id in values) {
+    channels[id] = {
       type: "scalar",
-      value: clamp01( values[ id ] )
+      value: clamp01(values[id]),
     };
   }
 }
@@ -239,7 +212,7 @@ function _collectGestureChannels(
 // collectors like perlin only advance once per frame).
 let _cache = {
   frame: -1,
-  channels: null
+  channels: null,
 };
 
 /**
@@ -251,13 +224,13 @@ let _cache = {
  * @returns {Record<string, { type: "vector2d", x: number, y: number }
  *                          | { type: "scalar", value: number }>}
  */
-export function sampleChannels( interactionOpts ) {
+export function sampleChannels(interactionOpts) {
   _ensurePointerListener();
 
   const p = getP5();
   const frame = p?.frameCount ?? -1;
 
-  if ( _cache.frame === frame && _cache.channels ) {
+  if (_cache.frame === frame && _cache.channels) {
     return _cache.channels;
   }
 
@@ -268,38 +241,25 @@ export function sampleChannels( interactionOpts ) {
     mouse: {
       type: "vector2d",
       x: pointer.x,
-      y: pointer.y
-    }
+      y: pointer.y,
+    },
   };
 
   // Overlay the interaction handler's sources when the sketch opts in. The
   // module loads lazily on first use, so the first few interaction frames fall
   // back to the baseline mouse until it's ready.
-  if ( interactionOpts && interactionOpts.enabled !== false && p ) {
+  if (interactionOpts && interactionOpts.enabled !== false && p) {
     _ensureInteractionModule();
 
-    if ( _interaction ) {
+    if (_interaction) {
       try {
         Object.assign(
           channels,
-          buildChannelsFromDebug(
-            _interaction.getPointersDebug( interactionOpts ),
-            p.width,
-            p.height
-          )
+          buildChannelsFromDebug(_interaction.getPointersDebug(interactionOpts), p.width, p.height),
         );
-        _collectAudioChannels(
-          interactionOpts,
-          channels
-        );
-        _collectMidiChannels(
-          interactionOpts,
-          channels
-        );
-        _collectGestureChannels(
-          interactionOpts,
-          channels
-        );
+        _collectAudioChannels(interactionOpts, channels);
+        _collectMidiChannels(interactionOpts, channels);
+        _collectGestureChannels(interactionOpts, channels);
       } catch {
         // A misbehaving source must never break the sketch.
       }
@@ -312,7 +272,7 @@ export function sampleChannels( interactionOpts ) {
 
   _cache = {
     frame,
-    channels
+    channels,
   };
 
   return channels;

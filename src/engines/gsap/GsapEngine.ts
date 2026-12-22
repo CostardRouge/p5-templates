@@ -1,25 +1,14 @@
 import type React from "react";
-import {
-  BaseSketchEngine
-} from "@/engines/BaseSketchEngine";
-import type {
-  CaptureSource
-} from "@/engines/recording/types";
-import type {
-  SketchOption
-} from "@/types/sketch.types";
-import {
-  resolveSketchPath
-} from "@/engines/metadata";
-import {
-  registerServerCaptureController,
-  unregisterServerCaptureController
-} from "@/engines/recording/serverCapture";
+import { BaseSketchEngine } from "@/engines/BaseSketchEngine";
+import type { CaptureSource } from "@/engines/recording/types";
+import type { SketchOption } from "@/types/sketch.types";
+import { resolveSketchPath } from "@/engines/metadata";
+import { registerServerCaptureController, unregisterServerCaptureController } from "@/engines/recording/serverCapture";
 import nextFrame from "@/lib/export/nextFrame";
 
 // Type-only — does NOT pull the client-only runtime (react-dom/gsap) into the
 // server bundle. The real module is dynamically imported inside `init()`.
-type GsapRuntime = ( typeof import( "@/gsap/utils/runtime" ) )[ "default" ];
+type GsapRuntime = typeof import("@/gsap/utils/runtime")["default"];
 type TemplateComponent = React.ComponentType<{ options: Record<string, any> }>;
 
 /**
@@ -40,44 +29,31 @@ export class GsapEngine extends BaseSketchEngine {
   private runtime: GsapRuntime | null = null;
   // Saved `window.setSlide` so switching back to a p5 sketch restores its
   // binding (p5 registers the global once at module load and never re-sets it).
-  private previousSetSlide: ( ( index: number ) => void ) | undefined;
+  private previousSetSlide: ((index: number) => void) | undefined;
   private smoothedFps = 0;
 
   /* ---- lifecycle ------------------------------------------------- */
 
-  async init(
-    container: HTMLElement,
-    sketchName: string,
-    options: SketchOption
-  ): Promise<void> {
+  async init(container: HTMLElement, sketchName: string, options: SketchOption): Promise<void> {
     this.container = container;
 
-    container.querySelectorAll( ".gsap-stage, .gsap-mirror-canvas" )
-      .forEach( ( el ) => el.remove() );
+    container.querySelectorAll(".gsap-stage, .gsap-mirror-canvas").forEach((el) => el.remove());
 
     // Seed the shared options store so the runtime + template read the same
     // values (the options-sync system, shared with p5).
-    const {
-      setSketchOptions
-    } = await import( "@/lib/syncSketchOptions" );
+    const { setSketchOptions } = await import("@/lib/syncSketchOptions");
 
-    if ( this.destroyed ) {
+    if (this.destroyed) {
       return;
     }
 
-    setSketchOptions(
-      options,
-      "react"
-    );
+    setSketchOptions(options, "react");
 
-    const sketchPath = resolveSketchPath(
-      sketchName,
-      "gsap"
-    );
+    const sketchPath = resolveSketchPath(sketchName, "gsap");
 
-    const runtimeModule = await import( "@/gsap/utils/runtime" );
+    const runtimeModule = await import("@/gsap/utils/runtime");
 
-    if ( this.destroyed ) {
+    if (this.destroyed) {
       return;
     }
 
@@ -90,51 +66,40 @@ export class GsapEngine extends BaseSketchEngine {
     // its ~270 literal import() code-split points are NOT registered on the
     // sketch page's initial compile — they only cost compile time once a sketch
     // actually mounts and calls init().
-    const {
-      loadSketchModule
-    } = await import( "@/generated/sketchModuleRegistry" );
+    const { loadSketchModule } = await import("@/generated/sketchModuleRegistry");
 
-    const templateModule = await loadSketchModule(
-      "gsap",
-      sketchPath
-    ).catch( ( error ) => {
-      this.emit(
-        "error",
-        error
-      );
+    const templateModule = await loadSketchModule("gsap", sketchPath).catch((error) => {
+      this.emit("error", error);
       throw error;
-    } );
+    });
 
-    const component = ( templateModule.default ?? templateModule ) as TemplateComponent;
+    const component = (templateModule.default ?? templateModule) as TemplateComponent;
 
     // destroy() may have run while awaiting the dynamic imports.
-    if ( this.destroyed || !this.runtime ) {
+    if (this.destroyed || !this.runtime) {
       return;
     }
 
-    await this.runtime.start(
-      container,
-      component
-    );
+    await this.runtime.start(container, component);
 
-    if ( this.destroyed ) {
+    if (this.destroyed) {
       return;
     }
 
-    registerServerCaptureController( {
+    registerServerCaptureController({
       captureKind: "dom",
       surfaceSelector: "[data-capture-surface]",
       prepare: () => this.beginDeterministicCapture(),
-      renderFrame: ( index: number ) => this.runtime?.seekFrame( index )
-    } );
+      renderFrame: (index: number) => this.runtime?.seekFrame(index),
+    });
 
     // Expose the slide switch the shared UI + headless recorder call. p5 sets
     // this from its `slides` module; the GSAP runtime is the equivalent here.
     // Without it, multi-slide GSAP recordings hung on `[data-slide="N"]` and
     // played only a fraction of each slide's animation.
-    if ( typeof window !== "undefined" ) {
+    if (typeof window !== "undefined") {
       this.previousSetSlide = window.setSlide;
-      window.setSlide = ( index: number ) => this.runtime?.setSlide( index );
+      window.setSlide = (index: number) => this.runtime?.setSlide(index);
     }
 
     this.becomeReady();
@@ -143,9 +108,8 @@ export class GsapEngine extends BaseSketchEngine {
   protected teardown(): void {
     unregisterServerCaptureController();
 
-    if ( typeof window !== "undefined" &&
-      window.setSlide !== this.previousSetSlide ) {
-      window.setSlide = this.previousSetSlide as ( index: number ) => void;
+    if (typeof window !== "undefined" && window.setSlide !== this.previousSetSlide) {
+      window.setSlide = this.previousSetSlide as (index: number) => void;
     }
     this.previousSetSlide = undefined;
 
@@ -171,8 +135,8 @@ export class GsapEngine extends BaseSketchEngine {
     this.reportStopped();
   }
 
-  seek( frame: number ): void {
-    this.runtime?.seekFrame( frame );
+  seek(frame: number): void {
+    this.runtime?.seekFrame(frame);
   }
 
   redraw(): void {
@@ -181,8 +145,8 @@ export class GsapEngine extends BaseSketchEngine {
 
   /* ---- capture --------------------------------------------------- */
 
-  async seekAndDraw( frame: number ): Promise<void> {
-    this.seek( frame );
+  async seekAndDraw(frame: number): Promise<void> {
+    this.seek(frame);
 
     // A DOM surface: the GSAP-applied inline styles have to lay out before
     // the stage is rasterised, so this one does wait for a frame — raced
@@ -220,15 +184,15 @@ export class GsapEngine extends BaseSketchEngine {
         return runtime?.getMirrorCanvas()?.height ?? 0;
       },
       getStreamCanvas: () => runtime?.getMirrorCanvas() ?? null,
-      readFrame: async() => {
-        if ( !runtime ) {
-          throw new Error( "GsapEngine: runtime not ready for capture." );
+      readFrame: async () => {
+        if (!runtime) {
+          throw new Error("GsapEngine: runtime not ready for capture.");
         }
 
         return runtime.rasterize();
       },
       beginRealtime: () => runtime?.beginRealtimeMirror(),
-      endRealtime: () => runtime?.stopMirrorLoop()
+      endRealtime: () => runtime?.stopMirrorLoop(),
     };
   }
 
@@ -237,9 +201,7 @@ export class GsapEngine extends BaseSketchEngine {
   protected measureFps(): number {
     const measured = this.runtime?.getMeasuredFps() ?? 0;
 
-    this.smoothedFps = this.smoothedFps > 0
-      ? this.smoothedFps * 0.6 + measured * 0.4
-      : measured;
+    this.smoothedFps = this.smoothedFps > 0 ? this.smoothedFps * 0.6 + measured * 0.4 : measured;
 
     return this.smoothedFps;
   }

@@ -9,8 +9,8 @@
 
 export interface Kept<T> {
   get: () => T;
-  update: ( change: ( value: T ) => T ) => T;
-  subscribe: ( listener: () => void ) => () => void;
+  update: (change: (value: T) => T) => T;
+  subscribe: (listener: () => void) => () => void;
   /** Forget everything, storage or not. */
   clear: () => void;
 }
@@ -23,45 +23,42 @@ function storage(): Storage | null {
   }
 }
 
-export function kept<T>(
-  key: string, read: ( raw: unknown ) => T
-): Kept<T> {
-  const empty = read( null );
+export function kept<T>(key: string, read: (raw: unknown) => T): Kept<T> {
+  const empty = read(null);
   const listeners = new Set<() => void>();
   let memory = empty;
-  let cache: { raw: string | null;
-    value: T } | null = null;
+  let cache: { raw: string | null; value: T } | null = null;
 
   const get = (): T => {
     const store = storage();
 
-    if ( !store ) {
+    if (!store) {
       return memory;
     }
 
     let raw: string | null = null;
 
     try {
-      raw = store.getItem( key );
+      raw = store.getItem(key);
     } catch {
       return empty;
     }
 
-    if ( cache && cache.raw === raw ) {
+    if (cache && cache.raw === raw) {
       return cache.value;
     }
 
     let parsed: unknown = null;
 
     try {
-      parsed = JSON.parse( raw ?? "null" );
+      parsed = JSON.parse(raw ?? "null");
     } catch {
       // Not ours: start over.
     }
 
     cache = {
       raw,
-      value: read( parsed )
+      value: read(parsed),
     };
 
     return cache.value;
@@ -69,53 +66,44 @@ export function kept<T>(
 
   return {
     get,
-    update( change ) {
-      const next = change( get() );
+    update(change) {
+      const next = change(get());
       const store = storage();
 
-      if ( !store ) {
+      if (!store) {
         memory = next;
       }
 
       try {
-        store?.setItem(
-          key,
-          JSON.stringify( next )
-        );
+        store?.setItem(key, JSON.stringify(next));
       } catch {
         // Storage full or off: the value lasts as long as the page.
         cache = {
           raw: cache?.raw ?? null,
-          value: next
+          value: next,
         };
       }
 
-      listeners.forEach( ( listener ) => listener() );
+      listeners.forEach((listener) => listener());
 
       return get();
     },
-    subscribe( listener ) {
-      const onStorage = ( event: StorageEvent ) => {
-        if ( event.key === key || event.key === null ) {
+    subscribe(listener) {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === key || event.key === null) {
           listener();
         }
       };
 
-      listeners.add( listener );
-      if ( typeof window !== "undefined" ) {
-        window.addEventListener(
-          "storage",
-          onStorage
-        );
+      listeners.add(listener);
+      if (typeof window !== "undefined") {
+        window.addEventListener("storage", onStorage);
       }
 
       return () => {
-        listeners.delete( listener );
-        if ( typeof window !== "undefined" ) {
-          window.removeEventListener(
-            "storage",
-            onStorage
-          );
+        listeners.delete(listener);
+        if (typeof window !== "undefined") {
+          window.removeEventListener("storage", onStorage);
         }
       };
     },
@@ -123,11 +111,11 @@ export function kept<T>(
       memory = empty;
       cache = null;
       try {
-        storage()?.removeItem( key );
+        storage()?.removeItem(key);
       } catch {
         // Nothing kept.
       }
-      listeners.forEach( ( listener ) => listener() );
-    }
+      listeners.forEach((listener) => listener());
+    },
   };
 }

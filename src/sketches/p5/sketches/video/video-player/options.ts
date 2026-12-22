@@ -1,6 +1,4 @@
-import {
-  getTestVideoPath
-} from "@/utils/getTestVideoPaths";
+import { getTestVideoPath } from "@/utils/getTestVideoPaths";
 
 // Default values only
 export const formValues = {
@@ -9,7 +7,7 @@ export const formValues = {
   videos: [
     {
       id: "test-photos-zoom",
-      path: await getTestVideoPath( "photos-zoom" ),
+      path: await getTestVideoPath("photos-zoom"),
       params: {
         repeat: 1,
         speed: 1,
@@ -18,17 +16,13 @@ export const formValues = {
         scale: 0.9,
         posX: 0,
         posY: 0,
-        fit: "contain"
-      }
-    }
+        fit: "contain",
+      },
+    },
   ],
 
   // Colors
-  backgroundColor: [
-    10,
-    10,
-    12
-  ]
+  backgroundColor: [10, 10, 12],
 };
 
 // UI configuration only
@@ -36,11 +30,11 @@ export const formConfiguration: Record<string, any> = {
   videos: {
     component: "asset-stack",
     kind: "videos",
-    label: "Videos"
+    label: "Videos",
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

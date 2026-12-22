@@ -1,6 +1,4 @@
-import {
-  LEGACY_HUD_WIDGETS
-} from "@/types/sketch.types";
+import { LEGACY_HUD_WIDGETS } from "@/types/sketch.types";
 
 /**
  * Legacy-shape migration for the HUD split.
@@ -39,144 +37,118 @@ import {
 type AnyRecord = Record<string, any>;
 
 const CONTAINER_STYLE_DEFAULTS = {
-  fill: [
-    0,
-    255,
-    120,
-    255
-  ],
+  fill: [0, 255, 120, 255],
   font: "spaceMonoRegular",
   blend: "source-over",
-  backgroundColor: [
-    0,
-    0,
-    0,
-    0
-  ],
-  backgroundStroke: [
-    0,
-    255,
-    120,
-    0
-  ],
-  backgroundRadius: 0
+  backgroundColor: [0, 0, 0, 0],
+  backgroundStroke: [0, 255, 120, 0],
+  backgroundRadius: 0,
 };
 
 // The two overlay types draw no background panel and carry no background
 // fields; the container's panel style must not be copied onto them.
-const OVERLAY_TYPES = new Set( [
-  "hud-crosshairs",
-  "hud-bounding-box"
-] );
+const OVERLAY_TYPES = new Set(["hud-crosshairs", "hud-bounding-box"]);
 
 // The "was configured" comparison ignores `enabled`: flipping a slot off is a
 // statement that the widget isn't wanted, not configuration worth carrying
 // over as a disabled layer.
-function slotConfigJson( slot: AnyRecord ): string {
-  const {
-    enabled: _enabled, ...config
-  } = slot;
+function slotConfigJson(slot: AnyRecord): string {
+  const { enabled: _enabled, ...config } = slot;
 
-  return JSON.stringify( config );
+  return JSON.stringify(config);
 }
 
 // Per-widget JSON of the slot's parsed defaults, computed once. Both operands
 // of the "differs from defaults" comparison come out of the same zod schema,
 // so key order is schema-declaration order and JSON equality is deterministic.
-const defaultSlotJson = new Map( LEGACY_HUD_WIDGETS.map( ( widget ) => [
-  widget.key,
-  slotConfigJson( widget.legacy.parse( {} ) )
-] ) );
+const defaultSlotJson = new Map(
+  LEGACY_HUD_WIDGETS.map((widget) => [widget.key, slotConfigJson(widget.legacy.parse({}))]),
+);
 
-function expandHudItem( raw: AnyRecord ): AnyRecord[] {
+function expandHudItem(raw: AnyRecord): AnyRecord[] {
   const style = {
     fill: raw.fill ?? CONTAINER_STYLE_DEFAULTS.fill,
     font: raw.font ?? CONTAINER_STYLE_DEFAULTS.font,
     blend: raw.blend ?? CONTAINER_STYLE_DEFAULTS.blend,
     backgroundColor: raw.backgroundColor ?? CONTAINER_STYLE_DEFAULTS.backgroundColor,
     backgroundStroke: raw.backgroundStroke ?? CONTAINER_STYLE_DEFAULTS.backgroundStroke,
-    backgroundRadius: raw.backgroundRadius ?? CONTAINER_STYLE_DEFAULTS.backgroundRadius
+    backgroundRadius: raw.backgroundRadius ?? CONTAINER_STYLE_DEFAULTS.backgroundRadius,
   };
 
   const items: AnyRecord[] = [];
 
-  for ( const widget of LEGACY_HUD_WIDGETS ) {
-    const parsed = widget.legacy.safeParse( raw[ widget.key ] ?? {} );
+  for (const widget of LEGACY_HUD_WIDGETS) {
+    const parsed = widget.legacy.safeParse(raw[widget.key] ?? {});
 
-    if ( !parsed.success ) {
+    if (!parsed.success) {
       continue;
     }
 
     const slot = parsed.data as AnyRecord;
-    const keep =
-      slot.enabled === true ||
-      slotConfigJson( slot ) !== defaultSlotJson.get( widget.key );
+    const keep = slot.enabled === true || slotConfigJson(slot) !== defaultSlotJson.get(widget.key);
 
-    if ( !keep ) {
+    if (!keep) {
       continue;
     }
 
-    const item = widget.item.safeParse( {
+    const item = widget.item.safeParse({
       ...slot,
       type: widget.type,
       fill: slot.fill ?? style.fill,
       font: slot.font ?? style.font,
       blend: slot.blend ?? style.blend,
-      ...( OVERLAY_TYPES.has( widget.type )
+      ...(OVERLAY_TYPES.has(widget.type)
         ? {}
         : {
-          backgroundColor: style.backgroundColor,
-          backgroundStroke: style.backgroundStroke,
-          backgroundRadius: style.backgroundRadius
-        } )
-    } );
+            backgroundColor: style.backgroundColor,
+            backgroundStroke: style.backgroundStroke,
+            backgroundRadius: style.backgroundRadius,
+          }),
+    });
 
-    if ( item.success ) {
-      items.push( item.data );
+    if (item.success) {
+      items.push(item.data);
     }
   }
 
   return items;
 }
 
-function migrateList( content: unknown ): unknown {
-  if ( !Array.isArray( content ) ) {
+function migrateList(content: unknown): unknown {
+  if (!Array.isArray(content)) {
     return content;
   }
 
-  if ( !content.some( ( item ) => item?.type === "hud" ) ) {
+  if (!content.some((item) => item?.type === "hud")) {
     return content;
   }
 
-  return content.flatMap( ( item ) =>
-    item?.type === "hud" ? expandHudItem( item ) : [
-      item
-    ] );
+  return content.flatMap((item) => (item?.type === "hud" ? expandHudItem(item) : [item]));
 }
 
-export default function migrateLegacyHudItems<T>( options: T ): T {
-  if ( !options || typeof options !== "object" || Array.isArray( options ) ) {
+export default function migrateLegacyHudItems<T>(options: T): T {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
     return options;
   }
 
   const record = options as AnyRecord;
   let migrated: AnyRecord = record;
 
-  const content = migrateList( record.content );
+  const content = migrateList(record.content);
 
-  if ( content !== record.content ) {
+  if (content !== record.content) {
     migrated = {
       ...migrated,
-      content
+      content,
     };
   }
 
-  if ( Array.isArray( record.slides ) ) {
+  if (Array.isArray(record.slides)) {
     let slidesChanged = false;
-    const slides = record.slides.map( ( slide: AnyRecord ) => {
-      const slideContent = migrateList( slide?.content );
+    const slides = record.slides.map((slide: AnyRecord) => {
+      const slideContent = migrateList(slide?.content);
 
-      if ( slideContent === slide?.content ) {
+      if (slideContent === slide?.content) {
         return slide;
       }
 
@@ -184,22 +156,20 @@ export default function migrateLegacyHudItems<T>( options: T ): T {
 
       return {
         ...slide,
-        content: slideContent
+        content: slideContent,
       };
-    } );
+    });
 
-    if ( slidesChanged ) {
-      migrated = migrated === record
-        ? {
-          ...migrated,
-          slides
-        }
-        : Object.assign(
-          migrated,
-          {
-            slides
-          }
-        );
+    if (slidesChanged) {
+      migrated =
+        migrated === record
+          ? {
+              ...migrated,
+              slides,
+            }
+          : Object.assign(migrated, {
+              slides,
+            });
     }
   }
 

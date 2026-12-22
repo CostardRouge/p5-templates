@@ -1,14 +1,9 @@
-
 import getTestImagePaths from "@/utils/getTestImagePaths";
 
 export const formValues = {
   images: await getTestImagePaths(),
 
-  backgroundColor: [
-    246,
-    235,
-    225
-  ],
+  backgroundColor: [246, 235, 225],
 
   useOrbitControl: true,
   diceSizeFactor: 1.5,
@@ -16,23 +11,22 @@ export const formValues = {
 
   rotateSpeed: 1,
   easing: "easeInOutExpo",
-  repeatImages: true
+  repeatImages: true,
 };
 
 export const formConfiguration: Record<string, any> = {
-
   repeatImages: {
     component: "checkbox",
-    label: "Repeat images if fewer than 6"
+    label: "Repeat images if fewer than 6",
   },
   images: {
     component: "images-stack",
-    label: "Images (up to 6 faces)"
+    label: "Images (up to 6 faces)",
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
+    label: "Background color",
   },
 
   diceSizeFactor: {
@@ -40,14 +34,14 @@ export const formConfiguration: Record<string, any> = {
     label: "Dice size factor",
     min: 0.1,
     max: 9,
-    step: 0.01
+    step: 0.01,
   },
   faceScale: {
     component: "slider",
     label: "Face image scale",
     min: 0.1,
     max: 6,
-    step: 0.01
+    step: 0.01,
   },
 
   // Motion
@@ -56,10 +50,10 @@ export const formConfiguration: Record<string, any> = {
     label: "Rotation speed",
     min: 0,
     max: 3,
-    step: 0.01
+    step: 0.01,
   },
   easing: {
     component: "easing",
-    label: "Rotation easing"
-  }
+    label: "Rotation easing",
+  },
 };

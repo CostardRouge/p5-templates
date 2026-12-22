@@ -1,43 +1,41 @@
 import shapes from "../../shapes.js";
-import {
-  getP5
-} from "../../sketch.js";
+import { getP5 } from "../../sketch.js";
 
-export default function drawSlideBackground( backgroundOption ) {
+export default function drawSlideBackground(backgroundOption) {
   const p = getP5();
 
   p.push();
-  p.background( ...backgroundOption.background );
+  p.background(...backgroundOption.background);
 
   const backgroundPattern = backgroundOption.pattern;
 
-  if ( backgroundPattern !== undefined ) {
-    if ( backgroundPattern.type === "grid" ) {
+  if (backgroundPattern !== undefined) {
+    if (backgroundPattern.type === "grid") {
       const columns = backgroundPattern.columns || 9;
-      const rows = ( columns * p.height ) / p.width;
+      const rows = (columns * p.height) / p.width;
 
-      p.stroke( ...backgroundPattern.stroke );
-      p.strokeWeight( backgroundPattern.strokeWeight || 1 );
+      p.stroke(...backgroundPattern.stroke);
+      p.strokeWeight(backgroundPattern.strokeWeight || 1);
 
-      shapes.grid( {
+      shapes.grid({
         borders: backgroundPattern.borders,
         columns,
-        rows
-      } );
+        rows,
+      });
     }
 
-    if ( backgroundPattern.type === "dots" ) {
+    if (backgroundPattern.type === "dots") {
       const columns = backgroundPattern.columns || 50;
-      const rows = ( columns * p.height ) / p.width;
+      const rows = (columns * p.height) / p.width;
 
-      p.stroke( ...backgroundPattern.stroke );
-      p.strokeWeight( backgroundPattern.strokeWeight || 4 );
+      p.stroke(...backgroundPattern.stroke);
+      p.strokeWeight(backgroundPattern.strokeWeight || 4);
 
-      shapes.dots( {
+      shapes.dots({
         border: backgroundPattern.borders,
         columns,
-        rows
-      } );
+        rows,
+      });
     }
   }
   p.pop();

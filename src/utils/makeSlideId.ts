@@ -5,10 +5,9 @@
  * across reorder, duplicate, reload and export.
  */
 export default function makeSlideId(): string {
-  if ( typeof crypto !== "undefined" && "randomUUID" in crypto ) {
-    return `slide_${ crypto.randomUUID() }`;
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return `slide_${crypto.randomUUID()}`;
   }
 
-  return `slide_${ Date.now() }_${ Math.random().toString( 16 )
-    .slice( 2 ) }`;
+  return `slide_${Date.now()}_${Math.random().toString(16).slice(2)}`;
 }

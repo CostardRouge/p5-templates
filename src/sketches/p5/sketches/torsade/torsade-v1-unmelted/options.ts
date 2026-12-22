@@ -1,21 +1,20 @@
-
 export const formValues = {
   layout: {
     xCount: 1,
     yCount: 1,
     sizeDivisor: 3.5,
-    axis: "vertical" as "vertical" | "horizontal"
+    axis: "vertical" as "vertical" | "horizontal",
   },
   spiral: {
     lerpSteps: 300,
     waveAmplitudeDivisor: 2.5,
     circleSize: 100,
     cadenceMin: -4,
-    cadenceMax: 4
+    cadenceMax: 4,
   },
   motion: {
     cadenceSpeed: 1,
-    cadenceIndexScale: 1
+    cadenceIndexScale: 1,
   },
   colors: {
     hueSpeed: 1,
@@ -25,13 +24,9 @@ export const formValues = {
     gMin: 0,
     gMax: 255,
     bMin: 255,
-    bMax: 0
+    bMax: 0,
   },
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -44,21 +39,21 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 20,
-        step: 1
+        step: 1,
       },
       yCount: {
         label: "Y count",
         component: "slider",
         min: 1,
         max: 20,
-        step: 1
+        step: 1,
       },
       sizeDivisor: {
         label: "Size divisor",
         component: "slider",
         min: 1,
         max: 12,
-        step: 0.1
+        step: 0.1,
       },
       axis: {
         label: "Axis",
@@ -66,15 +61,15 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Vertical",
-            value: "vertical"
+            value: "vertical",
           },
           {
             label: "Horizontal",
-            value: "horizontal"
-          }
-        ]
-      }
-    }
+            value: "horizontal",
+          },
+        ],
+      },
+    },
   },
   spiral: {
     component: "nested-object",
@@ -85,37 +80,37 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 20,
         max: 2000,
-        step: 1
+        step: 1,
       },
       waveAmplitudeDivisor: {
         label: "Wave amplitude divisor",
         component: "slider",
         min: 0.5,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       circleSize: {
         label: "Circle size",
         component: "slider",
         min: 1,
         max: 500,
-        step: 1
+        step: 1,
       },
       cadenceMin: {
         label: "Cadence min",
         component: "slider",
         min: -20,
         max: 0,
-        step: 0.1
+        step: 0.1,
       },
       cadenceMax: {
         label: "Cadence max",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   motion: {
     component: "nested-object",
@@ -126,16 +121,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       cadenceIndexScale: {
         label: "Cadence index scale",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -146,19 +141,19 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       hueIndexScale: {
         label: "Hue index scale",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

@@ -1,23 +1,10 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
-import {
-  createInstancedFieldRenderer,
-  computeFieldRange,
-  easingId
-} from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_RAINBOW_GLSL
-} from "@/p5/utils/paletteGlsl.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { createInstancedFieldRenderer, computeFieldRange, easingId } from "@/p5/utils/noiseFieldGpu.js";
+import { PALETTE_RAINBOW_GLSL } from "@/p5/utils/paletteGlsl.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GPU port of "noise grid v2 — basic with easing" (instanced).
@@ -43,7 +30,7 @@ const VERTEX = `
   uniform float uHueOffset;
   uniform float uOpacityFactor;
 
-  ${ PALETTE_RAINBOW_GLSL }
+  ${PALETTE_RAINBOW_GLSL}
   uniform int uWeightEasing;
 
   void computeInstance(
@@ -90,28 +77,23 @@ const FRAGMENT = `
   }
 `;
 
-const field = createInstancedFieldRenderer( {
+const field = createInstancedFieldRenderer({
   vertexBody: VERTEX,
-  fragmentBody: FRAGMENT
-} );
+  fragmentBody: FRAGMENT,
+});
 
-sketch.setup( () => {} );
+sketch.setup(() => {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
 
   p.clear();
-  const background = resolveBackground(
-    options.sketch.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: options.sketch.colors?.palette
-    }
-  );
+  const background = resolveBackground(options.sketch.backgroundColor, {
+    fallback: [0],
+    palette: options.sketch.colors?.palette,
+  });
 
-  paintBackground( background );
+  paintBackground(background);
 
   const t = animation.angle;
 
@@ -141,79 +123,40 @@ sketch.draw( () => {
 
   const cellWidth = p.width / columns;
   const cellHeight = p.height / rows;
-  const cellSize = ( cellWidth + cellHeight ) / 2;
+  const cellSize = (cellWidth + cellHeight) / 2;
 
-  const offsetAt = (
-    speed, divisor, useCos, frameT
-  ) => p.map(
-    useCos ? p.cos( frameT * speed ) : p.sin( frameT * speed ),
-    -1,
-    1,
-    0,
-    1
-  ) / divisor;
+  const offsetAt = (speed, divisor, useCos, frameT) =>
+    p.map(useCos ? p.cos(frameT * speed) : p.sin(frameT * speed), -1, 1, 0, 1) / divisor;
 
-  const xOff = offsetAt(
-    xSpeed,
-    xRangeDivisor,
-    false,
-    t
-  );
-  const yOff = offsetAt(
-    ySpeed,
-    yRangeDivisor,
-    true,
-    t
-  );
-  const zOff = offsetAt(
-    zSpeed,
-    zRangeDivisor,
-    true,
-    t
-  );
+  const xOff = offsetAt(xSpeed, xRangeDivisor, false, t);
+  const yOff = offsetAt(ySpeed, yRangeDivisor, true, t);
+  const zOff = offsetAt(zSpeed, zRangeDivisor, true, t);
 
-  const range = computeFieldRange( {
-    key: `v2-${ seed }-${ detail }-${ falloff }-${ columns }-${ rows }-${ angleCycles }-${ xSpeed }-${ ySpeed }-${ zSpeed }-${ xRangeDivisor }-${ yRangeDivisor }-${ zRangeDivisor }-${ p.width }-${ p.height }`,
+  const range = computeFieldRange({
+    key: `v2-${seed}-${detail}-${falloff}-${columns}-${rows}-${angleCycles}-${xSpeed}-${ySpeed}-${zSpeed}-${xRangeDivisor}-${yRangeDivisor}-${zRangeDivisor}-${p.width}-${p.height}`,
     columns,
     rows,
     prepareFrame: () => {
-      p.noiseSeed( seed );
-      p.noiseDetail(
-        detail,
-        falloff
-      );
+      p.noiseSeed(seed);
+      p.noiseDetail(detail, falloff);
     },
-    sampleAt: (
-      col, row, u
-    ) => {
+    sampleAt: (col, row, u) => {
       const frameT = u * p.TAU;
 
-      return p.noise(
-        col / columns + offsetAt(
-          xSpeed,
-          xRangeDivisor,
-          false,
-          frameT
-        ),
-        row / rows + offsetAt(
-          ySpeed,
-          yRangeDivisor,
-          true,
-          frameT
-        ),
-        offsetAt(
-          zSpeed,
-          zRangeDivisor,
-          true,
-          frameT
-        )
-      ) * ( p.TAU * angleCycles );
-    }
-  } );
+      return (
+        p.noise(
+          col / columns + offsetAt(xSpeed, xRangeDivisor, false, frameT),
+          row / rows + offsetAt(ySpeed, yRangeDivisor, true, frameT),
+          offsetAt(zSpeed, zRangeDivisor, true, frameT),
+        ) *
+        (p.TAU * angleCycles)
+      );
+    },
+  });
 
-  const palette = shaderPalette( options.sketch.colors );
+  const palette = shaderPalette(options.sketch.colors);
 
-  field.render( {
+  field.render({
     textures: palette.textures,
     seed,
     octaves: detail,
@@ -237,7 +180,7 @@ sketch.draw( () => {
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueOffset: hueOffset,
       uOpacityFactor: opacityFactor,
-      uWeightEasing: easingId( weightEasing )
-    }
-  } );
-} );
+      uWeightEasing: easingId(weightEasing),
+    },
+  });
+});

@@ -3,13 +3,13 @@ import getTestImagePaths from "@/utils/getTestImagePaths";
 // One entry per photo: the image and where its swap zone sits. Photos are shown
 // in pairs, and the pair's zone is the one carried by its first photo — that is
 // the entry a click on the canvas writes to.
-const items = ( await getTestImagePaths() ).map( ( photo ) => ( {
+const items = (await getTestImagePaths()).map((photo) => ({
   photo,
   position: {
     x: 1,
-    y: 0.5
-  }
-} ) );
+    y: 0.5,
+  },
+}));
 
 // Default values only
 export const formValues = {
@@ -17,12 +17,12 @@ export const formValues = {
   items,
 
   layout: {
-    direction: "horizontal"
+    direction: "horizontal",
   },
 
   background: {
     zoom: 1,
-    zoomAmplitude: 0
+    zoomAmplitude: 0,
   },
 
   swapZone: {
@@ -30,15 +30,11 @@ export const formValues = {
     width: 0.34,
     height: 0.35,
     horizontalMirror: true,
-    verticalMirror: true
+    verticalMirror: true,
   },
 
   // Colors
-  backgroundColor: [
-    246,
-    235,
-    225
-  ]
+  backgroundColor: [246, 235, 225],
 };
 
 // UI configuration only
@@ -55,7 +51,7 @@ export const formConfiguration: Record<string, any> = {
       fields: {
         photo: {
           component: "image",
-          label: "Photo"
+          label: "Photo",
         },
         position: {
           component: "vector2d",
@@ -64,10 +60,10 @@ export const formConfiguration: Record<string, any> = {
           min: 0,
           max: 1,
           step: 0.01,
-          yDown: true
-        }
-      }
-    }
+          yDown: true,
+        },
+      },
+    },
   },
 
   layout: {
@@ -80,15 +76,15 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Horizontal (side by side)",
-            value: "horizontal"
+            value: "horizontal",
           },
           {
             label: "Vertical (stacked)",
-            value: "vertical"
-          }
-        ]
-      }
-    }
+            value: "vertical",
+          },
+        ],
+      },
+    },
   },
 
   background: {
@@ -100,16 +96,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       zoomAmplitude: {
         label: "Zoom animation amplitude",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   swapZone: {
@@ -122,42 +118,42 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Cropped zone (swap)",
-            value: "crop"
+            value: "crop",
           },
           {
             label: "Full image",
-            value: "full"
-          }
-        ]
+            value: "full",
+          },
+        ],
       },
       width: {
         label: "Width",
         component: "slider",
         min: 0.05,
         max: 0.95,
-        step: 0.01
+        step: 0.01,
       },
       height: {
         label: "Height",
         component: "slider",
         min: 0.05,
         max: 0.95,
-        step: 0.01
+        step: 0.01,
       },
       horizontalMirror: {
         label: "Horizontal mirror",
-        component: "checkbox"
+        component: "checkbox",
       },
       verticalMirror: {
         label: "Vertical mirror",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
 
   // Colors
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

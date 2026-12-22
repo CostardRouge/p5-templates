@@ -1,13 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // materials-v2-water
@@ -96,7 +92,7 @@ const FRAGMENT = `
     float total = 0.0;
     float turn = 0.0;
 
-    for (int i = 0; i < ${ MAX_WAVES }; i++) {
+    for (int i = 0; i < ${MAX_WAVES}; i++) {
       if (float(i) >= count) { break; }
 
       float angle = uWaveWind + uWaveSpread * sin(turn);
@@ -159,7 +155,7 @@ const FRAGMENT = `
     vec3 top = uEye + rd * (-uEye.y / rd.y);
     vec3 pos = top;
 
-    for (int i = 0; i < ${ MAX_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_STEPS}; i++) {
       if (float(i) >= uSteps) { break; }
 
       float h = surfaceAt(pos.xz, uWaveMarch);
@@ -204,26 +200,16 @@ const FRAGMENT = `
   }
 `;
 
-const renderer = createNoiseFieldRenderer( FRAGMENT );
+const renderer = createNoiseFieldRenderer(FRAGMENT);
 
-const radians = ( degrees ) => degrees * Math.PI / 180;
+const radians = (degrees) => (degrees * Math.PI) / 180;
 
 // A screen colour as light.
-const linear = ( color ) => [
-  0,
-  1,
-  2
-].map( ( channel ) => Math.pow(
-  ( color?.[ channel ] ?? 0 ) / 255,
-  2.2
-) );
+const linear = (color) => [0, 1, 2].map((channel) => Math.pow((color?.[channel] ?? 0) / 255, 2.2));
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
@@ -231,152 +217,102 @@ sketch.draw( () => {
 
   const waves = {
     ...defaults.waves,
-    ...o.waves
+    ...o.waves,
   };
   const camera = {
     ...defaults.camera,
-    ...o.camera
+    ...o.camera,
   };
   const sun = {
     ...defaults.sun,
-    ...o.sun
+    ...o.sun,
   };
   const sky = {
     ...defaults.sky,
-    ...o.sky
+    ...o.sky,
   };
   const water = {
     ...defaults.water,
-    ...o.water
+    ...o.water,
   };
   const quality = {
     ...defaults.quality,
-    ...o.quality
+    ...o.quality,
   };
 
   const phase = animation.progression;
   const angle = animation.angle;
 
   // The camera rides the swell: whole cycles of the loop, like the waves.
-  const swayCycles = Math.round( camera.swayCycles );
-  const pitch = radians( camera.pitch ) + radians( camera.sway ) * 0.5 * Math.sin( angle * swayCycles + 0.8 );
-  const yaw = radians( camera.sway ) * Math.sin( angle * swayCycles );
-  const roll = radians( camera.roll ) * Math.sin( angle * swayCycles + 2.1 );
-  const eyeHeight = camera.height + camera.bob * Math.sin( angle * swayCycles + 1.4 );
+  const swayCycles = Math.round(camera.swayCycles);
+  const pitch = radians(camera.pitch) + radians(camera.sway) * 0.5 * Math.sin(angle * swayCycles + 0.8);
+  const yaw = radians(camera.sway) * Math.sin(angle * swayCycles);
+  const roll = radians(camera.roll) * Math.sin(angle * swayCycles + 2.1);
+  const eyeHeight = camera.height + camera.bob * Math.sin(angle * swayCycles + 1.4);
 
-  const cp = Math.cos( pitch );
-  const sp = Math.sin( pitch );
-  const cy = Math.cos( yaw );
-  const sy = Math.sin( yaw );
-  const cr = Math.cos( roll );
-  const sr = Math.sin( roll );
+  const cp = Math.cos(pitch);
+  const sp = Math.sin(pitch);
+  const cy = Math.cos(yaw);
+  const sy = Math.sin(yaw);
+  const cr = Math.cos(roll);
+  const sr = Math.sin(roll);
 
-  const forward = [
-    sy * cp,
-    sp,
-    cy * cp
-  ];
-  const levelRight = [
-    cy,
-    0,
-    -sy
-  ];
-  const levelUp = [
-    -sy * sp,
-    cp,
-    -cy * sp
-  ];
-  const right = levelRight.map( (
-    v, i
-  ) => v * cr + levelUp[ i ] * sr );
-  const up = levelUp.map( (
-    v, i
-  ) => levelUp[ i ] * cr - levelRight[ i ] * sr );
+  const forward = [sy * cp, sp, cy * cp];
+  const levelRight = [cy, 0, -sy];
+  const levelUp = [-sy * sp, cp, -cy * sp];
+  const right = levelRight.map((v, i) => v * cr + levelUp[i] * sr);
+  const up = levelUp.map((v, i) => levelUp[i] * cr - levelRight[i] * sr);
 
-  const elevation = radians( sun.elevation );
-  const azimuth = radians( sun.azimuth );
+  const elevation = radians(sun.elevation);
+  const azimuth = radians(sun.azimuth);
   const sunDir = [
-    Math.sin( azimuth ) * Math.cos( elevation ),
-    Math.sin( elevation ),
-    Math.cos( azimuth ) * Math.cos( elevation )
+    Math.sin(azimuth) * Math.cos(elevation),
+    Math.sin(elevation),
+    Math.cos(azimuth) * Math.cos(elevation),
   ];
 
   // The disc's exponent, from the angle at which its light has halved.
-  const sunSharpness = Math.log( 0.5 ) / Math.log( Math.cos( radians( Math.max(
-    sun.size,
-    0.2
-  ) ) ) );
+  const sunSharpness = Math.log(0.5) / Math.log(Math.cos(radians(Math.max(sun.size, 0.2))));
 
-  const detail = Math.max(
-    1,
-    Math.min(
-      MAX_WAVES,
-      Math.round( waves.detail )
-    )
-  );
+  const detail = Math.max(1, Math.min(MAX_WAVES, Math.round(waves.detail)));
 
-  renderer.render( {
+  renderer.render({
     columns: 1,
     rows: 1,
     resolutionScale: quality.renderScale,
     uniforms: {
       uPhase: phase,
       uWaveScale: waves.scale,
-      uWaveHeight: Math.max(
-        waves.height,
-        1e-3
-      ),
+      uWaveHeight: Math.max(waves.height, 1e-3),
       uWaveDrag: waves.choppiness,
       uWaveDetail: detail,
       // The march only needs the waves that move the silhouette.
-      uWaveMarch: Math.min(
-        detail,
-        12
-      ),
-      uWaveSpeed: Math.max(
-        1,
-        Math.round( waves.speed )
-      ),
+      uWaveMarch: Math.min(detail, 12),
+      uWaveSpeed: Math.max(1, Math.round(waves.speed)),
       uWaveSpeedGrowth: waves.speedGrowth,
       uWaveFreqGrowth: waves.frequencyGrowth,
-      uWaveWind: radians( waves.wind ),
-      uWaveSpread: radians( waves.spread ),
-      uSteps: Math.max(
-        8,
-        Math.min(
-          MAX_STEPS,
-          Math.round( quality.steps )
-        )
-      ),
-      uEye: [
-        0,
-        Math.max(
-          eyeHeight,
-          0.05
-        ),
-        0
-      ],
+      uWaveWind: radians(waves.wind),
+      uWaveSpread: radians(waves.spread),
+      uSteps: Math.max(8, Math.min(MAX_STEPS, Math.round(quality.steps))),
+      uEye: [0, Math.max(eyeHeight, 0.05), 0],
       uRight: right,
       uUp: up,
       uForward: forward,
-      uFocal: 0.5 / Math.tan( radians( camera.fieldOfView ) / 2 ),
+      uFocal: 0.5 / Math.tan(radians(camera.fieldOfView) / 2),
       uSunDir: sunDir,
-      uSunColor: linear( sun.color ),
+      uSunColor: linear(sun.color),
       uSunPower: sun.power,
       uSunSharpness: sunSharpness,
       uSunGlow: sun.glow,
-      uZenith: linear( sky.zenith ),
-      uHorizon: linear( sky.horizon ),
-      uSkyCurve: Math.max(
-        sky.curve,
-        0.05
-      ),
-      uWaterColor: linear( water.color ),
+      uZenith: linear(sky.zenith),
+      uHorizon: linear(sky.horizon),
+      uSkyCurve: Math.max(sky.curve, 0.05),
+      uWaterColor: linear(water.color),
       uScatter: water.scatter,
       uReflectance: water.reflectance,
       uHaze: water.haze,
       uSmoothing: water.smoothing,
-      uExposure: water.exposure
-    }
-  } );
-} );
+      uExposure: water.exposure,
+    },
+  });
+});

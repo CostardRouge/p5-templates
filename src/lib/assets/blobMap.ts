@@ -21,39 +21,30 @@ declare global {
  * Enough to tell "the user picked this same photo again" from "a different
  * photo that happens to carry the same name", without reading the bytes.
  */
-function fileIdentity( file: Blob ): string {
+function fileIdentity(file: Blob): string {
   const named = file as File;
 
-  return `${ named.name ?? "" }:${ file.size }:${ file.type }:${ named.lastModified ?? 0 }`;
+  return `${named.name ?? ""}:${file.size}:${file.type}:${named.lastModified ?? 0}`;
 }
 
 /** `global/images/photo.jpg` + 2 → `global/images/photo-2.jpg`. */
-function suffixPath(
-  path: string, index: number
-): string {
-  const dot = path.lastIndexOf( "." );
-  const slash = path.lastIndexOf( "/" );
+function suffixPath(path: string, index: number): string {
+  const dot = path.lastIndexOf(".");
+  const slash = path.lastIndexOf("/");
 
-  return dot > slash
-    ? `${ path.slice(
-      0,
-      dot
-    ) }-${ index }${ path.slice( dot ) }`
-    : `${ path }-${ index }`;
+  return dot > slash ? `${path.slice(0, dot)}-${index}${path.slice(dot)}` : `${path}-${index}`;
 }
 
-export function registerBlob(
-  filename: string, file: Blob
-): void {
+export function registerBlob(filename: string, file: Blob): void {
   window.__blobAssetMap ??= {};
   window.__blobAssetKeys ??= {};
 
-  if ( window.__blobAssetMap[ filename ] ) {
-    URL.revokeObjectURL( window.__blobAssetMap[ filename ] );
+  if (window.__blobAssetMap[filename]) {
+    URL.revokeObjectURL(window.__blobAssetMap[filename]);
   }
 
-  window.__blobAssetMap[ filename ] = URL.createObjectURL( file );
-  window.__blobAssetKeys[ filename ] = fileIdentity( file );
+  window.__blobAssetMap[filename] = URL.createObjectURL(file);
+  window.__blobAssetKeys[filename] = fileIdentity(file);
 }
 
 /**
@@ -70,44 +61,33 @@ export function registerBlob(
  * Picking the *same* file again is not a collision: it keeps its path, so
  * re-adding a photo does not litter the pool with copies of one image.
  */
-export function registerBlobUnique(
-  filename: string, file: Blob
-): string {
+export function registerBlobUnique(filename: string, file: Blob): string {
   window.__blobAssetMap ??= {};
   window.__blobAssetKeys ??= {};
 
-  const identity = fileIdentity( file );
+  const identity = fileIdentity(file);
 
-  for ( let index = 1; ; index++ ) {
-    const candidate = index === 1 ? filename : suffixPath(
-      filename,
-      index
-    );
+  for (let index = 1; ; index++) {
+    const candidate = index === 1 ? filename : suffixPath(filename, index);
 
-    if (
-      !window.__blobAssetMap[ candidate ] ||
-        window.__blobAssetKeys[ candidate ] === identity
-    ) {
-      registerBlob(
-        candidate,
-        file
-      );
+    if (!window.__blobAssetMap[candidate] || window.__blobAssetKeys[candidate] === identity) {
+      registerBlob(candidate, file);
 
       return candidate;
     }
   }
 }
 
-export function getBlobURL( filename: string ): string | undefined {
-  return window.__blobAssetMap?.[ filename ];
+export function getBlobURL(filename: string): string | undefined {
+  return window.__blobAssetMap?.[filename];
 }
 
-export function revokeBlob( filename: string ): void {
-  const url = window.__blobAssetMap?.[ filename ];
+export function revokeBlob(filename: string): void {
+  const url = window.__blobAssetMap?.[filename];
 
-  if ( url ) {
-    URL.revokeObjectURL( url );
-    delete window.__blobAssetMap![ filename ];
-    delete window.__blobAssetKeys?.[ filename ];
+  if (url) {
+    URL.revokeObjectURL(url);
+    delete window.__blobAssetMap![filename];
+    delete window.__blobAssetKeys?.[filename];
   }
 }

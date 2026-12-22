@@ -3,25 +3,17 @@
 import React from "react";
 import clsx from "clsx";
 
-import {
-  FavoriteStar
-} from "@/components/Favorites/FavoritesEditor";
-import {
-  Search, X
-} from "lucide-react";
-import {
-  createPortal
-} from "react-dom";
+import { FavoriteStar } from "@/components/Favorites/FavoritesEditor";
+import { Search, X } from "lucide-react";
+import { createPortal } from "react-dom";
 
-import {
-  listEmbeddableSketches, type SketchChoice
-} from "@/lib/sketchLayerCatalogue";
+import { listEmbeddableSketches, type SketchChoice } from "@/lib/sketchLayerCatalogue";
 
 type SketchPickerDialogProps = {
   open: boolean;
   /** Highlighted on open, so "change the sketch" starts from where you are. */
   value?: string;
-  onPick: ( choice: SketchChoice ) => void;
+  onPick: (choice: SketchChoice) => void;
   onClose: () => void;
 };
 
@@ -33,34 +25,24 @@ type CategoryGroup = {
   choices: SketchChoice[];
 };
 
-function groupByCategory( choices: SketchChoice[] ): CategoryGroup[] {
+function groupByCategory(choices: SketchChoice[]): CategoryGroup[] {
   const groups = new Map<string, SketchChoice[]>();
 
-  choices.forEach( ( choice ) => {
+  choices.forEach((choice) => {
     const label = choice.category ?? "uncategorised";
-    const existing = groups.get( label );
+    const existing = groups.get(label);
 
-    if ( existing ) {
-      existing.push( choice );
+    if (existing) {
+      existing.push(choice);
     } else {
-      groups.set(
-        label,
-        [
-          choice
-        ]
-      );
+      groups.set(label, [choice]);
     }
-  } );
+  });
 
-  return [
-    ...groups.entries()
-  ].map( ( [
+  return [...groups.entries()].map(([label, grouped]) => ({
     label,
-    grouped
-  ] ) => ( {
-    label,
-    choices: grouped
-  } ) );
+    choices: grouped,
+  }));
 }
 
 /**
@@ -76,80 +58,46 @@ function groupByCategory( choices: SketchChoice[] ): CategoryGroup[] {
  * it before creating the layer, and the layer's own "Sketch" field opens it to
  * swap what an existing layer runs.
  */
-export default function SketchPickerDialog( {
-  open,
-  ...rest
-}: SketchPickerDialogProps ) {
+export default function SketchPickerDialog({ open, ...rest }: SketchPickerDialogProps) {
   // The body mounts with the dialog rather than rendering hidden: its search
   // term then starts empty every time, with no effect resetting it, and the
   // portal is only reached in the browser (both entry points start closed).
-  if ( !open ) {
+  if (!open) {
     return null;
   }
 
-  return <SketchPickerBody { ...rest } />;
+  return <SketchPickerBody {...rest} />;
 }
 
-function SketchPickerBody( {
-  value,
-  onPick,
-  onClose
-}: SketchPickerBodyProps ) {
-  const [
-    query,
-    setQuery
-  ] = React.useState( "" );
+function SketchPickerBody({ value, onPick, onClose }: SketchPickerBodyProps) {
+  const [query, setQuery] = React.useState("");
 
-  React.useEffect(
-    () => {
-      const onKeyDown = ( event: KeyboardEvent ) => {
-        if ( event.key === "Escape" ) {
-          event.stopPropagation();
-          onClose();
-        }
-      };
+  React.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onClose();
+      }
+    };
 
-      window.addEventListener(
-        "keydown",
-        onKeyDown
-      );
+    window.addEventListener("keydown", onKeyDown);
 
-      return () => window.removeEventListener(
-        "keydown",
-        onKeyDown
-      );
-    },
-    [
-      onClose
-    ]
-  );
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
-  const groups = React.useMemo(
-    () => {
-      const needle = query.trim().toLowerCase();
-      const choices = needle
-        ? listEmbeddableSketches().filter( ( choice ) => choice.path.toLowerCase()
-          .includes( needle ) )
-        : listEmbeddableSketches();
+  const groups = React.useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const choices = needle
+      ? listEmbeddableSketches().filter((choice) => choice.path.toLowerCase().includes(needle))
+      : listEmbeddableSketches();
 
-      return groupByCategory( choices );
-    },
-    [
-      query
-    ]
-  );
+    return groupByCategory(choices);
+  }, [query]);
 
-  const total = groups.reduce(
-    (
-      count, group
-    ) => count + group.choices.length,
-    0
-  );
+  const total = groups.reduce((count, group) => count + group.choices.length, 0);
   const unavailableCount = groups.reduce(
-    (
-      count, group
-    ) => count + group.choices.filter( ( choice ) => choice.unavailable ).length,
-    0
+    (count, group) => count + group.choices.filter((choice) => choice.unavailable).length,
+    0,
   );
 
   return createPortal(
@@ -159,10 +107,7 @@ function SketchPickerBody( {
       aria-modal="true"
       aria-label="Choose a sketch"
     >
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-xs"
-        onClick={ onClose }
-      />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-xs" onClick={onClose} />
 
       <div className="relative z-10 flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-theme bg-background shadow-2xl">
         <div className="flex items-center gap-2 border-b border-theme px-4 py-3">
@@ -175,20 +120,20 @@ function SketchPickerBody( {
             <input
               type="search"
               aria-label="Filter sketches"
-              value={ query }
+              value={query}
               autoFocus
-              onChange={ ( event ) => setQuery( event.target.value ) }
+              onChange={(event) => setQuery(event.target.value)}
               placeholder="Filter by name or category"
-              className={ clsx(
+              className={clsx(
                 "w-full rounded-lg border border-theme bg-hover/30 py-1.5 pl-7 pr-2 text-xs text-foreground",
-                "focus:outline-hidden focus:ring-1 focus:ring-focus"
-              ) }
+                "focus:outline-hidden focus:ring-1 focus:ring-focus",
+              )}
             />
           </div>
 
           <button
             type="button"
-            onClick={ onClose }
+            onClick={onClose}
             aria-label="Close"
             className="rounded-lg p-1.5 text-label transition-colors hover:bg-hover hover:text-foreground"
           >
@@ -197,70 +142,55 @@ function SketchPickerBody( {
         </div>
 
         <div className="flex flex-col gap-4 overflow-y-auto p-4">
-          {total === 0 && (
-            <p className="py-8 text-center text-xs text-label">
-              No sketch matches “{query}”.
-            </p>
-          )}
+          {total === 0 && <p className="py-8 text-center text-xs text-label">No sketch matches “{query}”.</p>}
 
           {/* Named once, at the foot, rather than left to a tooltip: a grid
               with greyed-out tiles and no explanation reads as a bug. */}
           {unavailableCount > 0 && (
             <p className="order-last text-[11px] text-label/70">
-              {unavailableCount} greyed-out {unavailableCount === 1 ? "sketch draws" : "sketches draw"}
-              {" "}asynchronously and can&rsquo;t run as a layer yet.
+              {unavailableCount} greyed-out {unavailableCount === 1 ? "sketch draws" : "sketches draw"} asynchronously
+              and can&rsquo;t run as a layer yet.
             </p>
           )}
 
-          {groups.map( ( group ) => (
-            <div key={ group.label } className="flex flex-col gap-2">
-              <span className="text-[0.6875rem] uppercase tracking-[0.08em] text-label/70">
-                {group.label}
-              </span>
+          {groups.map((group) => (
+            <div key={group.label} className="flex flex-col gap-2">
+              <span className="text-[0.6875rem] uppercase tracking-[0.08em] text-label/70">{group.label}</span>
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-                {group.choices.map( ( choice ) => (
+                {group.choices.map((choice) => (
                   <button
-                    key={ choice.path }
+                    key={choice.path}
                     type="button"
-                    disabled={ Boolean( choice.unavailable ) }
-                    onClick={ () => onPick( choice ) }
-                    title={ choice.unavailable
-                      ? `${ choice.path } — ${ choice.unavailable }`
-                      : choice.path }
-                    className={ clsx(
+                    disabled={Boolean(choice.unavailable)}
+                    onClick={() => onPick(choice)}
+                    title={choice.unavailable ? `${choice.path} — ${choice.unavailable}` : choice.path}
+                    className={clsx(
                       "group relative flex flex-col overflow-hidden rounded-lg border text-left transition",
                       "focus:outline-hidden focus:ring-1 focus:ring-focus",
-                      choice.unavailable
-                        ? "cursor-not-allowed border-theme opacity-40"
-                        : "hover:border-foreground/30",
-                      choice.path === value
-                        ? "border-focus ring-1 ring-focus"
-                        : "border-theme"
-                    ) }
+                      choice.unavailable ? "cursor-not-allowed border-theme opacity-40" : "hover:border-foreground/30",
+                      choice.path === value ? "border-focus ring-1 ring-focus" : "border-theme",
+                    )}
                   >
                     {choice.favorite && <FavoriteStar />}
                     <img
-                      src={ choice.thumbnail }
+                      src={choice.thumbnail}
                       alt=""
                       loading="lazy"
                       decoding="async"
-                      className={ clsx(
-                        "aspect-4/5 w-full bg-hover object-cover",
-                        choice.unavailable && "grayscale"
-                      ) }
+                      className={clsx("aspect-4/5 w-full bg-hover object-cover", choice.unavailable && "grayscale")}
                     />
                     <span className="truncate px-2 py-1.5 text-[11px] text-foreground/80 group-hover:text-foreground">
                       {choice.name}
                     </span>
                   </button>
-                ) )}
+                ))}
               </div>
             </div>
-          ) )}
+          ))}
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

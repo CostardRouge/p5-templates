@@ -28,10 +28,7 @@ export type ItemKind =
  * layer with no sketch chosen renders nothing, so its palette tile picks first
  * and hands the choice (and that sketch's own defaults) through here.
  */
-export type AddItemHandler = (
-  kind: ItemKind,
-  seed?: Record<string, unknown>
-) => void;
+export type AddItemHandler = (kind: ItemKind, seed?: Record<string, unknown>) => void;
 
 export type ItemKindGroup = {
   label: string;

@@ -20,25 +20,17 @@ import {
   resolveImages,
   imageAt,
   imageFilterCss,
-  boxShadowCss
+  boxShadowCss,
 } from "@/gsap/utils";
 
-export default function Coverflow3d( {
-  options
-} ) {
+export default function Coverflow3d({ options }) {
   const sketch = options?.sketch ?? {};
   const size = options?.size ?? {
     width: 1080,
-    height: 1350
+    height: 1350,
   };
 
-  const count = Math.max(
-    3,
-    Math.min(
-      20,
-      Math.round( sketch.count ?? 7 )
-    )
-  );
+  const count = Math.max(3, Math.min(20, Math.round(sketch.count ?? 7)));
   const cardWidthRatio = sketch.cardWidthRatio ?? 0.42;
   const cardAspect = sketch.cardAspect ?? 1.35;
   const radiusFactor = sketch.radiusFactor ?? 1;
@@ -48,64 +40,47 @@ export default function Coverflow3d( {
   const radius = sketch.cornerRadius ?? 16;
   const fit = sketch.imageFit ?? "cover";
 
-  const background = toCssColor(
-    sketch.backgroundColor,
-    "#0a0a0c"
-  );
-  const filter = imageFilterCss( sketch.imageEffect );
-  const shadow = boxShadowCss( sketch.shadow );
+  const background = toCssColor(sketch.backgroundColor, "#0a0a0c");
+  const filter = imageFilterCss(sketch.imageEffect);
+  const shadow = boxShadowCss(sketch.shadow);
 
-  const minDim = Math.min(
-    size.width,
-    size.height
-  );
+  const minDim = Math.min(size.width, size.height);
   const cardWidth = minDim * cardWidthRatio;
   const cardHeight = cardWidth * cardAspect;
   const step = 360 / count;
-  const ringRadius =
-    ( ( cardWidth + gap ) / ( 2 * Math.tan( Math.PI / count ) ) ) * radiusFactor;
+  const ringRadius = ((cardWidth + gap) / (2 * Math.tan(Math.PI / count))) * radiusFactor;
 
-  const urls = resolveImages( options );
+  const urls = resolveImages(options);
   const cards = Array.from(
     {
-      length: count
+      length: count,
     },
-    (
-      _, index
-    ) => imageAt(
-      urls,
-      index
-    )
+    (_, index) => imageAt(urls, index),
   );
 
   const spinMode = sketch.spinMode ?? "continuous";
-  const spins = Math.max(
-    1,
-    Math.round( sketch.spins ?? 1 )
-  );
+  const spins = Math.max(1, Math.round(sketch.spins ?? 1));
   const direction = sketch.direction ?? "left";
 
   useTimeline(
-    ( {
-      tl, options: opts
-    } ) => {
+    ({ tl, options: opts }) => {
       const duration = opts?.animation?.duration ?? 12;
-      const ease = toGsapEase( opts?.sketch?.ease );
+      const ease = toGsapEase(opts?.sketch?.ease);
       const sign = direction === "right" ? 1 : -1;
 
-      if ( spinMode === "stepped" ) {
+      if (spinMode === "stepped") {
         const steps = count * spins;
         const stepDuration = duration / steps;
 
-        for ( let i = 0; i < steps; i++ ) {
+        for (let i = 0; i < steps; i++) {
           tl.to(
             ".cf-ring",
             {
-              rotationY: sign * step * ( i + 1 ),
+              rotationY: sign * step * (i + 1),
               duration: stepDuration,
-              ease
+              ease,
             },
-            i * stepDuration
+            i * stepDuration,
           );
         }
       } else {
@@ -114,70 +89,57 @@ export default function Coverflow3d( {
           {
             rotationY: sign * 360 * spins,
             duration,
-            ease: "none"
+            ease: "none",
           },
-          0
+          0,
         );
       }
     },
-    [
-      count,
-      cardWidthRatio,
-      cardAspect,
-      radiusFactor,
-      perspective,
-      tilt,
-      gap,
-      spinMode,
-      spins,
-      direction
-    ]
+    [count, cardWidthRatio, cardAspect, radiusFactor, perspective, tilt, gap, spinMode, spins, direction],
   );
 
   return (
     <div
       className="cf-stage"
-      style={ {
+      style={{
         position: "relative",
         width: "100%",
         height: "100%",
         background,
         overflow: "hidden",
-        perspective: `${ perspective }px`,
-        perspectiveOrigin: "50% 50%"
-      } }
+        perspective: `${perspective}px`,
+        perspectiveOrigin: "50% 50%",
+      }}
     >
       <div
         className="cf-tilt"
-        style={ {
+        style={{
           position: "absolute",
           left: "50%",
           top: "50%",
           width: 0,
           height: 0,
           transformStyle: "preserve-3d",
-          transform: `rotateX(${ tilt }deg)`
-        } }
+          transform: `rotateX(${tilt}deg)`,
+        }}
       >
         <div
           className="cf-ring"
-          style={ {
+          style={{
             position: "absolute",
             left: 0,
             top: 0,
             width: 0,
             height: 0,
             transformStyle: "preserve-3d",
-            willChange: "transform"
-          } }
+            willChange: "transform",
+          }}
         >
-          { cards.map( (
-            url, index
-          ) => (
+          {cards.map((url, index) => (
             <div
-              key={ index }
+              key={index}
               className="cf-card"
-              style={ {
+              style={{
                 position: "absolute",
                 width: cardWidth,
                 height: cardHeight,
@@ -187,27 +149,25 @@ export default function Coverflow3d( {
                 overflow: "hidden",
                 background: "#15151a",
                 boxShadow: shadow,
-                transform: `rotateY(${ index * step }deg) translateZ(${ ringRadius }px)`
-              } }
+                transform: `rotateY(${index * step}deg) translateZ(${ringRadius}px)`,
+              }}
             >
-              { url
-                ? (
-                  <img
-                    src={ url }
-                    alt=""
-                    style={ {
-                      position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
-                      objectFit: fit,
-                      filter
-                    } }
-                  />
-                )
-                : null }
+              {url ? (
+                <img
+                  src={url}
+                  alt=""
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: fit,
+                    filter,
+                  }}
+                />
+              ) : null}
             </div>
-          ) ) }
+          ))}
         </div>
       </div>
     </div>

@@ -38,84 +38,65 @@
  * Deliberately free of p5 / DOM imports so it stays cheap to unit-test.
  */
 
-export const GYRO_MODES = [
-  "tilt",
-  "gravity",
-  "acceleration",
-  "rotation"
-];
+export const GYRO_MODES = ["tilt", "gravity", "acceleration", "rotation"];
 
-export const GYRO_CALIBRATIONS = [
-  "auto",
-  "flat",
-  "custom"
-];
+export const GYRO_CALIBRATIONS = ["auto", "flat", "custom"];
 
 // Per-mode defaults for the fields of the `source` conditional group. The
 // form's own `default`s (defaults.js) mirror these; keep both in sync.
 export const GYRO_MODE_DEFAULTS = {
   tilt: {
-    range: 30
+    range: 30,
   },
   gravity: {
-    range: 0.5
+    range: 0.5,
   },
   acceleration: {
     range: 8,
-    release: 0.9
+    release: 0.9,
   },
   rotation: {
     range: 180,
-    deadzone: 3
-  }
+    deadzone: 3,
+  },
 };
 
 const DEG = Math.PI / 180;
 
-function clamp(
-  value, min, max
-) {
-  if ( value < min ) {
+function clamp(value, min, max) {
+  if (value < min) {
     return min;
   }
 
-  if ( value > max ) {
+  if (value > max) {
     return max;
   }
 
   return value;
 }
 
-function positive( value ) {
-  return typeof value === "number" && Number.isFinite( value ) && value > 0
-    ? value
-    : undefined;
+function positive(value) {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
 /**
  * Shortest signed difference between two angles in degrees, so a neutral
  * pose near ±180 does not produce a 360° jump when beta wraps.
  */
-export function angleDelta(
-  angle, reference
-) {
-  let delta = ( angle - reference ) % 360;
+export function angleDelta(angle, reference) {
+  let delta = (angle - reference) % 360;
 
-  if ( delta > 180 ) {
+  if (delta > 180) {
     delta -= 360;
-  } else if ( delta < -180 ) {
+  } else if (delta < -180) {
     delta += 360;
   }
 
   return delta;
 }
 
-export function clampUnit( value ) {
-  return clamp(
-    value,
-    -1,
-    1
-  );
+export function clampUnit(value) {
+  return clamp(value, -1, 1);
 }
 
 /**
@@ -127,43 +108,32 @@ export function clampUnit( value ) {
  *
  * @param {object} [gyro]
  */
-export function normalizeGyroOptions( gyro = {} ) {
+export function normalizeGyroOptions(gyro = {}) {
   const source = gyro.source ?? {};
-  const mode = GYRO_MODES.includes( source.mode ) ? source.mode : "tilt";
-  const modeDefaults = GYRO_MODE_DEFAULTS[ mode ];
-  const legacyRange = mode === "tilt" ? positive( gyro.clampAngle ) : undefined;
+  const mode = GYRO_MODES.includes(source.mode) ? source.mode : "tilt";
+  const modeDefaults = GYRO_MODE_DEFAULTS[mode];
+  const legacyRange = mode === "tilt" ? positive(gyro.clampAngle) : undefined;
 
   return {
     mode,
-    range: positive( source.range ) ?? legacyRange ?? modeDefaults.range,
-    release: clamp(
-      source.release ?? modeDefaults.release ?? 0,
-      0,
-      0.999
-    ),
-    deadzone: Math.max(
-      0,
-      source.deadzone ?? modeDefaults.deadzone ?? 0
-    ),
-    calibration: GYRO_CALIBRATIONS.includes( gyro.calibration ) ? gyro.calibration : "auto",
+    range: positive(source.range) ?? legacyRange ?? modeDefaults.range,
+    release: clamp(source.release ?? modeDefaults.release ?? 0, 0, 0.999),
+    deadzone: Math.max(0, source.deadzone ?? modeDefaults.deadzone ?? 0),
+    calibration: GYRO_CALIBRATIONS.includes(gyro.calibration) ? gyro.calibration : "auto",
     neutral: {
       beta: gyro.neutral?.y ?? 0,
-      gamma: gyro.neutral?.x ?? 0
+      gamma: gyro.neutral?.x ?? 0,
     },
     invert: {
       x: gyro.invert?.x === true,
-      y: gyro.invert?.y === true
+      y: gyro.invert?.y === true,
     },
-    smoothing: clamp(
-      gyro.smoothing ?? 0,
-      0,
-      0.99
-    ),
+    smoothing: clamp(gyro.smoothing ?? 0, 0, 0.99),
     screenRotation: gyro.screenRotation !== false,
     offset: {
       x: gyro.offset?.x ?? 0,
-      y: gyro.offset?.y ?? 0
-    }
+      y: gyro.offset?.y ?? 0,
+    },
   };
 }
 
@@ -181,15 +151,13 @@ export function normalizeGyroOptions( gyro = {} ) {
  * @param {number} gamma - degrees
  * @returns {{ x: number, y: number }}
  */
-export function gravityFromOrientation(
-  beta, gamma
-) {
+export function gravityFromOrientation(beta, gamma) {
   const b = beta * DEG;
   const g = gamma * DEG;
 
   return {
-    x: Math.sin( g ) * Math.cos( b ),
-    y: Math.sin( b )
+    x: Math.sin(g) * Math.cos(b),
+    y: Math.sin(b),
   };
 }
 
@@ -203,31 +171,29 @@ export function gravityFromOrientation(
  * @param {number} angle - degrees, any multiple of 90 (negative accepted)
  * @returns {{ x: number, y: number }}
  */
-export function rotateForScreen(
-  v, angle
-) {
-  const quarter = ( ( Math.round( ( angle ?? 0 ) / 90 ) % 4 ) + 4 ) % 4;
+export function rotateForScreen(v, angle) {
+  const quarter = ((Math.round((angle ?? 0) / 90) % 4) + 4) % 4;
 
-  switch ( quarter ) {
+  switch (quarter) {
     case 1:
       return {
         x: v.y,
-        y: -v.x
+        y: -v.x,
       };
     case 2:
       return {
         x: -v.x,
-        y: -v.y
+        y: -v.y,
       };
     case 3:
       return {
         x: -v.y,
-        y: v.x
+        y: v.x,
       };
     default:
       return {
         x: v.x,
-        y: v.y
+        y: v.y,
       };
   }
 }
@@ -237,30 +203,26 @@ export function rotateForScreen(
  * is held replaces it instantly (attack), anything smaller lets the held
  * value decay by `release` per step.
  */
-export function envelope(
-  held, sample, release
-) {
-  return Math.abs( sample ) >= Math.abs( held ) ? sample : held * release;
+export function envelope(held, sample, release) {
+  return Math.abs(sample) >= Math.abs(held) ? sample : held * release;
 }
 
 /**
  * Exponential smoothing of a unit vector; the first sample passes through.
  */
-export function smoothVector(
-  previous, next, smoothing
-) {
-  if ( !previous || smoothing <= 0 ) {
+export function smoothVector(previous, next, smoothing) {
+  if (!previous || smoothing <= 0) {
     return {
       x: next.x,
-      y: next.y
+      y: next.y,
     };
   }
 
   const keep = 1 - smoothing;
 
   return {
-    x: previous.x + ( next.x - previous.x ) * keep,
-    y: previous.y + ( next.y - previous.y ) * keep
+    x: previous.x + (next.x - previous.x) * keep,
+    y: previous.y + (next.y - previous.y) * keep,
   };
 }
 
@@ -270,22 +232,17 @@ export function smoothVector(
  * whole pointer field, so it may push it off-canvas on purpose.
  */
 export function toCanvas(
-  v, width, height, offset = {
+  v,
+  width,
+  height,
+  offset = {
     x: 0,
-    y: 0
-  }
+    y: 0,
+  },
 ) {
   return {
-    x: clamp(
-      width / 2 + v.x * width / 2,
-      0,
-      width
-    ) + ( offset.x ?? 0 ),
-    y: clamp(
-      height / 2 + v.y * height / 2,
-      0,
-      height
-    ) + ( offset.y ?? 0 )
+    x: clamp(width / 2 + (v.x * width) / 2, 0, width) + (offset.x ?? 0),
+    y: clamp(height / 2 + (v.y * height) / 2, 0, height) + (offset.y ?? 0),
   };
 }
 
@@ -299,142 +256,113 @@ export function freshGyroState() {
     // Integrated pointer for the rotation mode.
     position: {
       x: 0,
-      y: 0
+      y: 0,
     },
     // Peak-hold envelope for the acceleration mode.
     held: {
       x: 0,
-      y: 0
+      y: 0,
     },
     // The mode + calibration the state was built for; a change resets it.
     signature: "",
     // Frame guard: the collector runs several times per frame (legend,
     // crosshairs, markers), and the integrators must advance once.
-    frame: -1
+    frame: -1,
   };
 }
 
 /** Forget the captured neutral pose so the next reading becomes the centre. */
-export function recalibrate( state ) {
+export function recalibrate(state) {
   state.neutral = null;
 }
 
-function resolveNeutral(
-  state, orientation, options
-) {
-  if ( options.calibration === "flat" ) {
+function resolveNeutral(state, orientation, options) {
+  if (options.calibration === "flat") {
     return {
       beta: 0,
-      gamma: 0
+      gamma: 0,
     };
   }
 
-  if ( options.calibration === "custom" ) {
+  if (options.calibration === "custom") {
     return options.neutral;
   }
 
-  if ( !state.neutral ) {
+  if (!state.neutral) {
     state.neutral = {
       beta: orientation.beta,
-      gamma: orientation.gamma
+      gamma: orientation.gamma,
     };
   }
 
   return state.neutral;
 }
 
-function rawVector(
-  state, reading, options, dtSeconds
-) {
-  switch ( options.mode ) {
+function rawVector(state, reading, options, dtSeconds) {
+  switch (options.mode) {
     case "tilt":
     case "gravity": {
       const orientation = reading.orientation;
 
-      if ( !orientation ) {
+      if (!orientation) {
         return null;
       }
 
-      const neutral = resolveNeutral(
-        state,
-        orientation,
-        options
-      );
+      const neutral = resolveNeutral(state, orientation, options);
 
-      if ( options.mode === "tilt" ) {
+      if (options.mode === "tilt") {
         return {
-          x: angleDelta(
-            orientation.gamma,
-            neutral.gamma
-          ) / options.range,
-          y: angleDelta(
-            orientation.beta,
-            neutral.beta
-          ) / options.range
+          x: angleDelta(orientation.gamma, neutral.gamma) / options.range,
+          y: angleDelta(orientation.beta, neutral.beta) / options.range,
         };
       }
 
-      const gravity = gravityFromOrientation(
-        orientation.beta,
-        orientation.gamma
-      );
-      const rest = gravityFromOrientation(
-        neutral.beta,
-        neutral.gamma
-      );
+      const gravity = gravityFromOrientation(orientation.beta, orientation.gamma);
+      const rest = gravityFromOrientation(neutral.beta, neutral.gamma);
 
       return {
-        x: ( gravity.x - rest.x ) / options.range,
-        y: ( gravity.y - rest.y ) / options.range
+        x: (gravity.x - rest.x) / options.range,
+        y: (gravity.y - rest.y) / options.range,
       };
     }
 
     case "acceleration": {
       const acceleration = reading.acceleration;
 
-      if ( !acceleration ) {
+      if (!acceleration) {
         return null;
       }
 
       // Device y points UP the screen; canvas y points down.
       state.held = {
-        x: envelope(
-          state.held.x,
-          acceleration.x,
-          options.release
-        ),
-        y: envelope(
-          state.held.y,
-          -acceleration.y,
-          options.release
-        )
+        x: envelope(state.held.x, acceleration.x, options.release),
+        y: envelope(state.held.y, -acceleration.y, options.release),
       };
 
       return {
         x: state.held.x / options.range,
-        y: state.held.y / options.range
+        y: state.held.y / options.range,
       };
     }
 
     case "rotation": {
       const rate = reading.rotationRate;
 
-      if ( !rate ) {
+      if (!rate) {
         return null;
       }
 
-      const step = ( degreesPerSecond ) => ( Math.abs( degreesPerSecond ) < options.deadzone
-        ? 0
-        : degreesPerSecond * dtSeconds / options.range );
+      const step = (degreesPerSecond) =>
+        Math.abs(degreesPerSecond) < options.deadzone ? 0 : (degreesPerSecond * dtSeconds) / options.range;
 
       state.position = {
-        x: clampUnit( state.position.x + step( rate.gamma ) ),
-        y: clampUnit( state.position.y + step( rate.beta ) )
+        x: clampUnit(state.position.x + step(rate.gamma)),
+        y: clampUnit(state.position.y + step(rate.beta)),
       };
 
       return {
         x: state.position.x,
-        y: state.position.y
+        y: state.position.y,
       };
     }
 
@@ -459,65 +387,41 @@ function rawVector(
  *   mode's sensor has produced nothing — a channel that is not there
  *   publishes nothing, never a centred zero.
  */
-export function stepGyroscope(
-  state, reading, options, frame = -1, dtSeconds = 0
-) {
-  const signature = [
-    options.mode,
-    options.calibration,
-    options.neutral.beta,
-    options.neutral.gamma
-  ].join( "|" );
+export function stepGyroscope(state, reading, options, frame = -1, dtSeconds = 0) {
+  const signature = [options.mode, options.calibration, options.neutral.beta, options.neutral.gamma].join("|");
 
-  if ( signature !== state.signature ) {
+  if (signature !== state.signature) {
     const fresh = freshGyroState();
 
     fresh.signature = signature;
-    Object.assign(
-      state,
-      fresh
-    );
+    Object.assign(state, fresh);
   }
 
-  if ( frame >= 0 && frame === state.frame && state.smoothed ) {
+  if (frame >= 0 && frame === state.frame && state.smoothed) {
     return {
       x: state.smoothed.x,
-      y: state.smoothed.y
+      y: state.smoothed.y,
     };
   }
 
-  const raw = rawVector(
-    state,
-    reading,
-    options,
-    dtSeconds
-  );
+  const raw = rawVector(state, reading, options, dtSeconds);
 
-  if ( !raw ) {
+  if (!raw) {
     return null;
   }
 
   state.frame = frame;
 
-  const rotated = options.screenRotation
-    ? rotateForScreen(
-      raw,
-      reading.screenAngle ?? 0
-    )
-    : raw;
+  const rotated = options.screenRotation ? rotateForScreen(raw, reading.screenAngle ?? 0) : raw;
   const oriented = {
-    x: clampUnit( options.invert.x ? -rotated.x : rotated.x ),
-    y: clampUnit( options.invert.y ? -rotated.y : rotated.y )
+    x: clampUnit(options.invert.x ? -rotated.x : rotated.x),
+    y: clampUnit(options.invert.y ? -rotated.y : rotated.y),
   };
 
-  state.smoothed = smoothVector(
-    state.smoothed,
-    oriented,
-    options.smoothing
-  );
+  state.smoothed = smoothVector(state.smoothed, oriented, options.smoothing);
 
   return {
     x: state.smoothed.x,
-    y: state.smoothed.y
+    y: state.smoothed.y,
   };
 }

@@ -1,9 +1,5 @@
-import {
-  fontNames
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
-import {
-  housePaletteField
-} from "@/p5/utils/palettes.js";
+import { fontNames } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { housePaletteField } from "@/p5/utils/palettes.js";
 
 export const formValues = {
   shape: {
@@ -15,24 +11,20 @@ export const formValues = {
     simplifyThreshold: 0,
     depthMin: 20,
     depthMax: 500,
-    noiseScale: 10
+    noiseScale: 10,
   },
   mask: {
-    distance: 0.025
+    distance: 0.025,
   },
   color: {
     hueMultiplier: 3,
     opacityFactor: 1.5,
-    fillAlpha: 210
+    fillAlpha: 210,
   },
-  backgroundColor: [
-    0,
-    0,
-    0
-  ],
+  backgroundColor: [0, 0, 0],
   colors: {
-    palette: "rainbow"
-  }
+    palette: "rainbow",
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -42,66 +34,66 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       text: {
         label: "Text",
-        component: "text"
+        component: "text",
       },
       font: {
         component: "select",
         label: "Font name",
-        options: fontNames.map( ( fontName ) => ( {
+        options: fontNames.map((fontName) => ({
           value: fontName,
-          label: fontName
-        } ) )
+          label: fontName,
+        })),
       },
       size: {
         label: "Size (× width)",
         component: "slider",
         min: 0.1,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       columns: {
         label: "Grid columns",
         component: "slider",
         min: 10,
         max: 200,
-        step: 1
+        step: 1,
       },
       sampleFactor: {
         label: "Text sample factor",
         component: "slider",
         min: 0.01,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       simplifyThreshold: {
         label: "Simplify threshold",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       depthMin: {
         label: "Depth min",
         component: "slider",
         min: 1,
         max: 500,
-        step: 1
+        step: 1,
       },
       depthMax: {
         label: "Depth max",
         component: "slider",
         min: 50,
         max: 1500,
-        step: 10
+        step: 10,
       },
       noiseScale: {
         label: "Noise scale",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.5
-      }
-    }
+        step: 0.5,
+      },
+    },
   },
   mask: {
     component: "nested-object",
@@ -112,9 +104,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.001,
         max: 0.1,
-        step: 0.001
-      }
-    }
+        step: 0.001,
+      },
+    },
   },
   color: {
     component: "nested-object",
@@ -125,36 +117,34 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.5,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       opacityFactor: {
         label: "Opacity factor",
         component: "slider",
         min: 0.1,
         max: 3,
-        step: 0.1
+        step: 0.1,
       },
       fillAlpha: {
         label: "Fill alpha",
         component: "slider",
         min: 0,
         max: 255,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
+    label: "Background color",
   },
   colors: {
     component: "nested-object",
     label: "Colors",
     fields: {
-      palette: housePaletteField( [
-        "rainbow"
-      ] )
-    }
-  }
+      palette: housePaletteField(["rainbow"]),
+    },
+  },
 };

@@ -1,11 +1,7 @@
 "use client";
 
-import {
-  AlertTriangle, Copy, Loader
-} from "lucide-react";
-import type {
-  LifecycleState
-} from "../hooks/useRecordingLifecycle";
+import { AlertTriangle, Copy, Loader } from "lucide-react";
+import type { LifecycleState } from "../hooks/useRecordingLifecycle";
 
 type RecordingLockBannerProps = {
   state: LifecycleState;
@@ -13,15 +9,11 @@ type RecordingLockBannerProps = {
   cloning: boolean;
 };
 
-export default function RecordingLockBanner( {
-  state,
-  onClone,
-  cloning
-}: RecordingLockBannerProps ) {
+export default function RecordingLockBanner({ state, onClone, cloning }: RecordingLockBannerProps) {
   const isRecording = state === "queued" || state === "active";
   const isCompleted = state === "completed";
 
-  if ( !isRecording && !isCompleted ) {
+  if (!isRecording && !isCompleted) {
     return null;
   }
 
@@ -33,25 +25,17 @@ export default function RecordingLockBanner( {
       <div className="flex items-start gap-2">
         <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-500" />
         <div className="flex flex-col min-w-0">
-          <span className="text-xs font-semibold leading-tight text-foreground">
-            {title}
-          </span>
-          <span className="text-[11px] leading-tight mt-0.5 text-foreground/70">
-            {subtitle}
-          </span>
+          <span className="text-xs font-semibold leading-tight text-foreground">{title}</span>
+          <span className="text-[11px] leading-tight mt-0.5 text-foreground/70">{subtitle}</span>
         </div>
       </div>
       <button
         type="button"
-        onClick={ onClone }
-        disabled={ cloning }
+        onClick={onClone}
+        disabled={cloning}
         className="rounded-xl px-2 py-2.5 border border-amber-500/40 text-foreground bg-amber-500/20 hover:bg-amber-500/30 text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-all inline-flex items-center justify-center gap-1.5"
       >
-        {cloning ? (
-          <Loader className="h-4 w-4 animate-spin shrink-0" />
-        ) : (
-          <Copy className="h-4 w-4 shrink-0" />
-        )}
+        {cloning ? <Loader className="h-4 w-4 animate-spin shrink-0" /> : <Copy className="h-4 w-4 shrink-0" />}
         <span>{cloning ? "Cloning..." : "Clone to save changes"}</span>
       </button>
     </div>

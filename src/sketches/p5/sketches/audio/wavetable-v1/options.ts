@@ -1,117 +1,105 @@
 const MODE_OPTIONS = [
   {
     label: "Shapes (sine → tri → saw → square → pulse)",
-    value: "shapes"
+    value: "shapes",
   },
   {
     label: "Harmonics (seeded random walk)",
-    value: "harmonics"
+    value: "harmonics",
   },
   {
     label: "FM (2-operator, index sweep)",
-    value: "fm"
+    value: "fm",
   },
   {
     label: "Formant (drifting vowel bands)",
-    value: "formant"
-  }
+    value: "formant",
+  },
 ];
 
 const SOURCE_OPTIONS = [
   {
     label: "Generator (spec below)",
-    value: "generator"
+    value: "generator",
   },
   {
     label: "Preset — aurora-pad.json (shared)",
-    value: "preset"
-  }
+    value: "preset",
+  },
 ];
 
-const ROOT_OPTIONS = [
-  "A1",
-  "C2",
-  "D2",
-  "E2",
-  "G2",
-  "A2",
-  "C3",
-  "D3",
-  "E3",
-  "G3",
-  "A3"
-].map( ( note ) => ( {
+const ROOT_OPTIONS = ["A1", "C2", "D2", "E2", "G2", "A2", "C3", "D3", "E3", "G3", "A3"].map((note) => ({
   label: note,
-  value: note
-} ) );
+  value: note,
+}));
 
 const SCALE_OPTIONS = [
   {
     label: "Minor pentatonic",
-    value: "minorPentatonic"
+    value: "minorPentatonic",
   },
   {
     label: "Major pentatonic",
-    value: "majorPentatonic"
+    value: "majorPentatonic",
   },
   {
     label: "Major",
-    value: "major"
+    value: "major",
   },
   {
     label: "Natural minor",
-    value: "naturalMinor"
+    value: "naturalMinor",
   },
   {
     label: "Dorian",
-    value: "dorian"
+    value: "dorian",
   },
   {
     label: "Whole tone",
-    value: "wholeTone"
+    value: "wholeTone",
   },
   {
     label: "Chromatic",
-    value: "chromatic"
-  }
+    value: "chromatic",
+  },
 ];
 
 const PATTERN_OPTIONS = [
   {
     label: "Up",
-    value: "up"
+    value: "up",
   },
   {
     label: "Down",
-    value: "down"
+    value: "down",
   },
   {
     label: "Up-down",
-    value: "upDown"
+    value: "upDown",
   },
   {
     label: "Thirds",
-    value: "thirds"
+    value: "thirds",
   },
   {
     label: "Random (seeded)",
-    value: "random"
-  }
+    value: "random",
+  },
 ];
 
 const MORPH_MODE_OPTIONS = [
   {
     label: "Sweep (start → end over the loop)",
-    value: "sweep"
+    value: "sweep",
   },
   {
     label: "Ping-pong",
-    value: "pingPong"
+    value: "pingPong",
   },
   {
     label: "Static (stay at start)",
-    value: "static"
-  }
+    value: "static",
+  },
 ];
 
 export const formValues = {
@@ -123,7 +111,7 @@ export const formValues = {
     brightness: 1,
     character: 0.91,
     seed: 606,
-    name: "aurora-pad"
+    name: "aurora-pad",
   },
   notes: {
     root: "E3",
@@ -131,47 +119,32 @@ export const formValues = {
     octaves: 3,
     steps: 32,
     pattern: "up",
-    gate: 0.8
+    gate: 0.8,
   },
   audio: {
     enabled: true,
     volume: 0.4,
     attack: 0.125,
     release: 0.83,
-    drive: 0.49
+    drive: 0.49,
   },
   morph: {
     mode: "sweep",
     start: 0.03,
-    end: 1
+    end: 1,
   },
   io: {
     source: "generator",
-    customJson: ""
+    customJson: "",
   },
   look: {
-    background: [
-      8,
-      10,
-      14,
-      255
-    ] as number[],
-    wave: [
-      130,
-      255,
-      190,
-      255
-    ] as number[],
-    dim: [
-      90,
-      110,
-      130,
-      255
-    ] as number[],
+    background: [8, 10, 14, 255] as number[],
+    wave: [130, 255, 190, 255] as number[],
+    dim: [90, 110, 130, 255] as number[],
     perspective: 1.8,
     showSequencer: true,
-    showHud: true
-  }
+    showHud: true,
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -182,55 +155,55 @@ export const formConfiguration: Record<string, any> = {
       mode: {
         label: "Mode",
         component: "select",
-        options: MODE_OPTIONS
+        options: MODE_OPTIONS,
       },
       frames: {
         label: "Frames (morph stack)",
         component: "slider",
         min: 2,
         max: 16,
-        step: 1
+        step: 1,
       },
       frameSize: {
         label: "Frame size (samples)",
         component: "slider",
         min: 64,
         max: 512,
-        step: 64
+        step: 64,
       },
       harmonics: {
         label: "Harmonics",
         component: "slider",
         min: 1,
         max: 64,
-        step: 1
+        step: 1,
       },
       brightness: {
         label: "Brightness",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       character: {
         label: "Character",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       seed: {
         label: "Seed",
         component: "slider",
         min: 1,
         max: 999,
-        step: 1
+        step: 1,
       },
       name: {
         label: "Name (used in the exported .json)",
-        component: "text"
-      }
-    }
+        component: "text",
+      },
+    },
   },
   notes: {
     component: "nested-object",
@@ -239,40 +212,40 @@ export const formConfiguration: Record<string, any> = {
       root: {
         label: "Root note",
         component: "select",
-        options: ROOT_OPTIONS
+        options: ROOT_OPTIONS,
       },
       scale: {
         label: "Scale",
         component: "select",
-        options: SCALE_OPTIONS
+        options: SCALE_OPTIONS,
       },
       octaves: {
         label: "Octave range",
         component: "slider",
         min: 1,
         max: 3,
-        step: 1
+        step: 1,
       },
       steps: {
         label: "Steps per loop",
         component: "slider",
         min: 4,
         max: 32,
-        step: 1
+        step: 1,
       },
       pattern: {
         label: "Pattern",
         component: "select",
-        options: PATTERN_OPTIONS
+        options: PATTERN_OPTIONS,
       },
       gate: {
         label: "Gate (note length / step)",
         component: "slider",
         min: 0.05,
         max: 1,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   audio: {
     component: "nested-object",
@@ -280,37 +253,37 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Enabled",
-        component: "checkbox"
+        component: "checkbox",
       },
       volume: {
         label: "Volume",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       attack: {
         label: "Attack (s)",
         component: "slider",
         min: 0.001,
         max: 0.5,
-        step: 0.001
+        step: 0.001,
       },
       release: {
         label: "Release (s)",
         component: "slider",
         min: 0.01,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       drive: {
         label: "Drive (soft clip)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   morph: {
     component: "nested-object",
@@ -319,23 +292,23 @@ export const formConfiguration: Record<string, any> = {
       mode: {
         label: "Mode",
         component: "select",
-        options: MORPH_MODE_OPTIONS
+        options: MORPH_MODE_OPTIONS,
       },
       start: {
         label: "Start position",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       end: {
         label: "End position",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   io: {
     component: "nested-object",
@@ -344,13 +317,13 @@ export const formConfiguration: Record<string, any> = {
       source: {
         label: "Source",
         component: "select",
-        options: SOURCE_OPTIONS
+        options: SOURCE_OPTIONS,
       },
       customJson: {
         label: "Custom wavetable .json (upload or paste — wins over source)",
-        component: "json"
-      }
-    }
+        component: "json",
+      },
+    },
   },
   look: {
     component: "nested-object",
@@ -358,31 +331,31 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       background: {
         component: "background",
-        label: "Background"
+        label: "Background",
       },
       wave: {
         component: "color",
-        label: "Wave (morph curve)"
+        label: "Wave (morph curve)",
       },
       dim: {
         component: "color",
-        label: "Dim (stack / HUD)"
+        label: "Dim (stack / HUD)",
       },
       perspective: {
         label: "Stack perspective",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       showSequencer: {
         label: "Show step lane",
-        component: "checkbox"
+        component: "checkbox",
       },
       showHud: {
         label: "Show HUD",
-        component: "checkbox"
-      }
-    }
-  }
+        component: "checkbox",
+      },
+    },
+  },
 };

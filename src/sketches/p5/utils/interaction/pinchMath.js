@@ -27,14 +27,14 @@
  * @param {Array<{x: number, y: number}>} points
  * @returns {{ thumb: {x, y}, index: {x, y} } | null}
  */
-export function fingertipsOf( points ) {
-  if ( !points || points.length < 5 ) {
+export function fingertipsOf(points) {
+  if (!points || points.length < 5) {
     return null;
   }
 
   return {
-    thumb: points[ points.length - 5 ],
-    index: points[ points.length - 4 ]
+    thumb: points[points.length - 5],
+    index: points[points.length - 4],
   };
 }
 
@@ -61,97 +61,66 @@ export function fingertipsOf( points ) {
  * @returns {Array<{ key: string, x: number, y: number, pressed: boolean,
  *   kind: "camera" }>} pointers for draggable.update's `extraPointers`.
  */
-export function stepPinch(
-  state, groups, {
-    pinch = 70,
-    smoothing = 0.4,
-    releaseRatio = 1.6
-  } = {}
-) {
-  const present = new Set( groups.map( ( group ) => group.id ) );
+export function stepPinch(state, groups, { pinch = 70, smoothing = 0.4, releaseRatio = 1.6 } = {}) {
+  const present = new Set(groups.map((group) => group.id));
 
-  for ( const id of [
-    ...state.hands.keys()
-  ] ) {
-    if ( !present.has( id ) ) {
-      state.hands.delete( id );
-      state.smooth.delete( id );
-      state.latch.delete( id );
+  for (const id of [...state.hands.keys()]) {
+    if (!present.has(id)) {
+      state.hands.delete(id);
+      state.smooth.delete(id);
+      state.latch.delete(id);
     }
   }
 
-  const lag = Math.min(
-    0.95,
-    Math.max(
-      0,
-      smoothing
-    )
-  );
+  const lag = Math.min(0.95, Math.max(0, smoothing));
   const pointers = [];
 
-  groups.forEach( ( group ) => {
-    const tips = fingertipsOf( group.points );
+  groups.forEach((group) => {
+    const tips = fingertipsOf(group.points);
 
-    if ( !tips ) {
+    if (!tips) {
       return;
     }
 
-    const {
-      thumb,
-      index
-    } = tips;
-    const rawMidX = ( thumb.x + index.x ) / 2;
-    const rawMidY = ( thumb.y + index.y ) / 2;
+    const { thumb, index } = tips;
+    const rawMidX = (thumb.x + index.x) / 2;
+    const rawMidY = (thumb.y + index.y) / 2;
 
-    let smooth = state.smooth.get( group.id );
+    let smooth = state.smooth.get(group.id);
 
-    if ( !smooth ) {
+    if (!smooth) {
       smooth = {
         x: rawMidX,
-        y: rawMidY
+        y: rawMidY,
       };
-      state.smooth.set(
-        group.id,
-        smooth
-      );
+      state.smooth.set(group.id, smooth);
     }
 
-    smooth.x += ( rawMidX - smooth.x ) * ( 1 - lag );
-    smooth.y += ( rawMidY - smooth.y ) * ( 1 - lag );
+    smooth.x += (rawMidX - smooth.x) * (1 - lag);
+    smooth.y += (rawMidY - smooth.y) * (1 - lag);
 
-    const gap = Math.hypot(
-      thumb.x - index.x,
-      thumb.y - index.y
-    );
-    const pinching = state.latch.get( group.id )
-      ? gap < pinch * releaseRatio
-      : gap < pinch;
+    const gap = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+    const pinching = state.latch.get(group.id) ? gap < pinch * releaseRatio : gap < pinch;
 
-    state.latch.set(
-      group.id,
-      pinching
-    );
-    state.hands.set(
-      group.id,
-      {
-        thumb,
-        index,
-        mid: {
-          x: smooth.x,
-          y: smooth.y
-        },
-        pinching
-      }
-    );
+    state.latch.set(group.id, pinching);
+    state.hands.set(group.id, {
+      thumb,
+      index,
+      mid: {
+        x: smooth.x,
+        y: smooth.y,
+      },
+      pinching,
+    });
 
-    pointers.push( {
-      key: `cam-${ group.id }`,
+    pointers.push({
+      key: `cam-${group.id}`,
       x: smooth.x,
       y: smooth.y,
       pressed: pinching,
-      kind: "camera"
-    } );
-  } );
+      kind: "camera",
+    });
+  });
 
   return pointers;
 }

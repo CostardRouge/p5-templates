@@ -1,22 +1,9 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import type {
-  CollapsibleSection
-} from "./useCollapsibleStates";
-import {
-  CONTENT_ITEM_SELECT_EVENT
-} from "../constants/drawer-events";
+import type { CollapsibleSection } from "./useCollapsibleStates";
+import { CONTENT_ITEM_SELECT_EVENT } from "../constants/drawer-events";
 
 /**
  * Bridges an on-canvas content-item press (dispatched by contentDrag.js as the
@@ -34,30 +21,30 @@ import {
  */
 
 // The path segment identifying a content list, derived from a drag scope.
-function scopeToBase( scope: string ): {
+function scopeToBase(scope: string): {
   base: string;
   section: CollapsibleSection;
   slideIndex?: number;
 } | null {
-  if ( scope === "global" ) {
+  if (scope === "global") {
     return {
       base: "content",
-      section: "content"
+      section: "content",
     };
   }
 
-  const match = /^slide:(\d+)$/.exec( scope );
+  const match = /^slide:(\d+)$/.exec(scope);
 
-  if ( !match ) {
+  if (!match) {
     return null;
   }
 
-  const slideIndex = Number( match[ 1 ] );
+  const slideIndex = Number(match[1]);
 
   return {
-    base: `slides.${ slideIndex }.content`,
+    base: `slides.${slideIndex}.content`,
     section: "content",
-    slideIndex
+    slideIndex,
   };
 }
 
@@ -68,61 +55,44 @@ type Selection = {
 
 type ContentSelectionValue = {
   selection: Selection | null;
-  selectPath: ( path: string | null ) => void;
+  selectPath: (path: string | null) => void;
 };
 
-const ContentSelectionContext = createContext<ContentSelectionValue | null>( null );
+const ContentSelectionContext = createContext<ContentSelectionValue | null>(null);
 
-export function ContentSelectionProvider( {
-  children
-}: {
-  children: ReactNode;
-} ) {
-  const [
-    selection,
-    setSelection
-  ] = useState<Selection | null>( null );
+export function ContentSelectionProvider({ children }: { children: ReactNode }) {
+  const [selection, setSelection] = useState<Selection | null>(null);
 
-  const nonceRef = useRef( 0 );
+  const nonceRef = useRef(0);
 
-  const selectPath = useCallback(
-    ( path: string | null ) => {
-      if ( path === null ) {
-        setSelection( null );
+  const selectPath = useCallback((path: string | null) => {
+    if (path === null) {
+      setSelection(null);
 
-        return;
-      }
+      return;
+    }
 
-      nonceRef.current += 1;
-      setSelection( {
-        path,
-        nonce: nonceRef.current
-      } );
-    },
-    []
-  );
+    nonceRef.current += 1;
+    setSelection({
+      path,
+      nonce: nonceRef.current,
+    });
+  }, []);
 
   const value = useMemo(
-    () => ( {
+    () => ({
       selection,
-      selectPath
-    } ),
-    [
-      selection,
-      selectPath
-    ]
+      selectPath,
+    }),
+    [selection, selectPath],
   );
 
-  return (
-    <ContentSelectionContext.Provider value={ value }>
-      {children}
-    </ContentSelectionContext.Provider>
-  );
+  return <ContentSelectionContext.Provider value={value}>{children}</ContentSelectionContext.Provider>;
 }
 
 /** Read the current selection (for an item to decide whether to reveal itself). */
 export function useContentSelection(): Selection | null {
-  return useContext( ContentSelectionContext )?.selection ?? null;
+  return useContext(ContentSelectionContext)?.selection ?? null;
 }
 
 /**
@@ -132,15 +102,15 @@ export function useContentSelection(): Selection | null {
  * layers list, so pressing an object on the sketch and pressing its row open
  * the very same inspector.
  */
-export function useSelectContentPath(): ( path: string | null ) => void {
-  const context = useContext( ContentSelectionContext );
+export function useSelectContentPath(): (path: string | null) => void {
+  const context = useContext(ContentSelectionContext);
 
-  return context?.selectPath ?? ( () => {} );
+  return context?.selectPath ?? (() => {});
 }
 
 type ListenerOptions = {
-  setSection: ( section: CollapsibleSection, expanded: boolean ) => void;
-  onSelectSlide: ( index: number | undefined ) => void;
+  setSection: (section: CollapsibleSection, expanded: boolean) => void;
+  onSelectSlide: (index: number | undefined) => void;
   activeSlideIndex: number | undefined;
 };
 
@@ -148,95 +118,77 @@ type ListenerOptions = {
  * Subscribe to the canvas selection event and reveal the pressed item. Call
  * from a component mounted inside CollapsibleProvider + ContentSelectionProvider.
  */
-export function useContentSelectionListener( {
-  setSection,
-  onSelectSlide,
-  activeSlideIndex
-}: ListenerOptions ) {
-  const context = useContext( ContentSelectionContext );
+export function useContentSelectionListener({ setSection, onSelectSlide, activeSlideIndex }: ListenerOptions) {
+  const context = useContext(ContentSelectionContext);
   const selectPath = context?.selectPath;
 
   // Keep the latest callbacks in a ref so the window listener is registered
   // once and never misses an update (the handler reads current values).
-  const latest = useRef( {
+  const latest = useRef({
     setSection,
     onSelectSlide,
     activeSlideIndex,
-    selectPath
-  } );
+    selectPath,
+  });
 
   latest.current = {
     setSection,
     onSelectSlide,
     activeSlideIndex,
-    selectPath
+    selectPath,
   };
 
-  useEffect(
-    () => {
-      const handler = ( event: Event ) => {
-        const detail = ( event as CustomEvent ).detail as {
-          scope?: string;
-          index?: number | string;
-        } | undefined;
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent).detail as
+        | {
+            scope?: string;
+            index?: number | string;
+          }
+        | undefined;
 
-        if ( !detail?.scope ) {
-          return;
-        }
+      if (!detail?.scope) {
+        return;
+      }
 
-        const resolved = scopeToBase( detail.scope );
+      const resolved = scopeToBase(detail.scope);
 
-        if ( !resolved ) {
-          return;
-        }
+      if (!resolved) {
+        return;
+      }
 
-        const {
-          base,
-          section,
-          slideIndex
-        } = resolved;
-        const api = latest.current;
+      const { base, section, slideIndex } = resolved;
+      const api = latest.current;
 
-        // Switch to the owning slide first so its content list mounts.
-        if ( slideIndex !== undefined && slideIndex !== api.activeSlideIndex ) {
-          api.onSelectSlide( slideIndex );
-        }
+      // Switch to the owning slide first so its content list mounts.
+      if (slideIndex !== undefined && slideIndex !== api.activeSlideIndex) {
+        api.onSelectSlide(slideIndex);
+      }
 
-        // Open the enclosing zone (lazy-mounted until expanded).
-        api.setSection(
-          section,
-          true
-        );
+      // Open the enclosing zone (lazy-mounted until expanded).
+      api.setSection(section, true);
 
-        // Non-numeric index (the montage title) is not a content-list item —
-        // revealing its zone/slide is as far as we can target it.
-        if ( typeof detail.index !== "number" ) {
-          return;
-        }
+      // Non-numeric index (the montage title) is not a content-list item —
+      // revealing its zone/slide is as far as we can target it.
+      if (typeof detail.index !== "number") {
+        return;
+      }
 
-        api.selectPath?.( `${ base }.${ detail.index }` );
-      };
+      api.selectPath?.(`${base}.${detail.index}`);
+    };
 
-      window.addEventListener(
-        CONTENT_ITEM_SELECT_EVENT,
-        handler
-      );
+    window.addEventListener(CONTENT_ITEM_SELECT_EVENT, handler);
 
-      return () => window.removeEventListener(
-        CONTENT_ITEM_SELECT_EVENT,
-        handler
-      );
-    },
-    []
-  );
+    return () => window.removeEventListener(CONTENT_ITEM_SELECT_EVENT, handler);
+  }, []);
 }
 
 /**
  * Thin component wrapper around useContentSelectionListener, so SketchOptions
  * can drop it inside the providers without turning into a hook host itself.
  */
-export function ContentSelectionListener( props: ListenerOptions ) {
-  useContentSelectionListener( props );
+export function ContentSelectionListener(props: ListenerOptions) {
+  useContentSelectionListener(props);
 
   return null;
 }

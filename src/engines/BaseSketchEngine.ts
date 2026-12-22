@@ -1,31 +1,11 @@
-import type {
-  SketchEngine,
-  EngineEventName,
-  EngineEventMap,
-  EnginePerformanceSample
-} from "@/engines/types";
-import type {
-  CaptureSource,
-  RecorderCapabilities
-} from "@/engines/recording/types";
-import {
-  createCanvasCaptureSource
-} from "@/engines/recording/captureSource";
-import type {
-  SketchOption
-} from "@/types/sketch.types";
-import {
-  getEffectiveSlideSettings
-} from "@/lib/effectiveSlideSettings";
-import {
-  resolveAnimation, totalFramesFor
-} from "@/lib/animationConfig";
-import {
-  getAnimationBridge
-} from "@/lib/animationBridge";
-import {
-  yieldToEventLoop
-} from "@/lib/export/nextFrame";
+import type { SketchEngine, EngineEventName, EngineEventMap, EnginePerformanceSample } from "@/engines/types";
+import type { CaptureSource, RecorderCapabilities } from "@/engines/recording/types";
+import { createCanvasCaptureSource } from "@/engines/recording/captureSource";
+import type { SketchOption } from "@/types/sketch.types";
+import { getEffectiveSlideSettings } from "@/lib/effectiveSlideSettings";
+import { resolveAnimation, totalFramesFor } from "@/lib/animationConfig";
+import { getAnimationBridge } from "@/lib/animationBridge";
+import { yieldToEventLoop } from "@/lib/export/nextFrame";
 
 /** How often a `performance` sample reaches the listeners while the loop runs. */
 export const PERFORMANCE_EMIT_INTERVAL_MS = 500;
@@ -56,7 +36,7 @@ export abstract class BaseSketchEngine implements SketchEngine {
   /** Cadence of the `performance` event; an engine may override it. */
   protected readonly performanceEmitIntervalMs: number = PERFORMANCE_EMIT_INTERVAL_MS;
 
-  private listeners = new Map<string, Set<( payload: any ) => void>>();
+  private listeners = new Map<string, Set<(payload: any) => void>>();
   private perfLoopId: number | null = null;
   private perfPaused = false;
   private perfFps = 0;
@@ -68,11 +48,7 @@ export abstract class BaseSketchEngine implements SketchEngine {
 
   /* ---- lifecycle ------------------------------------------------- */
 
-  abstract init(
-    container: HTMLElement,
-    sketchName: string,
-    options: SketchOption,
-  ): Promise<void>;
+  abstract init(container: HTMLElement, sketchName: string, options: SketchOption): Promise<void>;
 
   destroy(): void {
     // Cancel any still-pending init (see the class note) before tearing the
@@ -100,24 +76,16 @@ export abstract class BaseSketchEngine implements SketchEngine {
     this.perfFps = 0;
     this.perfLastEmitTime = performance.now();
 
-    this.emit(
-      "ready",
-      undefined
-    );
+    this.emit("ready", undefined);
   }
 
   /* ---- options --------------------------------------------------- */
 
-  updateOptions( partial: Partial<SketchOption> ): void {
+  updateOptions(partial: Partial<SketchOption>): void {
     // The store is a client module: it stays a dynamic import so these engine
     // classes, whose registrations the server-rendered catalogue also reads,
     // never pull it into a server bundle.
-    void import( "@/lib/syncSketchOptions" ).then( ( {
-      setSketchOptions
-    } ) => setSketchOptions(
-      partial,
-      "react"
-    ) );
+    void import("@/lib/syncSketchOptions").then(({ setSketchOptions }) => setSketchOptions(partial, "react"));
   }
 
   /* ---- playback -------------------------------------------------- */
@@ -126,7 +94,7 @@ export abstract class BaseSketchEngine implements SketchEngine {
   abstract pause(): void;
   abstract stop(): void;
   abstract redraw(): void;
-  abstract seek( frame: number ): void;
+  abstract seek(frame: number): void;
 
   /* ---- capture --------------------------------------------------- */
 
@@ -149,22 +117,22 @@ export abstract class BaseSketchEngine implements SketchEngine {
    * engine, whose surface is only readable once the browser has laid it out,
    * overrides this with a frame wait that falls back to a timer.
    */
-  async seekAndDraw( frame: number ): Promise<void> {
-    this.seek( frame );
+  async seekAndDraw(frame: number): Promise<void> {
+    this.seek(frame);
     await yieldToEventLoop();
   }
 
-  async captureFrame( frame: number ): Promise<string> {
-    await this.seekAndDraw( frame );
+  async captureFrame(frame: number): Promise<string> {
+    await this.seekAndDraw(frame);
 
     const image = await this.getCaptureSource().readFrame();
     const canvas = image as Partial<HTMLCanvasElement>;
 
-    if ( typeof canvas.toDataURL !== "function" ) {
-      throw new Error( `${ this.engineId }: no canvas available for capture.` );
+    if (typeof canvas.toDataURL !== "function") {
+      throw new Error(`${this.engineId}: no canvas available for capture.`);
     }
 
-    return canvas.toDataURL( "image/png" );
+    return canvas.toDataURL("image/png");
   }
 
   /**
@@ -176,95 +144,60 @@ export abstract class BaseSketchEngine implements SketchEngine {
    * at phase 0.
    */
   async resetToStart(): Promise<void> {
-    getAnimationBridge()?.setProgression( 0 );
-    await this.seekAndDraw( 0 );
+    getAnimationBridge()?.setProgression(0);
+    await this.seekAndDraw(0);
   }
 
-  getRecordingCapabilities(
-    _options: SketchOption,
-    _slideIndex?: number
-  ): RecorderCapabilities {
+  getRecordingCapabilities(_options: SketchOption, _slideIndex?: number): RecorderCapabilities {
     return {
       supportsDeterministicCapture: true,
       defaultMode: "async-loop",
-      supportedFormats: [
-        "webm",
-        "gif",
-        "mp4"
-      ]
+      supportedFormats: ["webm", "gif", "mp4"],
     };
   }
 
-  getTotalFrames(
-    options: SketchOption,
-    slideIndex?: number
-  ): number {
-    const {
-      animation
-    } = getEffectiveSlideSettings(
-      options,
-      slideIndex
-    );
+  getTotalFrames(options: SketchOption, slideIndex?: number): number {
+    const { animation } = getEffectiveSlideSettings(options, slideIndex);
 
-    return totalFramesFor( animation );
+    return totalFramesFor(animation);
   }
 
-  getFrameRate(
-    options: SketchOption,
-    slideIndex?: number
-  ): number {
-    const {
-      animation
-    } = getEffectiveSlideSettings(
-      options,
-      slideIndex
-    );
+  getFrameRate(options: SketchOption, slideIndex?: number): number {
+    const { animation } = getEffectiveSlideSettings(options, slideIndex);
 
-    return resolveAnimation( animation ).framerate;
+    return resolveAnimation(animation).framerate;
   }
 
   /** A canvas engine reads its live canvas; a DOM engine overrides this. */
   getCaptureSource(): CaptureSource {
-    return createCanvasCaptureSource( () => this.getCanvas() );
+    return createCanvasCaptureSource(() => this.getCanvas());
   }
 
   /* ---- events ---------------------------------------------------- */
 
-  on<E extends EngineEventName>(
-    event: E,
-    handler: ( payload: EngineEventMap[ E ] ) => void
-  ): void {
-    if ( !this.listeners.has( event ) ) {
-      this.listeners.set(
-        event,
-        new Set()
-      );
+  on<E extends EngineEventName>(event: E, handler: (payload: EngineEventMap[E]) => void): void {
+    if (!this.listeners.has(event)) {
+      this.listeners.set(event, new Set());
     }
 
-    this.listeners.get( event )!.add( handler );
+    this.listeners.get(event)!.add(handler);
 
-    if ( event === "performance" ) {
+    if (event === "performance") {
       this.startPerformanceLoop();
       this.emitPerformanceSample();
     }
   }
 
-  off<E extends EngineEventName>(
-    event: E,
-    handler: ( payload: EngineEventMap[ E ] ) => void
-  ): void {
-    this.listeners.get( event )?.delete( handler );
+  off<E extends EngineEventName>(event: E, handler: (payload: EngineEventMap[E]) => void): void {
+    this.listeners.get(event)?.delete(handler);
 
-    if ( event === "performance" && !this.hasPerformanceListeners() ) {
+    if (event === "performance" && !this.hasPerformanceListeners()) {
       this.stopPerformanceLoop();
     }
   }
 
-  protected emit<E extends EngineEventName>(
-    event: E,
-    payload: EngineEventMap[ E ]
-  ): void {
-    this.listeners.get( event )?.forEach( ( h ) => h( payload ) );
+  protected emit<E extends EngineEventName>(event: E, payload: EngineEventMap[E]): void {
+    this.listeners.get(event)?.forEach((h) => h(payload));
   }
 
   /* ---- performance ----------------------------------------------- */
@@ -292,65 +225,60 @@ export abstract class BaseSketchEngine implements SketchEngine {
    * the engine is ready — for an engine that derives its rate from a frame
    * counter and has to see that counter every frame. Nothing by default.
    */
-  protected onPerformanceTick( _now: number ): void {
+  protected onPerformanceTick(_now: number): void {
     // Nothing to observe per frame unless an engine says otherwise.
   }
 
   /** The rate to report, read once per emit interval. */
-  protected abstract measureFps( now: number ): number;
+  protected abstract measureFps(now: number): number;
 
   private hasPerformanceListeners(): boolean {
-    return ( this.listeners.get( "performance" )?.size ?? 0 ) > 0;
+    return (this.listeners.get("performance")?.size ?? 0) > 0;
   }
 
   private startPerformanceLoop(): void {
-    if ( this.perfLoopId !== null ) {
+    if (this.perfLoopId !== null) {
       return;
     }
 
-    const tick = ( now: number ) => {
-      if ( !this.hasPerformanceListeners() ) {
+    const tick = (now: number) => {
+      if (!this.hasPerformanceListeners()) {
         this.perfLoopId = null;
         return;
       }
 
-      if ( this._isReady ) {
-        this.onPerformanceTick( now );
+      if (this._isReady) {
+        this.onPerformanceTick(now);
 
-        if ( now - this.perfLastEmitTime >= this.performanceEmitIntervalMs ) {
-          this.perfFps = this.measureFps( now );
+        if (now - this.perfLastEmitTime >= this.performanceEmitIntervalMs) {
+          this.perfFps = this.measureFps(now);
           this.perfLastEmitTime = now;
           this.emitPerformanceSample();
         }
       }
 
-      this.perfLoopId = requestAnimationFrame( tick );
+      this.perfLoopId = requestAnimationFrame(tick);
     };
 
-    this.perfLoopId = requestAnimationFrame( tick );
+    this.perfLoopId = requestAnimationFrame(tick);
   }
 
   private stopPerformanceLoop(): void {
-    if ( this.perfLoopId === null ) {
+    if (this.perfLoopId === null) {
       return;
     }
 
-    cancelAnimationFrame( this.perfLoopId );
+    cancelAnimationFrame(this.perfLoopId);
     this.perfLoopId = null;
   }
 
   private emitPerformanceSample(): void {
     const payload: EnginePerformanceSample = {
-      fps: Number.isFinite( this.perfFps )
-        ? this.perfFps
-        : 0,
+      fps: Number.isFinite(this.perfFps) ? this.perfFps : 0,
       paused: this.perfPaused,
-      timestamp: performance.now()
+      timestamp: performance.now(),
     };
 
-    this.emit(
-      "performance",
-      payload
-    );
+    this.emit("performance", payload);
   }
 }

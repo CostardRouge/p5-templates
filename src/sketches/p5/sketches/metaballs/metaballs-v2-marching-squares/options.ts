@@ -7,7 +7,7 @@ import {
   interactionDefaults,
   interactionMixValues,
   interactionMixConfig,
-  interactionFormConfiguration
+  interactionFormConfiguration,
 } from "../_options";
 
 export const formValues = {
@@ -18,26 +18,16 @@ export const formValues = {
     rainbow: true,
     palette: "rainbow",
     hueSpeed: 1,
-    color: [
-      255,
-      255,
-      255,
-      255
-    ]
+    color: [255, 255, 255, 255],
   },
   debug: {
     showGrid: false,
     showSamples: false,
-    showBalls: false
+    showBalls: false,
   },
   interactionMix: interactionMixValues,
   interaction: interactionDefaults,
-  backgroundColor: [
-    8,
-    8,
-    14,
-    255
-  ]
+  backgroundColor: [8, 8, 14, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -52,29 +42,29 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.5,
         max: 20,
-        step: 0.5
+        step: 0.5,
       },
       rainbow: {
         label: "Rainbow coloring",
-        component: "checkbox"
+        component: "checkbox",
       },
       palette: {
         label: "Palette",
         component: "select",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       hueSpeed: {
         label: "Hue scroll speed",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       color: {
         label: "Solid color (rainbow off)",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   debug: {
     label: "Debug overlay",
@@ -82,22 +72,22 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       showGrid: {
         label: "Show grid lines",
-        component: "checkbox"
+        component: "checkbox",
       },
       showSamples: {
         label: "Show inside/outside samples",
-        component: "checkbox"
+        component: "checkbox",
       },
       showBalls: {
         label: "Show source balls",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   interactionMix: interactionMixConfig,
   interaction: interactionFormConfiguration,
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

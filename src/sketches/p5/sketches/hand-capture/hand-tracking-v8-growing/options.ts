@@ -1,7 +1,4 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
 
 // Default values only — exposed at runtime as `options.sketch.*`
 export const formValues = {
@@ -10,7 +7,7 @@ export const formValues = {
     ...interactionFormValues,
     orbit: {
       ...interactionFormValues.orbit,
-      enabled: false
+      enabled: false,
     },
     vision: {
       ...interactionFormValues.vision,
@@ -20,22 +17,18 @@ export const formValues = {
         enabled: false,
         landmarks: {
           fingertips: true,
-          palm: true
-        }
+          palm: true,
+        },
       },
       fingers: {
         ...interactionFormValues.vision.fingers,
-        enabled: true
-      }
-    }
+        enabled: true,
+      },
+    },
   },
 
   // Background (dark makes the neon ghosts pop)
-  backgroundColor: [
-    18,
-    18,
-    20
-  ],
+  backgroundColor: [18, 18, 20],
 
   // How the live hand is drawn — a shader-based neon spline through each
   // finger/hand chain (the same GPU glow pipeline as the `splines · interactive`
@@ -45,14 +38,14 @@ export const formValues = {
     glow: 2,
     iterations: 6,
     hueSpeed: 1.5,
-    hueSpread: 2
+    hueSpread: 2,
   },
 
   // The echo is a feedback buffer rather than discrete ghosts, so only the live
   // hand is re-drawn each frame. `decay` is how much of the trail survives every
   // frame (higher = longer trail).
   echo: {
-    decay: 0.9
+    decay: 0.9,
   },
 
   // How the trail is aged each frame: drift toward an edge for a comet streak,
@@ -61,12 +54,12 @@ export const formValues = {
     type: "up" as "up" | "down" | "left" | "right" | "grow",
     speed: 8,
     scale: 1.03,
-    darken: 0.12
+    darken: 0.12,
   },
 
   // Legacy centred splash (rendered by @/p5/utils/title/renderLegacyTitle.js)
   title: "growing",
-  subtitle: "hand tracking v8"
+  subtitle: "hand tracking v8",
 };
 
 // UI configuration only
@@ -75,7 +68,7 @@ export const formConfiguration: Record<string, any> = {
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
+    label: "Background color",
   },
 
   spline: {
@@ -87,37 +80,37 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       glow: {
         label: "Glow layers",
         component: "slider",
         min: 0,
         max: 8,
-        step: 1
+        step: 1,
       },
       iterations: {
         label: "Smoothing (Chaikin iterations)",
         component: "slider",
         min: 0,
         max: 6,
-        step: 1
+        step: 1,
       },
       hueSpeed: {
         label: "Hue speed (over time)",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       hueSpread: {
         label: "Hue spread along path",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   echo: {
@@ -130,9 +123,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.5,
         max: 0.99,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   effect: {
@@ -146,57 +139,57 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Drift up",
-            value: "up"
+            value: "up",
           },
           {
             label: "Drift down",
-            value: "down"
+            value: "down",
           },
           {
             label: "Drift left",
-            value: "left"
+            value: "left",
           },
           {
             label: "Drift right",
-            value: "right"
+            value: "right",
           },
           {
             label: "Grow (bigger + darker)",
-            value: "grow"
-          }
-        ]
+            value: "grow",
+          },
+        ],
       },
       speed: {
         label: "Drift speed (px / frame)",
         component: "slider",
         min: 0,
         max: 30,
-        step: 0.5
+        step: 0.5,
       },
       scale: {
         label: "Grow scale (per frame)",
         component: "slider",
         min: 1,
         max: 1.1,
-        step: 0.005
+        step: 0.005,
       },
       darken: {
         label: "Grow darken (per frame)",
         component: "slider",
         min: 0,
         max: 0.4,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   title: {
     label: "Title",
-    component: "text"
+    component: "text",
   },
 
   subtitle: {
     label: "Subtitle",
-    component: "text"
-  }
+    component: "text",
+  },
 };

@@ -1,7 +1,4 @@
-import {
-  getObjectStream,
-  getObjectSize
-} from "@/lib/connections/s3";
+import { getObjectStream, getObjectSize } from "@/lib/connections/s3";
 
 /**
  * Same-origin streaming proxy for S3-backed assets.
@@ -20,72 +17,60 @@ import {
 export async function GET(
   request: Request,
   {
-    params
+    params,
   }: {
     params: Promise<{
       key: string[];
     }>;
-  }
+  },
 ) {
-  const objectKey = ( await params ).key.join( "/" );
-  const range = request.headers.get( "range" );
+  const objectKey = (await params).key.join("/");
+  const range = request.headers.get("range");
 
   try {
-    const object = await getObjectStream(
-      objectKey,
-      range
-    );
+    const object = await getObjectStream(objectKey, range);
 
-    return new Response(
-      object.body,
-      {
-        status: object.status,
-        headers: {
-          ...object.headers,
-          "cache-control": "private, max-age=3600",
-          // The bucket holds client uploads and this route serves them from
-          // the app's own origin, with whatever type storage recorded. An
-          // uploaded .html or .svg opened directly would otherwise run as
-          // this site. `sandbox` gives such a document an opaque origin with
-          // scripts off; it has no effect on an <img>, <video>, font or
-          // fetch() use of the same bytes.
-          "x-content-type-options": "nosniff",
-          "content-security-policy": "sandbox"
-        }
-      }
-    );
-  } catch( error ) {
-    const status = ( error as {
+    return new Response(object.body, {
+      status: object.status,
+      headers: {
+        ...object.headers,
+        "cache-control": "private, max-age=3600",
+        // The bucket holds client uploads and this route serves them from
+        // the app's own origin, with whatever type storage recorded. An
+        // uploaded .html or .svg opened directly would otherwise run as
+        // this site. `sandbox` gives such a document an opaque origin with
+        // scripts off; it has no effect on an <img>, <video>, font or
+        // fetch() use of the same bytes.
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "sandbox",
+      },
+    });
+  } catch (error) {
+    const status = error as {
       $metadata?: {
         httpStatusCode?: number;
       };
       name?: string;
-    } );
+    };
 
-    if ( status.$metadata?.httpStatusCode === 416 ) {
-      const size = await getObjectSize( objectKey );
+    if (status.$metadata?.httpStatusCode === 416) {
+      const size = await getObjectSize(objectKey);
 
-      return new Response(
-        null,
-        {
-          status: 416,
-          headers: size === null ? {} : {
-            "content-range": `bytes */${ size }`
-          }
-        }
-      );
+      return new Response(null, {
+        status: 416,
+        headers:
+          size === null
+            ? {}
+            : {
+                "content-range": `bytes */${size}`,
+              },
+      });
     }
 
-    if (
-      status.name === "NoSuchKey" ||
-      status.$metadata?.httpStatusCode === 404
-    ) {
-      return new Response(
-        null,
-        {
-          status: 404
-        }
-      );
+    if (status.name === "NoSuchKey" || status.$metadata?.httpStatusCode === 404) {
+      return new Response(null, {
+        status: 404,
+      });
     }
 
     throw error;

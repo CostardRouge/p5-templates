@@ -1,16 +1,10 @@
-import {
-  resolveAssetURL
-} from "@/lib/assets/resolveAssetURL";
-import {
-  trackPendingMedia
-} from "@/lib/assets/pendingMedia";
+import { resolveAssetURL } from "@/lib/assets/resolveAssetURL";
+import { trackPendingMedia } from "@/lib/assets/pendingMedia";
 
 import audio from "./audio.js";
 import cache from "./cache.js";
 import options from "./options.js";
-import {
-  collectAudioPaths, isAudioPath
-} from "./audioPaths.js";
+import { collectAudioPaths, isAudioPath } from "./audioPaths.js";
 
 /**
  * Audio assets: sound files uploaded through the form (an `asset` field of
@@ -46,75 +40,53 @@ const _assets = new Map();
 // Last `sync()` path set, so the common no-change frame costs one join.
 let _signature = null;
 
-cache.set(
-  "audiosMap",
-  _assets
-);
+cache.set("audiosMap", _assets);
 
 /**
  * Decode `path` and register it as a playable sample. Returns the asset entry
  * (already loading / ready ones are returned untouched), or `null` when the
  * value isn't an audio path.
  */
-export function load( path ) {
-  if ( !isAudioPath( path ) ) {
+export function load(path) {
+  if (!isAudioPath(path)) {
     return null;
   }
 
-  const url = resolveAssetURL(
-    path,
-    options.id
-  );
+  const url = resolveAssetURL(path, options.id);
 
-  if ( !url ) {
+  if (!url) {
     return null;
   }
 
-  const existing = _assets.get( path );
+  const existing = _assets.get(path);
 
   // Re-decode only when the file behind the path actually moved (blob → S3),
   // after a failure, or when the engine has lost the sample we thought was
   // ready — a genuinely ready sample is never fetched twice.
-  if (
-    existing &&
-    existing.url === url &&
-    existing.status === "loading"
-  ) {
+  if (existing && existing.url === url && existing.status === "loading") {
     return existing;
   }
 
-  if (
-    existing &&
-    existing.url === url &&
-    existing.status === "ready" &&
-    audio.hasSample( path )
-  ) {
+  if (existing && existing.url === url && existing.status === "ready" && audio.hasSample(path)) {
     return existing;
   }
 
   const entry = {
     path,
-    filename: path.split( "/" ).pop(),
+    filename: path.split("/").pop(),
     url,
     status: "loading",
-    buffer: null
+    buffer: null,
   };
 
-  _assets.set(
-    path,
-    entry
-  );
+  _assets.set(path, entry);
 
   // Tracked as pending media so a capture that waits for in-flight media
   // never renders its audio before the samples are decoded.
-  trackPendingMedia( audio
-    .loadSample(
-      path,
-      url
-    )
-    .then( ( buffer ) => {
+  trackPendingMedia(
+    audio.loadSample(path, url).then((buffer) => {
       // A newer load for the same path (re-upload) already replaced us.
-      if ( _assets.get( path ) !== entry ) {
+      if (_assets.get(path) !== entry) {
         return buffer;
       }
 
@@ -122,7 +94,8 @@ export function load( path ) {
       entry.status = buffer ? "ready" : "error";
 
       return buffer;
-    } ) );
+    }),
+  );
 
   return entry;
 }
@@ -132,16 +105,16 @@ export function load( path ) {
  * a single path). Cheap to call every frame: the collected set is compared
  * against the previous one and only new paths hit `load()`.
  */
-export function sync( node ) {
-  const paths = collectAudioPaths( node );
-  const signature = paths.join( "|" );
+export function sync(node) {
+  const paths = collectAudioPaths(node);
+  const signature = paths.join("|");
 
-  if ( signature === _signature ) {
+  if (signature === _signature) {
     return paths;
   }
 
   _signature = signature;
-  paths.forEach( load );
+  paths.forEach(load);
 
   return paths;
 }
@@ -155,14 +128,14 @@ export function sync( node ) {
  * instead of the audible synth fallback. When they disagree we re-arm the
  * entry so the next `sync()` decodes it again.
  */
-export function ready( path ) {
-  const entry = _assets.get( path );
+export function ready(path) {
+  const entry = _assets.get(path);
 
-  if ( entry?.status !== "ready" ) {
+  if (entry?.status !== "ready") {
     return false;
   }
 
-  if ( audio.hasSample( path ) ) {
+  if (audio.hasSample(path)) {
     return true;
   }
 
@@ -173,15 +146,13 @@ export function ready( path ) {
 }
 
 /** The asset entry for `path` (status / buffer / resolved url), if any. */
-export function get( path ) {
-  return _assets.get( path );
+export function get(path) {
+  return _assets.get(path);
 }
 
 /** Every known asset entry, for debugging / HUD readouts. */
 export function list() {
-  return [
-    ..._assets.values()
-  ];
+  return [..._assets.values()];
 }
 
 /**
@@ -192,17 +163,12 @@ export function list() {
  * @param {{ gain?: number, playbackRate?: number }} [params]
  * @returns {boolean} whether the sound was triggered.
  */
-export function play(
-  path, params
-) {
-  if ( !ready( path ) ) {
+export function play(path, params) {
+  if (!ready(path)) {
     return false;
   }
 
-  audio.trigger(
-    path,
-    params
-  );
+  audio.trigger(path, params);
 
   return true;
 }
@@ -223,19 +189,20 @@ const audioAssets = {
   get,
   list,
   play,
-  reset
+  reset,
 };
 
 // One-line diagnosis from the browser console: every sound the sketch knows
 // about, its resolved URL, whether it decoded, and whether the audio engine
 // still holds it. A sound that never plays is otherwise invisible.
-if ( typeof window !== "undefined" ) {
-  window.__sketchAudioAssets = () => list().map( ( entry ) => ( {
-    path: entry.path,
-    status: entry.status,
-    registered: audio.hasSample( entry.path ),
-    url: entry.url
-  } ) );
+if (typeof window !== "undefined") {
+  window.__sketchAudioAssets = () =>
+    list().map((entry) => ({
+      path: entry.path,
+      status: entry.status,
+      registered: audio.hasSample(entry.path),
+      url: entry.url,
+    }));
 }
 
 export default audioAssets;

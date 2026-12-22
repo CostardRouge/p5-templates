@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  usePathname
-} from "next/navigation";
+import { usePathname } from "next/navigation";
 import type React from "react";
 import MenuBar from "@/components/MenuBar";
 import usePresentationMode from "@/hooks/usePresentationMode";
@@ -15,15 +13,13 @@ import usePresentationMode from "@/hooks/usePresentationMode";
  * suppress the nav without splitting the layout tree — and it is the only place
  * that can, since the menu bar lives outside the sketch page's tree.
  */
-export default function MenuBarGate( props: React.ComponentProps<typeof MenuBar> ) {
+export default function MenuBarGate(props: React.ComponentProps<typeof MenuBar>) {
   const pathname = usePathname();
-  const {
-    hideInterface
-  } = usePresentationMode();
+  const { hideInterface } = usePresentationMode();
 
-  if ( hideInterface || pathname?.startsWith( "/embed" ) ) {
+  if (hideInterface || pathname?.startsWith("/embed")) {
     return null;
   }
 
-  return <MenuBar { ...props } />;
+  return <MenuBar {...props} />;
 }

@@ -46,73 +46,37 @@ export type ParsedMeta = {
     creator: string | null;
   };
   jsonLd: unknown[];
-  rawMeta: Array<{ key: string;
-    value: string;
-    source: "name" | "property" | "http-equiv" }>;
+  rawMeta: Array<{ key: string; value: string; source: "name" | "property" | "http-equiv" }>;
 };
 
-function stripHtml( html: string ): string {
+function stripHtml(html: string): string {
   // Remove script/style blocks so meta tags inside them don't confuse us
-  return html
-    .replace(
-      /<script\b[^>]*>[\s\S]*?<\/script>/gi,
-      ""
-    )
-    .replace(
-      /<style\b[^>]*>[\s\S]*?<\/style>/gi,
-      ""
-    );
+  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
 }
 
-function getAttr(
-  tag: string, attr: string
-): string | null {
-  const re = new RegExp(
-    `\\b${ attr }\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`,
-    "i"
-  );
-  const m = tag.match( re );
+function getAttr(tag: string, attr: string): string | null {
+  const re = new RegExp(`\\b${attr}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i");
+  const m = tag.match(re);
 
-  if ( !m ) {
+  if (!m) {
     return null;
   }
 
-  return ( m[ 1 ] ?? m[ 2 ] ?? m[ 3 ] ?? "" ).trim();
+  return (m[1] ?? m[2] ?? m[3] ?? "").trim();
 }
 
-function decodeEntities( s: string ): string {
+function decodeEntities(s: string): string {
   return s
-    .replace(
-      /&amp;/g,
-      "&"
-    )
-    .replace(
-      /&lt;/g,
-      "<"
-    )
-    .replace(
-      /&gt;/g,
-      ">"
-    )
-    .replace(
-      /&quot;/g,
-      "\""
-    )
-    .replace(
-      /&#39;/g,
-      "'"
-    )
-    .replace(
-      /&#x27;/g,
-      "'"
-    )
-    .replace(
-      /&apos;/g,
-      "'"
-    );
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .replace(/&apos;/g, "'");
 }
 
-export function parseMeta( html: string ): ParsedMeta {
+export function parseMeta(html: string): ParsedMeta {
   const result: ParsedMeta = {
     title: null,
     general: {
@@ -123,7 +87,7 @@ export function parseMeta( html: string ): ParsedMeta {
       robots: null,
       themeColor: null,
       viewport: null,
-      generator: null
+      generator: null,
     },
     openGraph: {
       title: null,
@@ -132,7 +96,7 @@ export function parseMeta( html: string ): ParsedMeta {
       url: null,
       siteName: null,
       locale: null,
-      images: []
+      images: [],
     },
     twitter: {
       card: null,
@@ -140,74 +104,64 @@ export function parseMeta( html: string ): ParsedMeta {
       description: null,
       images: [],
       site: null,
-      creator: null
+      creator: null,
     },
     jsonLd: [],
-    rawMeta: []
+    rawMeta: [],
   };
 
   // ── <title> ───────────────────────────────────────────────────────────
-  const titleMatch = html.match( /<title[^>]*>([\s\S]*?)<\/title>/i );
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
 
-  if ( titleMatch ) {
-    result.title = decodeEntities( titleMatch[ 1 ].trim() );
+  if (titleMatch) {
+    result.title = decodeEntities(titleMatch[1].trim());
   }
 
   // ── <link rel="canonical"> ────────────────────────────────────────────
   const linkRegex = /<link\b[^>]*>/gi;
 
-  for ( const m of html.matchAll( linkRegex ) ) {
-    const tag = m[ 0 ];
-    const rel = getAttr(
-      tag,
-      "rel"
-    );
+  for (const m of html.matchAll(linkRegex)) {
+    const tag = m[0];
+    const rel = getAttr(tag, "rel");
 
-    if ( rel && rel.toLowerCase() === "canonical" ) {
-      result.general.canonical = getAttr(
-        tag,
-        "href"
-      );
+    if (rel && rel.toLowerCase() === "canonical") {
+      result.general.canonical = getAttr(tag, "href");
     }
   }
 
   // ── JSON-LD <script> blocks (run before stripHtml strips them) ────────
-  const ldRegex =
-    /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  const ldRegex = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
 
-  for ( const m of html.matchAll( ldRegex ) ) {
-    const raw = m[ 1 ].trim();
+  for (const m of html.matchAll(ldRegex)) {
+    const raw = m[1].trim();
 
-    if ( !raw ) {
+    if (!raw) {
       continue;
     }
 
     try {
-      result.jsonLd.push( JSON.parse( raw ) );
+      result.jsonLd.push(JSON.parse(raw));
     } catch {
-      result.jsonLd.push( {
+      result.jsonLd.push({
         _parseError: true,
-        raw: raw.slice(
-          0,
-          400
-        )
-      } );
+        raw: raw.slice(0, 400),
+      });
     }
   }
 
   // ── <meta> tags ───────────────────────────────────────────────────────
-  const head = stripHtml( html );
+  const head = stripHtml(html);
   const metaRegex = /<meta\b[^>]*>/gi;
   const ogImageBucket: OgImage = {
-    url: ""
+    url: "",
   };
   const ogImages: OgImage[] = [];
 
   function flushOgImage() {
-    if ( ogImageBucket.url ) {
-      ogImages.push( {
-        ...ogImageBucket
-      } );
+    if (ogImageBucket.url) {
+      ogImages.push({
+        ...ogImageBucket,
+      });
     }
     ogImageBucket.url = "";
     ogImageBucket.secureUrl = undefined;
@@ -217,45 +171,33 @@ export function parseMeta( html: string ): ParsedMeta {
     ogImageBucket.alt = undefined;
   }
 
-  for ( const m of head.matchAll( metaRegex ) ) {
-    const tag = m[ 0 ];
-    const name = getAttr(
-      tag,
-      "name"
-    );
-    const property = getAttr(
-      tag,
-      "property"
-    );
-    const httpEquiv = getAttr(
-      tag,
-      "http-equiv"
-    );
-    const content = getAttr(
-      tag,
-      "content"
-    );
+  for (const m of head.matchAll(metaRegex)) {
+    const tag = m[0];
+    const name = getAttr(tag, "name");
+    const property = getAttr(tag, "property");
+    const httpEquiv = getAttr(tag, "http-equiv");
+    const content = getAttr(tag, "content");
 
-    if ( content == null ) {
+    if (content == null) {
       continue;
     }
 
-    const value = decodeEntities( content );
-    const key = ( property ?? name ?? httpEquiv ?? "" ).toLowerCase();
+    const value = decodeEntities(content);
+    const key = (property ?? name ?? httpEquiv ?? "").toLowerCase();
 
-    if ( !key ) {
+    if (!key) {
       continue;
     }
 
-    result.rawMeta.push( {
+    result.rawMeta.push({
       key,
       value,
-      source: property ? "property" : name ? "name" : "http-equiv"
-    } );
+      source: property ? "property" : name ? "name" : "http-equiv",
+    });
 
     // OpenGraph
-    if ( key.startsWith( "og:" ) ) {
-      switch ( key ) {
+    if (key.startsWith("og:")) {
+      switch (key) {
         case "og:title":
           result.openGraph.title = value;
           break;
@@ -276,7 +218,7 @@ export function parseMeta( html: string ): ParsedMeta {
           break;
         case "og:image":
         case "og:image:url":
-        // New image starts here — flush the previous bucket
+          // New image starts here — flush the previous bucket
           flushOgImage();
           ogImageBucket.url = value;
           break;
@@ -300,8 +242,8 @@ export function parseMeta( html: string ): ParsedMeta {
     }
 
     // Twitter
-    if ( key.startsWith( "twitter:" ) ) {
-      switch ( key ) {
+    if (key.startsWith("twitter:")) {
+      switch (key) {
         case "twitter:card":
           result.twitter.card = value;
           break;
@@ -312,7 +254,7 @@ export function parseMeta( html: string ): ParsedMeta {
           result.twitter.description = value;
           break;
         case "twitter:image":
-          result.twitter.images.push( value );
+          result.twitter.images.push(value);
           break;
         case "twitter:site":
           result.twitter.site = value;
@@ -325,7 +267,7 @@ export function parseMeta( html: string ): ParsedMeta {
     }
 
     // General
-    switch ( key ) {
+    switch (key) {
       case "description":
         result.general.description = value;
         break;

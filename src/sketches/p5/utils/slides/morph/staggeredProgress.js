@@ -1,5 +1,5 @@
-function clamp01( value ) {
-  if ( !Number.isFinite( value ) ) {
+function clamp01(value) {
+  if (!Number.isFinite(value)) {
     return 0;
   }
 
@@ -15,19 +15,17 @@ function clamp01( value ) {
  * At global 0 every group is at 0; at global 1 every group is at 1, so segment
  * boundaries always settle cleanly.
  */
-export default function staggeredProgress(
-  global, keyPos, spread
-) {
-  if ( spread <= 0 ) {
-    return clamp01( global );
+export default function staggeredProgress(global, keyPos, spread) {
+  if (spread <= 0) {
+    return clamp01(global);
   }
 
   const start = keyPos * spread;
   const span = 1 - spread;
 
-  if ( span <= 0 ) {
+  if (span <= 0) {
     return global >= start ? 1 : 0;
   }
 
-  return clamp01( ( global - start ) / span );
+  return clamp01((global - start) / span);
 }

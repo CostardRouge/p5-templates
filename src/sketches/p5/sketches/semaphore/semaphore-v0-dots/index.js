@@ -1,34 +1,23 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import converters from "@/p5/utils/converters.js";
-import {
-  SemaphoreBase, rebuildGrid
-} from "../_shared.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { SemaphoreBase, rebuildGrid } from "../_shared.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-const sketchState = sketch.state( () => ( {
+const sketchState = sketch.state(() => ({
   shapes: [],
-  lastLayout: ""
-} ) );
+  lastLayout: "",
+}));
 
 class SemaphoreSpiral extends SemaphoreBase {
-  draw(
-    time, index
-  ) {
+  draw(time, index) {
     const p = getP5();
     const o = options.sketch ?? {};
     const spiralOpts = o.spiral ?? {};
     const colorOpts = o.colors ?? {};
     const motion = o.motion ?? {};
 
-    const {
-      position, size, yOffset
-    } = this;
+    const { position, size, yOffset } = this;
 
     const shadowsCount = spiralOpts.shadowsCount ?? 10;
     const weightStart = spiralOpts.weightStart ?? 1000;
@@ -45,93 +34,39 @@ class SemaphoreSpiral extends SemaphoreBase {
     const hueScale = colorOpts.hueScale ?? 360;
     const greenScale = colorOpts.greenScale ?? 255;
     const blueScale = colorOpts.blueScale ?? 255;
-    const fillColor = colorOpts.fillColor ?? [
-      0
-    ];
+    const fillColor = colorOpts.fillColor ?? [0];
 
     const waveAmplitude = size;
 
     p.push();
-    p.translate(
-      position.x,
-      position.y + yOffset
-    );
+    p.translate(position.x, position.y + yOffset);
 
-    for ( let shadowIndex = 0; shadowIndex <= shadowsCount; shadowIndex++ ) {
-      const weight = p.map(
-        shadowIndex,
-        0,
-        shadowsCount,
-        weightStart,
-        weightEnd
-      );
-      const opacityFactor = p.map(
-        shadowIndex,
-        0,
-        shadowsCount,
-        opacityStart,
-        opacityEnd
-      );
-      const d = p.map(
-        p.sin( time * divisorTimeScale ),
-        -1,
-        1,
-        divisorMin,
-        divisorMax
-      );
+    for (let shadowIndex = 0; shadowIndex <= shadowsCount; shadowIndex++) {
+      const weight = p.map(shadowIndex, 0, shadowsCount, weightStart, weightEnd);
+      const opacityFactor = p.map(shadowIndex, 0, shadowsCount, opacityStart, opacityEnd);
+      const d = p.map(p.sin(time * divisorTimeScale), -1, 1, divisorMin, divisorMax);
       const angleStep = p.TAU / d;
-      const shadowOffset = p.radians( shadowIndex * shadowOffsetDeg );
+      const shadowOffset = p.radians(shadowIndex * shadowOffsetDeg);
 
-      for ( let angle = 0; angle < p.TAU; angle += angleStep ) {
+      for (let angle = 0; angle < p.TAU; angle += angleStep) {
         p.push();
-        p.translate( converters.polar.vector(
-          angle + time * orbitTimeScale + shadowOffset,
-          size
-        ) );
+        p.translate(converters.polar.vector(angle + time * orbitTimeScale + shadowOffset, size));
 
-        const vector = this.getVector(
-          angle,
-          0,
-          waveAmplitude
-        );
+        const vector = this.getVector(angle, 0, waveAmplitude);
 
         p.beginShape();
-        p.strokeWeight( weight );
+        p.strokeWeight(weight);
 
         p.stroke(
-          p.map(
-            p.sin( angle + shadowOffset ),
-            -1,
-            1,
-            0,
-            hueScale
-          ) / opacityFactor,
-          p.map(
-            p.cos( angle + shadowOffset ),
-            -1,
-            1,
-            0,
-            greenScale
-          ) / opacityFactor,
-          p.map(
-            p.sin( angle + shadowOffset ),
-            -1,
-            1,
-            blueScale,
-            0
-          ) / opacityFactor
+          p.map(p.sin(angle + shadowOffset), -1, 1, 0, hueScale) / opacityFactor,
+          p.map(p.cos(angle + shadowOffset), -1, 1, 0, greenScale) / opacityFactor,
+          p.map(p.sin(angle + shadowOffset), -1, 1, blueScale, 0) / opacityFactor,
         );
 
-        p.vertex(
-          vector.x,
-          vector.y
-        );
-        p.vertex(
-          vector.x,
-          vector.y
-        );
+        p.vertex(vector.x, vector.y);
+        p.vertex(vector.x, vector.y);
 
-        p.fill( ...fillColor );
+        p.fill(...fillColor);
 
         p.endShape();
         p.pop();
@@ -142,39 +77,29 @@ class SemaphoreSpiral extends SemaphoreBase {
   }
 }
 
-sketch.setup( () => {
-  rebuildGrid( {
+sketch.setup(() => {
+  rebuildGrid({
     state: sketchState,
     options: options.sketch,
-    SemaphoreClass: SemaphoreSpiral
-  } );
-} );
+    SemaphoreClass: SemaphoreSpiral,
+  });
+});
 
-sketch.draw( ( time ) => {
+sketch.draw((time) => {
   const p = getP5();
 
-  rebuildGrid( {
+  rebuildGrid({
     state: sketchState,
     options: options.sketch,
-    SemaphoreClass: SemaphoreSpiral
-  } );
+    SemaphoreClass: SemaphoreSpiral,
+  });
 
-  const bg = resolveBackground(
-    options.sketch?.background?.color,
-    {
-      fallback: [
-        0
-      ]
-    }
-  );
+  const bg = resolveBackground(options.sketch?.background?.color, {
+    fallback: [0],
+  });
 
   p.clear();
-  paintBackground( bg );
+  paintBackground(bg);
 
-  sketchState.shapes.forEach( (
-    shape, index
-  ) => shape.draw(
-    time,
-    index
-  ) );
-} );
+  sketchState.shapes.forEach((shape, index) => shape.draw(time, index));
+});

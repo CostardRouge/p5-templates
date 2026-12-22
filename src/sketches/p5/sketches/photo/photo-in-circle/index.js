@@ -4,37 +4,27 @@ import sketch from "@/p5/utils/sketch.js";
 import mappers from "@/p5/utils/mappers.js";
 import animation from "@/p5/utils/animation.js";
 import imageUtils from "@/p5/utils/imageUtils.js";
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { getP5 } from "@/p5/utils/sketch.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-const getEasing = (
-  name, fallback = easing.easeInOutExpo
-) =>
-  easing?.[ name ] || fallback;
+const getEasing = (name, fallback = easing.easeInOutExpo) => easing?.[name] || fallback;
 
 // ---------- setup/draw ----------
-sketch.setup( () => {
+sketch.setup(() => {
   const p = getP5();
 
-  paintBackground( resolveBackground( options.sketch.backgroundColor ) );
-} );
+  paintBackground(resolveBackground(options.sketch.backgroundColor));
+});
 
-sketch.draw( (
-  time, center
-) => {
+sketch.draw((time, center) => {
   const p = getP5();
 
   p.clear();
-  paintBackground( resolveBackground( options.sketch.backgroundColor ) );
+  paintBackground(resolveBackground(options.sketch.backgroundColor));
 
   const images = imageUtils.getImages();
 
-  if ( !images?.length ) {
+  if (!images?.length) {
     return;
   }
 
@@ -58,76 +48,55 @@ sketch.draw( (
   const centerX = center.x;
   const centerY = center.y;
 
-  for ( let i = 0; i < images.length; i++ ) {
-    const imgObj = images[ i ];
+  for (let i = 0; i < images.length; i++) {
+    const imgObj = images[i];
     const imageAtIndex = imgObj?.img || imgObj; // be tolerant
 
     const progression = i / images.length;
 
-    const base = p.map(
-      animation.progression * orbitSpeed,
-      0,
-      1,
-      p.TAU,
-      0
-    );
+    const base = p.map(animation.progression * orbitSpeed, 0, 1, p.TAU, 0);
     const angle = progression * p.TAU + base;
 
     const away = p.createVector(
-      centerX + p.sin( angle ) * p.width * outerRadiusFactor,
-      centerY + p.cos( angle ) * p.height * outerRadiusFactor
+      centerX + p.sin(angle) * p.width * outerRadiusFactor,
+      centerY + p.cos(angle) * p.height * outerRadiusFactor,
     );
 
     const near = p.createVector(
-      centerX + p.sin( angle ) * p.width * innerRadiusFactor,
-      centerY + p.cos( angle ) * p.height * innerRadiusFactor
+      centerX + p.sin(angle) * p.width * innerRadiusFactor,
+      centerY + p.cos(angle) * p.height * innerRadiusFactor,
     );
 
-    const pos = animation.ease( {
-      values: [
-        away,
-        near
-      ],
+    const pos = animation.ease({
+      values: [away, near],
       currentTime: animation.circularProgression + progression / images.length,
       lerpFn: mappers.lerpVector,
-      easingFn: easing.easeInOutExpo
-    } );
+      easingFn: easing.easeInOutExpo,
+    });
 
     p.push();
-    p.translate(
-      pos.x,
-      pos.y
-    );
+    p.translate(pos.x, pos.y);
 
     const rotNoise = mappers.fn(
-      p.noise(
-        pos.x / ( p.width * noiseXDiv ),
-        i
-      ),
+      p.noise(pos.x / (p.width * noiseXDiv), i),
       0,
       1,
-      p.radians( noiseRotFromDeg ),
-      p.radians( noiseRotToDeg ),
-      getEasing(
-        noiseRotEasingName,
-        easing.easeInOutQuint
-      )
+      p.radians(noiseRotFromDeg),
+      p.radians(noiseRotToDeg),
+      getEasing(noiseRotEasingName, easing.easeInOutQuint),
     );
 
     const rotIndex = mappers.fn(
       progression,
       0,
       1,
-      -p.radians( indexRotDeg ),
-      p.radians( indexRotDeg ),
-      getEasing(
-        indexRotEasingName,
-        easing.easeInExpo
-      )
+      -p.radians(indexRotDeg),
+      p.radians(indexRotDeg),
+      getEasing(indexRotEasingName, easing.easeInExpo),
     );
 
-    p.rotate( rotNoise );
-    p.rotate( rotIndex );
+    p.rotate(rotNoise);
+    p.rotate(rotIndex);
 
     const imgScale = mappers.fn(
       animation.circularProgression,
@@ -135,25 +104,19 @@ sketch.draw( (
       1,
       scaleStart,
       scaleEnd,
-      getEasing(
-        scaleEasingName,
-        easing.easeInOutQuint
-      )
+      getEasing(scaleEasingName, easing.easeInOutQuint),
     );
 
-    imageUtils.marginImage( {
+    imageUtils.marginImage({
       img: imageAtIndex,
-      position: p.createVector(
-        0,
-        0
-      ),
+      position: p.createVector(0, 0),
       scale: imgScale,
       margin: p.width * options.sketch?.margin,
       center: options.sketch?.center ?? true,
       clip: options.sketch?.clip ?? false,
-      fill: options.sketch?.fill ?? true
-    } );
+      fill: options.sketch?.fill ?? true,
+    });
 
     p.pop();
   }
-} );
+});

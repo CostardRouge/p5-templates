@@ -1,21 +1,10 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
-import createNoiseFieldRenderer, {
-  easingId
-} from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_RAINBOW_GLSL
-} from "@/p5/utils/paletteGlsl.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import createNoiseFieldRenderer, { easingId } from "@/p5/utils/noiseFieldGpu.js";
+import { PALETTE_RAINBOW_GLSL } from "@/p5/utils/paletteGlsl.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GPU port of "noise grid v12 — field on fire".
@@ -37,7 +26,7 @@ const FRAGMENT = `
   uniform float uZMax;
   uniform float uHueOffset;
 
-  ${ PALETTE_RAINBOW_GLSL }
+  ${PALETTE_RAINBOW_GLSL}
   uniform float uHueIndexMult;
   uniform float uWaveSpeed;
   uniform float uOpacityMax;
@@ -124,28 +113,20 @@ const FRAGMENT = `
   }
 `;
 
-const field = createNoiseFieldRenderer( FRAGMENT );
+const field = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( (
-  _time, center
-) => {
+sketch.draw((_time, center) => {
   const p = getP5();
 
   p.clear();
-  paintBackground( resolveBackground(
-    options.sketch.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: options.sketch.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(options.sketch.backgroundColor, {
+      fallback: [0],
+      palette: options.sketch.colors?.palette,
+    }),
+  );
 
   const t = animation.angle;
 
@@ -171,19 +152,16 @@ sketch.draw( (
   const cellWidth = p.width / columns;
   const zMax = cellWidth * zScale;
 
-  const palette = shaderPalette( options.sketch.colors );
+  const palette = shaderPalette(options.sketch.colors);
 
-  field.render( {
+  field.render({
     textures: palette.textures,
     seed,
     octaves: detailLod,
     falloff: detailFalloff,
     columns,
     rows,
-    center: [
-      center.x,
-      center.y
-    ],
+    center: [center.x, center.y],
     uniforms: {
       uAngleCycles: angleCycles,
       uXTimeMult: xTimeMult,
@@ -197,8 +175,8 @@ sketch.draw( (
       uWaveSpeed: waveSpeed,
       uOpacityMax: opacityMax,
       uOpacityMin: opacityMin,
-      uWaveEasing: easingId( waveEasing ),
-      uFalloffEasing: easingId( falloffEasing )
-    }
-  } );
-} );
+      uWaveEasing: easingId(waveEasing),
+      uFalloffEasing: easingId(falloffEasing),
+    },
+  });
+});

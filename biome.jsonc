@@ -1,0 +1,143 @@
+{
+  // The linter and the formatter, one tool. A rule switched off carries its count on the day of the
+  // switch (2026-12-22) and its reason: to bring one back, delete its line, fix what it reports.
+  // Style before Biome, and why: docs/memory/tooling.md.
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    // The app's code, its scripts and the root config files. Left out on purpose, because they are
+    // compared byte for byte with a source: src/generated (npm run sketch:meta:write), public/mcp (npm
+    // run mcp:relay:write), .github/release.mjs (shared between repositories). JSON too: metadata.json
+    // is written by the generator.
+    "includes": [
+      "src/**/*.js",
+      "src/**/*.jsx",
+      "src/**/*.ts",
+      "src/**/*.tsx",
+      "src/**/*.mjs",
+      "scripts/**/*.js",
+      "scripts/**/*.mjs",
+      "scripts/**/*.ts",
+      "*.js",
+      "*.mjs",
+      "*.ts",
+      "!src/generated"
+    ]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "domains": { "react": "recommended", "next": "recommended" },
+    "rules": {
+      "preset": "recommended",
+      "nursery": {
+        // The React Compiler's checks, all in one rule. Its findings are real but mostly the canvas
+        // plumbing (refs read while rendering, engine state set from an effect), each to be judged
+        // against the live preview: visible as warnings, never blocking.
+        "useReactCompiler": "warn"
+      },
+      "correctness": {
+        // Missing dependencies only: an extra one is often there to re-run the effect.
+        "useExhaustiveDependencies": { "level": "warn", "options": { "reportUnnecessaryDependencies": false } },
+        // A destructured `undefined`: two photo sketches throw on an image that failed to load.
+        "noUnsafeOptionalChaining": "warn",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "warn",
+        "noUnusedFunctionParameters": "off" // 174, mostly a sketch's callbacks
+      },
+      "style": {
+        "useConst": "error",
+        "useBlockStatements": "error",
+        "noNonNullAssertion": "off", // 302
+        "useImportType": "off", // 167
+        "useExponentiationOperator": "off", // 88
+        "useNodejsImportProtocol": "off", // 74
+        "useTemplate": "off" // 6
+      },
+      "suspicious": {
+        "noVar": "error",
+        // A forEach callback may return what its one call returns.
+        "useIterableCallbackReturn": { "level": "error", "options": { "checkForEach": false } },
+        "noExplicitAny": "off", // 667
+        "noApproximativeNumericConstant": "off", // 110, slider bounds: Math.PI would move a stored value
+        "noArrayIndexKey": "off", // 31
+        "noTsIgnore": "off", // 13
+        "noAssignInExpressions": "off", // 10, the caches and the easing formulas
+        "noControlCharactersInRegex": "off", // 5, input validation refuses exactly those
+        "noImplicitAnyLet": "off", // 5
+        "noGlobalIsNan": "off", // 4
+        "noConfusingVoidType": "off", // 4
+        "noGlobalIsFinite": "off", // 3
+        "noDocumentCookie": "off" // 1, the gallery's view cookie
+      },
+      "complexity": {
+        "useArrowFunction": "off", // 56, some need their own `this`
+        "useOptionalChain": "off", // 39
+        "useMathMinMax": "off", // 18
+        "noUselessSwitchCase": "off", // 15, the cases document the choices
+        "noArguments": "off", // 5, the p5 layer forwards what it is given
+        "noStaticOnlyClass": "off", // 1
+        "noUselessFragments": "off", // 1
+        "noUselessUndefinedInitialization": "off" // 3, TypeScript needs one of them
+      },
+      "security": {
+        "noDangerouslySetInnerHtml": "off" // 5, our own JSON-LD, styles and boot script
+      },
+      "performance": {
+        "noAccumulatingSpread": "off", // 1, over a handful of steps
+        "noImgElement": "off" // 41, no image server: the front is a static export
+      },
+      "a11y": {
+        // 190 findings never looked at before: each rule is a pass of its own, tried in the page.
+        "useButtonType": "off", // 62
+        "useSemanticElements": "off", // 53
+        "noStaticElementInteractions": "off", // 19
+        "useKeyWithClickEvents": "off", // 17
+        "useFocusableInteractive": "off", // 9
+        "noLabelWithoutControl": "off", // 8
+        "noAutofocus": "off", // 6
+        "useMediaCaption": "off", // 3
+        "noSvgWithoutTitle": "off", // 2
+        "noNoninteractiveTabindex": "off", // 2
+        "noInteractiveElementToNoninteractiveRole": "off", // 1
+        "noNoninteractiveElementToInteractiveRole": "off", // 1
+        "noAriaHiddenOnFocusable": "off", // 1
+        "useAriaPropsSupportedByRole": "off", // 4
+        "useAnchorContent": "off" // 1
+      }
+    }
+  },
+  "overrides": [
+    {
+      // No React here: the rule takes WebGL's gl.useProgram for a hook.
+      "includes": ["src/sketches/p5/**"],
+      "linter": { "rules": { "correctness": { "useHookAtTopLevel": "off" } } }
+    },
+    {
+      "includes": ["**/__tests__/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnsafeOptionalChaining": "off", // 9, a missing answer must fail the test
+            "noComponentHookFactories": "off" // 2
+          },
+          "suspicious": {
+            "noExportsInTest": "off", // 9, `export {}` makes the file a module
+            "noTemplateCurlyInString": "off" // 1, a literal placeholder
+          }
+        }
+      }
+    },
+    {
+      // `fit()` is a local helper here, not a focused test.
+      "includes": ["src/sketches/p5/utils/p5Canvas2d.js"],
+      "linter": { "rules": { "suspicious": { "noFocusedTests": "off" } } }
+    },
+    {
+      // Third-party code, kept as it was published.
+      "includes": ["src/utils/addScreenPositionFunction.js"],
+      "linter": { "enabled": false }
+    }
+  ]
+}

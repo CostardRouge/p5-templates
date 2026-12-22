@@ -1,11 +1,6 @@
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
+import { getP5 } from "@/p5/utils/sketch.js";
 import string from "@/p5/utils/string.js";
-import {
-  splitContours,
-  resampleContour
-} from "@/p5/utils/letterPaths.js";
+import { splitContours, resampleContour } from "@/p5/utils/letterPaths.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The glyph geometry the flip category runs on, shared by every sketch in it.
@@ -38,82 +33,59 @@ const GEOMETRY_MEMO_MAX = 32;
 // are returned in normalised units ([x, y], y up), and each letter's capsules
 // live in its own SEG_STRIDE slice so a slot can be packed straight into the
 // shader's array without re-slicing.
-export function buildLetterField( {
-  text,
-  fontName,
-  sampleFactor,
-  simplifyThreshold,
-  contourBreak,
-  spacing
-} ) {
+export function buildLetterField({ text, fontName, sampleFactor, simplifyThreshold, contourBreak, spacing }) {
   const p = getP5();
-  const font = string.fonts[ fontName ] ?? string.fonts.sans;
+  const font = string.fonts[fontName] ?? string.fonts.sans;
 
-  if ( !font?.font || !text.length ) {
+  if (!font?.font || !text.length) {
     return null;
   }
 
   p.push();
-  p.textFont( font );
-  p.textSize( BUILD_SIZE );
+  p.textFont(font);
+  p.textSize(BUILD_SIZE);
 
   const breakDistance = contourBreak * BUILD_SIZE;
-  const sampleStep = Math.max(
-    1,
-    spacing * BUILD_SIZE
-  );
-  const seg = new Float32Array( MAX_TOTAL_SEG * 4 );
-  const segCount = new Int32Array( MAX_LETTERS );
-  const radius = new Float32Array( MAX_LETTERS );
-  const centreX = new Float32Array( MAX_LETTERS ); // word space (build units)
-  const centreY = new Float32Array( MAX_LETTERS );
+  const sampleStep = Math.max(1, spacing * BUILD_SIZE);
+  const seg = new Float32Array(MAX_TOTAL_SEG * 4);
+  const segCount = new Int32Array(MAX_LETTERS);
+  const radius = new Float32Array(MAX_LETTERS);
+  const centreX = new Float32Array(MAX_LETTERS); // word space (build units)
+  const centreY = new Float32Array(MAX_LETTERS);
 
   let letterIndex = 0;
   let pen = 0; // baseline x advance in build units
   let truncated = false;
 
-  for ( const char of text ) {
-    if ( letterIndex >= MAX_LETTERS ) {
+  for (const char of text) {
+    if (letterIndex >= MAX_LETTERS) {
       truncated = true;
       break;
     }
 
-    const advance = p.textWidth( char );
+    const advance = p.textWidth(char);
 
-    if ( char.trim() === "" ) {
+    if (char.trim() === "") {
       pen += advance;
       continue;
     }
 
-    const raw = font.textToPoints(
-      char,
-      pen,
-      0,
-      BUILD_SIZE,
-      {
-        sampleFactor,
-        simplifyThreshold
-      }
-    );
+    const raw = font.textToPoints(char, pen, 0, BUILD_SIZE, {
+      sampleFactor,
+      simplifyThreshold,
+    });
 
     pen += advance;
 
-    if ( !raw.length ) {
+    if (!raw.length) {
       continue;
     }
 
-    const contours = splitContours(
-      raw,
-      breakDistance
-    )
-      .map( ( pts ) => resampleContour(
-        pts,
-        sampleStep,
-        true
-      ) )
-      .filter( ( pts ) => pts.length >= 2 );
+    const contours = splitContours(raw, breakDistance)
+      .map((pts) => resampleContour(pts, sampleStep, true))
+      .filter((pts) => pts.length >= 2);
 
-    if ( !contours.length ) {
+    if (!contours.length) {
       continue;
     }
 
@@ -123,29 +95,17 @@ export function buildLetterField( {
     let minY = Infinity;
     let maxY = -Infinity;
 
-    for ( const contour of contours ) {
-      for ( const pt of contour ) {
-        minX = Math.min(
-          minX,
-          pt.x
-        );
-        maxX = Math.max(
-          maxX,
-          pt.x
-        );
-        minY = Math.min(
-          minY,
-          pt.y
-        );
-        maxY = Math.max(
-          maxY,
-          pt.y
-        );
+    for (const contour of contours) {
+      for (const pt of contour) {
+        minX = Math.min(minX, pt.x);
+        maxX = Math.max(maxX, pt.x);
+        minY = Math.min(minY, pt.y);
+        maxY = Math.max(maxY, pt.y);
       }
     }
 
-    const ctrX = ( minX + maxX ) / 2;
-    const ctrY = ( minY + maxY ) / 2;
+    const ctrX = (minX + maxX) / 2;
+    const ctrY = (minY + maxY) / 2;
 
     // Emit normalised capsules into this letter's fixed stride slice (recentred
     // on the glyph bbox, y flipped to point up, divided by BUILD_SIZE so a
@@ -154,62 +114,54 @@ export function buildLetterField( {
     let local = 0;
     let maxR = 0;
 
-    for ( const contour of contours ) {
+    for (const contour of contours) {
       const m = contour.length;
 
-      for ( let i = 0; i < m; i++ ) {
-        if ( local >= SEG_STRIDE ) {
+      for (let i = 0; i < m; i++) {
+        if (local >= SEG_STRIDE) {
           truncated = true;
           break;
         }
 
-        const a = contour[ i ];
-        const b = contour[ ( i + 1 ) % m ];
-        const ax = ( a.x - ctrX ) / BUILD_SIZE;
-        const ay = -( a.y - ctrY ) / BUILD_SIZE;
-        const bx = ( b.x - ctrX ) / BUILD_SIZE;
-        const by = -( b.y - ctrY ) / BUILD_SIZE;
-        const w = ( base + local ) * 4;
+        const a = contour[i];
+        const b = contour[(i + 1) % m];
+        const ax = (a.x - ctrX) / BUILD_SIZE;
+        const ay = -(a.y - ctrY) / BUILD_SIZE;
+        const bx = (b.x - ctrX) / BUILD_SIZE;
+        const by = -(b.y - ctrY) / BUILD_SIZE;
+        const w = (base + local) * 4;
 
-        seg[ w ] = ax;
-        seg[ w + 1 ] = ay;
-        seg[ w + 2 ] = bx;
-        seg[ w + 3 ] = by;
+        seg[w] = ax;
+        seg[w + 1] = ay;
+        seg[w + 2] = bx;
+        seg[w + 3] = by;
         local++;
 
-        maxR = Math.max(
-          maxR,
-          Math.hypot(
-            ax,
-            ay
-          ),
-          Math.hypot(
-            bx,
-            by
-          )
-        );
+        maxR = Math.max(maxR, Math.hypot(ax, ay), Math.hypot(bx, by));
       }
     }
 
-    if ( local === 0 ) {
+    if (local === 0) {
       continue;
     }
 
-    segCount[ letterIndex ] = local;
-    radius[ letterIndex ] = maxR;
-    centreX[ letterIndex ] = ctrX;
-    centreY[ letterIndex ] = ctrY;
+    segCount[letterIndex] = local;
+    radius[letterIndex] = maxR;
+    centreX[letterIndex] = ctrX;
+    centreY[letterIndex] = ctrY;
     letterIndex++;
   }
 
   p.pop();
 
-  if ( letterIndex === 0 ) {
+  if (letterIndex === 0) {
     return null;
   }
 
-  if ( truncated ) {
-    console.warn( `flip: "${ text }" truncated to ${ letterIndex } letters (max ${ MAX_LETTERS }, ${ SEG_STRIDE } capsules/letter). Use a shorter entry or raise the capsule spacing.` );
+  if (truncated) {
+    console.warn(
+      `flip: "${text}" truncated to ${letterIndex} letters (max ${MAX_LETTERS}, ${SEG_STRIDE} capsules/letter). Use a shorter entry or raise the capsule spacing.`,
+    );
   }
 
   // Recentre the ENTRY: per-letter offsets relative to its bbox centre,
@@ -219,46 +171,28 @@ export function buildLetterField( {
   let wordMinY = Infinity;
   let wordMaxY = -Infinity;
 
-  for ( let k = 0; k < letterIndex; k++ ) {
-    const r = radius[ k ] * BUILD_SIZE;
+  for (let k = 0; k < letterIndex; k++) {
+    const r = radius[k] * BUILD_SIZE;
 
-    wordMinX = Math.min(
-      wordMinX,
-      centreX[ k ] - r
-    );
-    wordMaxX = Math.max(
-      wordMaxX,
-      centreX[ k ] + r
-    );
-    wordMinY = Math.min(
-      wordMinY,
-      centreY[ k ] - r
-    );
-    wordMaxY = Math.max(
-      wordMaxY,
-      centreY[ k ] + r
-    );
+    wordMinX = Math.min(wordMinX, centreX[k] - r);
+    wordMaxX = Math.max(wordMaxX, centreX[k] + r);
+    wordMinY = Math.min(wordMinY, centreY[k] - r);
+    wordMaxY = Math.max(wordMaxY, centreY[k] + r);
   }
 
-  const wordCtrX = ( wordMinX + wordMaxX ) / 2;
-  const wordCtrY = ( wordMinY + wordMaxY ) / 2;
-  const offsets = new Float32Array( MAX_LETTERS * 2 );
+  const wordCtrX = (wordMinX + wordMaxX) / 2;
+  const wordCtrY = (wordMinY + wordMaxY) / 2;
+  const offsets = new Float32Array(MAX_LETTERS * 2);
 
   let wordRadius = 0;
 
-  for ( let k = 0; k < letterIndex; k++ ) {
-    const ox = ( centreX[ k ] - wordCtrX ) / BUILD_SIZE;
-    const oy = -( centreY[ k ] - wordCtrY ) / BUILD_SIZE;
+  for (let k = 0; k < letterIndex; k++) {
+    const ox = (centreX[k] - wordCtrX) / BUILD_SIZE;
+    const oy = -(centreY[k] - wordCtrY) / BUILD_SIZE;
 
-    offsets[ k * 2 ] = ox;
-    offsets[ k * 2 + 1 ] = oy;
-    wordRadius = Math.max(
-      wordRadius,
-      Math.hypot(
-        ox,
-        oy
-      ) + radius[ k ]
-    );
+    offsets[k * 2] = ox;
+    offsets[k * 2 + 1] = oy;
+    wordRadius = Math.max(wordRadius, Math.hypot(ox, oy) + radius[k]);
   }
 
   return {
@@ -268,43 +202,33 @@ export function buildLetterField( {
     radius,
     offsets,
     wordRadius,
-    halfW: ( wordMaxX - wordMinX ) / 2 / BUILD_SIZE,
-    halfH: ( wordMaxY - wordMinY ) / 2 / BUILD_SIZE
+    halfW: (wordMaxX - wordMinX) / 2 / BUILD_SIZE,
+    halfH: (wordMaxY - wordMinY) / 2 / BUILD_SIZE,
   };
 }
 
-export function getLetterField( cfg ) {
-  const font = string.fonts[ cfg.fontName ] ?? string.fonts.sans;
+export function getLetterField(cfg) {
+  const font = string.fonts[cfg.fontName] ?? string.fonts.sans;
   const fontFamily = font?.font?.names?.fontFamily?.en || "unknown";
-  const key = [
-    cfg.text,
-    fontFamily,
-    cfg.sampleFactor,
-    cfg.simplifyThreshold,
-    cfg.contourBreak,
-    cfg.spacing
-  ].join( "|" );
+  const key = [cfg.text, fontFamily, cfg.sampleFactor, cfg.simplifyThreshold, cfg.contourBreak, cfg.spacing].join("|");
 
-  const cached = geometryMemo.get( key );
+  const cached = geometryMemo.get(key);
 
-  if ( cached ) {
+  if (cached) {
     return cached;
   }
 
-  const field = buildLetterField( cfg );
+  const field = buildLetterField(cfg);
 
   // Font still loading → don't cache the null, retry next frame.
-  if ( !field ) {
+  if (!field) {
     return null;
   }
 
-  geometryMemo.set(
-    key,
-    field
-  );
+  geometryMemo.set(key, field);
 
-  if ( geometryMemo.size > GEOMETRY_MEMO_MAX ) {
-    geometryMemo.delete( geometryMemo.keys().next().value );
+  if (geometryMemo.size > GEOMETRY_MEMO_MAX) {
+    geometryMemo.delete(geometryMemo.keys().next().value);
   }
 
   return field;

@@ -1,16 +1,9 @@
 "use client";
 
-import React from "react";
-import {
-  useFormContext, useWatch
-} from "react-hook-form";
-import {
-  SceneCutSchema
-} from "@/types/sketch.types";
+import { useFormContext, useWatch } from "react-hook-form";
+import { SceneCutSchema } from "@/types/sketch.types";
 import FieldRenderer from "./FieldRenderer";
-import {
-  SEQUENCE_TRANSITION_LABELS, sceneCutFieldConfigs
-} from "./ContentItems/constants/field-config";
+import { SEQUENCE_TRANSITION_LABELS, sceneCutFieldConfigs } from "./ContentItems/constants/field-config";
 
 type TransitionLike = {
   duration?: number;
@@ -21,13 +14,11 @@ type TransitionLike = {
 };
 
 /** One line naming what the exit plays while it follows the entrance. */
-function followSummary(
-  entrance: TransitionLike | undefined, rewind: boolean
-) {
+function followSummary(entrance: TransitionLike | undefined, rewind: boolean) {
   const kind = entrance?.effect?.kind ?? "fade";
-  const label = SEQUENCE_TRANSITION_LABELS[ kind ] ?? kind;
+  const label = SEQUENCE_TRANSITION_LABELS[kind] ?? kind;
 
-  return `${ label } · ${ entrance?.easing ?? "linear" } — ${ rewind ? "the entrance played backwards" : "the entrance played again" }`;
+  return `${label} · ${entrance?.easing ?? "linear"} — ${rewind ? "the entrance played backwards" : "the entrance played again"}`;
 }
 
 type Props = {
@@ -46,71 +37,59 @@ type Props = {
  * renderer over the same field configs the sequence's scenes use — one
  * vocabulary for every transition in the studio.
  */
-export default function SceneCutSettings( {
-  activeIndex
-}: Props ) {
-  const {
-    control, setValue
-  } = useFormContext();
-  const base = activeIndex === undefined ? "cut" : `slides.${ activeIndex }.cut`;
+export default function SceneCutSettings({ activeIndex }: Props) {
+  const { control, setValue } = useFormContext();
+  const base = activeIndex === undefined ? "cut" : `slides.${activeIndex}.cut`;
 
-  const cut = useWatch( {
+  const cut = useWatch({
     control,
-    name: base
-  } ) as Record<string, unknown> | undefined;
+    name: base,
+  }) as Record<string, unknown> | undefined;
 
-  const enabled = Boolean( cut?.enabled );
+  const enabled = Boolean(cut?.enabled);
   // A block saved before the link reads as "own", as in resolveSceneCut.
-  const follows = ( cut?.outFollows as string | undefined ) ?? "own";
+  const follows = (cut?.outFollows as string | undefined) ?? "own";
   const followsEntrance = follows === "rewind" || follows === "same";
-  const ownDuration = Boolean( cut?.outOwnDuration );
+  const ownDuration = Boolean(cut?.outOwnDuration);
 
   // "Detach": the exit takes a copy of the entrance as its own settings,
   // keeping its own length if it had one. From "rewind" the copy then plays
   // forward — a rewound iris has no setting to say it.
   const handleDetach = () => {
-    const entrance = ( cut?.in ?? {} ) as TransitionLike;
-    const exit = ( cut?.out ?? {} ) as TransitionLike;
+    const entrance = (cut?.in ?? {}) as TransitionLike;
+    const exit = (cut?.out ?? {}) as TransitionLike;
 
     setValue(
-      `${ base }.out`,
+      `${base}.out`,
       {
-        ...structuredClone( entrance ),
-        duration: ownDuration ? exit.duration : entrance.duration
+        ...structuredClone(entrance),
+        duration: ownDuration ? exit.duration : entrance.duration,
       },
       {
-        shouldDirty: true
-      }
+        shouldDirty: true,
+      },
     );
-    setValue(
-      `${ base }.outFollows`,
-      "own",
-      {
-        shouldDirty: true
-      }
-    );
+    setValue(`${base}.outFollows`, "own", {
+      shouldDirty: true,
+    });
   };
 
-  const handleToggle = ( on: boolean ) => {
-    if ( on ) {
+  const handleToggle = (on: boolean) => {
+    if (on) {
       setValue(
         base,
-        SceneCutSchema.parse( {
-          ...( cut ?? {} ),
-          enabled: true
-        } ),
+        SceneCutSchema.parse({
+          ...(cut ?? {}),
+          enabled: true,
+        }),
         {
-          shouldDirty: true
-        }
+          shouldDirty: true,
+        },
       );
     } else {
-      setValue(
-        `${ base }.enabled`,
-        false,
-        {
-          shouldDirty: true
-        }
-      );
+      setValue(`${base}.enabled`, false, {
+        shouldDirty: true,
+      });
     }
   };
 
@@ -121,8 +100,8 @@ export default function SceneCutSettings( {
         <span className="relative inline-flex shrink-0 items-center">
           <input
             type="checkbox"
-            checked={ enabled }
-            onChange={ ( e ) => handleToggle( e.target.checked ) }
+            checked={enabled}
+            onChange={(e) => handleToggle(e.target.checked)}
             className="peer sr-only"
           />
           <span className="h-6 w-10 md:h-5 md:w-9 rounded-full border border-theme bg-foreground/10 transition-colors peer-checked:bg-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-focus/50" />
@@ -134,67 +113,48 @@ export default function SceneCutSettings( {
         <div className="flex flex-col gap-1 pt-1">
           {/* Depth 1: inside this card the groups take the indent-guide
               treatment, not the full-bleed band a section child gets. */}
+          <FieldRenderer fieldBasePath={base} fieldName="in" config={sceneCutFieldConfigs.in} depth={1} />
           <FieldRenderer
-            fieldBasePath={ base }
-            fieldName="in"
-            config={ sceneCutFieldConfigs.in }
-            depth={ 1 }
-          />
-          <FieldRenderer
-            fieldBasePath={ base }
+            fieldBasePath={base}
             fieldName="outFollows"
-            config={ sceneCutFieldConfigs.outFollows }
-            depth={ 1 }
+            config={sceneCutFieldConfigs.outFollows}
+            depth={1}
           />
           {followsEntrance ? (
             <div className="flex flex-col gap-1 pl-2 border-l border-theme">
               <p className="px-1 text-[0.65rem] leading-snug text-label">
-                { followSummary(
-                  cut?.in as TransitionLike | undefined,
-                  follows === "rewind"
-                ) }
+                {followSummary(cut?.in as TransitionLike | undefined, follows === "rewind")}
               </p>
               <FieldRenderer
-                fieldBasePath={ base }
+                fieldBasePath={base}
                 fieldName="outOwnDuration"
-                config={ sceneCutFieldConfigs.outOwnDuration }
-                depth={ 1 }
+                config={sceneCutFieldConfigs.outOwnDuration}
+                depth={1}
               />
               {ownDuration && (
                 <FieldRenderer
-                  fieldBasePath={ `${ base }.out` }
+                  fieldBasePath={`${base}.out`}
                   fieldName="duration"
-                  config={ sceneCutFieldConfigs.outDuration }
-                  depth={ 1 }
+                  config={sceneCutFieldConfigs.outDuration}
+                  depth={1}
                 />
               )}
               <button
                 type="button"
-                onClick={ handleDetach }
+                onClick={handleDetach}
                 className="self-start px-1 py-0.5 text-[0.7rem] text-label underline underline-offset-2 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus/50 rounded-sm"
               >
                 Detach: edit Out on its own
               </button>
             </div>
           ) : (
-            <FieldRenderer
-              fieldBasePath={ base }
-              fieldName="out"
-              config={ sceneCutFieldConfigs.out }
-              depth={ 1 }
-            />
+            <FieldRenderer fieldBasePath={base} fieldName="out" config={sceneCutFieldConfigs.out} depth={1} />
           )}
-          <FieldRenderer
-            fieldBasePath={ base }
-            fieldName="plate"
-            config={ sceneCutFieldConfigs.plate }
-            depth={ 1 }
-          />
+          <FieldRenderer fieldBasePath={base} fieldName="plate" config={sceneCutFieldConfigs.plate} depth={1} />
 
           <p className="px-1 pt-0.5 text-[0.65rem] leading-snug text-label">
-            Opens the loop out of the plate and closes it back into it, through
-            the same transitions a sequence uses. Slides joined in one export
-            then cut like a film; a lone loop gets a bookend.
+            Opens the loop out of the plate and closes it back into it, through the same transitions a sequence uses.
+            Slides joined in one export then cut like a film; a lone loop gets a bookend.
           </p>
         </div>
       )}

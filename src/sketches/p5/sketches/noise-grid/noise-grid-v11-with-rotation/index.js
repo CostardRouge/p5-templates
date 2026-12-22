@@ -1,19 +1,10 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_RAINBOW_GLSL
-} from "@/p5/utils/paletteGlsl.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { PALETTE_RAINBOW_GLSL } from "@/p5/utils/paletteGlsl.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GPU port of the "noise grid with rotation" sketch.
@@ -34,7 +25,7 @@ const FRAGMENT = `
   uniform float uHueRange;
   uniform float uHueOffset;
 
-  ${ PALETTE_RAINBOW_GLSL }
+  ${PALETTE_RAINBOW_GLSL}
   uniform float uOpacityFactor;
 
   vec3 dotColor(vec2 cellCenter) {
@@ -69,63 +60,46 @@ const FRAGMENT = `
   }
 `;
 
-const field = createNoiseFieldRenderer( FRAGMENT );
+const field = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( (
-  _time, center
-) => {
+sketch.draw((_time, center) => {
   const p = getP5();
 
   p.clear();
-  paintBackground( resolveBackground(
-    options.sketch.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: options.sketch.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(options.sketch.backgroundColor, {
+      fallback: [0],
+      palette: options.sketch.colors?.palette,
+    }),
+  );
 
   const rows = options.sketch.grid?.rows ?? 40;
   const columns = options.sketch.grid?.columns ?? 40;
 
   const rotationAngleMax = options.sketch.rotation?.angleMax ?? p.PI / 2;
   const rotationSpeed = options.sketch.rotation?.speed ?? 1;
-  const sceneAngle = p.map(
-    p.sin( animation.angle * rotationSpeed ),
-    -1,
-    1,
-    -rotationAngleMax,
-    rotationAngleMax
-  );
+  const sceneAngle = p.map(p.sin(animation.angle * rotationSpeed), -1, 1, -rotationAngleMax, rotationAngleMax);
 
-  const palette = shaderPalette( options.sketch.colors );
+  const palette = shaderPalette(options.sketch.colors);
 
-  field.render( {
+  field.render({
     textures: palette.textures,
     seed: options.sketch.noise?.seed ?? 42,
     octaves: options.sketch.noise?.detail ?? 4,
     falloff: options.sketch.noise?.falloff ?? 0.3,
     columns,
     rows,
-    center: [
-      center.x,
-      center.y
-    ],
+    center: [center.x, center.y],
     uniforms: {
-      uRadius: ( options.sketch.stroke?.weight ?? 10 ) / 2,
+      uRadius: (options.sketch.stroke?.weight ?? 10) / 2,
       uSceneAngle: sceneAngle,
       uAngleCycles: options.sketch.angle?.cycles ?? 4,
       uHueRange: options.sketch.colors?.hueRange ?? p.PI / 2,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueOffset: options.sketch.colors?.hueOffset ?? 0,
-      uOpacityFactor: options.sketch.colors?.opacityFactor ?? 1.5
-    }
-  } );
-} );
+      uOpacityFactor: options.sketch.colors?.opacityFactor ?? 1.5,
+    },
+  });
+});

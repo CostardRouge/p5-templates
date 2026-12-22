@@ -1,26 +1,22 @@
-import {
-  createFixedOrVariableOption, createSingleOrMultipleTextOption
-} from "@/utils/sketchOptionUtils";
-import {
-  fontNames
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { createFixedOrVariableOption, createSingleOrMultipleTextOption } from "@/utils/sketchOptionUtils";
+import { fontNames } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
 import getTestImagePaths from "@/utils/getTestImagePaths";
 
 export const formValues = {
   strokeWeight: {
     mode: "fixed",
-    value: 100
+    value: 100,
   },
 
   text: {
     mode: "single",
-    value: "abc.xyz"
+    value: "abc.xyz",
   },
   textStyle: {
     font: "waverseVariable",
     size: 1,
     sampleFactor: 0.0625,
-    simplifyThreshold: 0
+    simplifyThreshold: 0,
   },
 
   switchSpeed: 1,
@@ -32,27 +28,20 @@ export const formValues = {
     clip: true,
     center: true,
     scale: 1,
-    margin: 0
+    margin: 0,
   },
 
-  backgroundColor: [
-    246,
-    235,
-    225
-  ]
+  backgroundColor: [246, 235, 225],
 };
 
 export const formConfiguration: Record<string, any> = {
-  strokeWeight: createFixedOrVariableOption(
-    "strokeWeight",
-    {
-      min: 0,
-      max: 250,
-      step: 0.1
-    }
-  ),
+  strokeWeight: createFixedOrVariableOption("strokeWeight", {
+    min: 0,
+    max: 250,
+    step: 0.1,
+  }),
 
-  text: createSingleOrMultipleTextOption( "text" ),
+  text: createSingleOrMultipleTextOption("text"),
 
   textStyle: {
     component: "nested-object",
@@ -61,38 +50,38 @@ export const formConfiguration: Record<string, any> = {
       font: {
         component: "select",
         label: "Font name",
-        options: fontNames.map( ( fontName ) => ( {
+        options: fontNames.map((fontName) => ({
           value: fontName,
-          label: fontName
-        } ) )
+          label: fontName,
+        })),
       },
       size: {
         label: "Size",
         component: "slider",
         min: 0.1,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       sampleFactor: {
         label: "Text sample factor",
         component: "slider",
         min: 0.01,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       simplifyThreshold: {
         label: "Simplify threshold",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
 
   images: {
     component: "images-stack",
-    label: "Images"
+    label: "Images",
   },
 
   imageStyle: {
@@ -104,32 +93,32 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.45,
-        step: 0.005
+        step: 0.005,
       },
       scale: {
         label: "Scale",
         component: "slider",
         min: 0.1,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       center: {
         label: "Center image",
-        component: "checkbox"
+        component: "checkbox",
       },
       clip: {
         label: "Clip",
-        component: "checkbox"
+        component: "checkbox",
       },
       fill: {
         label: "Fill",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

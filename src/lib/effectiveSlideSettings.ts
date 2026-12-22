@@ -4,14 +4,10 @@
  * is used as the fallback.
  */
 
-import {
-  DURATION_DEFAULT, FRAMERATE_DEFAULT
-} from "@/lib/animationConfig";
+import { DURATION_DEFAULT, FRAMERATE_DEFAULT } from "@/lib/animationConfig";
 
-type Size = { width: number;
-  height: number };
-type Animation = { framerate: number;
-  duration: number };
+type Size = { width: number; height: number };
+type Animation = { framerate: number; duration: number };
 
 export type EffectiveSlideSettings = {
   size: Size;
@@ -21,12 +17,12 @@ export type EffectiveSlideSettings = {
 const DEFAULTS: EffectiveSlideSettings = {
   size: {
     width: 1080,
-    height: 1350
+    height: 1350,
   },
   animation: {
     framerate: FRAMERATE_DEFAULT,
-    duration: DURATION_DEFAULT
-  }
+    duration: DURATION_DEFAULT,
+  },
 };
 
 /**
@@ -38,15 +34,15 @@ const DEFAULTS: EffectiveSlideSettings = {
  */
 export function mergeSlideOverride<T extends object>(
   globalValue: T | undefined,
-  override: Partial<T> | null | undefined
+  override: Partial<T> | null | undefined,
 ): T | undefined {
-  if ( !override ) {
+  if (!override) {
     return globalValue;
   }
 
   return {
-    ...( globalValue ?? {} ),
-    ...override
+    ...(globalValue ?? {}),
+    ...override,
   } as T;
 }
 
@@ -57,37 +53,28 @@ export function mergeSlideOverride<T extends object>(
  * - slide has its own `size`/`animation` → use the override.
  * - otherwise → fall back to global.
  */
-export function getEffectiveSlideSettings(
-  options: Record<string, any>,
-  slideIndex?: number
-): EffectiveSlideSettings {
+export function getEffectiveSlideSettings(options: Record<string, any>, slideIndex?: number): EffectiveSlideSettings {
   const globalSize: Size = options?.size ?? DEFAULTS.size;
   const globalAnimation: Animation = options?.animation ?? DEFAULTS.animation;
 
-  if ( slideIndex === undefined ) {
+  if (slideIndex === undefined) {
     return {
       size: globalSize,
-      animation: globalAnimation
+      animation: globalAnimation,
     };
   }
 
-  const slide = options?.slides?.[ slideIndex ];
+  const slide = options?.slides?.[slideIndex];
 
-  if ( !slide ) {
+  if (!slide) {
     return {
       size: globalSize,
-      animation: globalAnimation
+      animation: globalAnimation,
     };
   }
 
   return {
-    size: mergeSlideOverride(
-      globalSize,
-      slide.size
-    ) as Size,
-    animation: mergeSlideOverride(
-      globalAnimation,
-      slide.animation
-    ) as Animation
+    size: mergeSlideOverride(globalSize, slide.size) as Size,
+    animation: mergeSlideOverride(globalAnimation, slide.animation) as Animation,
   };
 }

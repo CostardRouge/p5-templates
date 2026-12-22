@@ -1,7 +1,5 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import easing from "@/p5/utils/easing.js";
 import string from "@/p5/utils/string.js";
@@ -10,7 +8,7 @@ import {
   BRAID_UNIFORMS_GLSL,
   PALETTE_IRIDESCENT_GLSL,
   braidShadingGlsl,
-  lightDirFrom
+  lightDirFrom,
 } from "@/p5/utils/braidShader.js";
 import {
   cameraBasis,
@@ -18,15 +16,10 @@ import {
   screenRay,
   hitPlaneY,
   CAMERA_RIG_UNIFORMS_GLSL,
-  CAMERA_RIG_MAIN_GLSL
+  CAMERA_RIG_MAIN_GLSL,
 } from "@/p5/utils/cameraRig.js";
-import {
-  initInteraction,
-  getPointerGroups
-} from "@/p5/utils/interaction/index.js";
-import {
-  drawInteractionCameraPreview
-} from "@/p5/utils/interaction/overlay.js";
+import { initInteraction, getPointerGroups } from "@/p5/utils/interaction/index.js";
+import { drawInteractionCameraPreview } from "@/p5/utils/interaction/overlay.js";
 import {
   buildGrid,
   driftOffsets,
@@ -41,15 +34,10 @@ import {
   MAX_OFFSET,
   HEIGHT_MIN,
   HEIGHT_MAX,
-  WEIGHT_MAX
+  WEIGHT_MAX,
 } from "../_mesh.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // sculpt v2 — letter relief.
@@ -135,8 +123,8 @@ const MAX_STEPS = 112; // the cell bound shortens steps near the sheet
 const MASK_WIDTH = 384; // mask raster width; the height follows the aspect
 
 const FRAGMENT = `
-  ${ BRAID_UNIFORMS_GLSL }
-  ${ CAMERA_RIG_UNIFORMS_GLSL }
+  ${BRAID_UNIFORMS_GLSL}
+  ${CAMERA_RIG_UNIFORMS_GLSL}
 
   // ── The sheet, one texel per cell ──
   uniform sampler2D uField;      // offset x, offset z (cell units, -1..1), height hi, lo
@@ -155,11 +143,11 @@ const FRAGMENT = `
   uniform sampler2D uBounds;     // per cell: R = highest, G = lowest height within two cells
   uniform float uAirMargin;      // widest radius + fillet + slack, world
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
-  const float HEIGHT_MIN = ${ HEIGHT_MIN.toFixed( 4 ) };
-  const float HEIGHT_RANGE = ${ ( HEIGHT_MAX - HEIGHT_MIN ).toFixed( 4 ) };
-  const float WEIGHT_MAX = ${ WEIGHT_MAX.toFixed( 4 ) };
+  const float HEIGHT_MIN = ${HEIGHT_MIN.toFixed(4)};
+  const float HEIGHT_RANGE = ${(HEIGHT_MAX - HEIGHT_MIN).toFixed(4)};
+  const float WEIGHT_MAX = ${WEIGHT_MAX.toFixed(4)};
   // Thinner than this is not drawn: anything within the hit threshold of a
   // zero-radius axis would render as a hairline, and a height of 0 decodes
   // from 16 bits to a few 1e-6, not to 0.
@@ -313,26 +301,18 @@ const FRAGMENT = `
     return 0.5 * (cellI.x / uGrid.x + cellI.y / uGrid.y);
   }
 
-  ${ braidShadingGlsl( {
+  ${braidShadingGlsl({
     maxSteps: MAX_STEPS,
-    look: true
-  } ) }
+    look: true,
+  })}
 
-  ${ CAMERA_RIG_MAIN_GLSL }
+  ${CAMERA_RIG_MAIN_GLSL}
 `;
 
-const reliefRenderer = createNoiseFieldRenderer( FRAGMENT );
+const reliefRenderer = createNoiseFieldRenderer(FRAGMENT);
 
-function clamp(
-  value, min, max
-) {
-  return Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
 // ── Masks: one raster per unit of text ───────────────────────────────────────
@@ -347,148 +327,100 @@ const maskMemo = new Map();
 const MASK_MEMO_MAX = 32;
 
 // Bounding box of the lit pixels of a graphic, or null when nothing is lit.
-function inkBounds(
-  pixels, w, h
-) {
+function inkBounds(pixels, w, h) {
   let minX = w;
   let maxX = -1;
   let minY = h;
   let maxY = -1;
 
-  for ( let y = 0; y < h; y++ ) {
-    for ( let x = 0; x < w; x++ ) {
-      if ( pixels[ ( y * w + x ) * 4 ] > 127 ) {
-        minX = Math.min(
-          minX,
-          x
-        );
-        maxX = Math.max(
-          maxX,
-          x
-        );
-        minY = Math.min(
-          minY,
-          y
-        );
-        maxY = Math.max(
-          maxY,
-          y
-        );
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (pixels[(y * w + x) * 4] > 127) {
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
       }
     }
   }
 
-  return maxX < 0 ? null : {
-    x: ( minX + maxX ) / 2,
-    y: ( minY + maxY ) / 2
-  };
+  return maxX < 0
+    ? null
+    : {
+        x: (minX + maxX) / 2,
+        y: (minY + maxY) / 2,
+      };
 }
 
-function rasteriseMask( {
-  unit,
-  font,
-  size,
-  weight,
-  offset,
-  aspect
-} ) {
+function rasteriseMask({ unit, font, size, weight, offset, aspect }) {
   const p = getP5();
   const mw = MASK_WIDTH;
-  const mh = Math.max(
-    8,
-    Math.round( mw / aspect )
-  );
-  const g = p.createGraphics(
-    mw,
-    mh
-  );
+  const mh = Math.max(8, Math.round(mw / aspect));
+  const g = p.createGraphics(mw, mh);
 
-  g.pixelDensity( 1 );
+  g.pixelDensity(1);
 
-  const draw = (
-    x, y
-  ) => {
-    g.background( 0 );
-    g.fill( 255 );
+  const draw = (x, y) => {
+    g.background(0);
+    g.fill(255);
 
-    if ( weight > 0 ) {
-      g.stroke( 255 );
-      g.strokeWeight( weight * mh * 0.01 );
+    if (weight > 0) {
+      g.stroke(255);
+      g.strokeWeight(weight * mh * 0.01);
     } else {
       g.noStroke();
     }
 
-    g.text(
-      unit,
-      x,
-      y
-    );
+    g.text(unit, x, y);
 
-    if ( weight < 0 ) {
+    if (weight < 0) {
       g.noFill();
-      g.stroke( 0 );
-      g.strokeWeight( -weight * mh * 0.01 );
-      g.text(
-        unit,
-        x,
-        y
-      );
+      g.stroke(0);
+      g.strokeWeight(-weight * mh * 0.01);
+      g.text(unit, x, y);
     }
 
     g.loadPixels();
   };
 
-  if ( unit ) {
-    g.textFont( font );
+  if (unit) {
+    g.textFont(font);
 
     let textSize = size * mh;
 
-    g.textSize( textSize );
+    g.textSize(textSize);
 
     // A word wider than the sheet is shrunk to fit.
-    const width = g.textWidth( unit );
+    const width = g.textWidth(unit);
 
-    if ( width > mw * 0.92 ) {
-      textSize *= ( mw * 0.92 ) / width;
-      g.textSize( textSize );
+    if (width > mw * 0.92) {
+      textSize *= (mw * 0.92) / width;
+      g.textSize(textSize);
     }
 
-    g.textAlign(
-      p.CENTER,
-      p.CENTER
-    );
+    g.textAlign(p.CENTER, p.CENTER);
 
-    const targetX = mw / 2 + ( offset?.x ?? 0 ) * mw;
-    const targetY = mh / 2 + ( offset?.y ?? 0 ) * mh;
+    const targetX = mw / 2 + (offset?.x ?? 0) * mw;
+    const targetY = mh / 2 + (offset?.y ?? 0) * mh;
 
     // First pass to find where the ink lands, second pass to put its centre
     // on the target.
-    draw(
-      targetX,
-      targetY
-    );
+    draw(targetX, targetY);
 
-    const centre = inkBounds(
-      g.pixels,
-      mw,
-      mh
-    );
+    const centre = inkBounds(g.pixels, mw, mh);
 
-    if ( centre ) {
-      draw(
-        targetX + ( targetX - centre.x ),
-        targetY + ( targetY - centre.y )
-      );
+    if (centre) {
+      draw(targetX + (targetX - centre.x), targetY + (targetY - centre.y));
     }
   } else {
-    g.background( 0 );
+    g.background(0);
     g.loadPixels();
   }
 
-  const data = new Uint8Array( mw * mh );
+  const data = new Uint8Array(mw * mh);
 
-  for ( let i = 0; i < data.length; i++ ) {
-    data[ i ] = g.pixels[ i * 4 ];
+  for (let i = 0; i < data.length; i++) {
+    data[i] = g.pixels[i * 4];
   }
 
   // p5.Graphics.remove() frees the GPU side and detaches the canvas, then
@@ -504,15 +436,15 @@ function rasteriseMask( {
   return {
     data,
     w: mw,
-    h: mh
+    h: mh,
   };
 }
 
-function getMask( cfg ) {
-  const font = string.fonts[ cfg.fontName ] ?? string.fonts.sans;
+function getMask(cfg) {
+  const font = string.fonts[cfg.fontName] ?? string.fonts.sans;
 
   // Font still loading: no mask, no caching of the miss.
-  if ( !font?.font ) {
+  if (!font?.font) {
     return null;
   }
 
@@ -524,59 +456,48 @@ function getMask( cfg ) {
     cfg.weight,
     cfg.offset?.x ?? 0,
     cfg.offset?.y ?? 0,
-    cfg.aspect.toFixed( 4 )
-  ].join( "|" );
-  const cached = maskMemo.get( key );
+    cfg.aspect.toFixed(4),
+  ].join("|");
+  const cached = maskMemo.get(key);
 
-  if ( cached ) {
+  if (cached) {
     return cached;
   }
 
   const mask = {
     key,
-    ...rasteriseMask( {
+    ...rasteriseMask({
       ...cfg,
-      font
-    } )
+      font,
+    }),
   };
 
-  maskMemo.set(
-    key,
-    mask
-  );
+  maskMemo.set(key, mask);
 
-  if ( maskMemo.size > MASK_MEMO_MAX ) {
-    maskMemo.delete( maskMemo.keys().next().value );
+  if (maskMemo.size > MASK_MEMO_MAX) {
+    maskMemo.delete(maskMemo.keys().next().value);
   }
 
   return mask;
 }
 
-function inkAt(
-  mask, u, v
-) {
-  if ( u < 0 || u >= 1 || v < 0 || v >= 1 ) {
+function inkAt(mask, u, v) {
+  if (u < 0 || u >= 1 || v < 0 || v >= 1) {
     return 0;
   }
 
-  return mask.data[ ( ( v * mask.h ) | 0 ) * mask.w + ( ( u * mask.w ) | 0 ) ] > 127 ? 1 : 0;
+  return mask.data[((v * mask.h) | 0) * mask.w + ((u * mask.w) | 0)] > 127 ? 1 : 0;
 }
 
 // Fraction of eight samples on a circle of radius r (sheet-height units)
 // that are on the ink: 1 deep inside a stroke, 0 well outside.
-function ringInside(
-  mask, u, v, r, aspect
-) {
+function ringInside(mask, u, v, r, aspect) {
   let inside = 0;
 
-  for ( let k = 0; k < 8; k++ ) {
-    const a = ( k * Math.PI ) / 4;
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4;
 
-    inside += inkAt(
-      mask,
-      u + ( Math.cos( a ) * r ) / aspect,
-      v + Math.sin( a ) * r
-    );
+    inside += inkAt(mask, u + (Math.cos(a) * r) / aspect, v + Math.sin(a) * r);
   }
 
   return inside / 8;
@@ -586,75 +507,43 @@ function ringInside(
 const unitMemo = new Map();
 const UNIT_MEMO_MAX = 64;
 
-function buildUnit( {
-  mask,
-  grid,
-  relief,
-  rise,
-  fall,
-  aspect,
-  seed
-} ) {
-  const target = new Float32Array( grid.count );
-  const edge = new Float32Array( grid.count );
+function buildUnit({ mask, grid, relief, rise, fall, aspect, seed }) {
+  const target = new Float32Array(grid.count);
+  const edge = new Float32Array(grid.count);
   const featherR = 0.02 + relief.feather * 0.05;
 
-  for ( let n = 0; n < grid.count; n++ ) {
-    const u = grid.u[ n ];
-    const v = grid.v[ n ];
-    const inside = inkAt(
-      mask,
-      u,
-      v
-    );
-    const depth = inside
-      ? ringInside(
-        mask,
-        u,
-        v,
-        relief.domeRadius,
-        aspect
-      )
-      : 0;
+  for (let n = 0; n < grid.count; n++) {
+    const u = grid.u[n];
+    const v = grid.v[n];
+    const inside = inkAt(mask, u, v);
+    const depth = inside ? ringInside(mask, u, v, relief.domeRadius, aspect) : 0;
 
-    edge[ n ] = depth;
+    edge[n] = depth;
 
     let base;
 
-    if ( relief.mask === "outline" ) {
-      base = inside && ringInside(
-        mask,
-        u,
-        v,
-        relief.band,
-        aspect
-      ) < 1 ? 1 : 0;
+    if (relief.mask === "outline") {
+      base = inside && ringInside(mask, u, v, relief.band, aspect) < 1 ? 1 : 0;
     } else {
       base = inside;
     }
 
     // A soft edge: blend toward the local ink coverage, so a point just
     // outside rises a little and one just inside sits a little lower.
-    if ( relief.feather > 0 ) {
-      const coverage = ( inside + 8 * ringInside(
-        mask,
-        u,
-        v,
-        featherR,
-        aspect
-      ) ) / 9;
+    if (relief.feather > 0) {
+      const coverage = (inside + 8 * ringInside(mask, u, v, featherR, aspect)) / 9;
 
-      base += ( coverage - base ) * relief.feather;
+      base += (coverage - base) * relief.feather;
     }
 
-    if ( base <= 0.001 ) {
-      target[ n ] = 0;
+    if (base <= 0.001) {
+      target[n] = 0;
       continue;
     }
 
     let profile = 1;
 
-    switch ( relief.profile ) {
+    switch (relief.profile) {
       case "dome":
         profile = 0.35 + 0.65 * depth;
         break;
@@ -662,52 +551,41 @@ function buildUnit( {
         profile = 1 - 0.65 * depth;
         break;
       case "noise":
-        profile = 0.45 + 0.55 * valueNoise2(
-          u * 4 * aspect,
-          v * 4,
-          seed + 3
-        );
+        profile = 0.45 + 0.55 * valueNoise2(u * 4 * aspect, v * 4, seed + 3);
         break;
       default:
         profile = 1;
     }
 
-    target[ n ] = base * profile;
+    target[n] = base * profile;
   }
 
-  const order = orderValues(
-    grid,
-    target,
-    {
-      mode: rise.order,
-      angle: rise.angle,
-      seed,
-      aspect,
-      edge
-    }
-  );
-  const fallOrder = fall.order && fall.order !== "mirror"
-    ? orderValues(
-      grid,
-      target,
-      {
-        mode: fall.order,
-        angle: rise.angle,
-        seed,
-        aspect,
-        edge
-      }
-    )
-    : null;
+  const order = orderValues(grid, target, {
+    mode: rise.order,
+    angle: rise.angle,
+    seed,
+    aspect,
+    edge,
+  });
+  const fallOrder =
+    fall.order && fall.order !== "mirror"
+      ? orderValues(grid, target, {
+          mode: fall.order,
+          angle: rise.angle,
+          seed,
+          aspect,
+          edge,
+        })
+      : null;
 
   return {
     target,
     order,
-    fallOrder
+    fallOrder,
   };
 }
 
-function getUnit( cfg ) {
+function getUnit(cfg) {
   const key = [
     cfg.mask.key,
     cfg.gridKey,
@@ -719,30 +597,27 @@ function getUnit( cfg ) {
     cfg.rise.order,
     cfg.rise.angle,
     cfg.fall.order,
-    cfg.seed
-  ].join( "|" );
-  const cached = unitMemo.get( key );
+    cfg.seed,
+  ].join("|");
+  const cached = unitMemo.get(key);
 
-  if ( cached ) {
+  if (cached) {
     return cached;
   }
 
-  const unit = buildUnit( cfg );
+  const unit = buildUnit(cfg);
 
-  unitMemo.set(
-    key,
-    unit
-  );
+  unitMemo.set(key, unit);
 
-  if ( unitMemo.size > UNIT_MEMO_MAX ) {
-    unitMemo.delete( unitMemo.keys().next().value );
+  if (unitMemo.size > UNIT_MEMO_MAX) {
+    unitMemo.delete(unitMemo.keys().next().value);
   }
 
   return unit;
 }
 
 // ── Per-instance state: the grid and its frame buffers ───────────────────────
-const state = sketch.state( () => ( {
+const state = sketch.state(() => ({
   gridKey: null,
   grid: null,
   offX: null,
@@ -753,58 +628,50 @@ const state = sketch.state( () => ( {
   bounds: null,
   cursorTarget: null,
   cursorLag: null,
-  fallOrders: []
-} ) );
+  fallOrders: [],
+}));
 
-function ensureGrid(
-  field, aspect
-) {
-  const key = [
-    field.density,
-    field.layout,
-    field.jitter,
-    field.seed,
-    aspect.toFixed( 4 )
-  ].join( "|" );
+function ensureGrid(field, aspect) {
+  const key = [field.density, field.layout, field.jitter, field.seed, aspect.toFixed(4)].join("|");
 
-  if ( state.gridKey === key ) {
+  if (state.gridKey === key) {
     return state.grid;
   }
 
-  const grid = buildGrid( {
+  const grid = buildGrid({
     cols: field.density,
     aspect,
     jitter: field.jitter,
     seed: field.seed,
-    layout: field.layout
-  } );
+    layout: field.layout,
+  });
 
   state.gridKey = key;
   state.grid = grid;
-  state.offX = new Float32Array( grid.count );
-  state.offZ = new Float32Array( grid.count );
-  state.heights = new Float32Array( grid.count );
-  state.field = new Uint8Array( grid.count * 4 );
-  state.links = new Uint8Array( grid.count * 4 );
-  state.bounds = new Uint8Array( grid.count * 4 );
-  state.cursorTarget = new Float32Array( grid.count );
-  state.cursorLag = new Float32Array( grid.count );
+  state.offX = new Float32Array(grid.count);
+  state.offZ = new Float32Array(grid.count);
+  state.heights = new Float32Array(grid.count);
+  state.field = new Uint8Array(grid.count * 4);
+  state.links = new Uint8Array(grid.count * 4);
+  state.bounds = new Uint8Array(grid.count * 4);
+  state.cursorTarget = new Float32Array(grid.count);
+  state.cursorLag = new Float32Array(grid.count);
 
   return grid;
 }
 
-function easingFn( name ) {
-  return typeof easing[ name ] === "function" ? easing[ name ] : ( x ) => x;
+function easingFn(name) {
+  return typeof easing[name] === "function" ? easing[name] : (x) => x;
 }
 
-sketch.setup( async() => {
+sketch.setup(async () => {
   state.gridKey = null;
   state.grid = null;
 
-  await initInteraction( options.sketch?.interaction ?? {} );
-} );
+  await initInteraction(options.sketch?.interaction ?? {});
+});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const text = o.text ?? {};
@@ -823,106 +690,82 @@ sketch.draw( () => {
   const rendering = o.rendering ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const aspect = p.width / p.height;
   const progression = animation.progression;
   const t = animation.angle;
 
   // ── The text, one mask per unit ──────────────────────────────────────────
-  const units = textUnits(
-    text.value ?? "SCULPT",
-    text.group ?? "letter"
-  );
+  const units = textUnits(text.value ?? "SCULPT", text.group ?? "letter");
   const masks = [];
 
-  for ( const unit of units ) {
-    const mask = getMask( {
+  for (const unit of units) {
+    const mask = getMask({
       unit,
       fontName: text.font ?? "agiro",
-      size: clamp(
-        text.size ?? 0.78,
-        0.05,
-        1.5
-      ),
+      size: clamp(text.size ?? 0.78, 0.05, 1.5),
       weight: text.weight ?? 0,
       offset: text.offset,
-      aspect
-    } );
+      aspect,
+    });
 
     // Font still loading: background only until it resolves.
-    if ( !mask ) {
+    if (!mask) {
       return;
     }
 
-    masks.push( mask );
+    masks.push(mask);
   }
 
   // ── The sheet ────────────────────────────────────────────────────────────
   const fieldCfg = {
-    density: clamp(
-      Math.round( field.density ?? 48 ),
-      12,
-      96
-    ),
+    density: clamp(Math.round(field.density ?? 48), 12, 96),
     layout: field.layout ?? "grid",
     jitter: field.jitter ?? 0.3,
-    seed: Math.round( field.seed ?? 7 )
+    seed: Math.round(field.seed ?? 7),
   };
-  const grid = ensureGrid(
-    fieldCfg,
-    aspect
-  );
+  const grid = ensureGrid(fieldCfg, aspect);
   const reliefCfg = {
     mask: relief.mask ?? "fill",
     band: relief.band ?? 0.06,
     profile: relief.profile ?? "dome",
     domeRadius: relief.domeRadius ?? 0.05,
-    feather: clamp(
-      relief.feather ?? 0.2,
-      0,
-      1
-    )
+    feather: clamp(relief.feather ?? 0.2, 0, 1),
   };
   const riseCfg = {
     order: rise.order ?? "radial-out",
-    angle: rise.angle ?? 0
+    angle: rise.angle ?? 0,
   };
   const fallCfg = {
-    order: fall.order ?? "mirror"
+    order: fall.order ?? "mirror",
   };
-  const prepared = masks.map( ( mask ) => getUnit( {
-    mask,
-    grid,
-    gridKey: state.gridKey,
-    relief: reliefCfg,
-    rise: riseCfg,
-    fall: fallCfg,
-    aspect,
-    seed: fieldCfg.seed
-  } ) );
+  const prepared = masks.map((mask) =>
+    getUnit({
+      mask,
+      grid,
+      gridKey: state.gridKey,
+      relief: reliefCfg,
+      rise: riseCfg,
+      fall: fallCfg,
+      aspect,
+      seed: fieldCfg.seed,
+    }),
+  );
 
   // ── Heights: the beat, the handover, the envelope ────────────────────────
-  const repeats = Math.max(
-    1,
-    Math.round( rhythm.repeats ?? 1 )
-  );
+  const repeats = Math.max(1, Math.round(rhythm.repeats ?? 1));
   const tBeats = progression * units.length * repeats;
 
   state.fallOrders.length = 0;
 
-  for ( const unit of prepared ) {
-    state.fallOrders.push( unit.fallOrder );
+  for (const unit of prepared) {
+    state.fallOrders.push(unit.fallOrder);
   }
 
   const stage = computeHeights(
@@ -933,16 +776,16 @@ sketch.draw( () => {
       transition: rhythm.transition ?? "morph",
       rise: {
         spread: rise.spread ?? 0.6,
-        ease: easingFn( rise.easing ?? "easeOutBack" )
+        ease: easingFn(rise.easing ?? "easeOutBack"),
       },
       fall: {
         spread: fall.spread ?? rise.spread ?? 0.6,
-        ease: easingFn( fall.easing ?? "easeInCubic" ),
+        ease: easingFn(fall.easing ?? "easeInCubic"),
         mirror: fallCfg.order === "mirror",
-        order: fallCfg.order === "mirror" ? null : state.fallOrders
-      }
+        order: fallCfg.order === "mirror" ? null : state.fallOrders,
+      },
     },
-    state.heights
+    state.heights,
   );
 
   // ── Offsets: jitter plus the loop-clock drift ────────────────────────────
@@ -953,25 +796,19 @@ sketch.draw( () => {
       scale: field.driftScale ?? 2,
       cycles: field.driftCycles ?? 1,
       seed: fieldCfg.seed,
-      progression
+      progression,
     },
     state.offX,
-    state.offZ
+    state.offZ,
   );
 
   // ── Camera ───────────────────────────────────────────────────────────────
-  const sheetRadius = Math.hypot(
+  const sheetRadius = Math.hypot(aspect, 1);
+  const basis = cameraBasis(camera, {
+    radius: sheetRadius,
     aspect,
-    1
-  );
-  const basis = cameraBasis(
-    camera,
-    {
-      radius: sheetRadius,
-      aspect,
-      progression
-    }
-  );
+    progression,
+  });
 
   // ── Cursor: a hand under (or on) the sheet ───────────────────────────────
   // Pointers are dropped onto the sheet's plane through the same camera the
@@ -981,29 +818,19 @@ sketch.draw( () => {
   const cursorMode = cursor.mode ?? "lift";
   const cursorOn = cursorMode !== "off" && interaction.enabled !== false;
 
-  if ( cursorOn ) {
-    const groups = getPointerGroups( interaction );
+  if (cursorOn) {
+    const groups = getPointerGroups(interaction);
     const cursors = [];
 
-    for ( const group of groups ) {
-      for ( const point of group.points ) {
-        const hit = hitPlaneY(
-          basis,
-          screenRay(
-            basis,
-            point.x,
-            point.y,
-            p.width,
-            p.height
-          ),
-          0
-        );
+    for (const group of groups) {
+      for (const point of group.points) {
+        const hit = hitPlaneY(basis, screenRay(basis, point.x, point.y, p.width, p.height), 0);
 
-        if ( hit ) {
-          cursors.push( {
-            u: ( hit[ 0 ] + aspect ) / ( 2 * aspect ),
-            v: ( 1 - hit[ 2 ] ) / 2
-          } );
+        if (hit) {
+          cursors.push({
+            u: (hit[0] + aspect) / (2 * aspect),
+            v: (1 - hit[2]) / 2,
+          });
         }
       }
     }
@@ -1014,79 +841,58 @@ sketch.draw( () => {
       state.offZ,
       cursors,
       cursor.radius ?? 0.22,
-      easingFn( cursor.falloff ?? "easeOutQuad" ),
+      easingFn(cursor.falloff ?? "easeOutQuad"),
       aspect,
-      state.cursorTarget
+      state.cursorTarget,
     );
 
-    const follow = 1 - clamp(
-      cursor.lag ?? 0.5,
-      0,
-      0.95
-    );
+    const follow = 1 - clamp(cursor.lag ?? 0.5, 0, 0.95);
     const strength = cursor.strength ?? 0.6;
     const lag = state.cursorLag;
 
-    for ( let n = 0; n < grid.count; n++ ) {
-      lag[ n ] += ( state.cursorTarget[ n ] - lag[ n ] ) * follow;
+    for (let n = 0; n < grid.count; n++) {
+      lag[n] += (state.cursorTarget[n] - lag[n]) * follow;
 
-      if ( lag[ n ] < 1e-4 ) {
-        lag[ n ] = 0;
+      if (lag[n] < 1e-4) {
+        lag[n] = 0;
         continue;
       }
 
-      if ( cursorMode === "lift" ) {
-        state.heights[ n ] = Math.min(
-          HEIGHT_MAX,
-          state.heights[ n ] + strength * lag[ n ]
-        );
-      } else if ( cursorMode === "press" ) {
-        state.heights[ n ] = Math.max(
-          HEIGHT_MIN,
-          state.heights[ n ] - strength * lag[ n ]
-        );
-      } else if ( cursors.length ) {
+      if (cursorMode === "lift") {
+        state.heights[n] = Math.min(HEIGHT_MAX, state.heights[n] + strength * lag[n]);
+      } else if (cursorMode === "press") {
+        state.heights[n] = Math.max(HEIGHT_MIN, state.heights[n] - strength * lag[n]);
+      } else if (cursors.length) {
         // Attract: slide toward the nearest cursor, in cell units.
         const i = n % grid.cols;
-        const j = ( n - i ) / grid.cols;
-        const u = ( i + 0.5 + state.offX[ n ] ) / grid.cols;
-        const v = ( j + 0.5 + state.offZ[ n ] ) / grid.rows;
+        const j = (n - i) / grid.cols;
+        const u = (i + 0.5 + state.offX[n]) / grid.cols;
+        const v = (j + 0.5 + state.offZ[n]) / grid.rows;
         let best = null;
         let bestDist = Infinity;
 
-        for ( const c of cursors ) {
-          const dist = Math.hypot(
-            ( c.u - u ) * aspect,
-            c.v - v
-          );
+        for (const c of cursors) {
+          const dist = Math.hypot((c.u - u) * aspect, c.v - v);
 
-          if ( dist < bestDist ) {
+          if (dist < bestDist) {
             bestDist = dist;
             best = c;
           }
         }
 
-        const pull = strength * lag[ n ] * 0.5;
+        const pull = strength * lag[n] * 0.5;
 
-        state.offX[ n ] = clamp(
-          state.offX[ n ] + ( best.u - u ) * grid.cols * pull,
-          -MAX_OFFSET,
-          MAX_OFFSET
-        );
-        state.offZ[ n ] = clamp(
-          state.offZ[ n ] + ( best.v - v ) * grid.rows * pull,
-          -MAX_OFFSET,
-          MAX_OFFSET
-        );
+        state.offX[n] = clamp(state.offX[n] + (best.u - u) * grid.cols * pull, -MAX_OFFSET, MAX_OFFSET);
+        state.offZ[n] = clamp(state.offZ[n] + (best.v - v) * grid.rows * pull, -MAX_OFFSET, MAX_OFFSET);
       }
     }
-  } else if ( state.cursorLag ) {
-    state.cursorLag.fill( 0 );
+  } else if (state.cursorLag) {
+    state.cursorLag.fill(0);
   }
 
   // ── Links, then the textures ─────────────────────────────────────────────
-  const currentMask = masks[ stage.current ];
-  const nextMask = masks[ stage.next ];
+  const currentMask = masks[stage.current];
+  const nextMask = masks[stage.next];
   const inTransition = stage.q > 0;
 
   linkWeights(
@@ -1098,73 +904,38 @@ sketch.draw( () => {
       reach: links.reach ?? "8",
       rule: links.rule ?? "ink",
       maxLength: links.maxLength ?? 1.8,
-      inkAt: (
-        u, v
-      ) => inkAt(
-        currentMask,
-        u,
-        v
-      ) || ( inTransition && inkAt(
-        nextMask,
-        u,
-        v
-      ) )
+      inkAt: (u, v) => inkAt(currentMask, u, v) || (inTransition && inkAt(nextMask, u, v)),
     },
-    state.links
+    state.links,
   );
-  packField(
-    grid,
-    state.offX,
-    state.offZ,
-    state.heights,
-    state.field
-  );
+  packField(grid, state.offX, state.offZ, state.heights, state.field);
 
   // The air ceiling / floor per cell, and the sheet's real extremes for the
   // box — after the cursor has had its say on the heights.
-  const extremes = packBounds(
-    grid,
-    state.heights,
-    state.bounds
-  );
+  const extremes = packBounds(grid, state.heights, state.bounds);
 
   // ── Material, in world units derived from the cell ───────────────────────
-  const cellX = ( 2 * aspect ) / grid.cols;
+  const cellX = (2 * aspect) / grid.cols;
   const cellZ = 2 / grid.rows;
-  const cellMin = Math.min(
-    cellX,
-    cellZ
-  );
-  const thickness = cellMin * ( material.thickness ?? 0.35 );
-  const tubeRest = thickness * ( links.restWeight ?? 0.25 );
-  const tubeGain = thickness * ( links.gain ?? 1 );
-  const bead = cellMin * ( field.bead ?? 0.15 );
-  const smoothK = Math.max(
-    cellMin * ( material.fusion ?? 0.3 ),
-    1e-4
-  );
+  const cellMin = Math.min(cellX, cellZ);
+  const thickness = cellMin * (material.thickness ?? 0.35);
+  const tubeRest = thickness * (links.restWeight ?? 0.25);
+  const tubeGain = thickness * (links.gain ?? 1);
+  const bead = cellMin * (field.bead ?? 0.15);
+  const smoothK = Math.max(cellMin * (material.fusion ?? 0.3), 1e-4);
   // Clamped once, so the slab, the air planes and the decode agree on the sign.
-  const height = Math.max(
-    relief.height ?? 0.7,
-    0
-  );
-  const maxRadius = Math.max(
-    bead,
-    tubeRest + tubeGain * WEIGHT_MAX
-  );
+  const height = Math.max(relief.height ?? 0.7, 0);
+  const maxRadius = Math.max(bead, tubeRest + tubeGain * WEIGHT_MAX);
 
   // ── Palette / lighting ───────────────────────────────────────────────────
   const timeScale = o.timeScale ?? 1;
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0.5 ) * timeScale * p.TAU * hueSpread );
-  const lightDir = lightDirFrom(
-    light.azimuth ?? -1.1,
-    light.elevation ?? 0.7
-  );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0.5) * timeScale * p.TAU * hueSpread);
+  const lightDir = lightDirFrom(light.azimuth ?? -1.1, light.elevation ?? 0.7);
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  reliefRenderer.render( {
+  reliefRenderer.render({
     columns: 1,
     rows: 1,
     resolutionScale: rendering.resolutionScale ?? 0.7,
@@ -1175,33 +946,24 @@ sketch.draw( () => {
       uField: {
         data: state.field,
         width: grid.cols,
-        height: grid.rows
+        height: grid.rows,
       },
       uLinks: {
         data: state.links,
         width: grid.cols,
-        height: grid.rows
+        height: grid.rows,
       },
       uBounds: {
         data: state.bounds,
         width: grid.cols,
-        height: grid.rows
-      }
+        height: grid.rows,
+      },
     },
     uniforms: {
       uT: t,
-      uGrid: [
-        grid.cols,
-        grid.rows
-      ],
-      uCell: [
-        cellX,
-        cellZ
-      ],
-      uHalf: [
-        aspect,
-        1
-      ],
+      uGrid: [grid.cols, grid.rows],
+      uCell: [cellX, cellZ],
+      uHalf: [aspect, 1],
       uHeight: height,
       uBead: bead,
       uTubeRest: tubeRest,
@@ -1213,8 +975,8 @@ sketch.draw( () => {
       uAirMargin: maxRadius + smoothK + 0.003,
       uSlabTop: extremes.max * height + maxRadius + smoothK,
       uSlabBottom: extremes.min * height - maxRadius - smoothK,
-      ...cameraUniforms( basis ),
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      ...cameraUniforms(basis),
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 2.6,
@@ -1232,12 +994,9 @@ sketch.draw( () => {
       uRimStrength: light.rimStrength ?? 0.6,
       // The look: tube (the material above) or fringe (its rim term alone).
       uLook: {
-        int: ( material.look ?? "tube" ) === "fringe" ? 1 : 0
+        int: (material.look ?? "tube") === "fringe" ? 1 : 0,
       },
-      uFringeWidth: Math.max(
-        material.fringeWidth ?? 1,
-        0.05
-      ),
+      uFringeWidth: Math.max(material.fringeWidth ?? 1, 0.05),
       uFringeGlow: material.fringeGlow ?? 3,
       uFringeBody: material.fringeBody ?? 0.1,
       // Cast shadows stay off: a shadow ray meets a cell wall at every step
@@ -1248,12 +1007,12 @@ sketch.draw( () => {
       uMaxDist: basis.distance + 2 * sheetRadius + 2 * height + 2,
       uAberration: 0,
       uAberrationMode: {
-        int: 0
-      }
-    }
-  } );
+        int: 0,
+      },
+    },
+  });
 
-  if ( cursorOn ) {
-    drawInteractionCameraPreview( interaction );
+  if (cursorOn) {
+    drawInteractionCameraPreview(interaction);
   }
-} );
+});

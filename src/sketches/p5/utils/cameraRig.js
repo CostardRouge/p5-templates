@@ -54,12 +54,12 @@ export const cameraFormValues = {
   position: {
     x: 0,
     y: 0,
-    z: 0
+    z: 0,
   },
   lookAt: {
     x: 0,
     y: 0,
-    z: 0
+    z: 0,
   },
   motion: {
     spinTurns: 0,
@@ -68,35 +68,33 @@ export const cameraFormValues = {
     dolly: 0,
     dollyCycles: 1,
     bob: 0,
-    bobCycles: 1
-  }
+    bobCycles: 1,
+  },
 };
 
-function axisFields(
-  label, range
-) {
+function axisFields(label, range) {
   return {
     x: {
-      label: `${ label } x`,
+      label: `${label} x`,
       component: "slider",
       min: -range,
       max: range,
-      step: 0.01
+      step: 0.01,
     },
     y: {
-      label: `${ label } y`,
+      label: `${label} y`,
       component: "slider",
       min: -range,
       max: range,
-      step: 0.01
+      step: 0.01,
     },
     z: {
-      label: `${ label } z`,
+      label: `${label} z`,
       component: "slider",
       min: -range,
       max: range,
-      step: 0.01
-    }
+      step: 0.01,
+    },
   };
 }
 
@@ -111,7 +109,7 @@ export const cameraFormConfiguration = {
   fields: {
     fit: {
       label: "Fit the subject (distance becomes a multiplier)",
-      component: "checkbox"
+      component: "checkbox",
     },
     distance: {
       label: "Distance (× fit, or world units)",
@@ -120,8 +118,8 @@ export const cameraFormConfiguration = {
       max: 12,
       step: 0.01,
       binding: {
-        control: "knob.3"
-      }
+        control: "knob.3",
+      },
     },
     tilt: {
       label: "Tilt ° (90 = top view, 0 = horizon)",
@@ -130,8 +128,8 @@ export const cameraFormConfiguration = {
       max: 90,
       step: 0.1,
       binding: {
-        control: "knob.1"
-      }
+        control: "knob.1",
+      },
     },
     spin: {
       label: "Spin ° (around the vertical axis)",
@@ -140,8 +138,8 @@ export const cameraFormConfiguration = {
       max: 180,
       step: 0.1,
       binding: {
-        control: "knob.2"
-      }
+        control: "knob.2",
+      },
     },
     roll: {
       label: "Roll °",
@@ -150,31 +148,25 @@ export const cameraFormConfiguration = {
       max: 180,
       step: 0.1,
       binding: {
-        control: "knob.4"
-      }
+        control: "knob.4",
+      },
     },
     fov: {
       label: "Field of view °",
       component: "slider",
       min: 15,
       max: 120,
-      step: 1
+      step: 1,
     },
     position: {
       component: "nested-object",
       label: "Eye offset (world)",
-      fields: axisFields(
-        "Offset",
-        4
-      )
+      fields: axisFields("Offset", 4),
     },
     lookAt: {
       component: "nested-object",
       label: "Look at (world)",
-      fields: axisFields(
-        "Target",
-        4
-      )
+      fields: axisFields("Target", 4),
     },
     motion: {
       component: "nested-object",
@@ -185,95 +177,67 @@ export const cameraFormConfiguration = {
           component: "slider",
           min: -4,
           max: 4,
-          step: 1
+          step: 1,
         },
         tiltSway: {
           label: "Tilt sway ± °",
           component: "slider",
           min: 0,
           max: 45,
-          step: 0.5
+          step: 0.5,
         },
         tiltCycles: {
           label: "Tilt sway cycles per loop",
           component: "slider",
           min: 1,
           max: 8,
-          step: 1
+          step: 1,
         },
         dolly: {
           label: "Dolly ± (fraction of the distance)",
           component: "slider",
           min: 0,
           max: 0.6,
-          step: 0.01
+          step: 0.01,
         },
         dollyCycles: {
           label: "Dolly cycles per loop",
           component: "slider",
           min: 1,
           max: 8,
-          step: 1
+          step: 1,
         },
         bob: {
           label: "Bob ± (world units, vertical)",
           component: "slider",
           min: 0,
           max: 2,
-          step: 0.01
+          step: 0.01,
         },
         bobCycles: {
           label: "Bob cycles per loop",
           component: "slider",
           min: 1,
           max: 8,
-          step: 1
-        }
-      }
-    }
-  }
+          step: 1,
+        },
+      },
+    },
+  },
 };
 
-function clamp(
-  value, min, max
-) {
-  return Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
-function normalize( v ) {
-  const l = Math.hypot(
-    v[ 0 ],
-    v[ 1 ],
-    v[ 2 ]
-  );
+function normalize(v) {
+  const l = Math.hypot(v[0], v[1], v[2]);
 
-  return l > 1e-9
-    ? [
-      v[ 0 ] / l,
-      v[ 1 ] / l,
-      v[ 2 ] / l
-    ]
-    : [
-      0,
-      0,
-      0
-    ];
+  return l > 1e-9 ? [v[0] / l, v[1] / l, v[2] / l] : [0, 0, 0];
 }
 
-function cross(
-  a, b
-) {
-  return [
-    a[ 1 ] * b[ 2 ] - a[ 2 ] * b[ 1 ],
-    a[ 2 ] * b[ 0 ] - a[ 0 ] * b[ 2 ],
-    a[ 0 ] * b[ 1 ] - a[ 1 ] * b[ 0 ]
-  ];
+function cross(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
 
 /**
@@ -282,8 +246,8 @@ function cross(
  * @param {number} fovDegrees
  * @returns {number}
  */
-export function focalFromFov( fovDegrees ) {
-  return 1 / Math.tan( ( fovDegrees * DEG ) / 2 );
+export function focalFromFov(fovDegrees) {
+  return 1 / Math.tan((fovDegrees * DEG) / 2);
 }
 
 /**
@@ -297,16 +261,8 @@ export function focalFromFov( fovDegrees ) {
  * @param {number} aspect  canvas width / height
  * @returns {number}
  */
-export function fitDistance(
-  radius, focal, aspect
-) {
-  return ( 2 * radius * focal ) / Math.min(
-    1,
-    Math.max(
-      aspect,
-      1e-6
-    )
-  );
+export function fitDistance(radius, focal, aspect) {
+  return (2 * radius * focal) / Math.min(1, Math.max(aspect, 1e-6));
 }
 
 /**
@@ -322,126 +278,64 @@ export function fitDistance(
  *   target: number[] }}
  *   `tilt` / `spin` / `roll` are the resolved angles in radians (motion included).
  */
-export function cameraBasis(
-  camera = {}, {
-    radius = 1,
-    aspect = 1,
-    progression = 0
-  } = {}
-) {
+export function cameraBasis(camera = {}, { radius = 1, aspect = 1, progression = 0 } = {}) {
   const motion = camera.motion ?? {};
-  const focal = focalFromFov( camera.fov ?? 40 );
+  const focal = focalFromFov(camera.fov ?? 40);
 
   // Whole cycles only: the loop closes by construction.
-  const spinTurns = Math.round( motion.spinTurns ?? 0 );
-  const tiltCycles = Math.max(
-    1,
-    Math.round( motion.tiltCycles ?? 1 )
-  );
-  const dollyCycles = Math.max(
-    1,
-    Math.round( motion.dollyCycles ?? 1 )
-  );
-  const bobCycles = Math.max(
-    1,
-    Math.round( motion.bobCycles ?? 1 )
-  );
+  const spinTurns = Math.round(motion.spinTurns ?? 0);
+  const tiltCycles = Math.max(1, Math.round(motion.tiltCycles ?? 1));
+  const dollyCycles = Math.max(1, Math.round(motion.dollyCycles ?? 1));
+  const bobCycles = Math.max(1, Math.round(motion.bobCycles ?? 1));
   const phase = progression * TAU;
 
-  const tiltDeg = ( camera.tilt ?? 58 ) + ( motion.tiltSway ?? 0 ) * Math.sin( tiltCycles * phase );
-  const tilt = clamp(
-    tiltDeg,
-    0,
-    MAX_TILT
-  ) * DEG;
-  const spin = ( camera.spin ?? 0 ) * DEG + spinTurns * phase;
-  const roll = ( camera.roll ?? 0 ) * DEG;
+  const tiltDeg = (camera.tilt ?? 58) + (motion.tiltSway ?? 0) * Math.sin(tiltCycles * phase);
+  const tilt = clamp(tiltDeg, 0, MAX_TILT) * DEG;
+  const spin = (camera.spin ?? 0) * DEG + spinTurns * phase;
+  const roll = (camera.roll ?? 0) * DEG;
 
-  const base = camera.fit === false
-    ? Math.max(
-      camera.distance ?? 1,
-      1e-3
-    )
-    : fitDistance(
-      radius,
-      focal,
-      aspect
-    ) * Math.max(
-      camera.distance ?? 1,
-      1e-3
-    );
-  const distance = base * ( 1 + ( motion.dolly ?? 0 ) * Math.sin( dollyCycles * phase ) );
-  const bob = ( motion.bob ?? 0 ) * Math.sin( bobCycles * phase );
+  const base =
+    camera.fit === false
+      ? Math.max(camera.distance ?? 1, 1e-3)
+      : fitDistance(radius, focal, aspect) * Math.max(camera.distance ?? 1, 1e-3);
+  const distance = base * (1 + (motion.dolly ?? 0) * Math.sin(dollyCycles * phase));
+  const bob = (motion.bob ?? 0) * Math.sin(bobCycles * phase);
 
-  const target = [
-    camera.lookAt?.x ?? 0,
-    camera.lookAt?.y ?? 0,
-    camera.lookAt?.z ?? 0
-  ];
-  const ct = Math.cos( tilt );
-  const st = Math.sin( tilt );
-  const cs = Math.cos( spin );
-  const ss = Math.sin( spin );
+  const target = [camera.lookAt?.x ?? 0, camera.lookAt?.y ?? 0, camera.lookAt?.z ?? 0];
+  const ct = Math.cos(tilt);
+  const st = Math.sin(tilt);
+  const cs = Math.cos(spin);
+  const ss = Math.sin(spin);
 
   // Same convention as the braid orbit camera: spin 0 puts the eye on the -z
   // side looking toward +z, and +x is screen right.
   const ro = [
-    target[ 0 ] + distance * ct * ss + ( camera.position?.x ?? 0 ),
-    target[ 1 ] + distance * st + ( camera.position?.y ?? 0 ) + bob,
-    target[ 2 ] - distance * ct * cs + ( camera.position?.z ?? 0 )
+    target[0] + distance * ct * ss + (camera.position?.x ?? 0),
+    target[1] + distance * st + (camera.position?.y ?? 0) + bob,
+    target[2] - distance * ct * cs + (camera.position?.z ?? 0),
   ];
 
-  const fwd = normalize( [
-    target[ 0 ] - ro[ 0 ],
-    target[ 1 ] - ro[ 1 ],
-    target[ 2 ] - ro[ 2 ]
-  ] );
+  const fwd = normalize([target[0] - ro[0], target[1] - ro[1], target[2] - ro[2]]);
 
   // The limit of cross( worldUp, fwd ) as the eye reaches the vertical axis is
   // ( cos spin, 0, sin spin ): use it whenever the cross product degenerates,
   // so a top view keeps the framing a slight tilt would have.
-  let right = cross(
-    [
-      0,
-      1,
-      0
-    ],
-    fwd
-  );
+  let right = cross([0, 1, 0], fwd);
 
-  if ( Math.hypot(
-    right[ 0 ],
-    right[ 1 ],
-    right[ 2 ]
-  ) < 1e-4 ) {
-    right = [
-      cs,
-      0,
-      ss
-    ];
+  if (Math.hypot(right[0], right[1], right[2]) < 1e-4) {
+    right = [cs, 0, ss];
   }
 
-  right = normalize( right );
+  right = normalize(right);
 
-  let up = cross(
-    fwd,
-    right
-  );
+  let up = cross(fwd, right);
 
-  if ( roll !== 0 ) {
-    const cr = Math.cos( roll );
-    const sr = Math.sin( roll );
-    const rolledRight = [
-      right[ 0 ] * cr + up[ 0 ] * sr,
-      right[ 1 ] * cr + up[ 1 ] * sr,
-      right[ 2 ] * cr + up[ 2 ] * sr
-    ];
+  if (roll !== 0) {
+    const cr = Math.cos(roll);
+    const sr = Math.sin(roll);
+    const rolledRight = [right[0] * cr + up[0] * sr, right[1] * cr + up[1] * sr, right[2] * cr + up[2] * sr];
 
-    up = [
-      up[ 0 ] * cr - right[ 0 ] * sr,
-      up[ 1 ] * cr - right[ 1 ] * sr,
-      up[ 2 ] * cr - right[ 2 ] * sr
-    ];
+    up = [up[0] * cr - right[0] * sr, up[1] * cr - right[1] * sr, up[2] * cr - right[2] * sr];
     right = rolledRight;
   }
 
@@ -455,7 +349,7 @@ export function cameraBasis(
     tilt,
     spin,
     roll,
-    target
+    target,
   };
 }
 
@@ -471,23 +365,16 @@ export function cameraBasis(
  * @param {number} height  canvas height
  * @returns {number[]}
  */
-export function screenRay(
-  basis, x, y, width, height
-) {
-  const ux = ( x - width / 2 ) / height;
-  const uy = ( height / 2 - y ) / height;
-  const {
-    fwd,
-    right,
-    up,
-    focal
-  } = basis;
+export function screenRay(basis, x, y, width, height) {
+  const ux = (x - width / 2) / height;
+  const uy = (height / 2 - y) / height;
+  const { fwd, right, up, focal } = basis;
 
-  return normalize( [
-    fwd[ 0 ] * focal + right[ 0 ] * ux + up[ 0 ] * uy,
-    fwd[ 1 ] * focal + right[ 1 ] * ux + up[ 1 ] * uy,
-    fwd[ 2 ] * focal + right[ 2 ] * ux + up[ 2 ] * uy
-  ] );
+  return normalize([
+    fwd[0] * focal + right[0] * ux + up[0] * uy,
+    fwd[1] * focal + right[1] * ux + up[1] * uy,
+    fwd[2] * focal + right[2] * ux + up[2] * uy,
+  ]);
 }
 
 /**
@@ -499,24 +386,18 @@ export function screenRay(
  * @param {number} [planeY=0]
  * @returns {number[]|null}
  */
-export function hitPlaneY(
-  basis, rd, planeY = 0
-) {
-  if ( Math.abs( rd[ 1 ] ) < 1e-6 ) {
+export function hitPlaneY(basis, rd, planeY = 0) {
+  if (Math.abs(rd[1]) < 1e-6) {
     return null;
   }
 
-  const t = ( planeY - basis.ro[ 1 ] ) / rd[ 1 ];
+  const t = (planeY - basis.ro[1]) / rd[1];
 
-  if ( t <= 0 ) {
+  if (t <= 0) {
     return null;
   }
 
-  return [
-    basis.ro[ 0 ] + rd[ 0 ] * t,
-    planeY,
-    basis.ro[ 2 ] + rd[ 2 ] * t
-  ];
+  return [basis.ro[0] + rd[0] * t, planeY, basis.ro[2] + rd[2] * t];
 }
 
 /**
@@ -527,13 +408,13 @@ export function hitPlaneY(
  * @param {object} basis from cameraBasis
  * @returns {object}
  */
-export function cameraUniforms( basis ) {
+export function cameraUniforms(basis) {
   return {
     uCamPos: basis.ro,
     uCamFwd: basis.fwd,
     uCamRight: basis.right,
     uCamUp: basis.up,
-    uFocal: basis.focal
+    uFocal: basis.focal,
   };
 }
 

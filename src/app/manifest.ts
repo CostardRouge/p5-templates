@@ -1,13 +1,5 @@
-import type {
-  MetadataRoute
-} from "next";
-import {
-  SITE_DESCRIPTION,
-  SITE_NAME,
-  SITE_SHORT_NAME,
-  THEME_COLOR_DARK,
-  THEME_COLOR_LIGHT
-} from "@/lib/seo";
+import type { MetadataRoute } from "next";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_SHORT_NAME, THEME_COLOR_DARK, THEME_COLOR_LIGHT } from "@/lib/seo";
 
 // Written once at build: the static export requires it, and the content
 // only changes with a deploy anyway.
@@ -22,36 +14,32 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: THEME_COLOR_LIGHT,
     theme_color: THEME_COLOR_DARK,
-    categories: [
-      "multimedia",
-      "design",
-      "social"
-    ],
+    categories: ["multimedia", "design", "social"],
     icons: [
       {
         src: "/assets/images/icon-192x192.png",
         sizes: "192x192",
         type: "image/png",
-        purpose: "any"
+        purpose: "any",
       },
       {
         src: "/assets/images/icon-512x512.png",
         sizes: "512x512",
         type: "image/png",
-        purpose: "any"
+        purpose: "any",
       },
       {
         src: "/assets/images/icon-192x192-maskable.png",
         sizes: "192x192",
         type: "image/png",
-        purpose: "maskable"
+        purpose: "maskable",
       },
       {
         src: "/assets/images/icon-512x512-maskable.png",
         sizes: "512x512",
         type: "image/png",
-        purpose: "maskable"
-      }
-    ]
+        purpose: "maskable",
+      },
+    ],
   };
 }

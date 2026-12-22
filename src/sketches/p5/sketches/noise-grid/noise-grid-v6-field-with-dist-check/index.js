@@ -1,21 +1,10 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
-import createNoiseFieldRenderer, {
-  computeFieldRange, easingId
-} from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_RAINBOW_GLSL
-} from "@/p5/utils/paletteGlsl.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import createNoiseFieldRenderer, { computeFieldRange, easingId } from "@/p5/utils/noiseFieldGpu.js";
+import { PALETTE_RAINBOW_GLSL } from "@/p5/utils/paletteGlsl.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GPU port of "noise grid v6 — field with distance check".
@@ -36,7 +25,7 @@ const FRAGMENT = `
   uniform float uHueRange;
   uniform float uHueOffset;
 
-  ${ PALETTE_RAINBOW_GLSL }
+  ${PALETTE_RAINBOW_GLSL}
   uniform float uWaveMin;
   uniform float uWaveMax;
   uniform float uWaveSpeed;
@@ -89,28 +78,20 @@ const FRAGMENT = `
   }
 `;
 
-const field = createNoiseFieldRenderer( FRAGMENT );
+const field = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( (
-  _time, center
-) => {
+sketch.draw((_time, center) => {
   const p = getP5();
 
   p.clear();
-  paintBackground( resolveBackground(
-    options.sketch.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: options.sketch.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(options.sketch.backgroundColor, {
+      fallback: [0],
+      palette: options.sketch.colors?.palette,
+    }),
+  );
 
   const t = animation.angle;
 
@@ -137,43 +118,38 @@ sketch.draw( (
   const cellWidth = p.width / columns;
   const cellHeight = p.height / rows;
 
-  const range = computeFieldRange( {
-    key: `v6-${ seed }-${ detail }-${ falloff }-${ columns }-${ rows }-${ angleCycles }-${ xTimeMult }-${ yTimeMult }-${ zTimeMult }-${ p.width }-${ p.height }`,
+  const range = computeFieldRange({
+    key: `v6-${seed}-${detail}-${falloff}-${columns}-${rows}-${angleCycles}-${xTimeMult}-${yTimeMult}-${zTimeMult}-${p.width}-${p.height}`,
     columns,
     rows,
     prepareFrame: () => {
-      p.noiseSeed( seed );
-      p.noiseDetail(
-        detail,
-        falloff
-      );
+      p.noiseSeed(seed);
+      p.noiseDetail(detail, falloff);
     },
-    sampleAt: (
-      col, row, u
-    ) => {
+    sampleAt: (col, row, u) => {
       const frameT = u * p.TAU;
 
-      return p.noise(
-        ( col * cellWidth ) / columns + frameT * xTimeMult,
-        ( row * cellHeight ) / rows + frameT * yTimeMult,
-        frameT * zTimeMult
-      ) * ( p.TAU * angleCycles );
-    }
-  } );
+      return (
+        p.noise(
+          (col * cellWidth) / columns + frameT * xTimeMult,
+          (row * cellHeight) / rows + frameT * yTimeMult,
+          frameT * zTimeMult,
+        ) *
+        (p.TAU * angleCycles)
+      );
+    },
+  });
 
-  const palette = shaderPalette( options.sketch.colors );
+  const palette = shaderPalette(options.sketch.colors);
 
-  field.render( {
+  field.render({
     textures: palette.textures,
     seed,
     octaves: detail,
     falloff,
     columns,
     rows,
-    center: [
-      center.x,
-      center.y
-    ],
+    center: [center.x, center.y],
     uniforms: {
       uAngleCycles: angleCycles,
       uXTimeMult: xTimeMult,
@@ -189,8 +165,8 @@ sketch.draw( (
       uWaveSpeed: waveSpeed,
       uOpacityMax: opacityMax,
       uOpacityMin: opacityMin,
-      uWaveEasing: easingId( waveEasing ),
-      uFalloffEasing: easingId( falloffEasing )
-    }
-  } );
-} );
+      uWaveEasing: easingId(waveEasing),
+      uFalloffEasing: easingId(falloffEasing),
+    },
+  });
+});

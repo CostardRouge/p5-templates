@@ -12,36 +12,37 @@
  * visitor is added.
  */
 export default function countImageRefs(
-  values: {
-    content?: unknown;
-    slides?: unknown;
-  } | null | undefined,
-  target: string
+  values:
+    | {
+        content?: unknown;
+        slides?: unknown;
+      }
+    | null
+    | undefined,
+  target: string,
 ): number {
-  const lists: unknown[] = [
-    values?.content
-  ];
+  const lists: unknown[] = [values?.content];
 
-  if ( Array.isArray( values?.slides ) ) {
-    for ( const slide of values.slides ) {
-      lists.push( slide?.content );
+  if (Array.isArray(values?.slides)) {
+    for (const slide of values.slides) {
+      lists.push(slide?.content);
     }
   }
 
   let n = 0;
 
-  for ( const list of lists ) {
-    if ( !Array.isArray( list ) ) {
+  for (const list of lists) {
+    if (!Array.isArray(list)) {
       continue;
     }
 
-    for ( const it of list ) {
-      if ( it?.type === "image" && it?.source === target ) {
+    for (const it of list) {
+      if (it?.type === "image" && it?.source === target) {
         n++;
       }
 
-      if ( it?.type === "images-stack" && Array.isArray( it.sources ) ) {
-        n += it.sources.filter( ( p: unknown ) => p === target ).length;
+      if (it?.type === "images-stack" && Array.isArray(it.sources)) {
+        n += it.sources.filter((p: unknown) => p === target).length;
       }
     }
   }

@@ -1,4 +1,4 @@
-let _callback: ( () => void ) | null = null;
+let _callback: (() => void) | null = null;
 
 /**
  * Register a function to call when the user navigates away from the current
@@ -7,11 +7,11 @@ let _callback: ( () => void ) | null = null;
  * Only one callback is active at a time — the most recently registered one.
  * This is intentional: there is at most one running sketch on screen.
  */
-export function registerNavigationPause( cb: () => void ): () => void {
+export function registerNavigationPause(cb: () => void): () => void {
   _callback = cb;
 
   return () => {
-    if ( _callback === cb ) {
+    if (_callback === cb) {
       _callback = null;
     }
   };

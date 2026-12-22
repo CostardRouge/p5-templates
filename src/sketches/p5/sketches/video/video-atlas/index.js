@@ -1,19 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import graphics from "@/p5/utils/graphics.js";
-import mediapipe, {
-  init as mediapipeInit,
-  dispose as mediapipeDispose
-} from "@/p5/utils/mediapipe/mediapipe.js";
-import {
-  drawSegmentationMask
-} from "@/p5/utils/segmentation.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import mediapipe, { init as mediapipeInit, dispose as mediapipeDispose } from "@/p5/utils/mediapipe/mediapipe.js";
+import { drawSegmentationMask } from "@/p5/utils/segmentation.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // video-atlas — the "Bicep / Atlas" look from a plain webcam. MediaPipe
 // (DeepLabV3) mattes you out of the background every frame; the cutout is
@@ -41,86 +31,39 @@ let writeIndex = -1;
 let cameraSignature = "";
 let initializing = false;
 
-function clamp(
-  value, min, max
-) {
-  return Math.max(
-    min,
-    Math.min(
-      max,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
 }
 
 // Cover-fit a (sw × sh) source into a (dw × dh) box, centered.
-function coverRect(
-  sw, sh, dw, dh
-) {
-  const scale = Math.max(
-    dw / sw,
-    dh / sh
-  );
+function coverRect(sw, sh, dw, dh) {
+  const scale = Math.max(dw / sw, dh / sh);
   const w = sw * scale;
   const h = sh * scale;
 
   return {
-    x: ( dw - w ) / 2,
-    y: ( dh - h ) / 2,
+    x: (dw - w) / 2,
+    y: (dh - h) / 2,
     w,
-    h
+    h,
   };
 }
 
 // Three-stop colour ramp (front → mid → back) sampled at t ∈ [0, 1].
-function rampColor(
-  p, front, mid, back, t
-) {
-  if ( t <= 0.5 ) {
+function rampColor(p, front, mid, back, t) {
+  if (t <= 0.5) {
     const u = t * 2;
 
-    return [
-      p.lerp(
-        front[ 0 ],
-        mid[ 0 ],
-        u
-      ),
-      p.lerp(
-        front[ 1 ],
-        mid[ 1 ],
-        u
-      ),
-      p.lerp(
-        front[ 2 ],
-        mid[ 2 ],
-        u
-      )
-    ];
+    return [p.lerp(front[0], mid[0], u), p.lerp(front[1], mid[1], u), p.lerp(front[2], mid[2], u)];
   }
 
-  const u = ( t - 0.5 ) * 2;
+  const u = (t - 0.5) * 2;
 
-  return [
-    p.lerp(
-      mid[ 0 ],
-      back[ 0 ],
-      u
-    ),
-    p.lerp(
-      mid[ 1 ],
-      back[ 1 ],
-      u
-    ),
-    p.lerp(
-      mid[ 2 ],
-      back[ 2 ],
-      u
-    )
-  ];
+  return [p.lerp(mid[0], back[0], u), p.lerp(mid[1], back[1], u), p.lerp(mid[2], back[2], u)];
 }
 
 function disposeRing() {
-  for ( const buffer of ring ) {
+  for (const buffer of ring) {
     try {
       buffer?.remove?.();
     } catch {}
@@ -133,27 +76,13 @@ function disposeRing() {
 }
 
 // (Re)allocate the ring when the layer count or canvas size changed.
-function ensureRing(
-  p, layers
-) {
+function ensureRing(p, layers) {
   const cap = 420;
-  const scale = Math.min(
-    1,
-    cap / Math.max(
-      p.width,
-      p.height
-    )
-  );
-  const w = Math.max(
-    1,
-    Math.round( p.width * scale )
-  );
-  const h = Math.max(
-    1,
-    Math.round( p.height * scale )
-  );
+  const scale = Math.min(1, cap / Math.max(p.width, p.height));
+  const w = Math.max(1, Math.round(p.width * scale));
+  const h = Math.max(1, Math.round(p.height * scale));
 
-  if ( ring.length === layers && ringWidth === w && ringHeight === h ) {
+  if (ring.length === layers && ringWidth === w && ringHeight === h) {
     return;
   }
 
@@ -161,48 +90,39 @@ function ensureRing(
 
   ring = Array.from(
     {
-      length: layers
+      length: layers,
     },
     () => {
-      const buffer = p.createGraphics(
-        w,
-        h
-      );
+      const buffer = p.createGraphics(w, h);
 
-      buffer.pixelDensity( 1 );
+      buffer.pixelDensity(1);
 
       return buffer;
-    }
+    },
   );
   ringWidth = w;
   ringHeight = h;
   writeIndex = -1;
 }
 
-function cameraConfig( cfg ) {
+function cameraConfig(cfg) {
   const camera = cfg.camera ?? {};
 
   return {
     deviceId: camera.deviceId || "",
-    width: Math.max(
-      1,
-      Math.round( camera.width ?? 1280 )
-    ),
-    height: Math.max(
-      1,
-      Math.round( camera.height ?? 720 )
-    )
+    width: Math.max(1, Math.round(camera.width ?? 1280)),
+    height: Math.max(1, Math.round(camera.height ?? 720)),
   };
 }
 
 // Open (or reopen) the webcam + segmenter when the picked device / resolution
 // changes. captureFlip stays false — we mirror ourselves so the silhouette and
 // the pixels always come from the same (unflipped) source and stay aligned.
-async function ensureCamera( cfg ) {
-  const camera = cameraConfig( cfg );
-  const signature = `${ camera.deviceId }|${ camera.width }|${ camera.height }`;
+async function ensureCamera(cfg) {
+  const camera = cameraConfig(cfg);
+  const signature = `${camera.deviceId}|${camera.width}|${camera.height}`;
 
-  if ( initializing || signature === cameraSignature ) {
+  if (initializing || signature === cameraSignature) {
     return;
   }
 
@@ -211,29 +131,24 @@ async function ensureCamera( cfg ) {
 
   try {
     mediapipeDispose();
-    await mediapipeInit( {
+    await mediapipeInit({
       worker: false,
       enableCapture: true,
       captureFlip: false,
       captureSize: {
         width: camera.width,
-        height: camera.height
+        height: camera.height,
       },
       source: {
         type: "webcam",
-        deviceId: camera.deviceId
+        deviceId: camera.deviceId,
       },
-      tasks: [
-        "segmenter"
-      ]
-    } );
-  } catch( error ) {
+      tasks: ["segmenter"],
+    });
+  } catch (error) {
     // Let a later frame retry if init failed (permission prompt, device busy…).
     cameraSignature = "";
-    console.warn(
-      "[video-atlas] camera init failed:",
-      error
-    );
+    console.warn("[video-atlas] camera init failed:", error);
   } finally {
     initializing = false;
   }
@@ -241,20 +156,13 @@ async function ensureCamera( cfg ) {
 
 // Composite the current webcam frame, masked by the silhouette, into the next
 // ring slot.
-function writeCutout(
-  cfg, captureElement
-) {
-  writeIndex = ( writeIndex + 1 ) % ring.length;
+function writeCutout(cfg, captureElement) {
+  writeIndex = (writeIndex + 1) % ring.length;
 
-  const buffer = ring[ writeIndex ];
-  const flip = Boolean( cfg.camera?.flip ?? true );
+  const buffer = ring[writeIndex];
+  const flip = Boolean(cfg.camera?.flip ?? true);
   const video = captureElement.elt;
-  const cover = coverRect(
-    video.videoWidth,
-    video.videoHeight,
-    ringWidth,
-    ringHeight
-  );
+  const cover = coverRect(video.videoWidth, video.videoHeight, ringWidth, ringHeight);
   // Composite straight on the 2D context so the masking is independent of p5's
   // own blend/tint state.
   const ctx = buffer.drawingContext;
@@ -262,35 +170,17 @@ function writeCutout(
   buffer.clear();
   ctx.save();
 
-  if ( flip ) {
-    ctx.translate(
-      ringWidth,
-      0
-    );
-    ctx.scale(
-      -1,
-      1
-    );
+  if (flip) {
+    ctx.translate(ringWidth, 0);
+    ctx.scale(-1, 1);
   }
 
   // 1. lay down the silhouette (opaque where the person is),
   ctx.globalCompositeOperation = "source-over";
-  ctx.drawImage(
-    maskGraphics.canvas,
-    cover.x,
-    cover.y,
-    cover.w,
-    cover.h
-  );
+  ctx.drawImage(maskGraphics.canvas, cover.x, cover.y, cover.w, cover.h);
   // 2. keep the live pixels only inside it.
   ctx.globalCompositeOperation = "source-in";
-  ctx.drawImage(
-    video,
-    cover.x,
-    cover.y,
-    cover.w,
-    cover.h
-  );
+  ctx.drawImage(video, cover.x, cover.y, cover.w, cover.h);
 
   ctx.globalCompositeOperation = "source-over";
   ctx.restore();
@@ -298,187 +188,102 @@ function writeCutout(
 
 // Draw the ring as a stack of offset, depth-tinted echo layers: oldest +
 // most-offset + bluest at the back, newest + real-coloured on top.
-function drawStack(
-  p, cfg
-) {
+function drawStack(p, cfg) {
   stack.clear();
 
   const layers = ring.length;
 
-  if ( !layers || writeIndex < 0 ) {
+  if (!layers || writeIndex < 0) {
     return;
   }
 
   const offset = cfg.offset ?? {
     x: 6,
-    y: -8
+    y: -8,
   };
   const scaleStep = cfg.scaleStep ?? 0.006;
   const rotateStep = cfg.rotateStep ?? 0.4;
-  const front = cfg.frontColor ?? [
-    255,
-    240,
-    230
-  ];
-  const mid = cfg.midColor ?? [
-    255,
-    90,
-    170
-  ];
-  const back = cfg.backColor ?? [
-    70,
-    110,
-    255
-  ];
+  const front = cfg.frontColor ?? [255, 240, 230];
+  const mid = cfg.midColor ?? [255, 90, 170];
+  const back = cfg.backColor ?? [70, 110, 255];
   const width = stack.width;
   const height = stack.height;
 
   stack.push();
-  stack.imageMode( p.CORNER );
+  stack.imageMode(p.CORNER);
   stack.noStroke();
 
-  for ( let rank = layers - 1; rank >= 0; rank-- ) {
-    const slot = ( ( writeIndex - rank ) % layers + layers ) % layers;
-    const buffer = ring[ slot ];
-    const t = layers > 1 ? rank / ( layers - 1 ) : 0;
-    const [
-      red,
-      green,
-      blue
-    ] = rampColor(
-      p,
-      front,
-      mid,
-      back,
-      t
-    );
+  for (let rank = layers - 1; rank >= 0; rank--) {
+    const slot = (((writeIndex - rank) % layers) + layers) % layers;
+    const buffer = ring[slot];
+    const t = layers > 1 ? rank / (layers - 1) : 0;
+    const [red, green, blue] = rampColor(p, front, mid, back, t);
     const drawScale = 1 + rank * scaleStep;
     const drawWidth = width * drawScale;
     const drawHeight = height * drawScale;
 
     stack.push();
-    stack.translate(
-      offset.x * rank,
-      offset.y * rank
-    );
-    stack.rotate( p.radians( rotateStep * rank ) );
-    stack.tint(
-      red,
-      green,
-      blue,
-      255
-    );
-    stack.image(
-      buffer,
-      -drawWidth / 2,
-      -drawHeight / 2,
-      drawWidth,
-      drawHeight
-    );
+    stack.translate(offset.x * rank, offset.y * rank);
+    stack.rotate(p.radians(rotateStep * rank));
+    stack.tint(red, green, blue, 255);
+    stack.image(buffer, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
     stack.pop();
   }
 
   stack.pop();
 }
 
-sketch.setup( async() => {
+sketch.setup(async () => {
   const p = getP5();
 
   p.clear();
 
-  stack = graphics.createAutoResizableGraphics(
-    p.width,
-    p.height,
-    "webgl"
-  );
+  stack = graphics.createAutoResizableGraphics(p.width, p.height, "webgl");
 
-  maskGraphics = p.createGraphics(
-    1,
-    1
-  );
-  maskGraphics.pixelDensity( 1 );
+  maskGraphics = p.createGraphics(1, 1);
+  maskGraphics.pixelDensity(1);
 
   disposeRing();
 
   // Force a fresh camera/segmenter for this mount.
   cameraSignature = "";
-  await ensureCamera( options.sketch ?? {} );
-} );
+  await ensureCamera(options.sketch ?? {});
+});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const cfg = options.sketch ?? {};
 
   // Reconcile the camera with the picker (no-op unless the device changed).
-  ensureCamera( cfg );
+  ensureCamera(cfg);
 
   p.clear();
-  paintBackground( resolveBackground(
-    cfg.backgroundColor,
-    {
-      fallback: [
-        240,
-        52,
-        40
-      ]
-    }
-  ) );
-
-  const layers = Math.round( clamp(
-    cfg.layers ?? 24,
-    2,
-    36
-  ) );
-
-  ensureRing(
-    p,
-    layers
+  paintBackground(
+    resolveBackground(cfg.backgroundColor, {
+      fallback: [240, 52, 40],
+    }),
   );
+
+  const layers = Math.round(clamp(cfg.layers ?? 24, 2, 36));
+
+  ensureRing(p, layers);
 
   const segmentation = mediapipe.tasks?.segmenter?.result;
   const captureElement = mediapipe.capture?.element;
-  const captureReady = Boolean( captureElement?.elt?.videoWidth && captureElement.elt.videoHeight );
+  const captureReady = Boolean(captureElement?.elt?.videoWidth && captureElement.elt.videoHeight);
 
-  if ( captureReady && segmentation?.data ) {
-    if (
-      maskGraphics.width !== segmentation.width ||
-      maskGraphics.height !== segmentation.height
-    ) {
-      maskGraphics.resizeCanvas(
-        segmentation.width,
-        segmentation.height
-      );
-      maskGraphics.pixelDensity( 1 );
+  if (captureReady && segmentation?.data) {
+    if (maskGraphics.width !== segmentation.width || maskGraphics.height !== segmentation.height) {
+      maskGraphics.resizeCanvas(segmentation.width, segmentation.height);
+      maskGraphics.pixelDensity(1);
     }
 
-    drawSegmentationMask(
-      maskGraphics,
-      segmentation.data,
-      [
-        0,
-        0,
-        0,
-        255
-      ],
-      false
-    );
+    drawSegmentationMask(maskGraphics, segmentation.data, [0, 0, 0, 255], false);
 
-    writeCutout(
-      cfg,
-      captureElement
-    );
+    writeCutout(cfg, captureElement);
   }
 
-  drawStack(
-    p,
-    cfg
-  );
+  drawStack(p, cfg);
 
-  p.image(
-    stack,
-    0,
-    0,
-    p.width,
-    p.height
-  );
-} );
+  p.image(stack, 0, 0, p.width, p.height);
+});

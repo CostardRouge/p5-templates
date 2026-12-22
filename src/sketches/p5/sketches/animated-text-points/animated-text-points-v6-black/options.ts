@@ -1,17 +1,13 @@
-import {
-  housePaletteOptions
-} from "@/p5/utils/palettes.js";
-import {
-  fontNames
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { housePaletteOptions } from "@/p5/utils/palettes.js";
+import { fontNames } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
 
 export const formValues = {
   mask: {
-    distance: 1
+    distance: 1,
   },
   letters: {
     speed: 1,
-    spatialFactor: 0
+    spatialFactor: 0,
   },
   shape: {
     text: "#sans",
@@ -19,19 +15,19 @@ export const formValues = {
     fontB: "serif",
     size: 1.11,
     sampleFactor: 0.5,
-    simplifyThreshold: 0
+    simplifyThreshold: 0,
   },
   grid: {
     proportional: true,
     columns: 30,
-    rows: 50
+    rows: 50,
   },
   cell: {
     boxSize: 34,
     boxDepth: 1000,
     showFrontCircle: true,
     frontCircleChance: 0.5,
-    frontCircleSize: 18
+    frontCircleSize: 18,
   },
   sceneRotation: {
     enabled: true,
@@ -40,22 +36,18 @@ export const formValues = {
     microSpeedX: 1,
     microSpeedY: 2,
     microDivisorX: 12,
-    microDivisorY: 12
+    microDivisorY: 12,
   },
   color: {
     palette: "rainbow",
     hueOffsetSpeed: 2,
-    hueIndexMultiplier: 16
+    hueIndexMultiplier: 16,
   },
   strokeWeight: 2,
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
-const paletteOptions = housePaletteOptions( [
+const paletteOptions = housePaletteOptions([
   "rainbow",
   "rainbowCrazy",
   "test",
@@ -63,13 +55,13 @@ const paletteOptions = housePaletteOptions( [
   "purple",
   "purpleSimple",
   "green",
-  "black"
-] );
+  "black",
+]);
 
-const fontOptionList = fontNames.map( ( name ) => ( {
+const fontOptionList = fontNames.map((name) => ({
   value: name,
-  label: name
-} ) );
+  label: name,
+}));
 
 export const formConfiguration: Record<string, any> = {
   mask: {
@@ -81,9 +73,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.1,
         max: 5,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   letters: {
     component: "nested-object",
@@ -94,16 +86,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.1,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       spatialFactor: {
         label: "Spatial scramble (0 = single letter)",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   shape: {
     component: "nested-object",
@@ -111,40 +103,40 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       text: {
         label: "Letters",
-        component: "text"
+        component: "text",
       },
       fontA: {
         component: "select",
         label: "Font A",
-        options: fontOptionList
+        options: fontOptionList,
       },
       fontB: {
         component: "select",
         label: "Font B (cell mix)",
-        options: fontOptionList
+        options: fontOptionList,
       },
       size: {
         label: "Size (relative)",
         component: "slider",
         min: 0.1,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       sampleFactor: {
         label: "Sample factor",
         component: "slider",
         min: 0.01,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       simplifyThreshold: {
         label: "Simplify threshold",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   grid: {
     component: "nested-object",
@@ -152,23 +144,23 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       proportional: {
         label: "Proportional rows?",
-        component: "checkbox"
+        component: "checkbox",
       },
       columns: {
         label: "Columns",
         component: "slider",
         min: 1,
         max: 120,
-        step: 1
+        step: 1,
       },
       rows: {
         label: "Rows",
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   cell: {
     component: "nested-object",
@@ -179,34 +171,34 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
+        step: 1,
       },
       boxDepth: {
         label: "Box depth (Z extrusion)",
         component: "slider",
         min: 10,
         max: 5000,
-        step: 10
+        step: 10,
       },
       showFrontCircle: {
         label: "Show front-face circle",
-        component: "checkbox"
+        component: "checkbox",
       },
       frontCircleChance: {
         label: "Front circle chance threshold",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       frontCircleSize: {
         label: "Front circle size",
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   sceneRotation: {
     component: "nested-object",
@@ -214,51 +206,51 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Enabled?",
-        component: "checkbox"
+        component: "checkbox",
       },
       amount: {
         label: "Max Y angle",
         component: "slider",
         min: 0,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       speed: {
         label: "Y speed",
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       microSpeedX: {
         label: "Micro X speed",
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       microSpeedY: {
         label: "Micro Y speed",
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       microDivisorX: {
         label: "Micro X divisor",
         component: "slider",
         min: 1,
         max: 50,
-        step: 1
+        step: 1,
       },
       microDivisorY: {
         label: "Micro Y divisor",
         component: "slider",
         min: 1,
         max: 50,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   color: {
     component: "nested-object",
@@ -267,34 +259,34 @@ export const formConfiguration: Record<string, any> = {
       palette: {
         component: "palette-picker",
         label: "Palette",
-        options: paletteOptions
+        options: paletteOptions,
       },
       hueOffsetSpeed: {
         label: "Hue offset speed",
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       hueIndexMultiplier: {
         label: "Hue index multiplier",
         component: "slider",
         min: 0,
         max: 32,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   strokeWeight: {
     label: "Stroke weight",
     component: "slider",
     min: 0,
     max: 20,
-    step: 0.5
+    step: 0.5,
   },
   backgroundColor: {
     component: "background",
     palette: "color/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

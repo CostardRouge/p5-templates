@@ -16,21 +16,9 @@ import animation from "@/p5/utils/animation.js";
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Draw an L-shaped corner tick anchored at (x, y), arms running by (dx, dy). */
-function corner(
-  p, x, y, dx, dy
-) {
-  p.line(
-    x,
-    y,
-    x + dx,
-    y
-  );
-  p.line(
-    x,
-    y,
-    x,
-    y + dy
-  );
+function corner(p, x, y, dx, dy) {
+  p.line(x, y, x + dx, y);
+  p.line(x, y, x, y + dy);
 }
 
 /**
@@ -45,29 +33,19 @@ function corner(
  * @param {number} [cfg.totalFrames]        loop length for the frame counter
  * @param {string} [cfg.format]             bottom-right format readout
  */
-export default function drawInstrument(
-  p, cfg
-) {
+export default function drawInstrument(p, cfg) {
   const {
     box,
     head,
-    hudColor = [
-      180,
-      230,
-      210
-    ],
+    hudColor = [180, 230, 210],
     label = "SIGNALS",
     spec = "",
     rows = [],
     totalFrames = 250,
-    format = "1080×1920 · 25FPS"
+    format = "1080×1920 · 25FPS",
   } = cfg;
 
-  const [
-    hr,
-    hg,
-    hb
-  ] = hudColor;
+  const [hr, hg, hb] = hudColor;
   const font = string.fonts.spaceMonoRegular;
   const pad = p.width * 0.04;
 
@@ -79,202 +57,74 @@ export default function drawInstrument(
   p.push();
 
   // crosshair through the head — thin, full-bleed
-  p.stroke(
-    hr,
-    hg,
-    hb,
-    60
-  );
-  p.strokeWeight( Math.max(
-    1,
-    p.width * 0.0012
-  ) );
-  p.line(
-    0,
-    head.y,
-    p.width,
-    head.y
-  );
-  p.line(
-    head.x,
-    0,
-    head.x,
-    p.height
-  );
+  p.stroke(hr, hg, hb, 60);
+  p.strokeWeight(Math.max(1, p.width * 0.0012));
+  p.line(0, head.y, p.width, head.y);
+  p.line(head.x, 0, head.x, p.height);
 
   // bounding box (faint) + corner ticks (bright)
   const tick = p.width * 0.03;
 
   p.noFill();
-  p.stroke(
-    hr,
-    hg,
-    hb,
-    40
-  );
-  p.rect(
-    x0,
-    y0,
-    x1 - x0,
-    y1 - y0
-  );
+  p.stroke(hr, hg, hb, 40);
+  p.rect(x0, y0, x1 - x0, y1 - y0);
 
-  p.stroke(
-    hr,
-    hg,
-    hb,
-    220
-  );
-  p.strokeWeight( Math.max(
-    1.5,
-    p.width * 0.0022
-  ) );
-  corner(
-    p,
-    x0,
-    y0,
-    tick,
-    tick
-  );
-  corner(
-    p,
-    x1,
-    y0,
-    -tick,
-    tick
-  );
-  corner(
-    p,
-    x0,
-    y1,
-    tick,
-    -tick
-  );
-  corner(
-    p,
-    x1,
-    y1,
-    -tick,
-    -tick
-  );
+  p.stroke(hr, hg, hb, 220);
+  p.strokeWeight(Math.max(1.5, p.width * 0.0022));
+  corner(p, x0, y0, tick, tick);
+  corner(p, x1, y0, -tick, tick);
+  corner(p, x0, y1, tick, -tick);
+  corner(p, x1, y1, -tick, -tick);
 
   // rotating reticle on the head
   p.push();
-  p.translate(
-    head.x,
-    head.y
-  );
-  p.rotate( animation.angle );
+  p.translate(head.x, head.y);
+  p.rotate(animation.angle);
   p.noFill();
-  p.stroke(
-    hr,
-    hg,
-    hb,
-    230
-  );
+  p.stroke(hr, hg, hb, 230);
   const r = p.width * 0.022;
 
-  p.rect(
-    -r,
-    -r,
-    r * 2,
-    r * 2
-  );
+  p.rect(-r, -r, r * 2, r * 2);
   p.pop();
 
   // ── telemetry text ──────────────────────────────────────────────────────────
   const big = p.width * 0.034;
-  const small = p.width * 0.020;
+  const small = p.width * 0.02;
   const margin = p.width * 0.06;
-  const frames = Math.round( animation.progression * totalFrames ) % totalFrames;
-  const textFill = [
-    hr,
-    hg,
-    hb
-  ];
+  const frames = Math.round(animation.progression * totalFrames) % totalFrames;
+  const textFill = [hr, hg, hb];
 
-  const writeLine = (
-    str, x, y, size, align
-  ) => {
-    string.write(
-      str,
-      x,
-      y,
-      {
-        size,
-        font,
-        fill: textFill,
-        stroke: false,
-        strokeWeight: 0,
-        textAlign: align
-      }
-    );
+  const writeLine = (str, x, y, size, align) => {
+    string.write(str, x, y, {
+      size,
+      font,
+      fill: textFill,
+      stroke: false,
+      strokeWeight: 0,
+      textAlign: align,
+    });
   };
 
   // header, top-left
-  writeLine(
-    label,
-    margin,
-    p.height * 0.085,
-    big,
-    [
-      p.LEFT,
-      p.BASELINE
-    ]
-  );
+  writeLine(label, margin, p.height * 0.085, big, [p.LEFT, p.BASELINE]);
 
-  if ( spec ) {
-    writeLine(
-      spec,
-      margin,
-      p.height * 0.085 + small * 1.6,
-      small,
-      [
-        p.LEFT,
-        p.BASELINE
-      ]
-    );
+  if (spec) {
+    writeLine(spec, margin, p.height * 0.085 + small * 1.6, small, [p.LEFT, p.BASELINE]);
   }
 
   // live readouts, bottom band
-  rows.forEach( (
-    rowText, i
-  ) => {
-    writeLine(
-      rowText,
-      margin,
-      p.height * ( 0.90 + i * 0.026 ),
-      small,
-      [
-        p.LEFT,
-        p.BASELINE
-      ]
-    );
-  } );
+  rows.forEach((rowText, i) => {
+    writeLine(rowText, margin, p.height * (0.9 + i * 0.026), small, [p.LEFT, p.BASELINE]);
+  });
 
   // format / frame counter, bottom-right
+  writeLine(format, p.width - margin, p.height * 0.9, small, [p.RIGHT, p.BASELINE]);
   writeLine(
-    format,
+    `FRM ${String(frames).padStart(3, "0")}/${totalFrames}`,
     p.width - margin,
-    p.height * 0.90,
+    p.height * 0.9 + small * 1.6,
     small,
-    [
-      p.RIGHT,
-      p.BASELINE
-    ]
-  );
-  writeLine(
-    `FRM ${ String( frames ).padStart(
-      3,
-      "0"
-    ) }/${ totalFrames }`,
-    p.width - margin,
-    p.height * 0.90 + small * 1.6,
-    small,
-    [
-      p.RIGHT,
-      p.BASELINE
-    ]
+    [p.RIGHT, p.BASELINE],
   );
 
   p.pop();

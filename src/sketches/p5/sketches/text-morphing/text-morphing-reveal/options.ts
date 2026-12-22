@@ -1,9 +1,5 @@
-import {
-  fontNames
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
-import {
-  housePaletteField
-} from "@/p5/utils/palettes.js";
+import { fontNames } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { housePaletteField } from "@/p5/utils/palettes.js";
 
 // Default values only — exposed at runtime as `options.sketch.*`
 export const formValues = {
@@ -12,35 +8,27 @@ export const formValues = {
     font: "martian",
     size: 0.22,
     sampleFactor: 0.4,
-    verticalPosition: 0.5
+    verticalPosition: 0.5,
   },
 
   morphing: {
     hold: 0.4,
     easing: "easeInOutCubic",
     scatter: 0.93,
-    scatterCurl: 0.7
+    scatterCurl: 0.7,
   },
 
   points: {
     colorMode: "rainbow",
-    color: [
-      255,
-      255,
-      255
-    ],
+    color: [255, 255, 255],
     strokeWeight: 4,
-    glow: 6
+    glow: 6,
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ],
+  backgroundColor: [0, 0, 0],
   colors: {
-    palette: "rainbow"
-  }
+    palette: "rainbow",
+  },
 };
 
 // UI configuration only
@@ -52,38 +40,38 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       words: {
         component: "text",
-        label: "Words (one per line, morphs in order)"
+        label: "Words (one per line, morphs in order)",
       },
       font: {
         component: "select",
         label: "Font",
-        options: fontNames.map( ( fontName ) => ( {
+        options: fontNames.map((fontName) => ({
           value: fontName,
-          label: fontName
-        } ) )
+          label: fontName,
+        })),
       },
       size: {
         component: "slider",
         label: "Size (× canvas width)",
         min: 0.05,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       sampleFactor: {
         component: "slider",
         label: "Point density",
         min: 0.02,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       verticalPosition: {
         component: "slider",
         label: "Vertical position",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   morphing: {
@@ -96,27 +84,27 @@ export const formConfiguration: Record<string, any> = {
         label: "Hold (readable share of each step)",
         min: 0,
         max: 0.95,
-        step: 0.05
+        step: 0.05,
       },
       easing: {
         component: "easing",
-        label: "Morph easing"
+        label: "Morph easing",
       },
       scatter: {
         component: "slider",
         label: "Mid-morph scatter (× canvas width)",
         min: 0,
         max: 1.5,
-        step: 0.01
+        step: 0.01,
       },
       scatterCurl: {
         component: "slider",
         label: "Scatter curl",
         min: 0,
         max: 4,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   points: {
@@ -129,47 +117,45 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Rainbow",
-            value: "rainbow"
+            value: "rainbow",
           },
           {
             label: "Single color",
-            value: "mono"
-          }
-        ]
+            value: "mono",
+          },
+        ],
       },
       color: {
         component: "color",
-        label: "Point color (single color mode)"
+        label: "Point color (single color mode)",
       },
       strokeWeight: {
         component: "slider",
         label: "Point size",
         min: 1,
         max: 60,
-        step: 1
+        step: 1,
       },
       glow: {
         component: "slider",
         label: "Glow",
         min: 0,
         max: 120,
-        step: 2
-      }
-    }
+        step: 2,
+      },
+    },
   },
 
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
+    label: "Background color",
   },
   colors: {
     component: "nested-object",
     label: "Colors",
     fields: {
-      palette: housePaletteField( [
-        "rainbow"
-      ] )
-    }
-  }
+      palette: housePaletteField(["rainbow"]),
+    },
+  },
 };

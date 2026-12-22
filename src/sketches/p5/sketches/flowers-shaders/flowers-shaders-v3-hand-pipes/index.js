@@ -1,26 +1,12 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  initInteraction,
-  getPointerGroups
-} from "@/p5/utils/interaction/index.js";
-import {
-  drawInteractionOverlay
-} from "@/p5/utils/interaction/overlay.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { initInteraction, getPointerGroups } from "@/p5/utils/interaction/index.js";
+import { drawInteractionOverlay } from "@/p5/utils/interaction/overlay.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // flowers-shaders v3 — hand pipes.
@@ -64,16 +50,16 @@ const MAX_STEPS = 80; // sphere-trace iterations per ray
 const SURF_EPS = 0.35; // hit threshold (pixels)
 
 const FRAGMENT = `
-  const float SURF_EPS = ${ SURF_EPS.toFixed( 2 ) }; // hit threshold (pixels)
+  const float SURF_EPS = ${SURF_EPS.toFixed(2)}; // hit threshold (pixels)
 
   uniform float uT;
 
   // ── Finger pipes (screen pixels, p5 top-left origin) ──
   uniform int   uFingerCount;
-  uniform vec2  uPoints[${ MAX_FINGERS * STRIDE }]; // centrelines, packed per finger
-  uniform int   uPointCount[${ MAX_FINGERS }];      // valid points per finger
-  uniform float uFingerRadius[${ MAX_FINGERS }];    // tube radius (px)
-  uniform float uFingerHue[${ MAX_FINGERS }];       // stable per-finger hue id
+  uniform vec2  uPoints[${MAX_FINGERS * STRIDE}]; // centrelines, packed per finger
+  uniform int   uPointCount[${MAX_FINGERS}];      // valid points per finger
+  uniform float uFingerRadius[${MAX_FINGERS}];    // tube radius (px)
+  uniform float uFingerHue[${MAX_FINGERS}];       // stable per-finger hue id
   uniform float uMaxDepth;                          // half depth (px) of the ray span
 
   // ── Surface twist (chromatic only — no geometry) ──
@@ -105,7 +91,7 @@ const FRAGMENT = `
   uniform int   uAberrationMode;  // 0 = radial, 1 = horizontal
 
   // Oil-slick / thin-film iridescence — identical to flowers-shaders v1/v2.
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Distance to the 3D segment a→b (a capsule axis: round caps + round joins),
   // which makes the union below a smooth tube with rounded ends.
@@ -121,17 +107,17 @@ const FRAGMENT = `
   float mapScene(vec3 p) {
     float best = 1e9;
 
-    for (int f = 0; f < ${ MAX_FINGERS }; f++) {
+    for (int f = 0; f < ${MAX_FINGERS}; f++) {
       if (f >= uFingerCount) { break; }
 
       float r = uFingerRadius[f];
       int cnt = uPointCount[f];
 
-      for (int j = 0; j < ${ STRIDE - 1 }; j++) {
+      for (int j = 0; j < ${STRIDE - 1}; j++) {
         if (j >= cnt - 1) { break; }
 
-        vec3 a = vec3(uPoints[f * ${ STRIDE } + j], 0.0);
-        vec3 b = vec3(uPoints[f * ${ STRIDE } + j + 1], 0.0);
+        vec3 a = vec3(uPoints[f * ${STRIDE} + j], 0.0);
+        vec3 b = vec3(uPoints[f * ${STRIDE} + j + 1], 0.0);
 
         best = min(best, segDist(p, a, b) - r);
       }
@@ -150,7 +136,7 @@ const FRAGMENT = `
     tang = vec3(1.0, 0.0, 0.0);
     hueOut = 0.0;
 
-    for (int f = 0; f < ${ MAX_FINGERS }; f++) {
+    for (int f = 0; f < ${MAX_FINGERS}; f++) {
       if (f >= uFingerCount) { break; }
 
       float r = uFingerRadius[f];
@@ -158,18 +144,18 @@ const FRAGMENT = `
 
       float total = 0.0;
 
-      for (int j = 0; j < ${ STRIDE - 1 }; j++) {
+      for (int j = 0; j < ${STRIDE - 1}; j++) {
         if (j >= cnt - 1) { break; }
-        total += distance(uPoints[f * ${ STRIDE } + j], uPoints[f * ${ STRIDE } + j + 1]);
+        total += distance(uPoints[f * ${STRIDE} + j], uPoints[f * ${STRIDE} + j + 1]);
       }
 
       float run = 0.0;
 
-      for (int j = 0; j < ${ STRIDE - 1 }; j++) {
+      for (int j = 0; j < ${STRIDE - 1}; j++) {
         if (j >= cnt - 1) { break; }
 
-        vec2 a2 = uPoints[f * ${ STRIDE } + j];
-        vec2 b2 = uPoints[f * ${ STRIDE } + j + 1];
+        vec2 a2 = uPoints[f * ${STRIDE} + j];
+        vec2 b2 = uPoints[f * ${STRIDE} + j + 1];
         vec3 ba = vec3(b2 - a2, 0.0);
         vec3 pa = p - vec3(a2, 0.0);
         float segLen = length(ba);
@@ -263,7 +249,7 @@ const FRAGMENT = `
     bool  hit = false;
     float far = 2.0 * uMaxDepth;
 
-    for (int i = 0; i < ${ MAX_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_STEPS}; i++) {
       vec3  pos = ro + rd * t;
       float d = mapScene(pos);
 
@@ -309,7 +295,7 @@ const FRAGMENT = `
   }
 `;
 
-const pipes = createNoiseFieldRenderer( FRAGMENT );
+const pipes = createNoiseFieldRenderer(FRAGMENT);
 
 // Map a finger group id ("hand-0-thumb") to a stable hue id so a finger keeps
 // its colour even as MediaPipe re-orders detections between frames.
@@ -318,69 +304,64 @@ const FINGER_HUE_ID = {
   index: 1,
   middle: 2,
   ring: 3,
-  pinky: 4
+  pinky: 4,
 };
 
-function fingerHueId( id ) {
-  const parts = String( id ).split( "-" );
-  const hand = Number( parts[ 1 ] ) || 0;
-  const name = parts[ 2 ];
+function fingerHueId(id) {
+  const parts = String(id).split("-");
+  const hand = Number(parts[1]) || 0;
+  const name = parts[2];
 
-  return hand * 5 + ( FINGER_HUE_ID[ name ] ?? 0 );
+  return hand * 5 + (FINGER_HUE_ID[name] ?? 0);
 }
 
 // Chaikin corner-cutting (open polyline) — the same control-point-free rounding
 // the `splines` sketches use, so the pipe glides smoothly through the joints
 // instead of kinking at each one. Endpoints are preserved (the pipe still starts
 // at the base and ends at the fingertip).
-function chaikin(
-  points, iterations
-) {
-  let result = points.map( ( point ) => ( {
+function chaikin(points, iterations) {
+  let result = points.map((point) => ({
     x: point.x,
-    y: point.y
-  } ) );
+    y: point.y,
+  }));
 
-  for ( let iter = 0; iter < iterations; iter++ ) {
+  for (let iter = 0; iter < iterations; iter++) {
     const next = [
       {
-        x: result[ 0 ].x,
-        y: result[ 0 ].y
-      }
+        x: result[0].x,
+        y: result[0].y,
+      },
     ];
 
-    for ( let i = 0; i < result.length - 1; i++ ) {
-      const a = result[ i ];
-      const b = result[ i + 1 ];
+    for (let i = 0; i < result.length - 1; i++) {
+      const a = result[i];
+      const b = result[i + 1];
 
-      next.push( {
+      next.push({
         x: 0.75 * a.x + 0.25 * b.x,
-        y: 0.75 * a.y + 0.25 * b.y
-      } );
-      next.push( {
+        y: 0.75 * a.y + 0.25 * b.y,
+      });
+      next.push({
         x: 0.25 * a.x + 0.75 * b.x,
-        y: 0.25 * a.y + 0.75 * b.y
-      } );
+        y: 0.25 * a.y + 0.75 * b.y,
+      });
     }
 
-    next.push( {
-      x: result[ result.length - 1 ].x,
-      y: result[ result.length - 1 ].y
-    } );
+    next.push({
+      x: result[result.length - 1].x,
+      y: result[result.length - 1].y,
+    });
     result = next;
   }
 
   return result;
 }
 
-function polylineLength( points ) {
+function polylineLength(points) {
   let total = 0;
 
-  for ( let i = 1; i < points.length; i++ ) {
-    total += Math.hypot(
-      points[ i ].x - points[ i - 1 ].x,
-      points[ i ].y - points[ i - 1 ].y
-    );
+  for (let i = 1; i < points.length; i++) {
+    total += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
   }
 
   return total;
@@ -389,53 +370,43 @@ function polylineLength( points ) {
 // Resample a polyline to at most `target` points, evenly by arc length, keeping
 // both endpoints. Lets a dense Chaikin curve fit the fixed per-finger uniform
 // budget without losing its shape.
-function resampleByArcLength(
-  points, target
-) {
+function resampleByArcLength(points, target) {
   const n = points.length;
 
-  if ( n <= target ) {
+  if (n <= target) {
     return points;
   }
 
-  const cumulative = [
-    0
-  ];
+  const cumulative = [0];
   let total = 0;
 
-  for ( let i = 1; i < n; i++ ) {
-    total += Math.hypot(
-      points[ i ].x - points[ i - 1 ].x,
-      points[ i ].y - points[ i - 1 ].y
-    );
-    cumulative.push( total );
+  for (let i = 1; i < n; i++) {
+    total += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    cumulative.push(total);
   }
 
-  if ( total === 0 ) {
-    return [
-      points[ 0 ],
-      points[ n - 1 ]
-    ];
+  if (total === 0) {
+    return [points[0], points[n - 1]];
   }
 
   const out = [];
   let segment = 1;
 
-  for ( let k = 0; k < target; k++ ) {
-    const target_d = ( total * k ) / ( target - 1 );
+  for (let k = 0; k < target; k++) {
+    const target_d = (total * k) / (target - 1);
 
-    while ( segment < n - 1 && cumulative[ segment ] < target_d ) {
+    while (segment < n - 1 && cumulative[segment] < target_d) {
       segment++;
     }
 
-    const d0 = cumulative[ segment - 1 ];
-    const d1 = cumulative[ segment ];
-    const f = d1 > d0 ? ( target_d - d0 ) / ( d1 - d0 ) : 0;
+    const d0 = cumulative[segment - 1];
+    const d1 = cumulative[segment];
+    const f = d1 > d0 ? (target_d - d0) / (d1 - d0) : 0;
 
-    out.push( {
-      x: points[ segment - 1 ].x + ( points[ segment ].x - points[ segment - 1 ].x ) * f,
-      y: points[ segment - 1 ].y + ( points[ segment ].y - points[ segment - 1 ].y ) * f
-    } );
+    out.push({
+      x: points[segment - 1].x + (points[segment].x - points[segment - 1].x) * f,
+      y: points[segment - 1].y + (points[segment].y - points[segment - 1].y) * f,
+    });
   }
 
   return out;
@@ -443,65 +414,54 @@ function resampleByArcLength(
 
 // A waving fan of five finger-like pipes, used when no hand is detected so the
 // effect (and the template preview) is never an empty frame.
-function demoFingers(
-  p, t, timeScale
-) {
+function demoFingers(p, t, timeScale) {
   // t sweeps exactly TAU per loop, so waving at whole cycles per loop keeps the
   // idle demo seamless — its last frame lands back on its first.
-  const wobbleCycles = Math.round( 0.6 * timeScale );
-  const bendCycles = Math.round( 0.8 * timeScale );
+  const wobbleCycles = Math.round(0.6 * timeScale);
+  const bendCycles = Math.round(0.8 * timeScale);
   const cx = p.width * 0.5;
   const cy = p.height * 0.66;
-  const fingerLength = Math.min(
-    p.width,
-    p.height
-  ) * 0.27;
-  const spread = [
-    -0.55,
-    -0.26,
-    0,
-    0.24,
-    0.5
-  ];
+  const fingerLength = Math.min(p.width, p.height) * 0.27;
+  const spread = [-0.55, -0.26, 0, 0.24, 0.5];
   const fingers = [];
 
-  for ( let i = 0; i < 5; i++ ) {
-    const wobble = Math.sin( t * wobbleCycles + i * 0.7 ) * 0.13;
-    const angle = -Math.PI / 2 + spread[ i ] + wobble;
-    const bend = 0.16 + 0.13 * Math.sin( t * bendCycles + i * 1.1 );
-    const dirX = Math.cos( angle );
-    const dirY = Math.sin( angle );
+  for (let i = 0; i < 5; i++) {
+    const wobble = Math.sin(t * wobbleCycles + i * 0.7) * 0.13;
+    const angle = -Math.PI / 2 + spread[i] + wobble;
+    const bend = 0.16 + 0.13 * Math.sin(t * bendCycles + i * 1.1);
+    const dirX = Math.cos(angle);
+    const dirY = Math.sin(angle);
     const perpX = -dirY;
     const perpY = dirX;
-    const baseX = cx + ( i - 2 ) * fingerLength * 0.2;
+    const baseX = cx + (i - 2) * fingerLength * 0.2;
 
-    fingers.push( {
+    fingers.push({
       points: [
         {
           x: baseX,
-          y: cy
+          y: cy,
         },
         {
           x: baseX + dirX * fingerLength * 0.5 + perpX * bend * fingerLength * 0.45,
-          y: cy + dirY * fingerLength * 0.5 + perpY * bend * fingerLength * 0.45
+          y: cy + dirY * fingerLength * 0.5 + perpY * bend * fingerLength * 0.45,
         },
         {
           x: baseX + dirX * fingerLength,
-          y: cy + dirY * fingerLength
-        }
+          y: cy + dirY * fingerLength,
+        },
       ],
-      hueId: i
-    } );
+      hueId: i,
+    });
   }
 
   return fingers;
 }
 
-sketch.setup( async() => {
-  await initInteraction( options.sketch?.interaction ?? {} );
-} );
+sketch.setup(async () => {
+  await initInteraction(options.sketch?.interaction ?? {});
+});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const tube = o.tube ?? {};
@@ -514,15 +474,12 @@ sketch.draw( () => {
   const interaction = o.interaction ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const timeScale = o.timeScale ?? 1;
 
@@ -533,31 +490,24 @@ sketch.draw( () => {
 
   // Hue scroll — whole palette periods (one period = 1 / hueSpread) per loop.
   const hueSpread = colors.hueSpread ?? 1.6;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0.6 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0.6) * timeScale * p.TAU * hueSpread);
 
   // ── One pipe per detected finger (base → tip joint chains). ──
-  const groups = getPointerGroups( {
+  const groups = getPointerGroups({
     ...interaction,
-    smoothing: finger.smoothing ?? 0
-  } );
+    smoothing: finger.smoothing ?? 0,
+  });
 
   let fingerInputs = groups
-    .filter( ( group ) => group.source === "fingers" && group.points.length >= 2 )
-    .slice(
-      0,
-      MAX_FINGERS
-    )
-    .map( ( group ) => ( {
+    .filter((group) => group.source === "fingers" && group.points.length >= 2)
+    .slice(0, MAX_FINGERS)
+    .map((group) => ({
       points: group.points,
-      hueId: fingerHueId( group.id )
-    } ) );
+      hueId: fingerHueId(group.id),
+    }));
 
-  if ( fingerInputs.length === 0 && ( finger.idleDemo ?? true ) ) {
-    fingerInputs = demoFingers(
-      p,
-      t,
-      timeScale
-    );
+  if (fingerInputs.length === 0 && (finger.idleDemo ?? true)) {
+    fingerInputs = demoFingers(p, t, timeScale);
   }
 
   // ── Build each pipe's smooth centreline and pack the uniform arrays. ──
@@ -565,56 +515,38 @@ sketch.draw( () => {
   const thickness = tube.thickness ?? 22;
   const thicknessByLength = tube.thicknessByLength ?? 0.04;
 
-  const points = new Float32Array( MAX_FINGERS * STRIDE * 2 );
-  const counts = new Int32Array( MAX_FINGERS );
-  const radii = new Float32Array( MAX_FINGERS );
-  const hues = new Float32Array( MAX_FINGERS );
+  const points = new Float32Array(MAX_FINGERS * STRIDE * 2);
+  const counts = new Int32Array(MAX_FINGERS);
+  const radii = new Float32Array(MAX_FINGERS);
+  const hues = new Float32Array(MAX_FINGERS);
   let maxRadiusPx = 1;
 
-  fingerInputs.forEach( (
-    input, i
-  ) => {
-    const centreline = resampleByArcLength(
-      chaikin(
-        input.points,
-        iterations
-      ),
-      STRIDE
-    );
-    const count = Math.min(
-      centreline.length,
-      STRIDE
-    );
+  fingerInputs.forEach((input, i) => {
+    const centreline = resampleByArcLength(chaikin(input.points, iterations), STRIDE);
+    const count = Math.min(centreline.length, STRIDE);
 
-    for ( let j = 0; j < count; j++ ) {
-      points[ ( i * STRIDE + j ) * 2 ] = centreline[ j ].x;
-      points[ ( i * STRIDE + j ) * 2 + 1 ] = centreline[ j ].y;
+    for (let j = 0; j < count; j++) {
+      points[(i * STRIDE + j) * 2] = centreline[j].x;
+      points[(i * STRIDE + j) * 2 + 1] = centreline[j].y;
     }
 
-    counts[ i ] = count;
+    counts[i] = count;
 
-    const radiusPx = thickness + thicknessByLength * polylineLength( centreline );
+    const radiusPx = thickness + thicknessByLength * polylineLength(centreline);
 
-    radii[ i ] = radiusPx;
-    hues[ i ] = input.hueId;
-    maxRadiusPx = Math.max(
-      maxRadiusPx,
-      radiusPx
-    );
-  } );
+    radii[i] = radiusPx;
+    hues[i] = input.hueId;
+    maxRadiusPx = Math.max(maxRadiusPx, radiusPx);
+  });
 
   // Light direction from azimuth/elevation sliders (kept off the GLSL form).
   const az = light.azimuth ?? -1.29;
   const el = light.elevation ?? -0.6;
-  const lightDir = [
-    Math.cos( el ) * Math.sin( az ),
-    Math.sin( el ),
-    -Math.cos( el ) * Math.cos( az )
-  ];
+  const lightDir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  pipes.render( {
+  pipes.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -622,23 +554,23 @@ sketch.draw( () => {
     uniforms: {
       uT: t,
       uFingerCount: {
-        int: fingerInputs.length
+        int: fingerInputs.length,
       },
       uPoints: {
-        vec2v: points
+        vec2v: points,
       },
       uPointCount: {
-        intv: counts
+        intv: counts,
       },
       uFingerRadius: {
-        floatv: radii
+        floatv: radii,
       },
       uFingerHue: {
-        floatv: hues
+        floatv: hues,
       },
       uMaxDepth: maxRadiusPx + 4,
       uTwist: tube.twist ?? 1,
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 0,
@@ -658,12 +590,12 @@ sketch.draw( () => {
       uOcclusion: light.occlusion ?? 0.5,
       uAberration: aberration.amount ?? 2,
       uAberrationMode: {
-        int: ( aberration.mode ?? "radial" ) === "horizontal" ? 1 : 0
-      }
-    }
-  } );
+        int: (aberration.mode ?? "radial") === "horizontal" ? 1 : 0,
+      },
+    },
+  });
 
   // Optional debug overlay (camera preview, finger chains, legend) — every piece
   // is gated by Interaction → Visualization / Vision so it only shows on demand.
-  drawInteractionOverlay( interaction );
-} );
+  drawInteractionOverlay(interaction);
+});

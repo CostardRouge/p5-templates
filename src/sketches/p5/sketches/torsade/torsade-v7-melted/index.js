@@ -1,18 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GPU port of "torsade v7 — melted".
@@ -63,7 +54,7 @@ const FRAGMENT = `
 
   // Oil-slick / thin-film iridescence: a cosine spectrum (IQ palette) with the
   // RGB channels phase-shifted so the hue sweeps cleanly through the rainbow.
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   void spiralAxis(out vec2 s, out vec2 e) {
     if (uAxis == 1) {
@@ -97,10 +88,10 @@ const FRAGMENT = `
     vec3 bestColor = vec3(0.0);
     float bestMask = 0.0;
 
-    for (int gx = 1; gx <= ${ MAX_DIM }; gx++) {
+    for (int gx = 1; gx <= ${MAX_DIM}; gx++) {
       if (gx > xc) { break; }
 
-      for (int gy = 1; gy <= ${ MAX_DIM }; gy++) {
+      for (int gy = 1; gy <= ${MAX_DIM}; gy++) {
         if (gy > yc) { break; }
 
         // rebuildGrid(): grid index counts y fastest, then x.
@@ -114,7 +105,7 @@ const FRAGMENT = `
         float spiralBase = index * perSpiral;
         float hueCadence = uTime * uHueSpeed + index * uIndexHueShift;
 
-        for (int i = 0; i < ${ MAX_SAMPLES }; i++) {
+        for (int i = 0; i < ${MAX_SAMPLES}; i++) {
           if (float(i) >= samples) { break; }
 
           float lerpIndex = float(i) / samples;
@@ -165,14 +156,11 @@ const FRAGMENT = `
   }
 `;
 
-const torsade = createNoiseFieldRenderer( FRAGMENT );
+const torsade = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( ( time ) => {
+sketch.draw((time) => {
   const p = getP5();
   const o = options.sketch ?? {};
   const layout = o.layout ?? {};
@@ -181,32 +169,20 @@ sketch.draw( ( time ) => {
   const colors = o.colors ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
-
-  const xCount = Math.min(
-    layout.xCount ?? 1,
-    MAX_DIM
-  );
-  const yCount = Math.min(
-    layout.yCount ?? 1,
-    MAX_DIM
-  );
-  const samples = Math.min(
-    spiral.lerpSteps ?? 200,
-    MAX_SAMPLES
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0],
+      palette: o.colors?.palette,
+    }),
   );
 
-  const palette = shaderPalette( colors );
+  const xCount = Math.min(layout.xCount ?? 1, MAX_DIM);
+  const yCount = Math.min(layout.yCount ?? 1, MAX_DIM);
+  const samples = Math.min(spiral.lerpSteps ?? 200, MAX_SAMPLES);
 
-  torsade.render( {
+  const palette = shaderPalette(colors);
+
+  torsade.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -223,7 +199,7 @@ sketch.draw( ( time ) => {
       uCadenceIndexScale: motion.cadenceIndexScale ?? 0,
       uSamples: samples,
       uAxis: {
-        int: ( layout.axis ?? "vertical" ) === "horizontal" ? 1 : 0
+        int: (layout.axis ?? "vertical") === "horizontal" ? 1 : 0,
       },
       uHueSpeed: colors.hueSpeed ?? 1,
       uPaletteOn: palette.uniforms.uPaletteOn,
@@ -232,7 +208,7 @@ sketch.draw( ( time ) => {
       uIndexHueShift: colors.indexHueShift ?? 1,
       uShimmer: colors.shimmer ?? 1.5,
       uSaturation: colors.saturation ?? 1,
-      uBrightness: colors.brightness ?? 1
-    }
-  } );
-} );
+      uBrightness: colors.brightness ?? 1,
+    },
+  });
+});

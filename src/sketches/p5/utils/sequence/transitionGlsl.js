@@ -246,64 +246,64 @@ const MAIN_GLSL = `
 `;
 
 // A field effect: the GLSL of `float field( vec2 uv )`.
-const field = ( body ) => ( {
-  field: body
-} );
+const field = (body) => ({
+  field: body,
+});
 
 // A warp effect: the GLSL of `vec4 transition( vec2 uv )`.
-const warp = ( body ) => ( {
-  transition: body
-} );
+const warp = (body) => ({
+  transition: body,
+});
 
 /**
  * The catalogue, keyed by SEQUENCE_TRANSITION_KINDS. The generic uniforms each
  * body reads are filled by `effectUniforms()` below.
  */
 export const TRANSITION_BODIES = {
-  cut: warp( `
+  cut: warp(`
     vec4 transition( vec2 uv ) {
       return uProgress < 0.5 ? getFrom( uv ) : getTo( uv );
     }
-  ` ),
+  `),
 
-  fade: warp( `
+  fade: warp(`
     vec4 transition( vec2 uv ) {
       return mix( getFrom( uv ), getTo( uv ), uProgress );
     }
-  ` ),
+  `),
 
   // Through the colour: out to the plate over the first half, in over the second.
-  dip: warp( `
+  dip: warp(`
     vec4 transition( vec2 uv ) {
       float k = uProgress < 0.5 ? uProgress * 2.0 : 2.0 - uProgress * 2.0;
       vec4 c = uProgress < 0.5 ? getFrom( uv ) : getTo( uv );
       vec3 plate = edgeColor( uProgress );
       return vec4( mix( c.rgb, plate, k ), max( c.a, k ) );
     }
-  ` ),
+  `),
 
   // A crossfade under a hit of colour that peaks at the cut. uAmount = intensity.
-  flash: warp( `
+  flash: warp(`
     vec4 transition( vec2 uv ) {
       vec4 c = mix( getFrom( uv ), getTo( uv ), smoothstep( 0.35, 0.65, uProgress ) );
       float k = pow( sin( uProgress * PI ), 2.0 ) * uAmount;
       vec3 plate = edgeColor( uProgress );
       return vec4( mix( c.rgb, plate + 0.4, k ), max( c.a, k ) );
     }
-  ` ),
+  `),
 
   // uAngle = direction (0 = left to right), uSoftness.
-  wipe: field( `
+  wipe: field(`
     float field( vec2 uv ) {
       vec2 dir = vec2( cos( uAngle ), sin( uAngle ) );
       float reach = 0.5 * ( abs( dir.x ) + abs( dir.y ) );
       float t = dot( uv - 0.5, dir );
       return ( t + reach ) / max( reach * 2.0, 0.001 );
     }
-  ` ),
+  `),
 
   // uMode = shape (0 circle, 1 diamond, 2 square, 3 star), uCenter, uSoftness.
-  iris: field( `
+  iris: field(`
     float field( vec2 uv ) {
       vec2 p = uv - uCenter;
       p.x *= uRatio;
@@ -321,10 +321,10 @@ export const TRANSITION_BODIES = {
       float metric = uMode < 2.5 ? uMode : 0.0;
       return d / ( cornerReach( metric ) * ( uMode > 2.5 ? 1.35 : 1.0 ) );
     }
-  ` ),
+  `),
 
   // uAngle = direction the pictures move, uMode = 0 push, 1 cover, 2 reveal.
-  push: warp( `
+  push: warp(`
     vec4 transition( vec2 uv ) {
       vec2 dir = vec2( cos( uAngle ), sin( uAngle ) );
       if ( uMode < 0.5 ) {
@@ -347,10 +347,10 @@ export const TRANSITION_BODIES = {
       }
       return getTo( uv );
     }
-  ` ),
+  `),
 
   // uMode = 0 in, 1 out; uAmount; uCenter.
-  zoom: warp( `
+  zoom: warp(`
     vec4 transition( vec2 uv ) {
       float k = smoothstep( 0.15, 0.85, uProgress );
       float zoomIn = uMode < 0.5 ? 1.0 : -1.0;
@@ -364,30 +364,30 @@ export const TRANSITION_BODIES = {
       c.rgb = mix( c.rgb, edgeColor( uProgress ), flash );
       return c;
     }
-  ` ),
+  `),
 
   // uCount = noise scale, uSoftness.
-  dissolve: field( `
+  dissolve: field(`
     float field( vec2 uv ) {
       vec2 p = uv * uCount;
       p.x *= uRatio;
       float n = fbm( p + uSeed );
       return clamp( ( n - 0.2 ) / 0.6, 0.0, 1.0 );
     }
-  ` ),
+  `),
 
   // uCount = coarsest cell count.
-  pixelate: warp( `
+  pixelate: warp(`
     vec4 transition( vec2 uv ) {
       float k = 1.0 - abs( 2.0 * uProgress - 1.0 );
       float cells = mix( uResolution.x, uCount, pow( k, 0.6 ) );
       vec2 q = ( floor( uv * vec2( cells, cells / uRatio ) ) + 0.5 ) / vec2( cells, cells / uRatio );
       return mix( getFrom( q ), getTo( q ), smoothstep( 0.4, 0.6, uProgress ) );
     }
-  ` ),
+  `),
 
   // uAmount = intensity, uCount = blocks across.
-  glitch: warp( `
+  glitch: warp(`
     vec4 transition( vec2 uv ) {
       float win = sin( uProgress * PI );
       float step_ = floor( uProgress * 24.0 );
@@ -407,20 +407,20 @@ export const TRANSITION_BODIES = {
       c.rgb = mix( c.rgb, edgeColor( hash( block ) ), hot );
       return c;
     }
-  ` ),
+  `),
 
   // uCount = strips, uAngle = strip direction, uSoftness.
-  blinds: field( `
+  blinds: field(`
     float field( vec2 uv ) {
       vec2 dir = vec2( cos( uAngle ), sin( uAngle ) );
       float t = dot( uv - 0.5, dir ) + 0.5;
       return fract( t * uCount );
     }
-  ` ),
+  `),
 
   // uCount = columns, uCount2 = rows, uAmount = stagger, uMode = motion
   // (0 flip, 1 shrink, 2 fall, 3 spin).
-  tiles: warp( `
+  tiles: warp(`
     vec4 transition( vec2 uv ) {
       vec2 grid = vec2( uCount, uCount2 );
       vec2 cell = floor( uv * grid );
@@ -473,10 +473,10 @@ export const TRANSITION_BODIES = {
       face.rgb += light * lp * uGlow * 0.5;
       return face;
     }
-  ` ),
+  `),
 
   // uCenter, uSoftness, uMode = 1 clockwise, uAngle = start angle.
-  radial: field( `
+  radial: field(`
     float field( vec2 uv ) {
       vec2 p = uv - uCenter;
       p.x *= uRatio;
@@ -486,10 +486,10 @@ export const TRANSITION_BODIES = {
       }
       return fract( a / TAU );
     }
-  ` ),
+  `),
 
   // uCount = rings, uAmount = amplitude, uCenter.
-  ripple: warp( `
+  ripple: warp(`
     vec4 transition( vec2 uv ) {
       vec2 p = uv - uCenter;
       p.x *= uRatio;
@@ -502,10 +502,10 @@ export const TRANSITION_BODIES = {
       float f = d / reach + 0.06 * uAmount * wave;
       return revealAt( at, f );
     }
-  ` ),
+  `),
 
   // uAmount = strength (turns at the centre), uCenter.
-  swirl: warp( `
+  swirl: warp(`
     vec4 transition( vec2 uv ) {
       vec2 p = uv - uCenter;
       p.x *= uRatio;
@@ -521,10 +521,10 @@ export const TRANSITION_BODIES = {
       c.rgb += edgeColor( uProgress ) * ring;
       return c;
     }
-  ` ),
+  `),
 
   // uMode = 0 horizontal, 1 vertical; uAmount = perspective.
-  cube: warp( `
+  cube: warp(`
     vec4 transition( vec2 uv ) {
       vec2 u = uMode < 0.5 ? uv : uv.yx;
       float t = uProgress;
@@ -549,10 +549,10 @@ export const TRANSITION_BODIES = {
       c.rgb += edgeColor( uProgress ) * edge;
       return c;
     }
-  ` ),
+  `),
 
   // uCount = columns: the outgoing picture melts down column by column.
-  doom: warp( `
+  doom: warp(`
     vec4 transition( vec2 uv ) {
       float col = floor( uv.x * uCount );
       float delay = hash( vec2( col, 1.0 ) ) * 0.4 + 0.15 * sin( col * 0.7 + uSeed );
@@ -566,11 +566,11 @@ export const TRANSITION_BODIES = {
       c.rgb += edgeColor( col / uCount + uProgress ) * lip;
       return c;
     }
-  ` ),
+  `),
 
   // A film burn: the field is noise, the frontier chars dark before it glows.
   // uCount = noise scale, uSoftness.
-  burn: warp( `
+  burn: warp(`
     vec4 transition( vec2 uv ) {
       vec2 p = uv * uCount;
       p.x *= uRatio;
@@ -587,19 +587,19 @@ export const TRANSITION_BODIES = {
       c.a = max( c.a, ember );
       return c;
     }
-  ` ),
+  `),
 
   // uSoftness, uMode = 1 inverted (dark first).
-  luma: field( `
+  luma: field(`
     float field( vec2 uv ) {
       vec4 c = getFrom( uv );
       float l = dot( c.rgb, vec3( 0.299, 0.587, 0.114 ) );
       return uMode > 0.5 ? l : 1.0 - l;
     }
-  ` ),
+  `),
 
   // uCount = strips, uAngle, uAmount = stagger: alternate strips wipe opposite ways.
-  slice: field( `
+  slice: field(`
     float field( vec2 uv ) {
       vec2 dir = vec2( cos( uAngle ), sin( uAngle ) );
       vec2 across = vec2( -dir.y, dir.x );
@@ -609,7 +609,7 @@ export const TRANSITION_BODIES = {
       float f = mix( along, 1.0 - along, odd );
       return f * ( 1.0 - uAmount * 0.7 ) + hash( vec2( strip, 2.0 ) ) * uAmount * 0.7;
     }
-  ` )
+  `),
 };
 
 const FIELD_WRAPPER_GLSL = `
@@ -622,40 +622,35 @@ const FIELD_WRAPPER_GLSL = `
  * The complete fragment source for one transition kind (an unknown kind
  * compiles as a fade, so a stale saved value still draws something).
  */
-export function fragmentSourceFor( kind ) {
-  const body = TRANSITION_BODIES[ kind ] ?? TRANSITION_BODIES.fade;
-  const effect = body.field
-    ? body.field + FIELD_WRAPPER_GLSL
-    : body.transition;
+export function fragmentSourceFor(kind) {
+  const body = TRANSITION_BODIES[kind] ?? TRANSITION_BODIES.fade;
+  const effect = body.field ? body.field + FIELD_WRAPPER_GLSL : body.transition;
 
   return PRELUDE_GLSL + effect + MAIN_GLSL;
 }
 
-const toRadians = ( degrees ) => ( Number( degrees ) || 0 ) * Math.PI / 180;
+const toRadians = (degrees) => ((Number(degrees) || 0) * Math.PI) / 180;
 
-const centerOf = ( center ) => [
-  Number.isFinite( center?.x ) ? center.x : 0.5,
-  Number.isFinite( center?.y ) ? center.y : 0.5
-];
+const centerOf = (center) => [Number.isFinite(center?.x) ? center.x : 0.5, Number.isFinite(center?.y) ? center.y : 0.5];
 
 const SHAPE_MODES = {
   circle: 0,
   diamond: 1,
   square: 2,
-  star: 3
+  star: 3,
 };
 
 const PUSH_MODES = {
   push: 0,
   cover: 1,
-  reveal: 2
+  reveal: 2,
 };
 
 const TILE_MODES = {
   flip: 0,
   shrink: 1,
   fall: 2,
-  spin: 3
+  spin: 3,
 };
 
 /**
@@ -664,198 +659,103 @@ const TILE_MODES = {
  *
  * @param {object} [effect] a SequenceEffectSchema value
  */
-export function effectUniforms( effect = {} ) {
+export function effectUniforms(effect = {}) {
   const uniforms = {
-    uCenter: [
-      0.5,
-      0.5
-    ],
+    uCenter: [0.5, 0.5],
     uAngle: 0,
     uSoftness: 0.05,
     uCount: 8,
     uCount2: 8,
     uAmount: 0.5,
     uSeed: 7,
-    uMode: 0
+    uMode: 0,
   };
 
-  const num = (
-    value, fallback
-  ) => ( Number.isFinite( Number( value ) ) ? Number( value ) : fallback );
+  const num = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 
-  switch ( effect.kind ) {
+  switch (effect.kind) {
     case "flash":
-      uniforms.uAmount = num(
-        effect.intensity,
-        0.85
-      );
+      uniforms.uAmount = num(effect.intensity, 0.85);
       break;
     case "wipe":
-      uniforms.uAngle = toRadians( effect.angle );
-      uniforms.uSoftness = num(
-        effect.softness,
-        0.08
-      );
+      uniforms.uAngle = toRadians(effect.angle);
+      uniforms.uSoftness = num(effect.softness, 0.08);
       break;
     case "iris":
-      uniforms.uMode = SHAPE_MODES[ effect.shape ] ?? 0;
-      uniforms.uCenter = centerOf( effect.center );
-      uniforms.uSoftness = num(
-        effect.softness,
-        0.05
-      );
+      uniforms.uMode = SHAPE_MODES[effect.shape] ?? 0;
+      uniforms.uCenter = centerOf(effect.center);
+      uniforms.uSoftness = num(effect.softness, 0.05);
       break;
     case "push":
-      uniforms.uAngle = toRadians( effect.angle );
-      uniforms.uMode = PUSH_MODES[ effect.mode ] ?? 0;
+      uniforms.uAngle = toRadians(effect.angle);
+      uniforms.uMode = PUSH_MODES[effect.mode] ?? 0;
       break;
     case "zoom":
       uniforms.uMode = effect.direction === "out" ? 1 : 0;
-      uniforms.uAmount = num(
-        effect.amount,
-        0.6
-      );
-      uniforms.uCenter = centerOf( effect.center );
+      uniforms.uAmount = num(effect.amount, 0.6);
+      uniforms.uCenter = centerOf(effect.center);
       break;
     case "dissolve":
-      uniforms.uCount = num(
-        effect.scale,
-        8
-      );
-      uniforms.uSoftness = num(
-        effect.softness,
-        0.15
-      );
-      uniforms.uSeed = num(
-        effect.seed,
-        7
-      );
+      uniforms.uCount = num(effect.scale, 8);
+      uniforms.uSoftness = num(effect.softness, 0.15);
+      uniforms.uSeed = num(effect.seed, 7);
       break;
     case "pixelate":
-      uniforms.uCount = num(
-        effect.cells,
-        24
-      );
+      uniforms.uCount = num(effect.cells, 24);
       break;
     case "glitch":
-      uniforms.uAmount = num(
-        effect.intensity,
-        0.7
-      );
-      uniforms.uCount = num(
-        effect.blocks,
-        12
-      );
-      uniforms.uSeed = num(
-        effect.seed,
-        7
-      );
+      uniforms.uAmount = num(effect.intensity, 0.7);
+      uniforms.uCount = num(effect.blocks, 12);
+      uniforms.uSeed = num(effect.seed, 7);
       break;
     case "blinds":
-      uniforms.uCount = num(
-        effect.count,
-        8
-      );
-      uniforms.uAngle = toRadians( effect.angle ?? 90 );
-      uniforms.uSoftness = num(
-        effect.softness,
-        0.05
-      );
+      uniforms.uCount = num(effect.count, 8);
+      uniforms.uAngle = toRadians(effect.angle ?? 90);
+      uniforms.uSoftness = num(effect.softness, 0.05);
       break;
     case "tiles":
-      uniforms.uCount = num(
-        effect.columns,
-        6
-      );
-      uniforms.uCount2 = num(
-        effect.rows,
-        8
-      );
-      uniforms.uAmount = num(
-        effect.stagger,
-        0.6
-      );
-      uniforms.uMode = TILE_MODES[ effect.motion ] ?? 0;
-      uniforms.uSeed = num(
-        effect.seed,
-        7
-      );
+      uniforms.uCount = num(effect.columns, 6);
+      uniforms.uCount2 = num(effect.rows, 8);
+      uniforms.uAmount = num(effect.stagger, 0.6);
+      uniforms.uMode = TILE_MODES[effect.motion] ?? 0;
+      uniforms.uSeed = num(effect.seed, 7);
       break;
     case "radial":
-      uniforms.uCenter = centerOf( effect.center );
-      uniforms.uSoftness = num(
-        effect.softness,
-        0.04
-      );
+      uniforms.uCenter = centerOf(effect.center);
+      uniforms.uSoftness = num(effect.softness, 0.04);
       uniforms.uMode = effect.clockwise === false ? 0 : 1;
-      uniforms.uAngle = toRadians( effect.startAngle );
+      uniforms.uAngle = toRadians(effect.startAngle);
       break;
     case "ripple":
-      uniforms.uCount = num(
-        effect.rings,
-        10
-      );
-      uniforms.uAmount = num(
-        effect.amplitude,
-        0.3
-      );
-      uniforms.uCenter = centerOf( effect.center );
+      uniforms.uCount = num(effect.rings, 10);
+      uniforms.uAmount = num(effect.amplitude, 0.3);
+      uniforms.uCenter = centerOf(effect.center);
       break;
     case "swirl":
-      uniforms.uAmount = num(
-        effect.strength,
-        1.5
-      );
-      uniforms.uCenter = centerOf( effect.center );
+      uniforms.uAmount = num(effect.strength, 1.5);
+      uniforms.uCenter = centerOf(effect.center);
       break;
     case "cube":
       uniforms.uMode = effect.axis === "vertical" ? 1 : 0;
-      uniforms.uAmount = num(
-        effect.perspective,
-        0.4
-      );
+      uniforms.uAmount = num(effect.perspective, 0.4);
       break;
     case "doom":
-      uniforms.uCount = num(
-        effect.columns,
-        40
-      );
-      uniforms.uSeed = num(
-        effect.seed,
-        7
-      );
+      uniforms.uCount = num(effect.columns, 40);
+      uniforms.uSeed = num(effect.seed, 7);
       break;
     case "burn":
-      uniforms.uCount = num(
-        effect.scale,
-        6
-      );
-      uniforms.uSoftness = num(
-        effect.softness,
-        0.25
-      );
-      uniforms.uSeed = num(
-        effect.seed,
-        7
-      );
+      uniforms.uCount = num(effect.scale, 6);
+      uniforms.uSoftness = num(effect.softness, 0.25);
+      uniforms.uSeed = num(effect.seed, 7);
       break;
     case "luma":
-      uniforms.uSoftness = num(
-        effect.softness,
-        0.1
-      );
+      uniforms.uSoftness = num(effect.softness, 0.1);
       uniforms.uMode = effect.invert ? 1 : 0;
       break;
     case "slice":
-      uniforms.uCount = num(
-        effect.count,
-        10
-      );
-      uniforms.uAngle = toRadians( effect.angle );
-      uniforms.uAmount = num(
-        effect.stagger,
-        0.5
-      );
+      uniforms.uCount = num(effect.count, 10);
+      uniforms.uAngle = toRadians(effect.angle);
+      uniforms.uAmount = num(effect.stagger, 0.5);
       break;
     default:
       break;
@@ -865,4 +765,4 @@ export function effectUniforms( effect = {} ) {
 }
 
 /** The kinds this catalogue can draw, in declaration order. */
-export const TRANSITION_KINDS = Object.keys( TRANSITION_BODIES );
+export const TRANSITION_KINDS = Object.keys(TRANSITION_BODIES);

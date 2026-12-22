@@ -6,15 +6,9 @@
  * are fully transparent to step keys and labels.
  */
 
-import type {
-  RecordingProgressionSteps
-} from "@/types/recording.types";
-import type {
-  SlideOption
-} from "@/types/sketch.types";
-import {
-  indexToLetters
-} from "@/utils/slideNaming";
+import type { RecordingProgressionSteps } from "@/types/recording.types";
+import type { SlideOption } from "@/types/sketch.types";
+import { indexToLetters } from "@/utils/slideNaming";
 
 export interface StepDefinition {
   key: string;
@@ -38,14 +32,14 @@ export const RECORDING_STEPS = {
     label: "Launching browser",
     order: 1,
     section: "recording" as const,
-    shared: true
+    shared: true,
   },
   ENCODING: {
     key: "encoding",
     label: "Encoding video",
     order: 2,
-    section: "recording" as const
-  }
+    section: "recording" as const,
+  },
 } satisfies Record<string, StepDefinition>;
 
 export const UPLOAD_STEPS = {
@@ -53,67 +47,53 @@ export const UPLOAD_STEPS = {
     key: "archiving",
     label: "Archiving",
     order: 1,
-    section: "uploading" as const
+    section: "uploading" as const,
   },
   S3: {
     key: "s3",
     label: "Uploading to S3",
     order: 2,
-    section: "uploading" as const
-  }
+    section: "uploading" as const,
+  },
 } satisfies Record<string, StepDefinition>;
 
 export const ALL_STEPS = {
   ...RECORDING_STEPS,
-  ...UPLOAD_STEPS
+  ...UPLOAD_STEPS,
 } satisfies Record<string, StepDefinition>;
 
 // ─── Lookup helpers ───────────────────────────────────────────────────────────
 
 /** Map of step key → label, built from the definitions above */
-export const STEP_LABEL_MAP: Record<string, string> = Object.values( ALL_STEPS ).reduce(
-  (
-    acc, step
-  ) => {
-    acc[ step.key ] = step.label;
+export const STEP_LABEL_MAP: Record<string, string> = Object.values(ALL_STEPS).reduce(
+  (acc, step) => {
+    acc[step.key] = step.label;
     return acc;
   },
-  {} as Record<string, string>
+  {} as Record<string, string>,
 );
 
 /** Returns the human-readable label for a step key, falling back to the key itself */
-export function getStepLabel( stepKey: string ): string {
-  return STEP_LABEL_MAP[ stepKey ] ?? stepKey;
+export function getStepLabel(stepKey: string): string {
+  return STEP_LABEL_MAP[stepKey] ?? stepKey;
 }
 
 // ─── Path builders ────────────────────────────────────────────────────────────
 
-export function buildStepPath( ...parts: ( string | number )[] ): string {
-  return parts.join( "." );
+export function buildStepPath(...parts: (string | number)[]): string {
+  return parts.join(".");
 }
 
-export function buildRecordingStepPath( stepKey: string ): string {
-  return buildStepPath(
-    "recording",
-    stepKey
-  );
+export function buildRecordingStepPath(stepKey: string): string {
+  return buildStepPath("recording", stepKey);
 }
 
-export function buildSlideStepPath(
-  slideIndex: number, stepKey: string
-): string {
-  return buildStepPath(
-    "recording",
-    `slide-${ slideIndex }`,
-    stepKey
-  );
+export function buildSlideStepPath(slideIndex: number, stepKey: string): string {
+  return buildStepPath("recording", `slide-${slideIndex}`, stepKey);
 }
 
-export function buildUploadStepPath( stepKey: string ): string {
-  return buildStepPath(
-    "uploading",
-    stepKey
-  );
+export function buildUploadStepPath(stepKey: string): string {
+  return buildStepPath("uploading", stepKey);
 }
 
 // ─── UI State resolver ────────────────────────────────────────────────────────
@@ -151,11 +131,11 @@ export interface ProgressionUIState {
   flatSteps: FlatStepUI[];
 }
 
-function stepStatus( percentage: number ): StepUIStatus {
-  if ( percentage >= 100 ) {
+function stepStatus(percentage: number): StepUIStatus {
+  if (percentage >= 100) {
     return "completed";
   }
-  if ( percentage > 0 ) {
+  if (percentage > 0) {
     return "active";
   }
   return "pending";
@@ -171,170 +151,151 @@ function stepStatus( percentage: number ): StepUIStatus {
 export function resolveProgressionUIState(
   recordingSteps: RecordingProgressionSteps,
   currentSlideIndex: number | undefined,
-  slideOptions: SlideOption[] | undefined
+  slideOptions: SlideOption[] | undefined,
 ): ProgressionUIState {
-  const rec = ( recordingSteps.recording as any );
-  const uploading = ( recordingSteps.uploading as any );
+  const rec = recordingSteps.recording as any;
+  const uploading = recordingSteps.uploading as any;
   const recSteps: Record<string, any> = rec?.steps ?? {};
 
   // ── Detect multi-slide ──────────────────────────────────────────────────
-  const slideKeys = Object.keys( recSteps )
-    .filter( ( k ) => k.startsWith( "slide-" ) )
+  const slideKeys = Object.keys(recSteps)
+    .filter((k) => k.startsWith("slide-"))
     .sort();
   const isMultiSlide = slideKeys.length > 0;
 
   // ── Shared leading steps (non-slide entries in recording section) ────────
   // Walk in definition order so the display order matches the config
-  const sharedLeadingSteps: FlatStepUI[] = Object.values( RECORDING_STEPS )
-    .filter( ( def ) => ( def as StepDefinition ).shared && recSteps[ def.key ] !== undefined )
-    .sort( (
-      a, b
-    ) => a.order - b.order )
-    .map( ( def ) => {
-      const pct: number = recSteps[ def.key ]?.percentage ?? 0;
+  const sharedLeadingSteps: FlatStepUI[] = Object.values(RECORDING_STEPS)
+    .filter((def) => (def as StepDefinition).shared && recSteps[def.key] !== undefined)
+    .sort((a, b) => a.order - b.order)
+    .map((def) => {
+      const pct: number = recSteps[def.key]?.percentage ?? 0;
 
       return {
         key: def.key,
         label: def.label,
         percentage: pct,
-        status: stepStatus( pct )
+        status: stepStatus(pct),
       };
-    } );
+    });
 
   // ── Flat steps for single recordings ────────────────────────────────────
   // Walk all non-slide entries in the recording section, then uploading
   const flatSteps: FlatStepUI[] = [];
 
   // recording section — ordered by definition
-  Object.values( RECORDING_STEPS )
-    .filter( ( def ) => recSteps[ def.key ] !== undefined )
-    .sort( (
-      a, b
-    ) => a.order - b.order )
-    .forEach( ( def ) => {
-      const pct: number = recSteps[ def.key ]?.percentage ?? 0;
+  Object.values(RECORDING_STEPS)
+    .filter((def) => recSteps[def.key] !== undefined)
+    .sort((a, b) => a.order - b.order)
+    .forEach((def) => {
+      const pct: number = recSteps[def.key]?.percentage ?? 0;
 
-      flatSteps.push( {
+      flatSteps.push({
         key: def.key,
         label: def.label,
         percentage: pct,
-        status: stepStatus( pct )
-      } );
-    } );
+        status: stepStatus(pct),
+      });
+    });
 
   // uploading section — flat percentage or nested steps
-  if ( uploading ) {
-    if ( uploading.steps ) {
-      Object.values( UPLOAD_STEPS )
-        .filter( ( def ) => uploading.steps[ def.key ] !== undefined )
-        .sort( (
-          a, b
-        ) => a.order - b.order )
-        .forEach( ( def ) => {
-          const pct: number = uploading.steps[ def.key ]?.percentage ?? 0;
+  if (uploading) {
+    if (uploading.steps) {
+      Object.values(UPLOAD_STEPS)
+        .filter((def) => uploading.steps[def.key] !== undefined)
+        .sort((a, b) => a.order - b.order)
+        .forEach((def) => {
+          const pct: number = uploading.steps[def.key]?.percentage ?? 0;
 
-          flatSteps.push( {
+          flatSteps.push({
             key: def.key,
             label: def.label,
             percentage: pct,
-            status: stepStatus( pct )
-          } );
-        } );
-    } else if ( typeof uploading.percentage === "number" ) {
-      flatSteps.push( {
+            status: stepStatus(pct),
+          });
+        });
+    } else if (typeof uploading.percentage === "number") {
+      flatSteps.push({
         key: "uploading",
         label: "Uploading",
         percentage: uploading.percentage,
-        status: stepStatus( uploading.percentage )
-      } );
+        status: stepStatus(uploading.percentage),
+      });
     }
   }
 
   // ── Per-slide rows ───────────────────────────────────────────────────────
-  const slides: SlideUI[] = slideKeys.map( (
-    key, idx
-  ) => {
-    const ss: Record<string, any> = recSteps[ key ]?.steps ?? {};
+  const slides: SlideUI[] = slideKeys.map((key, idx) => {
+    const ss: Record<string, any> = recSteps[key]?.steps ?? {};
 
     // Sub-steps ordered by definition
-    const subSteps: FlatStepUI[] = Object.values( RECORDING_STEPS )
-      .filter( ( def ) => !( def as StepDefinition ).shared && ss[ def.key ] !== undefined )
-      .sort( (
-        a, b
-      ) => a.order - b.order )
-      .map( ( def ) => {
-        const pct: number = ss[ def.key ]?.percentage ?? 0;
+    const subSteps: FlatStepUI[] = Object.values(RECORDING_STEPS)
+      .filter((def) => !(def as StepDefinition).shared && ss[def.key] !== undefined)
+      .sort((a, b) => a.order - b.order)
+      .map((def) => {
+        const pct: number = ss[def.key]?.percentage ?? 0;
 
         return {
           key: def.key,
           label: def.label,
           percentage: pct,
-          status: stepStatus( pct )
+          status: stepStatus(pct),
         };
-      } );
+      });
 
     // Also include any unknown sub-steps not in the config (future-proof)
-    Object.keys( ss ).forEach( ( subKey ) => {
-      if ( !subSteps.find( ( s ) => s.key === subKey ) ) {
-        const pct: number = ss[ subKey ]?.percentage ?? 0;
+    Object.keys(ss).forEach((subKey) => {
+      if (!subSteps.find((s) => s.key === subKey)) {
+        const pct: number = ss[subKey]?.percentage ?? 0;
 
-        subSteps.push( {
+        subSteps.push({
           key: subKey,
-          label: getStepLabel( subKey ),
+          label: getStepLabel(subKey),
           percentage: pct,
-          status: stepStatus( pct )
-        } );
+          status: stepStatus(pct),
+        });
       }
-    } );
+    });
 
     const aggregate =
-      subSteps.length === 0
-        ? 0
-        : Math.round( subSteps.reduce(
-          (
-            sum, s
-          ) => sum + s.percentage,
-          0
-        ) / subSteps.length );
+      subSteps.length === 0 ? 0 : Math.round(subSteps.reduce((sum, s) => sum + s.percentage, 0) / subSteps.length);
 
     let status: StepUIStatus = "pending";
 
-    if ( currentSlideIndex !== undefined ) {
-      if ( idx < currentSlideIndex ) {
+    if (currentSlideIndex !== undefined) {
+      if (idx < currentSlideIndex) {
         status = "completed";
-      } else if ( idx === currentSlideIndex ) {
+      } else if (idx === currentSlideIndex) {
         status = "active";
       }
     }
 
     return {
       index: idx,
-      name: slideOptions?.[ idx ]?.name ?? indexToLetters( idx ),
+      name: slideOptions?.[idx]?.name ?? indexToLetters(idx),
       status,
       aggregate,
-      subSteps
+      subSteps,
     };
-  } );
+  });
 
   // ── Shared trailing steps (uploading section for multi-slide) ────────────
   const sharedTrailingSteps: FlatStepUI[] = [];
 
-  if ( uploading?.steps ) {
-    Object.values( UPLOAD_STEPS )
-      .filter( ( def ) => uploading.steps[ def.key ] !== undefined )
-      .sort( (
-        a, b
-      ) => a.order - b.order )
-      .forEach( ( def ) => {
-        const pct: number = uploading.steps[ def.key ]?.percentage ?? 0;
+  if (uploading?.steps) {
+    Object.values(UPLOAD_STEPS)
+      .filter((def) => uploading.steps[def.key] !== undefined)
+      .sort((a, b) => a.order - b.order)
+      .forEach((def) => {
+        const pct: number = uploading.steps[def.key]?.percentage ?? 0;
 
-        sharedTrailingSteps.push( {
+        sharedTrailingSteps.push({
           key: def.key,
           label: def.label,
           percentage: pct,
-          status: stepStatus( pct )
-        } );
-      } );
+          status: stepStatus(pct),
+        });
+      });
   }
 
   // ── Current label ────────────────────────────────────────────────────────
@@ -347,7 +308,7 @@ export function resolveProgressionUIState(
     isMultiSlide,
     currentSlideIndex,
     slideOptions,
-    uploading
+    uploading,
   );
 
   return {
@@ -356,7 +317,7 @@ export function resolveProgressionUIState(
     sharedLeadingSteps,
     slides,
     sharedTrailingSteps,
-    flatSteps
+    flatSteps,
   };
 }
 
@@ -368,46 +329,46 @@ function resolveCurrentLabel(
   isMultiSlide: boolean,
   currentSlideIndex: number | undefined,
   slideOptions: SlideOption[] | undefined,
-  uploading: any
+  uploading: any,
 ): string {
-  if ( isMultiSlide ) {
+  if (isMultiSlide) {
     // Check shared leading steps first
-    const activeLeading = sharedLeadingSteps.find( ( s ) => s.status !== "completed" );
+    const activeLeading = sharedLeadingSteps.find((s) => s.status !== "completed");
 
-    if ( activeLeading ) {
+    if (activeLeading) {
       return activeLeading.label;
     }
 
     // Check active slide sub-steps
-    if ( currentSlideIndex !== undefined ) {
-      const activeSlide = slides[ currentSlideIndex ];
+    if (currentSlideIndex !== undefined) {
+      const activeSlide = slides[currentSlideIndex];
 
-      if ( activeSlide ) {
-        const activeSub = activeSlide.subSteps.find( ( s ) => s.status !== "completed" );
+      if (activeSlide) {
+        const activeSub = activeSlide.subSteps.find((s) => s.status !== "completed");
 
-        if ( activeSub ) {
-          return `${ activeSlide.name } — ${ activeSub.label }`;
+        if (activeSub) {
+          return `${activeSlide.name} — ${activeSub.label}`;
         }
       }
     }
 
     // Check trailing (upload) steps
-    const activeTrailing = sharedTrailingSteps.find( ( s ) => s.status !== "completed" );
+    const activeTrailing = sharedTrailingSteps.find((s) => s.status !== "completed");
 
-    if ( activeTrailing ) {
+    if (activeTrailing) {
       return activeTrailing.label;
     }
   } else {
     // Single recording: walk flat steps in order
-    const activeFlat = flatSteps.find( ( s ) => s.status !== "completed" );
+    const activeFlat = flatSteps.find((s) => s.status !== "completed");
 
-    if ( activeFlat ) {
+    if (activeFlat) {
       return activeFlat.label;
     }
   }
 
   // Fallback for flat uploading (no nested steps)
-  if ( uploading && typeof uploading.percentage === "number" && uploading.percentage < 100 ) {
+  if (uploading && typeof uploading.percentage === "number" && uploading.percentage < 100) {
     return "Uploading";
   }
 

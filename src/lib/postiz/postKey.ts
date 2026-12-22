@@ -20,18 +20,15 @@ export const REEL_HOST_KEY = "p5/empty-sketch";
 const SEPARATOR = "@";
 const STAGED_KEY = "sketchbook.publish.reel";
 
-export function reelPostKey( proposalKey: string ): string {
-  return `${ REEL_HOST_KEY }${ SEPARATOR }${ proposalKey }`;
+export function reelPostKey(proposalKey: string): string {
+  return `${REEL_HOST_KEY}${SEPARATOR}${proposalKey}`;
 }
 
 /** The sketch a post key belongs to: `p5/empty-sketch@series:p5/materials` → `p5/empty-sketch`. Pure. */
-export function sketchOfPostKey( key: string ): string {
-  const cut = key.indexOf( SEPARATOR );
+export function sketchOfPostKey(key: string): string {
+  const cut = key.indexOf(SEPARATOR);
 
-  return cut < 0 ? key : key.slice(
-    0,
-    cut
-  );
+  return cut < 0 ? key : key.slice(0, cut);
 }
 
 /**
@@ -39,10 +36,8 @@ export function sketchOfPostKey( key: string ): string {
  * built on the empty host (a reel, a recap, a campaign's reel or its words
  * card) — one of its own. Pure.
  */
-export function postKeyOfProposal( proposal: { key: string;
-  sketchKey: string;
-  reel?: unknown } ): string {
-  return proposal.reel || proposal.sketchKey === REEL_HOST_KEY ? reelPostKey( proposal.key ) : proposal.sketchKey;
+export function postKeyOfProposal(proposal: { key: string; sketchKey: string; reel?: unknown }): string {
+  return proposal.reel || proposal.sketchKey === REEL_HOST_KEY ? reelPostKey(proposal.key) : proposal.sketchKey;
 }
 
 let current: string | null = null;
@@ -58,16 +53,13 @@ function session(): Storage | null {
 }
 
 function tell(): void {
-  listeners.forEach( ( listener ) => listener() );
+  listeners.forEach((listener) => listener());
 }
 
 /** Say which reel the host is about to open on — taken once by its page. */
-export function stageReel( proposalKey: string ): void {
+export function stageReel(proposalKey: string): void {
   try {
-    session()?.setItem(
-      STAGED_KEY,
-      proposalKey
-    );
+    session()?.setItem(STAGED_KEY, proposalKey);
   } catch {
     // No storage: the reel shares the host's own draft, as before.
   }
@@ -78,8 +70,8 @@ export function currentReel(): string | null {
   return current;
 }
 
-export function setCurrentReel( proposalKey: string | null ): void {
-  if ( current !== proposalKey ) {
+export function setCurrentReel(proposalKey: string | null): void {
+  if (current !== proposalKey) {
     current = proposalKey;
     tell();
   }
@@ -90,46 +82,43 @@ export function setCurrentReel( proposalKey: string | null ): void {
  * cleanup — the reel is forgotten when the page really leaves (a development
  * double mount leaves and comes back at once, and must keep it).
  */
-export function mountReel( sketchKey: string ): () => void {
+export function mountReel(sketchKey: string): () => void {
   const store = session();
   let staged: string | null = null;
 
   try {
-    staged = store?.getItem( STAGED_KEY ) ?? null;
-    store?.removeItem( STAGED_KEY );
+    staged = store?.getItem(STAGED_KEY) ?? null;
+    store?.removeItem(STAGED_KEY);
   } catch {
     // Nothing staged.
   }
 
   mounted += 1;
-  if ( sketchKey !== REEL_HOST_KEY ) {
-    setCurrentReel( null );
-  } else if ( staged ) {
-    setCurrentReel( staged );
+  if (sketchKey !== REEL_HOST_KEY) {
+    setCurrentReel(null);
+  } else if (staged) {
+    setCurrentReel(staged);
   }
 
   return () => {
     mounted -= 1;
-    setTimeout(
-      () => {
-        if ( mounted === 0 ) {
-          setCurrentReel( null );
-        }
-      },
-      0
-    );
+    setTimeout(() => {
+      if (mounted === 0) {
+        setCurrentReel(null);
+      }
+    }, 0);
   };
 }
 
 /** The key the page's post is kept under: the sketch's, or the reel's it shows. */
-export function activePostKey( sketchKey: string ): string {
-  return sketchKey === REEL_HOST_KEY && current ? reelPostKey( current ) : sketchKey;
+export function activePostKey(sketchKey: string): string {
+  return sketchKey === REEL_HOST_KEY && current ? reelPostKey(current) : sketchKey;
 }
 
-export function subscribeReel( listener: () => void ): () => void {
-  listeners.add( listener );
+export function subscribeReel(listener: () => void): () => void {
+  listeners.add(listener);
 
   return () => {
-    listeners.delete( listener );
+    listeners.delete(listener);
   };
 }

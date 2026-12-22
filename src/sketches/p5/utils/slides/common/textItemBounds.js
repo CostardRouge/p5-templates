@@ -1,6 +1,4 @@
-import {
-  reportItemBounds
-} from "./itemBoundsRegistry.js";
+import { reportItemBounds } from "./itemBoundsRegistry.js";
 
 // ── Where a text-shaped content item's glyphs VISIBLY are ──────────────────
 // `string.write` lays text out inside a rect-mode box — (x, y) plus the layout
@@ -32,7 +30,7 @@ import {
  *                                           multi-line text, whose lines the
  *                                           font measures as a single run.
  */
-export default function reportTextItemBounds( {
+export default function reportTextItemBounds({
   text,
   box,
   x,
@@ -42,43 +40,31 @@ export default function reportTextItemBounds( {
   size,
   horizontalAlign = "center",
   verticalAlign = "baseline",
-  measureLine
-} ) {
+  measureLine,
+}) {
   // Nothing drawn (empty string / missing font) → no grab zone to report.
-  if ( !text ) {
+  if (!text) {
     return;
   }
 
-  const lines = String( text ).split( "\n" );
+  const lines = String(text).split("\n");
 
   // Width/height from the font's measured bounds (clamped to the layout box —
   // word-wrap never draws wider than it). A multi-line string measures as ONE
   // run: too wide and a single line tall, so measure the longest line instead
   // whenever the caller can, and stack the lines vertically.
-  const measured = lines.length > 1 && measureLine
-    ? Math.max( ...lines.map( ( line ) => measureLine( line ) ) )
-    : box?.w ?? layoutWidth;
+  const measured =
+    lines.length > 1 && measureLine ? Math.max(...lines.map((line) => measureLine(line))) : (box?.w ?? layoutWidth);
 
-  const glyphW = Math.min(
-    Math.max(
-      measured,
-      size
-    ),
-    layoutWidth
-  );
-  const glyphH = Math.min(
-    Math.max(
-      box?.h ?? size,
-      size * lines.length
-    ),
-    layoutHeight
-  );
+  const glyphW = Math.min(Math.max(measured, size), layoutWidth);
+  const glyphH = Math.min(Math.max(box?.h ?? size, size * lines.length), layoutHeight);
 
-  const left = horizontalAlign === "left"
-    ? x
-    : horizontalAlign === "right"
-      ? x + layoutWidth - glyphW
-      : x + ( layoutWidth - glyphW ) / 2;
+  const left =
+    horizontalAlign === "left"
+      ? x
+      : horizontalAlign === "right"
+        ? x + layoutWidth - glyphW
+        : x + (layoutWidth - glyphW) / 2;
 
   // Vertical: rect-mode CENTER/BOTTOM/TOP place the glyphs inside the box;
   // BASELINE is not honoured in rect mode and behaves like TOP, but older p5
@@ -87,9 +73,9 @@ export default function reportTextItemBounds( {
   let top;
   let boundsH = glyphH;
 
-  switch ( verticalAlign ) {
+  switch (verticalAlign) {
     case "center":
-      top = y + ( layoutHeight - glyphH ) / 2;
+      top = y + (layoutHeight - glyphH) / 2;
       break;
     case "bottom":
       top = y + layoutHeight - glyphH;
@@ -103,10 +89,5 @@ export default function reportTextItemBounds( {
       break;
   }
 
-  reportItemBounds(
-    left,
-    top,
-    glyphW,
-    boundsH
-  );
+  reportItemBounds(left, top, glyphW, boundsH);
 }

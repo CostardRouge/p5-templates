@@ -1,23 +1,12 @@
-import React, {
-  useState
-} from "react";
-import {
-  checkBrowserRecordingSupport
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/CaptureActions/utils/checkBrowserRecordingSupport";
+import React, { useState } from "react";
+import { checkBrowserRecordingSupport } from "@/components/ClientProcessingSketch/components/SketchOptions/components/CaptureActions/utils/checkBrowserRecordingSupport";
 
 export default function useBrowserRecordingSupported() {
-  const [
-    isBrowserRecordingSupported,
-    setIsBrowserRecordingSupported
-  ] =
-    useState<boolean>( false );
+  const [isBrowserRecordingSupported, setIsBrowserRecordingSupported] = useState<boolean>(false);
 
-  React.useEffect(
-    () => {
-      setIsBrowserRecordingSupported( checkBrowserRecordingSupport() );
-    },
-    []
-  );
+  React.useEffect(() => {
+    setIsBrowserRecordingSupported(checkBrowserRecordingSupport());
+  }, []);
 
   return isBrowserRecordingSupported;
 }

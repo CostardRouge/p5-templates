@@ -1,10 +1,5 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
-import {
-  housePaletteField
-} from "@/p5/utils/palettes.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
+import { housePaletteField } from "@/p5/utils/palettes.js";
 
 export const formValues = {
   mode: {
@@ -19,7 +14,7 @@ export const formValues = {
     // Same idea for `chase` mode, but each point lerps toward its NEWER
     // neighbour (the newest follows the live anchor) so the chain collapses
     // ALONG the recorded path instead of jumping straight to the anchor.
-    chaseSpeed: 0.12
+    chaseSpeed: 0.12,
   },
 
   // A virtual orbit source is on by default so the sketch animates immediately
@@ -37,26 +32,26 @@ export const formValues = {
         ...interactionFormValues.vision.hands,
         landmarks: {
           fingertips: true,
-          palm: true
-        }
+          palm: true,
+        },
       },
       fingers: {
         ...interactionFormValues.vision.fingers,
-        enabled: true
-      }
+        enabled: true,
+      },
     },
     orbit: {
       ...interactionFormValues.orbit,
       enabled: false,
-      count: 6
-    }
+      count: 6,
+    },
   },
 
   curve: {
     method: "chaikin" as "chaikin" | "catmull-rom" | "quadratic",
     iterations: 6,
     closed: false,
-    tension: 5
+    tension: 5,
   },
 
   stroke: {
@@ -77,48 +72,28 @@ export const formValues = {
     hueSpread: 2,
     hueOffset: 0,
     hueEasing: "linear",
-    gradient: true
+    gradient: true,
   },
 
   overlay: {
     polygon: {
       show: true,
       weight: 2,
-      color: [
-        255,
-        255,
-        255,
-        90
-      ] as number[],
+      color: [255, 255, 255, 90] as number[],
       dashed: true,
       dash: 14,
-      gap: 10
+      gap: 10,
     },
     points: {
       show: true,
       size: 16,
       coreRatio: 0.5,
-      color: [
-        255,
-        255,
-        255,
-        255
-      ] as number[],
-      coreColor: [
-        10,
-        10,
-        14,
-        255
-      ] as number[]
-    }
+      color: [255, 255, 255, 255] as number[],
+      coreColor: [10, 10, 14, 255] as number[],
+    },
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ] as number[]
+  backgroundColor: [0, 0, 0, 255] as number[],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -132,58 +107,58 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Live (spline through each entity)",
-            value: "live"
+            value: "live",
           },
           {
             label: "Trail (draw in the air)",
-            value: "trail"
+            value: "trail",
           },
           {
             label: "Recall (trail that gathers back when still)",
-            value: "recall"
+            value: "recall",
           },
           {
             label: "Chase (trail that retracts along its own path)",
-            value: "chase"
-          }
-        ]
+            value: "chase",
+          },
+        ],
       },
       smoothing: {
         label: "Smoothing (anti-jitter)",
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.05
+        step: 0.05,
       },
       maxPoints: {
         label: "Trail length (points)",
         component: "slider",
         min: 10,
         max: 300,
-        step: 5
+        step: 5,
       },
       minDistance: {
         label: "Trail point spacing (px)",
         component: "slider",
         min: 0,
         max: 40,
-        step: 1
+        step: 1,
       },
       recallSpeed: {
         label: "Recall speed (recall mode)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       chaseSpeed: {
         label: "Chase speed (chase mode)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   interaction: interactionFormConfiguration,
@@ -198,108 +173,106 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Chaikin (corner-cutting)",
-            value: "chaikin"
+            value: "chaikin",
           },
           {
             label: "Catmull-Rom (curveVertex)",
-            value: "catmull-rom"
+            value: "catmull-rom",
           },
           {
             label: "Quadratic (midpoints)",
-            value: "quadratic"
-          }
-        ]
+            value: "quadratic",
+          },
+        ],
       },
       iterations: {
         label: "Chaikin iterations",
         component: "slider",
         min: 0,
         max: 6,
-        step: 1
+        step: 1,
       },
       closed: {
         label: "Closed loop?",
-        component: "checkbox"
+        component: "checkbox",
       },
       tension: {
         label: "Catmull-Rom tension",
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
 
   stroke: {
     label: "Stroke",
     component: "nested-object",
     fields: {
-      palette: housePaletteField( [
-        "rainbow"
-      ] ),
+      palette: housePaletteField(["rainbow"]),
       weight: {
         label: "Weight (middle of the curve)",
         component: "slider",
         min: 1,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       weightStart: {
         label: "Weight × at start (Chaikin only)",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       weightEnd: {
         label: "Weight × at end (Chaikin only)",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       weightEasing: {
         label: "Weight taper easing",
-        component: "easing"
+        component: "easing",
       },
       glow: {
         label: "Glow layers",
         component: "slider",
         min: 0,
         max: 8,
-        step: 1
+        step: 1,
       },
       hueSpeed: {
         label: "Hue speed (over time)",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       hueSpread: {
         label: "Hue spread along path (Chaikin only)",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.05
+        step: 0.05,
       },
       hueOffset: {
         label: "Hue offset",
         component: "slider",
         min: -Math.PI,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       hueEasing: {
         label: "Hue spread easing",
-        component: "easing"
+        component: "easing",
       },
       gradient: {
         label: "Gradient along path (Chaikin only)",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
 
   overlay: {
@@ -312,38 +285,38 @@ export const formConfiguration: Record<string, any> = {
         fields: {
           show: {
             label: "Show raw polygon",
-            component: "checkbox"
+            component: "checkbox",
           },
           weight: {
             label: "Weight",
             component: "slider",
             min: 0.5,
             max: 12,
-            step: 0.5
+            step: 0.5,
           },
           color: {
             label: "Color",
-            component: "color"
+            component: "color",
           },
           dashed: {
             label: "Dashed?",
-            component: "checkbox"
+            component: "checkbox",
           },
           dash: {
             label: "Dash length",
             component: "slider",
             min: 1,
             max: 80,
-            step: 1
+            step: 1,
           },
           gap: {
             label: "Gap length",
             component: "slider",
             min: 0,
             max: 80,
-            step: 1
-          }
-        }
+            step: 1,
+          },
+        },
       },
       points: {
         label: "Points",
@@ -351,38 +324,38 @@ export const formConfiguration: Record<string, any> = {
         fields: {
           show: {
             label: "Show points",
-            component: "checkbox"
+            component: "checkbox",
           },
           size: {
             label: "Size (diameter)",
             component: "slider",
             min: 0,
             max: 60,
-            step: 0.5
+            step: 0.5,
           },
           coreRatio: {
             label: "Inner core ratio",
             component: "slider",
             min: 0,
             max: 1,
-            step: 0.02
+            step: 0.02,
           },
           color: {
             label: "Color",
-            component: "color"
+            component: "color",
           },
           coreColor: {
             label: "Inner core color",
-            component: "color"
-          }
-        }
-      }
-    }
+            component: "color",
+          },
+        },
+      },
+    },
   },
 
   backgroundColor: {
     component: "background",
     palette: "stroke/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

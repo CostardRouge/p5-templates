@@ -1,13 +1,11 @@
-import {
-  getTestVideoPath
-} from "@/utils/getTestVideoPaths";
+import { getTestVideoPath } from "@/utils/getTestVideoPaths";
 
 // Default values only
 export const formValues = {
   videos: [
     {
       id: "test-photos-zoom",
-      path: await getTestVideoPath( "photos-zoom" ),
+      path: await getTestVideoPath("photos-zoom"),
       params: {
         repeat: 1,
         speed: 1,
@@ -16,27 +14,19 @@ export const formValues = {
         scale: 1,
         posX: 0,
         posY: 0,
-        fit: "cover"
-      }
-    }
+        fit: "cover",
+      },
+    },
   ],
 
   cellSize: 8,
   glyph: "dot",
   colorMode: "mono",
-  monoColor: [
-    235,
-    235,
-    240
-  ],
+  monoColor: [235, 235, 240],
   dotScale: 0.6,
   invert: false,
 
-  backgroundColor: [
-    10,
-    10,
-    12
-  ]
+  backgroundColor: [10, 10, 12],
 };
 
 // UI configuration only
@@ -44,7 +34,7 @@ export const formConfiguration: Record<string, any> = {
   videos: {
     component: "asset-stack",
     kind: "videos",
-    label: "Videos"
+    label: "Videos",
   },
 
   cellSize: {
@@ -52,7 +42,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Cell size (px)",
     min: 4,
     max: 64,
-    step: 1
+    step: 1,
   },
 
   glyph: {
@@ -61,17 +51,17 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Dot",
-        value: "dot"
+        value: "dot",
       },
       {
         label: "Square",
-        value: "square"
+        value: "square",
       },
       {
         label: "ASCII",
-        value: "ascii"
-      }
-    ]
+        value: "ascii",
+      },
+    ],
   },
 
   colorMode: {
@@ -80,18 +70,18 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Mono",
-        value: "mono"
+        value: "mono",
       },
       {
         label: "From video",
-        value: "from-video"
-      }
-    ]
+        value: "from-video",
+      },
+    ],
   },
 
   monoColor: {
     component: "color",
-    label: "Glyph color (mono)"
+    label: "Glyph color (mono)",
   },
 
   dotScale: {
@@ -99,16 +89,16 @@ export const formConfiguration: Record<string, any> = {
     label: "Glyph size",
     min: 0.2,
     max: 1.5,
-    step: 0.05
+    step: 0.05,
   },
 
   invert: {
     component: "checkbox",
-    label: "Invert"
+    label: "Invert",
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

@@ -1,24 +1,12 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createSpikeMeshRenderer from "@/p5/utils/spikeMeshGpu.js";
-import {
-  easingId
-} from "@/p5/utils/easingGlsl.js";
+import { easingId } from "@/p5/utils/easingGlsl.js";
 
-import {
-  resolveLook,
-  materialRender,
-  renderingSettings,
-  drawBackground,
-  wobbleRotation
-} from "../_iridescence.js";
+import { resolveLook, materialRender, renderingSettings, drawBackground, wobbleRotation } from "../_iridescence.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // iridescent-v2-peaks-cylinder
@@ -105,64 +93,46 @@ const SPIKE_BODY = `
 
 // The material's fragment GLSL arrives per frame (`shade`), specialised on
 // the form's selects and curves; the renderer recompiles when they change.
-const renderer = createSpikeMeshRenderer( {
-  spikeBody: SPIKE_BODY
-} );
+const renderer = createSpikeMeshRenderer({
+  spikeBody: SPIKE_BODY,
+});
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
   p.clear();
   // A named palette replaces the stops, the hardness and the background.
-  const look = resolveLook(
-    o.material,
-    o.background
-  );
+  const look = resolveLook(o.material, o.background);
 
-  drawBackground(
-    p,
-    look.background
-  );
+  drawBackground(p, look.background);
 
   const cylinder = o.cylinder ?? defaults.cylinder;
   const peaks = o.peaks ?? defaults.peaks;
   const noise = o.noise ?? defaults.noise;
   const body = o.body ?? defaults.body;
 
-  const noiseTime = ( noise.animated ?? defaults.noise.animated )
-    ? animation.angle * ( noise.speed ?? defaults.noise.speed )
-    : 0;
+  const noiseTime =
+    (noise.animated ?? defaults.noise.animated) ? animation.angle * (noise.speed ?? defaults.noise.speed) : 0;
 
-  const rendering = renderingSettings( o.rendering );
+  const rendering = renderingSettings(o.rendering);
 
-  const material = materialRender(
-    look.material,
-    look.background,
-    {
-      scale: Math.max(
-        cylinder.height ?? defaults.cylinder.height,
-        2 * ( ( cylinder.radius ?? defaults.cylinder.radius ) + ( cylinder.spikeLength ?? defaults.cylinder.spikeLength ) )
-      ),
-      axis: "y",
-      pixelScale: rendering.supersample
-    }
-  );
-
-  renderer.render( {
-    rotation: wobbleRotation(
-      p,
-      o.rotation,
-      defaults.rotation
+  const material = materialRender(look.material, look.background, {
+    scale: Math.max(
+      cylinder.height ?? defaults.cylinder.height,
+      2 * ((cylinder.radius ?? defaults.cylinder.radius) + (cylinder.spikeLength ?? defaults.cylinder.spikeLength)),
     ),
+    axis: "y",
+    pixelScale: rendering.supersample,
+  });
+
+  renderer.render({
+    rotation: wobbleRotation(p, o.rotation, defaults.rotation),
     grid: {
       cols: cylinder.columns ?? defaults.cylinder.columns,
-      rows: cylinder.rows ?? defaults.cylinder.rows
+      rows: cylinder.rows ?? defaults.cylinder.rows,
     },
     ...rendering,
     body: body.enabled ?? defaults.body.enabled,
@@ -170,10 +140,10 @@ sketch.draw( () => {
     octaves: noise.detail ?? defaults.noise.detail,
     falloff: noise.falloff ?? defaults.noise.falloff,
     profile: {
-      lengthEasing: easingId( peaks.depthEasing ?? defaults.peaks.depthEasing ),
+      lengthEasing: easingId(peaks.depthEasing ?? defaults.peaks.depthEasing),
       radiusMin: peaks.point?.strokeWeightMin ?? defaults.peaks.point.strokeWeightMin,
       radiusMax: peaks.point?.strokeWeightMax ?? defaults.peaks.point.strokeWeightMax,
-      radiusEasing: easingId( peaks.point?.strokeWeightEasing ?? defaults.peaks.point.strokeWeightEasing )
+      radiusEasing: easingId(peaks.point?.strokeWeightEasing ?? defaults.peaks.point.strokeWeightEasing),
     },
     ramp: material.ramp,
     shade: material.shade,
@@ -188,7 +158,7 @@ sketch.draw( () => {
       uNoiseScale: noise.scale ?? defaults.noise.scale,
       uNoiseTime: noiseTime,
       uBodyScale: body.scale ?? defaults.body.scale,
-      uBodyCap: body.capRound ?? defaults.body.capRound
-    }
-  } );
-} );
+      uBodyCap: body.capRound ?? defaults.body.capRound,
+    },
+  });
+});

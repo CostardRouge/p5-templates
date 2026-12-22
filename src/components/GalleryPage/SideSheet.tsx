@@ -1,19 +1,19 @@
 "use client";
 
-import React, {
-  useEffect, useRef
-} from "react";
-import {
-  X
-} from "lucide-react";
+import React, { useEffect, useRef } from "react";
+import { X } from "lucide-react";
 
 /**
  * The gallery's side sheet: a right-hand panel over a page blurred as the
  * Export dialog blurs its own, the whole screen on a phone. Escape, the cross
  * and a click beside it close it.
  */
-export default function SideSheet( {
-  label, onClose, header, children, ...data
+export default function SideSheet({
+  label,
+  onClose,
+  header,
+  children,
+  ...data
 }: {
   label: string;
   onClose: () => void;
@@ -21,39 +21,28 @@ export default function SideSheet( {
   children: React.ReactNode;
   "data-sketch-sheet"?: string;
   "data-day-sheet"?: string;
-} ) {
-  const closeRef = useRef<HTMLButtonElement | null>( null );
+}) {
+  const closeRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(
-    () => {
-      const previous = document.activeElement as HTMLElement | null;
-      const onKey = ( event: KeyboardEvent ) => {
-        if ( event.key === "Escape" ) {
-          onClose();
-        }
-      };
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
 
-      closeRef.current?.focus();
-      document.addEventListener(
-        "keydown",
-        onKey
-      );
+    closeRef.current?.focus();
+    document.addEventListener("keydown", onKey);
 
-      return () => {
-        document.removeEventListener(
-          "keydown",
-          onKey
-        );
-        // The page stays where it was: focus alone goes back.
-        previous?.focus?.( {
-          preventScroll: true
-        } );
-      };
-    },
-    [
-      onClose
-    ]
-  );
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      // The page stays where it was: focus alone goes back.
+      previous?.focus?.({
+        preventScroll: true,
+      });
+    };
+  }, [onClose]);
 
   return (
     <div className="fixed inset-0 z-[80] flex justify-end">
@@ -61,21 +50,21 @@ export default function SideSheet( {
       <div
         data-sheet-backdrop
         className="absolute inset-0 hidden bg-background/60 backdrop-blur-xs sm:block"
-        onClick={ onClose }
+        onClick={onClose}
       />
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label={ label }
-        { ...data }
+        aria-label={label}
+        {...data}
         className="relative flex h-full w-full flex-col overflow-hidden border-l border-border bg-background shadow-2xl sm:w-[460px] motion-safe:animate-sheet-in"
       >
         <div className="flex items-center gap-3 border-b border-border p-3.5 pt-[max(0.875rem,env(safe-area-inset-top))]">
           {header}
           <button
-            ref={ closeRef }
+            ref={closeRef}
             type="button"
-            onClick={ onClose }
+            onClick={onClose}
             aria-label="Close"
             className="ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-foreground hover:bg-hover"
           >

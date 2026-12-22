@@ -1,10 +1,6 @@
 import graphics from "./graphics.js";
-import {
-  getP5
-} from "./sketch.js";
-import {
-  createKeyedStore
-} from "./instanceState.js";
+import { getP5 } from "./sketch.js";
+import { createKeyedStore } from "./instanceState.js";
 import {
   PEAKS_STDLIB_GLSL,
   PEAKS_EASING_GLSL,
@@ -15,7 +11,7 @@ import {
   setDivisor,
   setUniformValue,
   modelViewMat4,
-  perspectiveMat4
+  perspectiveMat4,
 } from "./peaksFieldGpu.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -254,7 +250,8 @@ const DEFAULT_SHAPE_GLSL = `
 
 // The fragment gets the easing dispatch (applyEasing) so a material can take
 // a selectable curve, as the vertex side does for the profile.
-const FRAG_HEADER = `
+const FRAG_HEADER =
+  `
   precision highp float;
 
   const float PI  = 3.141592653589793;
@@ -284,81 +281,57 @@ const FRAG_MAIN = `
   }
 `;
 
-function buildGridMesh(
-  rings, segments
-) {
+function buildGridMesh(rings, segments) {
   const cols = segments + 1;
   const rows = rings + 1;
-  const params = new Float32Array( rows * cols * 2 );
+  const params = new Float32Array(rows * cols * 2);
   let i = 0;
 
-  for ( let r = 0; r < rows; r++ ) {
+  for (let r = 0; r < rows; r++) {
     const t = r / rings;
 
-    for ( let c = 0; c < cols; c++ ) {
-      params[ i++ ] = t;
-      params[ i++ ] = c / segments;
+    for (let c = 0; c < cols; c++) {
+      params[i++] = t;
+      params[i++] = c / segments;
     }
   }
 
-  const indices = new Uint16Array( rings * segments * 6 );
+  const indices = new Uint16Array(rings * segments * 6);
   let k = 0;
 
-  for ( let r = 0; r < rings; r++ ) {
-    for ( let c = 0; c < segments; c++ ) {
+  for (let r = 0; r < rings; r++) {
+    for (let c = 0; c < segments; c++) {
       const i0 = r * cols + c;
       const i1 = i0 + 1;
       const i2 = i0 + cols;
       const i3 = i2 + 1;
 
-      indices[ k++ ] = i0;
-      indices[ k++ ] = i2;
-      indices[ k++ ] = i1;
-      indices[ k++ ] = i1;
-      indices[ k++ ] = i2;
-      indices[ k++ ] = i3;
+      indices[k++] = i0;
+      indices[k++] = i2;
+      indices[k++] = i1;
+      indices[k++] = i1;
+      indices[k++] = i2;
+      indices[k++] = i3;
     }
   }
 
   return {
     params,
     indices,
-    indexCount: indices.length
+    indexCount: indices.length,
   };
 }
 
-function drawElementsInstanced(
-  gl, ext, count, primCount
-) {
-  if ( ext ) {
-    ext.drawElementsInstancedANGLE(
-      gl.TRIANGLES,
-      count,
-      gl.UNSIGNED_SHORT,
-      0,
-      primCount
-    );
+function drawElementsInstanced(gl, ext, count, primCount) {
+  if (ext) {
+    ext.drawElementsInstancedANGLE(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0, primCount);
   } else {
-    gl.drawElementsInstanced(
-      gl.TRIANGLES,
-      count,
-      gl.UNSIGNED_SHORT,
-      0,
-      primCount
-    );
+    gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0, primCount);
   }
 }
 
-function clampInt(
-  value, min, max
-) {
-  return Math.max(
-    min,
-    Math.min(
-      max,
-      Math.round( value )
-    )
-  );
+function clampInt(value, min, max) {
+  return Math.max(min, Math.min(max, Math.round(value)));
 }
 
 /**
@@ -389,63 +362,47 @@ function clampInt(
  *   plus its uniforms. `applyEasing( int, float )`, PI and TAU are available.
  * @returns {{ render: Function }}
  */
-export default function createSpikeMeshRenderer( {
-  spikeBody,
-  bodyBody = null,
-  shadeBody = ""
-} ) {
+export default function createSpikeMeshRenderer({ spikeBody, bodyBody = null, shadeBody = "" }) {
   // GL resources live with one context, and one renderer serves every surface
   // its sketch ever draws on (the page across re-navigations, every layer
   // embedding it), so they are kept per surface — see instanceState.js.
-  const store = createKeyedStore(
-    getP5,
-    () => ( {
-      graphics: null,
-      gl: null,
-      program: null,
-      ext: null,
-      locs: {},
-      aParamLoc: -1,
-      aCellLoc: -1,
-      meshes: {},
-      cellVBO: null,
-      cellKey: null,
-      cellCount: 0,
-      perlinTexture: null,
-      perlinSeed: null,
-      rampTexture: null,
-      rampKey: null,
-      shadeKey: null
-    } )
-  );
+  const store = createKeyedStore(getP5, () => ({
+    graphics: null,
+    gl: null,
+    program: null,
+    ext: null,
+    locs: {},
+    aParamLoc: -1,
+    aCellLoc: -1,
+    meshes: {},
+    cellVBO: null,
+    cellKey: null,
+    cellCount: 0,
+    perlinTexture: null,
+    perlinSeed: null,
+    rampTexture: null,
+    rampKey: null,
+    shadeKey: null,
+  }));
 
   // A sketch may define its bodyPoint() next to computeSpike() in one GLSL
   // block rather than as a separate `bodyBody`; either way counts as a body.
-  const hasBody = Boolean( bodyBody ) || /vec4\s+bodyPoint\s*\(/.test( spikeBody );
-  const hasShape = /void\s+spikeShape\s*\(/.test( spikeBody );
+  const hasBody = Boolean(bodyBody) || /vec4\s+bodyPoint\s*\(/.test(spikeBody);
+  const hasShape = /void\s+spikeShape\s*\(/.test(spikeBody);
 
   let state = null;
 
-  function ensureGraphics(
-    width, height
-  ) {
-    if ( !state.graphics ) {
-      state.graphics = graphics.createAutoResizableGraphics(
-        width,
-        height,
-        "webgl"
-      );
+  function ensureGraphics(width, height) {
+    if (!state.graphics) {
+      state.graphics = graphics.createAutoResizableGraphics(width, height, "webgl");
     }
 
     const g = state.graphics;
 
     // The auto-resize handler follows the host canvas 1:1; the supersampled
     // size is re-asserted here on every frame it differs.
-    if ( g.width !== width || g.height !== height ) {
-      g.resizeCanvas(
-        width,
-        height
-      );
+    if (g.width !== width || g.height !== height) {
+      g.resizeCanvas(width, height);
       g.width = width;
       g.height = height;
     }
@@ -453,43 +410,35 @@ export default function createSpikeMeshRenderer( {
     return g;
   }
 
-  function getLocation( name ) {
-    if ( !( name in state.locs ) ) {
-      state.locs[ name ] = state.gl.getUniformLocation(
-        state.program,
-        name
-      );
+  function getLocation(name) {
+    if (!(name in state.locs)) {
+      state.locs[name] = state.gl.getUniformLocation(state.program, name);
     }
 
-    return state.locs[ name ];
+    return state.locs[name];
   }
 
-  function ensureProgram(
-    gl, shade
-  ) {
+  function ensureProgram(gl, shade) {
     const shadeKey = shade?.key ?? "static";
 
-    if ( state.gl === gl && state.program && state.shadeKey === shadeKey ) {
+    if (state.gl === gl && state.program && state.shadeKey === shadeKey) {
       return true;
     }
 
-    if ( state.program && state.gl ) {
-      state.gl.deleteProgram( state.program );
+    if (state.program && state.gl) {
+      state.gl.deleteProgram(state.program);
     }
 
-    const vertSrc = PEAKS_STDLIB_GLSL
-      + VERT_HEADER
-      + spikeBody
-      + ( bodyBody ?? ( hasBody ? "" : DEFAULT_BODY_GLSL ) )
-      + ( hasShape ? "" : DEFAULT_SHAPE_GLSL )
-      + VERT_MAIN;
-    const fragSrc = FRAG_HEADER + ( shade?.glsl ?? shadeBody ) + FRAG_MAIN;
+    const vertSrc =
+      PEAKS_STDLIB_GLSL +
+      VERT_HEADER +
+      spikeBody +
+      (bodyBody ?? (hasBody ? "" : DEFAULT_BODY_GLSL)) +
+      (hasShape ? "" : DEFAULT_SHAPE_GLSL) +
+      VERT_MAIN;
+    const fragSrc = FRAG_HEADER + (shade?.glsl ?? shadeBody) + FRAG_MAIN;
 
-    state.program = buildProgram(
-      gl,
-      vertSrc,
-      fragSrc
-    );
+    state.program = buildProgram(gl, vertSrc, fragSrc);
     state.gl = gl;
     state.shadeKey = shadeKey;
     state.locs = {};
@@ -500,64 +449,39 @@ export default function createSpikeMeshRenderer( {
     state.perlinSeed = null;
     state.rampTexture = null;
     state.rampKey = null;
-    state.ext = getInstancingExt( gl );
+    state.ext = getInstancingExt(gl);
 
-    if ( !state.program ) {
+    if (!state.program) {
       return false;
     }
 
-    if ( !isWebGL2( gl ) && !state.ext ) {
-      console.error( "Spike mesh needs WebGL2 or ANGLE_instanced_arrays." );
+    if (!isWebGL2(gl) && !state.ext) {
+      console.error("Spike mesh needs WebGL2 or ANGLE_instanced_arrays.");
       return false;
     }
 
-    state.aParamLoc = gl.getAttribLocation(
-      state.program,
-      "aParam"
-    );
-    state.aCellLoc = gl.getAttribLocation(
-      state.program,
-      "aCell"
-    );
+    state.aParamLoc = gl.getAttribLocation(state.program, "aParam");
+    state.aCellLoc = gl.getAttribLocation(state.program, "aCell");
 
     return true;
   }
 
-  function ensureMesh(
-    gl, name, rings, segments
-  ) {
-    const key = `${ rings }x${ segments }`;
-    const cached = state.meshes[ name ];
+  function ensureMesh(gl, name, rings, segments) {
+    const key = `${rings}x${segments}`;
+    const cached = state.meshes[name];
 
-    if ( cached && cached.key === key ) {
+    if (cached && cached.key === key) {
       return cached;
     }
 
-    const mesh = buildGridMesh(
-      rings,
-      segments
-    );
+    const mesh = buildGridMesh(rings, segments);
     const vbo = cached?.vbo ?? gl.createBuffer();
     const ibo = cached?.ibo ?? gl.createBuffer();
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      vbo
-    );
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      mesh.params,
-      gl.STATIC_DRAW
-    );
-    gl.bindBuffer(
-      gl.ELEMENT_ARRAY_BUFFER,
-      ibo
-    );
-    gl.bufferData(
-      gl.ELEMENT_ARRAY_BUFFER,
-      mesh.indices,
-      gl.STATIC_DRAW
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.params, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
 
     const entry = {
       key,
@@ -565,164 +489,90 @@ export default function createSpikeMeshRenderer( {
       ibo,
       indexCount: mesh.indexCount,
       rings,
-      segments
+      segments,
     };
 
-    state.meshes[ name ] = entry;
+    state.meshes[name] = entry;
 
     return entry;
   }
 
   // One (col, row) pair per instance; rebuilt only when the grid changes.
-  function ensureCells(
-    gl, cols, rows
-  ) {
-    const key = `${ cols }x${ rows }`;
+  function ensureCells(gl, cols, rows) {
+    const key = `${cols}x${rows}`;
 
-    if ( state.cellKey === key && state.cellVBO ) {
+    if (state.cellKey === key && state.cellVBO) {
       return;
     }
 
-    const data = new Float32Array( cols * rows * 2 );
+    const data = new Float32Array(cols * rows * 2);
     let i = 0;
 
-    for ( let col = 0; col < cols; col++ ) {
-      for ( let row = 0; row < rows; row++ ) {
-        data[ i++ ] = col;
-        data[ i++ ] = row;
+    for (let col = 0; col < cols; col++) {
+      for (let row = 0; row < rows; row++) {
+        data[i++] = col;
+        data[i++] = row;
       }
     }
 
-    if ( !state.cellVBO ) {
+    if (!state.cellVBO) {
       state.cellVBO = gl.createBuffer();
     }
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.cellVBO
-    );
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      data,
-      gl.STATIC_DRAW
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.cellVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
 
     state.cellCount = cols * rows;
     state.cellKey = key;
   }
 
-  function ensurePerlin(
-    gl, seed
-  ) {
-    if ( state.perlinSeed === seed && state.perlinTexture ) {
+  function ensurePerlin(gl, seed) {
+    if (state.perlinSeed === seed && state.perlinTexture) {
       return;
     }
 
-    if ( !state.perlinTexture ) {
+    if (!state.perlinTexture) {
       state.perlinTexture = gl.createTexture();
     }
 
-    writePerlinTexture(
-      gl,
-      state.perlinTexture,
-      seed
-    );
+    writePerlinTexture(gl, state.perlinTexture, seed);
     state.perlinSeed = seed;
   }
 
   // A 1D lookup (width × 1 RGBA8) the material samples with REPEAT wrapping;
   // re-uploaded only when its key changes.
-  function ensureRamp(
-    gl, ramp
-  ) {
-    if ( !ramp ) {
+  function ensureRamp(gl, ramp) {
+    if (!ramp) {
       return;
     }
 
-    if ( !state.rampTexture ) {
+    if (!state.rampTexture) {
       state.rampTexture = gl.createTexture();
     }
 
-    if ( state.rampKey === ramp.key ) {
+    if (state.rampKey === ramp.key) {
       return;
     }
 
-    gl.activeTexture( gl.TEXTURE0 + RAMP_UNIT );
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      state.rampTexture
-    );
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      ramp.width,
-      1,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      ramp.bytes
-    );
-    gl.texParameteri(
-      gl.TEXTURE_2D,
-      gl.TEXTURE_MIN_FILTER,
-      gl.LINEAR
-    );
-    gl.texParameteri(
-      gl.TEXTURE_2D,
-      gl.TEXTURE_MAG_FILTER,
-      gl.LINEAR
-    );
-    gl.texParameteri(
-      gl.TEXTURE_2D,
-      gl.TEXTURE_WRAP_S,
-      gl.REPEAT
-    );
-    gl.texParameteri(
-      gl.TEXTURE_2D,
-      gl.TEXTURE_WRAP_T,
-      gl.CLAMP_TO_EDGE
-    );
+    gl.activeTexture(gl.TEXTURE0 + RAMP_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, state.rampTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ramp.width, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramp.bytes);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     state.rampKey = ramp.key;
   }
 
-  function bindMesh(
-    gl, mesh
-  ) {
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      mesh.vbo
-    );
-    gl.enableVertexAttribArray( state.aParamLoc );
-    gl.vertexAttribPointer(
-      state.aParamLoc,
-      2,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-    setDivisor(
-      gl,
-      state.ext,
-      state.aParamLoc,
-      0
-    );
-    gl.bindBuffer(
-      gl.ELEMENT_ARRAY_BUFFER,
-      mesh.ibo
-    );
+  function bindMesh(gl, mesh) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+    gl.enableVertexAttribArray(state.aParamLoc);
+    gl.vertexAttribPointer(state.aParamLoc, 2, gl.FLOAT, false, 0, 0);
+    setDivisor(gl, state.ext, state.aParamLoc, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ibo);
 
-    setUniformValue(
-      gl,
-      getLocation( "uDeltaT" ),
-      0.5 / mesh.rings
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uDeltaA" ),
-      0.5 / mesh.segments
-    );
+    setUniformValue(gl, getLocation("uDeltaT"), 0.5 / mesh.rings);
+    setUniformValue(gl, getLocation("uDeltaA"), 0.5 / mesh.segments);
   }
 
   /**
@@ -748,21 +598,21 @@ export default function createSpikeMeshRenderer( {
    *   choice beats a uniform branch chain per fragment)
    * @param {object} [params.uniforms] sketch and material uniforms (see setUniformValue)
    */
-  function render( {
+  function render({
     rotation = {
       x: 0,
       y: 0,
-      z: 0
+      z: 0,
     },
     translate = null,
     grid,
     spikeMesh = {
       rings: 48,
-      segments: 24
+      segments: 24,
     },
     bodyMesh = {
       rings: 48,
-      segments: 64
+      segments: 64,
     },
     body = true,
     supersample = 1,
@@ -772,312 +622,114 @@ export default function createSpikeMeshRenderer( {
     profile,
     ramp = null,
     shade = null,
-    uniforms = {}
-  } ) {
+    uniforms = {},
+  }) {
     state = store.current();
 
     const p = getP5();
     const layoutWidth = p.width;
     const layoutHeight = p.height;
-    const ss = Math.max(
-      1,
-      Math.min(
-        3,
-        supersample
-      )
-    );
-    const g = ensureGraphics(
-      Math.round( layoutWidth * ss ),
-      Math.round( layoutHeight * ss )
-    );
+    const ss = Math.max(1, Math.min(3, supersample));
+    const g = ensureGraphics(Math.round(layoutWidth * ss), Math.round(layoutHeight * ss));
     const gl = g.drawingContext;
 
-    if ( !ensureProgram(
-      gl,
-      shade
-    ) ) {
+    if (!ensureProgram(gl, shade)) {
       return;
     }
 
-    const cols = clampInt(
-      grid.cols,
-      1,
-      4096
-    );
-    const rows = clampInt(
-      grid.rows,
-      1,
-      4096
-    );
+    const cols = clampInt(grid.cols, 1, 4096);
+    const rows = clampInt(grid.rows, 1, 4096);
 
-    ensureCells(
-      gl,
-      cols,
-      rows
-    );
-    ensurePerlin(
-      gl,
-      seed
-    );
-    ensureRamp(
-      gl,
-      ramp
-    );
+    ensureCells(gl, cols, rows);
+    ensurePerlin(gl, seed);
+    ensureRamp(gl, ramp);
 
-    const spike = ensureMesh(
-      gl,
-      "spike",
-      clampInt(
-        spikeMesh.rings,
-        4,
-        256
-      ),
-      clampInt(
-        spikeMesh.segments,
-        3,
-        128
-      )
-    );
-    const bodySurface = body && hasBody
-      ? ensureMesh(
-        gl,
-        "body",
-        clampInt(
-          bodyMesh.rings,
-          4,
-          256
-        ),
-        clampInt(
-          bodyMesh.segments,
-          3,
-          128
-        )
-      )
-      : null;
+    const spike = ensureMesh(gl, "spike", clampInt(spikeMesh.rings, 4, 256), clampInt(spikeMesh.segments, 3, 128));
+    const bodySurface =
+      body && hasBody
+        ? ensureMesh(gl, "body", clampInt(bodyMesh.rings, 4, 256), clampInt(bodyMesh.segments, 3, 128))
+        : null;
 
     // The projection is p5's default camera for the LAYOUT size — pixel units
     // stay those of the disc originals whatever the buffer's supersampling.
-    const mvMat = modelViewMat4(
-      rotation,
-      translate
-    );
-    const pMat = perspectiveMat4(
-      layoutWidth,
-      layoutHeight
-    );
+    const mvMat = modelViewMat4(rotation, translate);
+    const pMat = perspectiveMat4(layoutWidth, layoutHeight);
 
-    gl.viewport(
-      0,
-      0,
-      gl.drawingBufferWidth,
-      gl.drawingBufferHeight
-    );
-    gl.enable( gl.DEPTH_TEST );
-    gl.depthFunc( gl.LEQUAL );
-    gl.depthMask( true );
-    gl.disable( gl.CULL_FACE );
-    gl.disable( gl.BLEND );
-    gl.clearColor(
-      0,
-      0,
-      0,
-      0
-    );
-    gl.clearDepth( 1 );
-    gl.clear( gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT );
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clearDepth(1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    gl.useProgram( state.program );
+    gl.useProgram(state.program);
 
-    gl.uniformMatrix4fv(
-      getLocation( "uMV" ),
-      false,
-      mvMat
-    );
-    gl.uniformMatrix4fv(
-      getLocation( "uP" ),
-      false,
-      pMat
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uCapFrac" ),
-      CAP_FRACTION
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uCellCount" ),
-      [
-        cols,
-        rows
-      ]
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uOctaves" ),
-      {
-        int: Math.min(
-          octaves,
-          8
-        )
-      }
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uFalloff" ),
-      falloff
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uBaseCapDepth" ),
-      profile.baseCapDepth ?? 0.5
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uRadiusMin" ),
-      profile.radiusMin
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uRadiusMax" ),
-      profile.radiusMax
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uRadiusEaseId" ),
-      profile.radiusEasing
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uLengthEaseId" ),
-      profile.lengthEasing
-    );
+    gl.uniformMatrix4fv(getLocation("uMV"), false, mvMat);
+    gl.uniformMatrix4fv(getLocation("uP"), false, pMat);
+    setUniformValue(gl, getLocation("uCapFrac"), CAP_FRACTION);
+    setUniformValue(gl, getLocation("uCellCount"), [cols, rows]);
+    setUniformValue(gl, getLocation("uOctaves"), {
+      int: Math.min(octaves, 8),
+    });
+    setUniformValue(gl, getLocation("uFalloff"), falloff);
+    setUniformValue(gl, getLocation("uBaseCapDepth"), profile.baseCapDepth ?? 0.5);
+    setUniformValue(gl, getLocation("uRadiusMin"), profile.radiusMin);
+    setUniformValue(gl, getLocation("uRadiusMax"), profile.radiusMax);
+    setUniformValue(gl, getLocation("uRadiusEaseId"), profile.radiusEasing);
+    setUniformValue(gl, getLocation("uLengthEaseId"), profile.lengthEasing);
 
-    gl.activeTexture( gl.TEXTURE0 );
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      state.perlinTexture
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uPerlin" ),
-      {
-        int: 0
-      }
-    );
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, state.perlinTexture);
+    setUniformValue(gl, getLocation("uPerlin"), {
+      int: 0,
+    });
 
-    if ( state.rampTexture ) {
-      gl.activeTexture( gl.TEXTURE0 + RAMP_UNIT );
-      gl.bindTexture(
-        gl.TEXTURE_2D,
-        state.rampTexture
-      );
-      setUniformValue(
-        gl,
-        getLocation( "uRamp" ),
-        {
-          int: RAMP_UNIT
-        }
-      );
+    if (state.rampTexture) {
+      gl.activeTexture(gl.TEXTURE0 + RAMP_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, state.rampTexture);
+      setUniformValue(gl, getLocation("uRamp"), {
+        int: RAMP_UNIT,
+      });
     }
 
-    for ( const [
-      name,
-      value
-    ] of Object.entries( uniforms ) ) {
-      setUniformValue(
-        gl,
-        getLocation( name ),
-        value
-      );
+    for (const [name, value] of Object.entries(uniforms)) {
+      setUniformValue(gl, getLocation(name), value);
     }
 
     // The per-instance cell is bound for both passes; the body pass simply
     // draws one instance and never reads it.
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.cellVBO
-    );
-    gl.enableVertexAttribArray( state.aCellLoc );
-    gl.vertexAttribPointer(
-      state.aCellLoc,
-      2,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-    setDivisor(
-      gl,
-      state.ext,
-      state.aCellLoc,
-      1
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.cellVBO);
+    gl.enableVertexAttribArray(state.aCellLoc);
+    gl.vertexAttribPointer(state.aCellLoc, 2, gl.FLOAT, false, 0, 0);
+    setDivisor(gl, state.ext, state.aCellLoc, 1);
 
-    if ( bodySurface ) {
-      setUniformValue(
-        gl,
-        getLocation( "uMode" ),
-        1
-      );
-      bindMesh(
-        gl,
-        bodySurface
-      );
-      drawElementsInstanced(
-        gl,
-        state.ext,
-        bodySurface.indexCount,
-        1
-      );
+    if (bodySurface) {
+      setUniformValue(gl, getLocation("uMode"), 1);
+      bindMesh(gl, bodySurface);
+      drawElementsInstanced(gl, state.ext, bodySurface.indexCount, 1);
     }
 
-    setUniformValue(
-      gl,
-      getLocation( "uMode" ),
-      0
-    );
-    bindMesh(
-      gl,
-      spike
-    );
-    drawElementsInstanced(
-      gl,
-      state.ext,
-      spike.indexCount,
-      state.cellCount
-    );
+    setUniformValue(gl, getLocation("uMode"), 0);
+    bindMesh(gl, spike);
+    drawElementsInstanced(gl, state.ext, spike.indexCount, state.cellCount);
 
     // Restore GL state so p5 keeps working with the buffer.
-    gl.disableVertexAttribArray( state.aParamLoc );
-    gl.disableVertexAttribArray( state.aCellLoc );
-    setDivisor(
-      gl,
-      state.ext,
-      state.aCellLoc,
-      0
-    );
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      null
-    );
-    gl.bindBuffer(
-      gl.ELEMENT_ARRAY_BUFFER,
-      null
-    );
-    gl.activeTexture( gl.TEXTURE0 );
-    gl.disable( gl.DEPTH_TEST );
+    gl.disableVertexAttribArray(state.aParamLoc);
+    gl.disableVertexAttribArray(state.aCellLoc);
+    setDivisor(gl, state.ext, state.aCellLoc, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.disable(gl.DEPTH_TEST);
     g.resetShader();
 
-    p.image(
-      g,
-      0,
-      0,
-      layoutWidth,
-      layoutHeight
-    );
+    p.image(g, 0, 0, layoutWidth, layoutHeight);
   }
 
   return {
-    render
+    render,
   };
 }

@@ -3,19 +3,10 @@ import sketch from "../sketch.js";
 // pointerTracking, NOT ./index.js: this module is reachable from the core
 // engine chain (slides/contentDrag.js), and the full interaction module would
 // drag MediaPipe into module-eval (options.js loads it lazily on purpose).
-import {
-  getBasicPointerGroups,
-  clientToCanvas
-} from "./pointerTracking.js";
-import {
-  nearestTargetIndex,
-  stepDrag
-} from "./dragMath.js";
+import { getBasicPointerGroups, clientToCanvas } from "./pointerTracking.js";
+import { nearestTargetIndex, stepDrag } from "./dragMath.js";
 
-export {
-  nearestTargetIndex,
-  stepDrag
-};
+export { nearestTargetIndex, stepDrag };
 
 // ── Reusable grab → move → release drag layer ───────────────────────────────
 // Extracted from splines-v2-draggable so any sketch (or engine layer, like the
@@ -50,32 +41,29 @@ const _instances = new Set();
 function _applyAffordance() {
   const element = sketch.getCanvasElement?.();
 
-  if ( !element ) {
+  if (!element) {
     return;
   }
 
   let wantNoDrag = false;
   let grabbing = false;
 
-  _instances.forEach( ( instance ) => {
+  _instances.forEach((instance) => {
     wantNoDrag = wantNoDrag || instance._wantNoDrag;
     grabbing = grabbing || instance._grabbing;
-  } );
+  });
 
-  if ( wantNoDrag ) {
-    if ( !element.hasAttribute( "data-no-drag" ) ) {
-      element.setAttribute(
-        "data-no-drag",
-        ""
-      );
+  if (wantNoDrag) {
+    if (!element.hasAttribute("data-no-drag")) {
+      element.setAttribute("data-no-drag", "");
     }
   } else {
-    element.removeAttribute( "data-no-drag" );
+    element.removeAttribute("data-no-drag");
   }
 
   const cursor = grabbing ? "grabbing" : wantNoDrag ? "grab" : "";
 
-  if ( element.style.cursor !== cursor ) {
+  if (element.style.cursor !== cursor) {
     element.style.cursor = cursor;
   }
 }
@@ -88,9 +76,7 @@ function _applyAffordance() {
  * new sketch re-attach afterwards (their setup runs later).
  */
 export function detachAllDraggables() {
-  [
-    ..._instances
-  ].forEach( ( instance ) => instance.detach() );
+  [..._instances].forEach((instance) => instance.detach());
 }
 
 /**
@@ -127,81 +113,63 @@ export function createDraggable() {
       // Press / release of the mouse button. Press is canvas-scoped (don't
       // grab when clicking UI); release is global so letting go off-canvas
       // still ends a drag.
-      instance._unregisters.push( events.register(
-        "engine-canvas-mouse-pressed",
-        () => {
+      instance._unregisters.push(
+        events.register("engine-canvas-mouse-pressed", () => {
           instance.mouseDown = true;
-        }
-      ) );
-      instance._unregisters.push( events.register(
-        "engine-mouse-released",
-        () => {
+        }),
+      );
+      instance._unregisters.push(
+        events.register("engine-mouse-released", () => {
           instance.mouseDown = false;
-        }
-      ) );
+        }),
+      );
 
       // Tag the canvas BEFORE the viewport's gesture layer sees the press:
       // its onDragStart cancels the pan when the event target carries
       // `data-no-drag` — the only chance a touch drag has, since touch can't
       // hover its way to the attribute like the mouse does. Capture phase runs
       // ahead of the viewport's bubble-phase handlers in the same dispatch.
-      if ( typeof window !== "undefined" ) {
-        instance._pointerDownListener = ( event ) => {
-          if ( instance._lastTargets.length === 0 ) {
+      if (typeof window !== "undefined") {
+        instance._pointerDownListener = (event) => {
+          if (instance._lastTargets.length === 0) {
             return;
           }
 
           const element = sketch.getCanvasElement?.();
 
-          if ( !element || event.target !== element ) {
+          if (!element || event.target !== element) {
             return;
           }
 
-          const point = clientToCanvas(
-            event.clientX,
-            event.clientY
-          );
+          const point = clientToCanvas(event.clientX, event.clientY);
 
-          if ( !point ) {
+          if (!point) {
             return;
           }
 
-          const hit = nearestTargetIndex(
-            instance._lastTargets,
-            point.x,
-            point.y,
-            instance._lastRadius
-          );
+          const hit = nearestTargetIndex(instance._lastTargets, point.x, point.y, instance._lastRadius);
 
-          if ( hit !== -1 ) {
+          if (hit !== -1) {
             instance._wantNoDrag = true;
             _applyAffordance();
           }
         };
-        window.addEventListener(
-          "pointerdown",
-          instance._pointerDownListener,
-          {
-            capture: true
-          }
-        );
+        window.addEventListener("pointerdown", instance._pointerDownListener, {
+          capture: true,
+        });
       }
 
-      _instances.add( instance );
+      _instances.add(instance);
     },
 
     detach() {
-      instance._unregisters.forEach( ( unregister ) => unregister() );
+      instance._unregisters.forEach((unregister) => unregister());
       instance._unregisters = [];
 
-      if ( instance._pointerDownListener && typeof window !== "undefined" ) {
-        window.removeEventListener(
-          "pointerdown",
-          instance._pointerDownListener,
-          {
-            capture: true
-          }
-        );
+      if (instance._pointerDownListener && typeof window !== "undefined") {
+        window.removeEventListener("pointerdown", instance._pointerDownListener, {
+          capture: true,
+        });
         instance._pointerDownListener = null;
       }
 
@@ -210,7 +178,7 @@ export function createDraggable() {
       instance._wantNoDrag = false;
       instance._grabbing = false;
       instance._lastTargets = [];
-      _instances.delete( instance );
+      _instances.delete(instance);
     },
 
     /**
@@ -222,7 +190,7 @@ export function createDraggable() {
       instance.drags.clear();
       instance._lastTargets = [];
 
-      if ( instance._wantNoDrag || instance._grabbing ) {
+      if (instance._wantNoDrag || instance._grabbing) {
         instance._wantNoDrag = false;
         instance._grabbing = false;
         _applyAffordance();
@@ -248,69 +216,49 @@ export function createDraggable() {
      * @returns {{ hovers: Set<number>, grabbed: Set<number>,
      *   released: boolean, dragging: boolean, pointers: Array }}
      */
-    update( {
-      targets,
-      radius = 44,
-      onMove,
-      groups = null,
-      extraPointers = []
-    } ) {
+    update({ targets, radius = 44, onMove, groups = null, extraPointers = [] }) {
       const pointerGroups = groups ?? getBasicPointerGroups();
       const pointers = [];
-      const touchGroups = pointerGroups.filter( ( group ) => group.source === "touch" );
+      const touchGroups = pointerGroups.filter((group) => group.source === "touch");
 
-      touchGroups.forEach( ( group ) => {
-        pointers.push( {
+      touchGroups.forEach((group) => {
+        pointers.push({
           key: group.id,
-          x: group.points[ 0 ].x,
-          y: group.points[ 0 ].y,
+          x: group.points[0].x,
+          y: group.points[0].y,
           pressed: true,
-          kind: "touch"
-        } );
-      } );
+          kind: "touch",
+        });
+      });
 
       // The mouse is dropped while any finger is down (its position is stale
       // on a touchscreen).
-      if ( touchGroups.length === 0 ) {
-        const mouse = pointerGroups.find( ( group ) => group.source === "mouse" );
+      if (touchGroups.length === 0) {
+        const mouse = pointerGroups.find((group) => group.source === "mouse");
 
-        if ( mouse ) {
-          pointers.push( {
+        if (mouse) {
+          pointers.push({
             key: "mouse",
-            x: mouse.points[ 0 ].x,
-            y: mouse.points[ 0 ].y,
+            x: mouse.points[0].x,
+            y: mouse.points[0].y,
             pressed: instance.mouseDown,
-            kind: "mouse"
-          } );
+            kind: "mouse",
+          });
         }
       }
 
-      pointers.push( ...extraPointers );
+      pointers.push(...extraPointers);
 
-      const {
-        hovers,
-        grabbed,
-        released
-      } = stepDrag(
-        instance.drags,
-        pointers,
-        targets,
-        radius,
-        onMove
-      );
+      const { hovers, grabbed, released } = stepDrag(instance.drags, pointers, targets, radius, onMove);
 
       // Mouse-only affordance: keep the canvas off the viewport pan while the
       // mouse hovers/holds a target, and mirror the grab in the cursor. Any
       // active drag (touch included) keeps the tag on so a pan can't start
       // mid-drag.
-      const mousePointer = pointers.find( ( pointer ) => pointer.kind === "mouse" );
-      const mouseDragging = instance.drags.has( "mouse" );
-      const mouseOverTarget = !!mousePointer && !mouseDragging && nearestTargetIndex(
-        targets,
-        mousePointer.x,
-        mousePointer.y,
-        radius
-      ) !== -1;
+      const mousePointer = pointers.find((pointer) => pointer.kind === "mouse");
+      const mouseDragging = instance.drags.has("mouse");
+      const mouseOverTarget =
+        !!mousePointer && !mouseDragging && nearestTargetIndex(targets, mousePointer.x, mousePointer.y, radius) !== -1;
 
       instance._wantNoDrag = mouseDragging || mouseOverTarget || instance.drags.size > 0;
       instance._grabbing = mouseDragging;
@@ -324,9 +272,9 @@ export function createDraggable() {
         grabbed,
         released,
         dragging: instance.drags.size > 0,
-        pointers
+        pointers,
       };
-    }
+    },
   };
 
   return instance;

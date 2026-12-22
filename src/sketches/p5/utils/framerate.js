@@ -8,10 +8,10 @@
  *
  * @returns {number|null} a finite framerate > 0, or null when unusable.
  */
-export function coerceFramerate( value ) {
-  const fps = Number( value );
+export function coerceFramerate(value) {
+  const fps = Number(value);
 
-  if ( !Number.isFinite( fps ) || fps <= 0 ) {
+  if (!Number.isFinite(fps) || fps <= 0) {
     return null;
   }
 

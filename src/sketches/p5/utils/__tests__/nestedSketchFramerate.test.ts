@@ -13,70 +13,29 @@
  * sample whatever the browser managed at the time, and no two runs would match.
  */
 
-import {
-  redrawStep
-} from "@/p5/utils/nestedSketch.js";
+import { redrawStep } from "@/p5/utils/nestedSketch.js";
 
-describe(
-  "redrawStep",
-  () => {
-    it(
-      "returns null when the layer follows the host (rate 0)",
-      () => {
-        expect( redrawStep(
-          1.234,
-          0
-        ) ).toBeNull();
-      }
-    );
+describe("redrawStep", () => {
+  it("returns null when the layer follows the host (rate 0)", () => {
+    expect(redrawStep(1.234, 0)).toBeNull();
+  });
 
-    it(
-      "holds one step across the whole interval it covers",
-      () => {
-        // At 6 fps a redraw happens every 1/6th of a loop second; every frame
-        // in between reuses the buffer the last redraw left.
-        expect( redrawStep(
-          1,
-          6
-        ) ).toBe( 6 );
-        expect( redrawStep(
-          1.1,
-          6
-        ) ).toBe( 6 );
-        expect( redrawStep(
-          1.2,
-          6
-        ) ).toBe( 7 );
-      }
-    );
+  it("holds one step across the whole interval it covers", () => {
+    // At 6 fps a redraw happens every 1/6th of a loop second; every frame
+    // in between reuses the buffer the last redraw left.
+    expect(redrawStep(1, 6)).toBe(6);
+    expect(redrawStep(1.1, 6)).toBe(6);
+    expect(redrawStep(1.2, 6)).toBe(7);
+  });
 
-    it(
-      "is a pure function of the loop clock, so capture and preview agree",
-      () => {
-        const first = redrawStep(
-          3.7,
-          12
-        );
+  it("is a pure function of the loop clock, so capture and preview agree", () => {
+    const first = redrawStep(3.7, 12);
 
-        expect( redrawStep(
-          3.7,
-          12
-        ) ).toBe( first );
-      }
-    );
+    expect(redrawStep(3.7, 12)).toBe(first);
+  });
 
-    it(
-      "follows the host rather than dividing by a nonsense rate",
-      () => {
-        expect( redrawStep(
-          1,
-          -5
-        ) ).toBeNull();
-        expect( redrawStep(
-          Number.NaN,
-          24
-        ) ).toBeNull();
-      }
-    );
-  }
-);
+  it("follows the host rather than dividing by a nonsense rate", () => {
+    expect(redrawStep(1, -5)).toBeNull();
+    expect(redrawStep(Number.NaN, 24)).toBeNull();
+  });
+});

@@ -1,7 +1,5 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 import {
@@ -11,19 +9,12 @@ import {
   braidShadingGlsl,
   lightDirFrom,
   focalFromFov,
-  lipschitzDivisor
+  lipschitzDivisor,
 } from "@/p5/utils/braidShader.js";
 import easing from "@/p5/utils/easing.js";
-import {
-  easingId
-} from "@/p5/utils/easingGlsl.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { easingId } from "@/p5/utils/easingGlsl.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // braid v1 — progressive.
@@ -92,7 +83,7 @@ const MAX_STRANDS = 12; // matches the "strands" slider max
 const MAX_STEPS = 160; // sphere-trace iterations (higher: blended field marches slower)
 
 const FRAGMENT = `
-  ${ BRAID_UNIFORMS_GLSL }
+  ${BRAID_UNIFORMS_GLSL}
 
   // ── Progressive braid geometry ──
   uniform float uStrandCount;     // strands feeding the braid
@@ -122,7 +113,7 @@ const FRAGMENT = `
   uniform float uDistTravel;      // profile scroll (whole cycles/loop, / TAU)
   uniform int   uDistEasing;      // applyEasing id shaping the bump
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Thickness/amplitude multiplier at height y: a triangle wave (seamless when
   // tiled along the infinite axis AND when scrolled whole cycles per loop)
@@ -188,7 +179,7 @@ const FRAGMENT = `
     float r = uPipeRadius * s;
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_STRANDS }; k++) {
+    for (int k = 0; k < ${MAX_STRANDS}; k++) {
       if (float(k) >= uStrandCount) { break; }
 
       vec2 c = strandCentre(float(k), p.y, s);
@@ -206,7 +197,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_STRANDS }; k++) {
+    for (int k = 0; k < ${MAX_STRANDS}; k++) {
       if (float(k) >= uStrandCount) { break; }
 
       vec2 c = strandCentre(float(k), p.y, s);
@@ -218,54 +209,45 @@ const FRAGMENT = `
     return bestK;
   }
 
-  ${ braidShadingGlsl( {
-    maxSteps: MAX_STEPS
-  } ) }
+  ${braidShadingGlsl({
+    maxSteps: MAX_STEPS,
+  })}
 
-  ${ BRAID_CAMERA_MAIN_GLSL }
+  ${BRAID_CAMERA_MAIN_GLSL}
 `;
 
-const braidRenderer = createNoiseFieldRenderer( FRAGMENT );
+const braidRenderer = createNoiseFieldRenderer(FRAGMENT);
 
 // Steepest slope of an easing curve over [0,1], sampled once per key — feeds
 // the Lipschitz bound so sharp curves (expo, elastic) can't out-run the march.
 const easingSlopeCache = new Map();
 
-function maxEasingSlope( key ) {
-  if ( easingSlopeCache.has( key ) ) {
-    return easingSlopeCache.get( key );
+function maxEasingSlope(key) {
+  if (easingSlopeCache.has(key)) {
+    return easingSlopeCache.get(key);
   }
 
-  const fn = typeof easing[ key ] === "function" ? easing[ key ] : ( x ) => x;
+  const fn = typeof easing[key] === "function" ? easing[key] : (x) => x;
   const samples = 64;
 
   let slope = 0;
-  let prev = fn( 0 );
+  let prev = fn(0);
 
-  for ( let i = 1; i <= samples; i++ ) {
-    const value = fn( i / samples );
+  for (let i = 1; i <= samples; i++) {
+    const value = fn(i / samples);
 
-    slope = Math.max(
-      slope,
-      Math.abs( value - prev ) * samples
-    );
+    slope = Math.max(slope, Math.abs(value - prev) * samples);
     prev = value;
   }
 
-  easingSlopeCache.set(
-    key,
-    slope
-  );
+  easingSlopeCache.set(key, slope);
 
   return slope;
 }
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const braid = o.braid ?? {};
@@ -278,17 +260,12 @@ sketch.draw( () => {
   const rendering = o.rendering ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const timeScale = o.timeScale ?? 1;
 
@@ -297,18 +274,15 @@ sketch.draw( () => {
   // rounded to whole cycles per loop so the last frame equals the first.
   const t = animation.angle;
 
-  const scrollCycles = Math.round( ( braid.scrollSpeed ?? 1 ) * timeScale );
-  const pulseCycles = Math.round( ( braid.pulseSpeed ?? 1 ) * timeScale );
-  const swayCycles = Math.round( ( loose.swaySpeed ?? 1 ) * timeScale );
+  const scrollCycles = Math.round((braid.scrollSpeed ?? 1) * timeScale);
+  const pulseCycles = Math.round((braid.pulseSpeed ?? 1) * timeScale);
+  const swayCycles = Math.round((loose.swaySpeed ?? 1) * timeScale);
 
   // Hue scroll — whole palette periods (one period = 1 / hueSpread) per loop.
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 1 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 1) * timeScale * p.TAU * hueSpread);
 
-  const strandCount = Math.min(
-    braid.strandCount ?? 3,
-    MAX_STRANDS
-  );
+  const strandCount = Math.min(braid.strandCount ?? 3, MAX_STRANDS);
   const pipeRadius = braid.pipeRadius ?? 0.16;
   const braidRadius = braid.braidRadius ?? 0.6;
   const knotType = braid.knotType ?? "plait";
@@ -317,10 +291,7 @@ sketch.draw( () => {
   const pulseFreq = braid.pulseFreq ?? 1;
 
   const frontY = front.height ?? -1;
-  const frontW = Math.max(
-    front.sharpness ?? 0.5,
-    0.05
-  );
+  const frontW = Math.max(front.sharpness ?? 0.5, 0.05);
 
   const looseSpread = loose.spread ?? 1.1;
   const stagger = loose.stagger ?? 1;
@@ -334,35 +305,23 @@ sketch.draw( () => {
   // Opposite-phase pairs (even strand counts) have sin δ = 0 — the sin(2θ)
   // term gives them IDENTICAL z and they'd pass straight through each other —
   // so a cos(θ) orbit term (roundness) is floored to take over there.
-  const brFloor = Math.max(
-    braidRadius * ( 1 - radiusPulse ),
-    0.001
-  );
+  const brFloor = Math.max(braidRadius * (1 - radiusPulse), 0.001);
 
   let sinMin = 1;
   let hasOppositePair = false;
 
-  for ( let i = 1; i < strandCount; i++ ) {
-    const sinDelta = Math.abs( Math.sin( ( 2 * Math.PI * i ) / strandCount ) );
+  for (let i = 1; i < strandCount; i++) {
+    const sinDelta = Math.abs(Math.sin((2 * Math.PI * i) / strandCount));
 
-    if ( sinDelta < 0.05 ) {
+    if (sinDelta < 0.05) {
       hasOppositePair = true;
     } else {
-      sinMin = Math.min(
-        sinMin,
-        sinDelta
-      );
+      sinMin = Math.min(sinMin, sinDelta);
     }
   }
 
-  const plaitDepth = Math.max(
-    braid.plaitDepth ?? 0.6,
-    ( 1.15 * pipeRadius ) / ( brFloor * sinMin )
-  );
-  const zRound = Math.max(
-    braid.roundness ?? 0.2,
-    hasOppositePair ? ( 1.15 * pipeRadius ) / brFloor : 0
-  );
+  const plaitDepth = Math.max(braid.plaitDepth ?? 0.6, (1.15 * pipeRadius) / (brFloor * sinMin));
+  const zRound = Math.max(braid.roundness ?? 0.2, hasOppositePair ? (1.15 * pipeRadius) / brFloor : 0);
 
   // ── Distortion profile (size curve along the braid) ─────────────────────
   const distortion = o.distortion ?? {};
@@ -370,13 +329,9 @@ sketch.draw( () => {
   const distMax = distortion.max ?? 1;
   const distFreq = distortion.frequency ?? 0.75;
   const distEasingKey = distortion.easing ?? "easeInOutSine";
-  const distTravelCycles = Math.round( ( distortion.travelSpeed ?? 1 ) * timeScale );
-  const sMax = Math.max(
-    distMin,
-    distMax
-  );
-  const distSlope = Math.abs( distMax - distMin )
-    * maxEasingSlope( distEasingKey ) * 2 * distFreq;
+  const distTravelCycles = Math.round((distortion.travelSpeed ?? 1) * timeScale);
+  const sMax = Math.max(distMin, distMax);
+  const distSlope = Math.abs(distMax - distMin) * maxEasingSlope(distEasingKey) * 2 * distFreq;
 
   // ── Conservative Lipschitz bound for the blended field ──────────────────
   // The tube centres drift with height at a rate bounded by: the winding slope
@@ -384,19 +339,16 @@ sketch.draw( () => {
   // and the radius pulse), the loose→knot blend slope across the front
   // (smoothstep max slope 1.5 / (2w) times the biggest centre jump), the sway
   // slope, and the distortion profile's slope (which also varies the radius).
-  const brMax = braidRadius * ( 1 + radiusPulse );
-  const knotSlope = brMax * wind * Math.max(
-    1,
-    2 * plaitDepth + zRound
-  ) + braidRadius * radiusPulse * pulseFreq;
-  const mixSlope = ( 1.5 / ( 2 * frontW ) )
-    * ( looseSpread + brMax + sway * 1.6 + stagger * pipeRadius * 1.4 );
+  const brMax = braidRadius * (1 + radiusPulse);
+  const knotSlope = brMax * wind * Math.max(1, 2 * plaitDepth + zRound) + braidRadius * radiusPulse * pulseFreq;
+  const mixSlope = (1.5 / (2 * frontW)) * (looseSpread + brMax + sway * 1.6 + stagger * pipeRadius * 1.4);
   const swaySlope = sway * swayFreq * 1.6;
-  const centreLipschitz = lipschitzDivisor( sMax * ( knotSlope + mixSlope + swaySlope )
-      + ( 2 * brMax + pipeRadius ) * distSlope );
+  const centreLipschitz = lipschitzDivisor(
+    sMax * (knotSlope + mixSlope + swaySlope) + (2 * brMax + pipeRadius) * distSlope,
+  );
 
   const fov = camera.fov ?? 55;
-  const focal = focalFromFov( fov );
+  const focal = focalFromFov(fov);
   const camDist = camera.distance ?? 6;
 
   // ── Orientation (vector2d, bindable) → screen roll ──────────────────────
@@ -405,24 +357,13 @@ sketch.draw( () => {
   const orientation = o.orientation ?? {};
   const ox = orientation.x ?? 0;
   const oy = orientation.y ?? 1;
-  const roll = Math.hypot(
-    ox,
-    oy
-  ) > 1e-3
-    ? Math.atan2(
-      oy,
-      ox
-    ) - Math.PI / 2
-    : 0;
+  const roll = Math.hypot(ox, oy) > 1e-3 ? Math.atan2(oy, ox) - Math.PI / 2 : 0;
 
-  const lightDir = lightDirFrom(
-    light.azimuth ?? -1.29,
-    light.elevation ?? -0.6
-  );
+  const lightDir = lightDirFrom(light.azimuth ?? -1.29, light.elevation ?? -0.6);
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  braidRenderer.render( {
+  braidRenderer.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -433,7 +374,7 @@ sketch.draw( () => {
       uPipeRadius: pipeRadius,
       uBraidRadius: braidRadius,
       uKnotType: {
-        int: knotType === "spiral" ? 0 : 1
+        int: knotType === "spiral" ? 0 : 1,
       },
       uPlaitDepth: plaitDepth,
       uZRound: zRound,
@@ -454,13 +395,13 @@ sketch.draw( () => {
       uDistMax: distMax,
       uDistFreq: distFreq,
       uDistTravel: distTravelCycles / p.TAU,
-      uDistEasing: easingId( distEasingKey ),
+      uDistEasing: easingId(distEasingKey),
       uCamDist: camDist,
       uFocal: focal,
       uPitch: camera.pitch ?? 0,
       uYaw: camera.yaw ?? 0,
       uRoll: roll,
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 2.6,
@@ -482,8 +423,8 @@ sketch.draw( () => {
       uMaxDist: camDist + 10,
       uAberration: aberration.amount ?? 0,
       uAberrationMode: {
-        int: ( aberration.mode ?? "radial" ) === "horizontal" ? 1 : 0
-      }
-    }
-  } );
-} );
+        int: (aberration.mode ?? "radial") === "horizontal" ? 1 : 0,
+      },
+    },
+  });
+});

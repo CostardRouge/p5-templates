@@ -67,15 +67,15 @@ export type TimelineGroup = {
 /** A round number of sketches reached, or an engine's first sketch. */
 export type TimelineMilestone =
   | {
-    kind: "count";
-    count: number;
-    name: string;
-  }
+      kind: "count";
+      count: number;
+      name: string;
+    }
   | {
-    kind: "engine";
-    engine: string;
-    name: string;
-  };
+      kind: "engine";
+      engine: string;
+      name: string;
+    };
 
 export type TimelineDay = {
   /** `YYYY-MM-DD`. */
@@ -170,40 +170,37 @@ export const MILESTONE_EVERY = 50;
  */
 export const LINEAGE: Readonly<Record<string, string>> = {
   iridescent: "peaks-shaders",
-  materials: "iridescent"
+  materials: "iridescent",
 };
 
 const VERSION = /-v(\d+)(?:-(.+))?$/;
 
 /** The version number and the variant a sketch's name carries. */
-export function parseName( name: string ): {
+export function parseName(name: string): {
   family: string;
   version: number | null;
   variant: string | null;
 } {
-  const match = VERSION.exec( name );
+  const match = VERSION.exec(name);
 
-  if ( !match ) {
+  if (!match) {
     return {
       family: name,
       version: null,
-      variant: null
+      variant: null,
     };
   }
 
   return {
-    family: name.slice(
-      0,
-      match.index
-    ),
-    version: Number( match[ 1 ] ),
-    variant: match[ 2 ] ?? null
+    family: name.slice(0, match.index),
+    version: Number(match[1]),
+    variant: match[2] ?? null,
   };
 }
 
 /** The series a sketch belongs to. */
-export function seriesOf( sketch: Pick<TimelineSketch, "name" | "category"> ): string {
-  return sketch.category ?? parseName( sketch.name ).family;
+export function seriesOf(sketch: Pick<TimelineSketch, "name" | "category">): string {
+  return sketch.category ?? parseName(sketch.name).family;
 }
 
 /**
@@ -211,86 +208,57 @@ export function seriesOf( sketch: Pick<TimelineSketch, "name" | "category"> ): s
  * name without its series (`peaks-cone` → `cone`), else the whole name. Empty
  * for a bare `-vN` — the version badge says it all.
  */
-export function cardWords( entry: Pick<TimelineEntry, "sketch" | "series" | "version" | "variant"> ): string {
-  if ( entry.version !== null ) {
+export function cardWords(entry: Pick<TimelineEntry, "sketch" | "series" | "version" | "variant">): string {
+  if (entry.version !== null) {
     return entry.variant ?? "";
   }
 
-  const {
-    name
-  } = entry.sketch;
+  const { name } = entry.sketch;
 
-  return name.startsWith( `${ entry.series }-` ) ? name.slice( entry.series.length + 1 ) : name;
+  return name.startsWith(`${entry.series}-`) ? name.slice(entry.series.length + 1) : name;
 }
 
 /** `2026-05` → «May 2026». */
-export function monthLabel( month: string ): string {
-  const [
-    year,
-    m
-  ] = month.split( "-" ).map( Number );
+export function monthLabel(month: string): string {
+  const [year, m] = month.split("-").map(Number);
 
-  return new Date( Date.UTC(
-    year,
-    m - 1,
-    1
-  ) ).toLocaleDateString(
-    "en-GB",
-    {
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC"
-    }
-  );
+  return new Date(Date.UTC(year, m - 1, 1)).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 /** `2026-05-27` → «27 May» and «Wednesday». */
-export function dayLabel( day: string ): {
+export function dayLabel(day: string): {
   date: string;
   weekday: string;
 } {
-  const at = new Date( `${ day }T12:00:00Z` );
+  const at = new Date(`${day}T12:00:00Z`);
 
   return {
-    date: at.toLocaleDateString(
-      "en-GB",
-      {
-        day: "numeric",
-        month: "short",
-        timeZone: "UTC"
-      }
-    ),
-    weekday: at.toLocaleDateString(
-      "en-GB",
-      {
-        weekday: "long",
-        timeZone: "UTC"
-      }
-    )
+    date: at.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    }),
+    weekday: at.toLocaleDateString("en-GB", {
+      weekday: "long",
+      timeZone: "UTC",
+    }),
   };
 }
 
 /** Months from `first` to `last` inclusive (`YYYY-MM`). */
-export function monthsBetween(
-  first: string, last: string
-): string[] {
+export function monthsBetween(first: string, last: string): string[] {
   const out: string[] = [];
-  let [
-    y,
-    m
-  ] = first.split( "-" ).map( Number );
-  const [
-    ly,
-    lm
-  ] = last.split( "-" ).map( Number );
+  let [y, m] = first.split("-").map(Number);
+  const [ly, lm] = last.split("-").map(Number);
 
-  while ( y < ly || ( y === ly && m <= lm ) ) {
-    out.push( `${ y }-${ String( m ).padStart(
-      2,
-      "0"
-    ) }` );
+  while (y < ly || (y === ly && m <= lm)) {
+    out.push(`${y}-${String(m).padStart(2, "0")}`);
     m += 1;
-    if ( m > 12 ) {
+    if (m > 12) {
       m = 1;
       y += 1;
     }
@@ -305,97 +273,75 @@ export function monthsBetween(
  * ones of its day; the engine settles two sketches of one name (the original
  * engine is the one that came first in the catalogue — p5 before three.js).
  */
-function compareSketches(
-  a: TimelineSketch, b: TimelineSketch
-): number {
-  if ( a.createdAt !== b.createdAt ) {
+function compareSketches(a: TimelineSketch, b: TimelineSketch): number {
+  if (a.createdAt !== b.createdAt) {
     return a.createdAt < b.createdAt ? -1 : 1;
   }
 
-  const va = parseName( a.name ).version ?? Number.POSITIVE_INFINITY;
-  const vb = parseName( b.name ).version ?? Number.POSITIVE_INFINITY;
+  const va = parseName(a.name).version ?? Number.POSITIVE_INFINITY;
+  const vb = parseName(b.name).version ?? Number.POSITIVE_INFINITY;
 
-  if ( va !== vb ) {
+  if (va !== vb) {
     return va - vb;
   }
 
-  if ( a.name !== b.name ) {
+  if (a.name !== b.name) {
     return a.name < b.name ? -1 : 1;
   }
 
   return a.engine === "p5" ? -1 : b.engine === "p5" ? 1 : a.engine < b.engine ? -1 : 1;
 }
 
-function pushTo<K, V>(
-  map: Map<K, V[]>, key: K, value: V
-): void {
-  const list = map.get( key );
+function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+  const list = map.get(key);
 
-  if ( list ) {
-    list.push( value );
+  if (list) {
+    list.push(value);
   } else {
-    map.set(
-      key,
-      [
-        value
-      ]
-    );
+    map.set(key, [value]);
   }
 }
 
 /** The whole timeline from the catalogue's entries. */
-export function buildTimeline( sketches: readonly TimelineSketch[] ): Timeline {
-  const sorted = sketches.filter( ( s ) => /^\d{4}-\d{2}-\d{2}$/.test( s.createdAt ) ).sort( compareSketches );
+export function buildTimeline(sketches: readonly TimelineSketch[]): Timeline {
+  const sorted = sketches.filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s.createdAt)).sort(compareSketches);
 
   // Per day first: whether a day is an arrival is known before any series.
   const perDay = new Map<string, number>();
 
-  for ( const s of sorted ) {
-    perDay.set(
-      s.createdAt,
-      ( perDay.get( s.createdAt ) ?? 0 ) + 1
-    );
+  for (const s of sorted) {
+    perDay.set(s.createdAt, (perDay.get(s.createdAt) ?? 0) + 1);
   }
-  const isArrival = ( day: string ) => ( perDay.get( day ) ?? 0 ) >= ARRIVAL_MIN;
+  const isArrival = (day: string) => (perDay.get(day) ?? 0) >= ARRIVAL_MIN;
 
   // Each series walked oldest first, so a kind is read against what came before.
   const bySeries = new Map<string, TimelineSketch[]>();
 
-  for ( const s of sorted ) {
-    pushTo(
-      bySeries,
-      seriesOf( s ),
-      s
-    );
+  for (const s of sorted) {
+    pushTo(bySeries, seriesOf(s), s);
   }
   const births = new Map<string, string>();
 
-  for ( const [
-    series,
-    list
-  ] of bySeries ) {
-    births.set(
-      series,
-      list[ 0 ].createdAt
-    );
+  for (const [series, list] of bySeries) {
+    births.set(series, list[0].createdAt);
   }
 
-  const parentOf = ( series: string ): string | null => {
-    const named = LINEAGE[ series ];
+  const parentOf = (series: string): string | null => {
+    const named = LINEAGE[series];
 
-    if ( named && bySeries.has( named ) ) {
+    if (named && bySeries.has(named)) {
       return named;
     }
 
     // The longest older series whose name is this one's prefix.
     let best: string | null = null;
 
-    for ( const other of bySeries.keys() ) {
+    for (const other of bySeries.keys()) {
       if (
         other !== series &&
-        series.startsWith( `${ other }-` ) &&
-        births.get( other )! <= births.get( series )! &&
-        ( !best || other.length > best.length )
+        series.startsWith(`${other}-`) &&
+        births.get(other)! <= births.get(series)! &&
+        (!best || other.length > best.length)
       ) {
         best = other;
       }
@@ -407,283 +353,194 @@ export function buildTimeline( sketches: readonly TimelineSketch[] ): Timeline {
   const entryOf = new Map<TimelineSketch, TimelineEntry>();
   const ordinal = new Map<TimelineSketch, number>();
 
-  sorted.forEach( (
-    s, i
-  ) => ordinal.set(
-    s,
-    i + 1
-  ) );
+  sorted.forEach((s, i) => ordinal.set(s, i + 1));
 
-  for ( const [
-    series,
-    list
-  ] of bySeries ) {
+  for (const [series, list] of bySeries) {
     const byVersion = new Map<number, string>();
     const byName = new Map<string, string>();
 
-    list.forEach( (
-      sketch, i
-    ) => {
-      const {
-        version, variant
-      } = parseName( sketch.name );
+    list.forEach((sketch, i) => {
+      const { version, variant } = parseName(sketch.name);
       let kind: TimelineKind;
       let from: string | null = null;
 
-      if ( i === 0 ) {
+      if (i === 0) {
         kind = "born";
-        from = parentOf( series );
-      } else if ( byName.has( sketch.name ) ) {
+        from = parentOf(series);
+      } else if (byName.has(sketch.name)) {
         kind = "port";
-        from = byName.get( sketch.name )!;
-      } else if ( version !== null && byVersion.has( version ) ) {
+        from = byName.get(sketch.name)!;
+      } else if (version !== null && byVersion.has(version)) {
         kind = "fork";
-        from = byVersion.get( version )!;
-      } else if ( version !== null ) {
+        from = byVersion.get(version)!;
+      } else if (version !== null) {
         kind = "iteration";
       } else {
         kind = "addition";
       }
 
-      if ( version !== null && !byVersion.has( version ) ) {
-        byVersion.set(
-          version,
-          sketch.name
-        );
+      if (version !== null && !byVersion.has(version)) {
+        byVersion.set(version, sketch.name);
       }
-      if ( !byName.has( sketch.name ) ) {
-        byName.set(
-          sketch.name,
-          sketch.engine
-        );
+      if (!byName.has(sketch.name)) {
+        byName.set(sketch.name, sketch.engine);
       }
 
-      entryOf.set(
+      entryOf.set(sketch, {
         sketch,
-        {
-          sketch,
-          series,
-          version,
-          variant,
-          kind,
-          from,
-          ordinal: ordinal.get( sketch )!
-        }
-      );
-    } );
+        series,
+        version,
+        variant,
+        kind,
+        from,
+        ordinal: ordinal.get(sketch)!,
+      });
+    });
   }
 
   // Milestones: every MILESTONE_EVERY sketches, and each engine's first.
   const milestonesOn = new Map<string, TimelineMilestone[]>();
   const enginesSeen = new Set<string>();
 
-  sorted.forEach( (
-    s, i
-  ) => {
+  sorted.forEach((s, i) => {
     const n = i + 1;
 
-    if ( n % MILESTONE_EVERY === 0 ) {
-      pushTo(
-        milestonesOn,
-        s.createdAt,
-        {
-          kind: "count",
-          count: n,
-          name: s.name
-        }
-      );
+    if (n % MILESTONE_EVERY === 0) {
+      pushTo(milestonesOn, s.createdAt, {
+        kind: "count",
+        count: n,
+        name: s.name,
+      });
     }
-    if ( !enginesSeen.has( s.engine ) ) {
-      enginesSeen.add( s.engine );
-      if ( i > 0 ) {
-        pushTo<string, TimelineMilestone>(
-          milestonesOn,
-          s.createdAt,
-          {
-            kind: "engine",
-            engine: s.engine,
-            name: s.name
-          }
-        );
+    if (!enginesSeen.has(s.engine)) {
+      enginesSeen.add(s.engine);
+      if (i > 0) {
+        pushTo<string, TimelineMilestone>(milestonesOn, s.createdAt, {
+          kind: "engine",
+          engine: s.engine,
+          name: s.name,
+        });
       }
     }
-  } );
+  });
 
   // Days, newest first, each day's series in the order they first appear.
   const dayGroups = new Map<string, Map<string, TimelineEntry[]>>();
 
-  for ( const s of sorted ) {
-    const entry = entryOf.get( s )!;
-    let groups = dayGroups.get( s.createdAt );
+  for (const s of sorted) {
+    const entry = entryOf.get(s)!;
+    let groups = dayGroups.get(s.createdAt);
 
-    if ( !groups ) {
+    if (!groups) {
       groups = new Map();
-      dayGroups.set(
-        s.createdAt,
-        groups
-      );
+      dayGroups.set(s.createdAt, groups);
     }
-    pushTo(
-      groups,
-      entry.series,
-      entry
-    );
+    pushTo(groups, entry.series, entry);
   }
 
-  const days: TimelineDay[] = [
-    ...dayGroups.entries()
-  ]
-    .sort( (
-      [
-        a
-      ], [
-        b
-      ]
-    ) => ( a < b ? 1 : -1 ) )
-    .map( ( [
-      day,
-      groups
-    ] ) => {
-      const list: TimelineGroup[] = [
-        ...groups.entries()
-      ].map( ( [
+  const days: TimelineDay[] = [...dayGroups.entries()]
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([day, groups]) => {
+      const list: TimelineGroup[] = [...groups.entries()].map(([series, entries]) => ({
         series,
-        entries
-      ] ) => ( {
-        series,
-        birth: births.get( series ) === day,
-        parent: births.get( series ) === day ? parentOf( series ) : null,
+        birth: births.get(series) === day,
+        parent: births.get(series) === day ? parentOf(series) : null,
         entries,
-        hasFavorite: entries.some( ( e ) => e.sketch.favorite )
-      } ) );
+        hasFavorite: entries.some((e) => e.sketch.favorite),
+      }));
 
       // A birth reads first on its day; then the longer runs.
-      list.sort( (
-        a, b
-      ) => Number( b.birth ) - Number( a.birth ) || b.entries.length - a.entries.length || ( a.series < b.series ? -1 : 1 ) );
+      list.sort(
+        (a, b) =>
+          Number(b.birth) - Number(a.birth) || b.entries.length - a.entries.length || (a.series < b.series ? -1 : 1),
+      );
 
       return {
         day,
-        arrival: isArrival( day ),
-        count: perDay.get( day ) ?? 0,
+        arrival: isArrival(day),
+        count: perDay.get(day) ?? 0,
         groups: list,
-        milestones: milestonesOn.get( day ) ?? [],
-        hasFavorite: list.some( ( g ) => g.hasFavorite )
+        milestones: milestonesOn.get(day) ?? [],
+        hasFavorite: list.some((g) => g.hasFavorite),
       };
-    } );
+    });
 
   const monthMap = new Map<string, TimelineDay[]>();
 
-  for ( const day of days ) {
-    pushTo(
-      monthMap,
-      day.day.slice(
-        0,
-        7
-      ),
-      day
-    );
+  for (const day of days) {
+    pushTo(monthMap, day.day.slice(0, 7), day);
   }
 
-  const months: TimelineMonth[] = [
-    ...monthMap.entries()
-  ].map( ( [
+  const months: TimelineMonth[] = [...monthMap.entries()].map(([month, list]) => ({
     month,
-    list
-  ] ) => ( {
-    month,
-    count: list.reduce(
-      (
-        n, d
-      ) => n + d.count,
-      0
-    ),
-    arrived: list.reduce(
-      (
-        n, d
-      ) => n + ( d.arrival ? d.count : 0 ),
-      0
-    ),
+    count: list.reduce((n, d) => n + d.count, 0),
+    arrived: list.reduce((n, d) => n + (d.arrival ? d.count : 0), 0),
     days: list,
-    hasFavorite: list.some( ( d ) => d.hasFavorite )
-  } ) );
+    hasFavorite: list.some((d) => d.hasFavorite),
+  }));
 
-  const series: TimelineSeries[] = [
-    ...bySeries.entries()
-  ]
-    .map( ( [
-      key,
-      list
-    ] ) => {
-      const entries = list.map( ( s ) => entryOf.get( s )! );
-      const versions = new Set( entries.map( ( e ) => e.version ).filter( ( v ): v is number => v !== null ) );
+  const series: TimelineSeries[] = [...bySeries.entries()]
+    .map(([key, list]) => {
+      const entries = list.map((s) => entryOf.get(s)!);
+      const versions = new Set(entries.map((e) => e.version).filter((v): v is number => v !== null));
 
       return {
         series: key,
-        first: list[ 0 ].createdAt,
-        last: list[ list.length - 1 ].createdAt,
-        parent: parentOf( key ),
+        first: list[0].createdAt,
+        last: list[list.length - 1].createdAt,
+        parent: parentOf(key),
         entries,
         versions: versions.size,
-        forks: entries.filter( ( e ) => e.kind === "fork" ).length,
-        ports: entries.filter( ( e ) => e.kind === "port" ).length,
-        latest: versions.size ? Math.max( ...versions ) : null,
-        hasFavorite: entries.some( ( e ) => e.sketch.favorite ),
-        arrivedOnly: list.every( ( s ) => isArrival( s.createdAt ) )
+        forks: entries.filter((e) => e.kind === "fork").length,
+        ports: entries.filter((e) => e.kind === "port").length,
+        latest: versions.size ? Math.max(...versions) : null,
+        hasFavorite: entries.some((e) => e.sketch.favorite),
+        arrivedOnly: list.every((s) => isArrival(s.createdAt)),
       };
-    } )
-    .sort( (
-      a, b
-    ) => ( a.first !== b.first ? ( a.first < b.first ? -1 : 1 ) : a.series < b.series ? -1 : 1 ) );
+    })
+    .sort((a, b) => (a.first !== b.first ? (a.first < b.first ? -1 : 1) : a.series < b.series ? -1 : 1));
 
-  const first = sorted[ 0 ]?.createdAt ?? "";
-  const last = sorted[ sorted.length - 1 ]?.createdAt ?? "";
+  const first = sorted[0]?.createdAt ?? "";
+  const last = sorted[sorted.length - 1]?.createdAt ?? "";
   const pulse: PulseMonth[] = first
-    ? monthsBetween(
-      first.slice(
-        0,
-        7
-      ),
-      last.slice(
-        0,
-        7
-      )
-    ).map( ( month ) => {
-      const m = monthMap.has( month ) ? months.find( ( x ) => x.month === month )! : null;
+    ? monthsBetween(first.slice(0, 7), last.slice(0, 7)).map((month) => {
+        const m = monthMap.has(month) ? months.find((x) => x.month === month)! : null;
 
-      return {
-        month,
-        count: m?.count ?? 0,
-        arrived: m?.arrived ?? 0
-      };
-    } )
+        return {
+          month,
+          count: m?.count ?? 0,
+          arrived: m?.arrived ?? 0,
+        };
+      })
     : [];
 
   let busiestMonth: PulseMonth | null = null;
 
-  for ( const p of pulse ) {
-    if ( p.count - p.arrived > 0 && ( !busiestMonth || p.count - p.arrived > busiestMonth.count - busiestMonth.arrived ) ) {
+  for (const p of pulse) {
+    if (p.count - p.arrived > 0 && (!busiestMonth || p.count - p.arrived > busiestMonth.count - busiestMonth.arrived)) {
       busiestMonth = p;
     }
   }
 
-  const longest = series.reduce<TimelineStats[ "longest" ]>(
-    (
-      best, s
-    ) => ( !best || s.entries.length > best.count ? {
-      series: s.series,
-      count: s.entries.length
-    } : best ),
-    null
+  const longest = series.reduce<TimelineStats["longest"]>(
+    (best, s) =>
+      !best || s.entries.length > best.count
+        ? {
+            series: s.series,
+            count: s.entries.length,
+          }
+        : best,
+    null,
   );
-  const mostForked = series.reduce<TimelineStats[ "mostForked" ]>(
-    (
-      best, s
-    ) => ( s.forks > 0 && ( !best || s.forks > best.forks ) ? {
-      series: s.series,
-      forks: s.forks
-    } : best ),
-    null
+  const mostForked = series.reduce<TimelineStats["mostForked"]>(
+    (best, s) =>
+      s.forks > 0 && (!best || s.forks > best.forks)
+        ? {
+            series: s.series,
+            forks: s.forks,
+          }
+        : best,
+    null,
   );
 
   return {
@@ -693,13 +550,13 @@ export function buildTimeline( sketches: readonly TimelineSketch[] ): Timeline {
     stats: {
       total: sorted.length,
       series: series.length,
-      favorites: sorted.filter( ( s ) => s.favorite ).length,
-      makingDays: days.filter( ( d ) => !d.arrival ).length,
+      favorites: sorted.filter((s) => s.favorite).length,
+      makingDays: days.filter((d) => !d.arrival).length,
       first,
       last,
       busiestMonth,
       longest,
-      mostForked
-    }
+      mostForked,
+    },
   };
 }

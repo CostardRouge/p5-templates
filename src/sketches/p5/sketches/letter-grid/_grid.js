@@ -19,121 +19,62 @@
 export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export const DIGITS = "0123456789";
 
-export function clamp(
-  value, min, max
-) {
-  return Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  );
+export function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
-export function lerp(
-  a, b, t
-) {
-  return a + ( b - a ) * t;
+export function lerp(a, b, t) {
+  return a + (b - a) * t;
 }
 
 // Per-channel lerp between two RGBA arrays → a fresh [r, g, b, a].
-export function lerpColor(
-  from, to, t
-) {
+export function lerpColor(from, to, t) {
   return [
-    lerp(
-      from[ 0 ] ?? 0,
-      to[ 0 ] ?? 0,
-      t
-    ),
-    lerp(
-      from[ 1 ] ?? 0,
-      to[ 1 ] ?? 0,
-      t
-    ),
-    lerp(
-      from[ 2 ] ?? 0,
-      to[ 2 ] ?? 0,
-      t
-    ),
-    lerp(
-      from[ 3 ] ?? 255,
-      to[ 3 ] ?? 255,
-      t
-    )
+    lerp(from[0] ?? 0, to[0] ?? 0, t),
+    lerp(from[1] ?? 0, to[1] ?? 0, t),
+    lerp(from[2] ?? 0, to[2] ?? 0, t),
+    lerp(from[3] ?? 255, to[3] ?? 255, t),
   ];
 }
 
 // Deterministic 32-bit hash of a cell coordinate — the engine behind the
 // "infinite" grid. Same (col, row, seed) always yields the same glyph.
-export function cellHash(
-  col, row, seed
-) {
-  let h = ( Math.imul(
-    col | 0,
-    374761393
-  ) + Math.imul(
-    row | 0,
-    668265263
-  ) + Math.imul(
-    seed | 0,
-    2246822519
-  ) ) >>> 0;
+export function cellHash(col, row, seed) {
+  let h = (Math.imul(col | 0, 374761393) + Math.imul(row | 0, 668265263) + Math.imul(seed | 0, 2246822519)) >>> 0;
 
-  h = Math.imul(
-    h ^ ( h >>> 13 ),
-    1274126177
-  ) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
 
-  return ( h ^ ( h >>> 16 ) ) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
 }
 
-export function cellChar(
-  col, row, seed, alphabet
-) {
-  return alphabet[ cellHash(
-    col,
-    row,
-    seed
-  ) % alphabet.length ];
+export function cellChar(col, row, seed, alphabet) {
+  return alphabet[cellHash(col, row, seed) % alphabet.length];
 }
 
 // Small seeded PRNG so the spelled path is stable across frames (and across a
 // recording's frames), while still feeling random.
-export function mulberry32( seed ) {
+export function mulberry32(seed) {
   let a = seed >>> 0 || 1;
 
-  return function() {
-    a = ( a + 0x6D2B79F5 ) | 0;
+  return function () {
+    a = (a + 0x6d2b79f5) | 0;
 
-    let t = Math.imul(
-      a ^ ( a >>> 15 ),
-      1 | a
-    );
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
 
-    t = ( t + Math.imul(
-      t ^ ( t >>> 7 ),
-      61 | t
-    ) ) ^ t;
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
 
-    return ( ( t ^ ( t >>> 14 ) ) >>> 0 ) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-export function resolveAlphabet( cfg ) {
-  switch ( cfg.alphabet ) {
+export function resolveAlphabet(cfg) {
+  switch (cfg.alphabet) {
     case "digits":
       return DIGITS;
     case "lettersDigits":
       return LETTERS + DIGITS;
     case "custom": {
-      const cleaned = [
-        ...new Set( ( cfg.customAlphabet ?? "" ).toUpperCase().replace(
-          /\s+/g,
-          ""
-        ) )
-      ].join( "" );
+      const cleaned = [...new Set((cfg.customAlphabet ?? "").toUpperCase().replace(/\s+/g, ""))].join("");
 
       return cleaned.length ? cleaned : LETTERS;
     }
@@ -143,24 +84,15 @@ export function resolveAlphabet( cfg ) {
 }
 
 // The word as a sequence of grid-legal glyphs (spaces dropped, uppercased).
-export function wordGlyphs( value ) {
-  return [
-    ...( value ?? "" ).toUpperCase()
-  ].filter( ( ch ) => /\S/.test( ch ) );
+export function wordGlyphs(value) {
+  return [...(value ?? "").toUpperCase()].filter((ch) => /\S/.test(ch));
 }
 
 // The grid alphabet augmented with every glyph the word needs, so spelling works
 // even under a restrictive alphabet (e.g. digits-only) — otherwise the cell
 // search for a letter could never land.
-export function buildAlphabet(
-  cfg, glyphs
-) {
-  return [
-    ...new Set( [
-      ...resolveAlphabet( cfg ),
-      ...glyphs
-    ] )
-  ].join( "" );
+export function buildAlphabet(cfg, glyphs) {
+  return [...new Set([...resolveAlphabet(cfg), ...glyphs])].join("");
 }
 
 // Find a cell whose glyph is `ch`, in an annulus around `around`. For the very
@@ -168,98 +100,63 @@ export function buildAlphabet(
 // it, so its absolute position is invisible); for the rest we look BEYOND the
 // viewport so the travel crosses unseen territory. Falls back to a deterministic
 // outward scan, then to overriding a far cell, so a match is always returned.
-export function findCellFor( {
-  ch,
-  around,
-  rng,
-  seed,
-  alphabet,
-  viewRadius,
-  spread,
-  near
-} ) {
+export function findCellFor({ ch, around, rng, seed, alphabet, viewRadius, spread, near }) {
   const minR = near ? 0 : viewRadius * 1.25;
-  const maxR = near
-    ? Math.max(
-      7,
-      viewRadius * 1.5
-    )
-    : viewRadius * ( 1.25 + 3 * spread );
+  const maxR = near ? Math.max(7, viewRadius * 1.5) : viewRadius * (1.25 + 3 * spread);
 
-  for ( let i = 0; i < 4000; i++ ) {
+  for (let i = 0; i < 4000; i++) {
     const angle = rng() * Math.PI * 2;
-    const radius = minR + rng() * ( maxR - minR );
-    const col = Math.round( around.col + Math.cos( angle ) * radius );
-    const row = Math.round( around.row + Math.sin( angle ) * radius );
+    const radius = minR + rng() * (maxR - minR);
+    const col = Math.round(around.col + Math.cos(angle) * radius);
+    const row = Math.round(around.row + Math.sin(angle) * radius);
 
-    if ( cellChar(
-      col,
-      row,
-      seed,
-      alphabet
-    ) === ch ) {
+    if (cellChar(col, row, seed, alphabet) === ch) {
       return {
         col,
-        row
+        row,
       };
     }
   }
 
   // Deterministic outward ring scan — guarantees a hit if one exists anywhere.
-  for ( let ring = Math.ceil( minR ); ring < minR + 512; ring++ ) {
-    for ( let k = 0; k <= ring * 8; k++ ) {
-      const angle = ( k / ( ring * 8 + 1 ) ) * Math.PI * 2;
-      const col = Math.round( around.col + Math.cos( angle ) * ring );
-      const row = Math.round( around.row + Math.sin( angle ) * ring );
+  for (let ring = Math.ceil(minR); ring < minR + 512; ring++) {
+    for (let k = 0; k <= ring * 8; k++) {
+      const angle = (k / (ring * 8 + 1)) * Math.PI * 2;
+      const col = Math.round(around.col + Math.cos(angle) * ring);
+      const row = Math.round(around.row + Math.sin(angle) * ring);
 
-      if ( cellChar(
-        col,
-        row,
-        seed,
-        alphabet
-      ) === ch ) {
+      if (cellChar(col, row, seed, alphabet) === ch) {
         return {
           col,
-          row
+          row,
         };
       }
     }
   }
 
   return {
-    col: around.col + Math.round( viewRadius * 2 ),
+    col: around.col + Math.round(viewRadius * 2),
     row: around.row,
-    forced: ch
+    forced: ch,
   };
 }
 
 // One target cell per word glyph, chained so each is found outside the previous
 // one's viewport.
-export function buildPath( {
-  glyphs,
-  seed,
-  alphabet,
-  viewRadius,
-  spread
-} ) {
-  if ( glyphs.length === 0 ) {
+export function buildPath({ glyphs, seed, alphabet, viewRadius, spread }) {
+  if (glyphs.length === 0) {
     return [];
   }
 
-  const rng = mulberry32( Math.imul(
-    seed + 1,
-    2654435761
-  ) >>> 0 );
+  const rng = mulberry32(Math.imul(seed + 1, 2654435761) >>> 0);
   const path = [];
   let around = {
     col: 0,
-    row: 0
+    row: 0,
   };
 
-  glyphs.forEach( (
-    ch, index
-  ) => {
-    const cell = findCellFor( {
+  glyphs.forEach((ch, index) => {
+    const cell = findCellFor({
       ch,
       around,
       rng,
@@ -267,17 +164,17 @@ export function buildPath( {
       alphabet,
       viewRadius,
       spread,
-      near: index === 0
-    } );
+      near: index === 0,
+    });
 
-    path.push( {
+    path.push({
       col: cell.col,
       row: cell.row,
       char: ch,
-      forced: cell.forced ?? null
-    } );
+      forced: cell.forced ?? null,
+    });
     around = cell;
-  } );
+  });
 
   return path;
 }
@@ -289,13 +186,8 @@ export function buildPath( {
  * which word cell is currently "lit" (and by how much) so the caller can light /
  * raise it. Pure: pass `progression` and `easeFn` in.
  */
-export function resolveReadingPosition( {
-  path,
-  progression,
-  dwell = 0.45,
-  easeFn = ( x ) => x
-} ) {
-  if ( !path || path.length === 0 ) {
+export function resolveReadingPosition({ path, progression, dwell = 0.45, easeFn = (x) => x }) {
+  if (!path || path.length === 0) {
     return {
       camCol: 0,
       camRow: 0,
@@ -306,62 +198,43 @@ export function resolveReadingPosition( {
       fromLit: 0,
       toLit: 0,
       local: 0,
-      eased: 0
+      eased: 0,
     };
   }
 
-  if ( path.length === 1 ) {
+  if (path.length === 1) {
     return {
-      camCol: path[ 0 ].col,
-      camRow: path[ 0 ].row,
+      camCol: path[0].col,
+      camRow: path[0].row,
       index: 0,
       next: 0,
-      from: path[ 0 ],
-      to: path[ 0 ],
+      from: path[0],
+      to: path[0],
       fromLit: 1,
       toLit: 1,
       local: 0,
-      eased: 0
+      eased: 0,
     };
   }
 
   const count = path.length;
   const phase = progression * count;
-  const index = Math.floor( phase ) % count;
-  const next = ( index + 1 ) % count;
-  const frac = phase - Math.floor( phase );
+  const index = Math.floor(phase) % count;
+  const next = (index + 1) % count;
+  const frac = phase - Math.floor(phase);
 
-  const clampedDwell = clamp(
-    dwell,
-    0,
-    0.95
-  );
-  const move = Math.max(
-    1e-4,
-    1 - clampedDwell
-  );
+  const clampedDwell = clamp(dwell, 0, 0.95);
+  const move = Math.max(1e-4, 1 - clampedDwell);
   // 0 while resting on the current letter, ramps 0→1 across the move window.
-  const local = clamp(
-    ( frac - clampedDwell ) / move,
-    0,
-    1
-  );
-  const eased = easeFn( local );
+  const local = clamp((frac - clampedDwell) / move, 0, 1);
+  const eased = easeFn(local);
 
-  const from = path[ index ];
-  const to = path[ next ];
+  const from = path[index];
+  const to = path[next];
 
   return {
-    camCol: lerp(
-      from.col,
-      to.col,
-      eased
-    ),
-    camRow: lerp(
-      from.row,
-      to.row,
-      eased
-    ),
+    camCol: lerp(from.col, to.col, eased),
+    camRow: lerp(from.row, to.row, eased),
     index,
     next,
     from,
@@ -369,7 +242,7 @@ export function resolveReadingPosition( {
     fromLit: 1 - eased,
     toLit: eased,
     local,
-    eased
+    eased,
   };
 }
 
@@ -390,36 +263,23 @@ export function resolveReadingPosition( {
  * frame). viewRadius / spread still SHAPE a freshly built path — they just never
  * trigger one; the layout re-forms only when the word, alphabet or seed changes.
  */
-export function ensurePath(
-  store, {
-    wordCfg,
-    spread,
-    viewRadius
-  }
-) {
-  const glyphs = wordGlyphs( wordCfg.value );
-  const alphabet = buildAlphabet(
-    wordCfg,
-    glyphs
-  );
-  const seed = Math.round( wordCfg.seed ?? 1 );
-  const key = [
-    glyphs.join( "" ),
-    alphabet,
-    seed
-  ].join( "|" );
+export function ensurePath(store, { wordCfg, spread, viewRadius }) {
+  const glyphs = wordGlyphs(wordCfg.value);
+  const alphabet = buildAlphabet(wordCfg, glyphs);
+  const seed = Math.round(wordCfg.seed ?? 1);
+  const key = [glyphs.join(""), alphabet, seed].join("|");
 
-  if ( key !== store.key ) {
+  if (key !== store.key) {
     store.key = key;
     store.alphabet = alphabet;
     store.seed = seed;
-    store.path = buildPath( {
+    store.path = buildPath({
       glyphs,
       seed,
       alphabet,
       viewRadius,
-      spread
-    } );
+      spread,
+    });
   }
 
   return store;

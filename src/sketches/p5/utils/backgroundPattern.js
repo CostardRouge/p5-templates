@@ -1,7 +1,5 @@
 import easing from "./easing.js";
-import {
-  getP5
-} from "./sketch.js";
+import { getP5 } from "./sketch.js";
 
 /**
  * Draws a set of vertical, drifting lines used as a background pattern across
@@ -32,43 +30,31 @@ import {
  * @param {number}   [params.precision]   Lerp step between vertices (smaller = smoother).
  * @param {Function} [params.easingFn]    Easing applied to the horizontal drift.
  */
-export default function drawBackgroundPattern( {
+export default function drawBackgroundPattern({
   columns,
   time = 0,
   weight = 3,
-  color = [
-    255,
-    255,
-    255
-  ],
+  color = [255, 255, 255],
   overshoot = 0,
   depth = 0,
   centered = false,
   precision = 0.04,
-  easingFn = easing.easeInOutBack
-} ) {
+  easingFn = easing.easeInOutBack,
+}) {
   const p = getP5();
 
-  if ( !( columns > 0 ) ) {
+  if (!(columns > 0)) {
     return;
   }
 
   p.push();
   p.noFill();
-  p.strokeWeight( weight );
+  p.strokeWeight(weight);
 
-  if ( centered ) {
-    p.translate(
-      -p.width / 2,
-      -p.height / 2,
-      depth
-    );
-  } else if ( depth ) {
-    p.translate(
-      0,
-      0,
-      depth
-    );
+  if (centered) {
+    p.translate(-p.width / 2, -p.height / 2, depth);
+  } else if (depth) {
+    p.translate(0, 0, depth);
   }
 
   const columnSize = p.width / columns;
@@ -77,64 +63,34 @@ export default function drawBackgroundPattern( {
 
   const top = -overshoot;
   const bottom = p.height + overshoot;
-  const steps = Math.max(
-    1,
-    Math.ceil( 1 / precision )
-  );
+  const steps = Math.max(1, Math.ceil(1 / precision));
 
-  const [
-    r,
-    g,
-    b,
-    a = 255
-  ] = color;
+  const [r, g, b, a = 255] = color;
 
-  const lineCount = Math.ceil( columns );
+  const lineCount = Math.ceil(columns);
 
-  for ( let i = 0; i < lineCount; i++ ) {
+  for (let i = 0; i < lineCount; i++) {
     // Fractional `columns` fades the newest line in (0 → 1) so it shows up
     // progressively instead of popping in at full strength.
-    const lineAlpha = p.constrain(
-      columns - i,
-      0,
-      1
-    );
+    const lineAlpha = p.constrain(columns - i, 0, 1);
 
-    if ( lineAlpha <= 0 ) {
+    if (lineAlpha <= 0) {
       continue;
     }
 
     const x = i * columnSize + halfColumnSize;
-    const driftBound = ( halfColumnSize + columnPadding ) * p.sin( time + i );
+    const driftBound = (halfColumnSize + columnPadding) * p.sin(time + i);
 
-    p.stroke(
-      r,
-      g,
-      b,
-      a * lineAlpha
-    );
+    p.stroke(r, g, b, a * lineAlpha);
     p.beginShape();
 
-    for ( let step = 0; step <= steps; step++ ) {
+    for (let step = 0; step <= steps; step++) {
       // `0 … 1` inclusive → the line spans the full height, top to bottom.
       const lerpIndex = step / steps;
-      const y = p.lerp(
-        top,
-        bottom,
-        lerpIndex
-      );
-      const driftX = p.map(
-        easingFn( lerpIndex ),
-        0,
-        1,
-        -driftBound,
-        driftBound
-      );
+      const y = p.lerp(top, bottom, lerpIndex);
+      const driftX = p.map(easingFn(lerpIndex), 0, 1, -driftBound, driftBound);
 
-      p.vertex(
-        x + driftX,
-        y
-      );
+      p.vertex(x + driftX, y);
     }
 
     p.endShape();

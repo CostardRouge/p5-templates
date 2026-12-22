@@ -9,50 +9,46 @@ export const formValues = {
   scaleEnd: 0.3,
   scaleEasingFunctionName: "easeInQuint",
   animationProgression: "linearProgression",
-  backgroundColor: [
-    255,
-    255,
-    255
-  ]
+  backgroundColor: [255, 255, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
   images: {
     component: "images-stack",
-    label: "Images"
+    label: "Images",
   },
   count: {
     label: "Image steps count",
     component: "slider",
     min: 1,
     max: 1000,
-    step: 1
+    step: 1,
   },
   zoom: {
     label: "Zoom mode (instead of unzoom)",
-    component: "checkbox"
+    component: "checkbox",
   },
   rotate: {
     label: "Rotate images",
-    component: "checkbox"
+    component: "checkbox",
   },
   scaleStart: {
     label: "Scale start",
     component: "slider",
     min: 0,
     max: 2,
-    step: 0.1
+    step: 0.1,
   },
   scaleEnd: {
     label: "Scale end",
     component: "slider",
     min: 0,
     max: 2,
-    step: 0.1
+    step: 0.1,
   },
   scaleEasingFunctionName: {
     component: "easing",
-    label: "Scale easing"
+    label: "Scale easing",
   },
   animationProgression: {
     component: "select",
@@ -60,16 +56,16 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Triangle progression",
-        value: "triangleProgression"
+        value: "triangleProgression",
       },
       {
         label: "Linear progression",
-        value: "linearProgression"
-      }
-    ]
+        value: "linearProgression",
+      },
+    ],
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

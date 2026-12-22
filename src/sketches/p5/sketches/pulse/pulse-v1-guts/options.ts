@@ -1,12 +1,10 @@
-import {
-  layoutFormConfiguration
-} from "../_form";
+import { layoutFormConfiguration } from "../_form";
 
 export const formValues = {
   layout: {
     xCount: 1,
     yCount: 1,
-    sizeDivisor: 3
+    sizeDivisor: 3,
   },
   spiral: {
     shadowsCount: 10,
@@ -17,28 +15,23 @@ export const formValues = {
     opacityEnd: 1,
     sizeMinFactor: 0.1,
     sizeMaxFactor: 1,
-    linesCount: 7
+    linesCount: 7,
   },
   motion: {
     xSpeed: -2,
     ySpeed: 2,
     drift: 0.4,
     offsetMultMax: 10,
-    offsetMultSpeed: 1
+    offsetMultSpeed: 1,
   },
   colors: {
     hueSpeed: 1,
     opacityPulseSpeed: 3,
-    opacityPulseMaxFactor: 10
+    opacityPulseMaxFactor: 10,
   },
   background: {
-    color: [
-      0,
-      0,
-      0,
-      255
-    ] as number[]
-  }
+    color: [0, 0, 0, 255] as number[],
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -52,65 +45,65 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 50,
-        step: 1
+        step: 1,
       },
       shadowIndexStep: {
         label: "Shadow step",
         component: "slider",
         min: 0.001,
         max: 0.2,
-        step: 0.001
+        step: 0.001,
       },
       weightStart: {
         label: "Weight start",
         component: "slider",
         min: 1,
         max: 600,
-        step: 1
+        step: 1,
       },
       weightEnd: {
         label: "Weight end",
         component: "slider",
         min: 1,
         max: 600,
-        step: 1
+        step: 1,
       },
       opacityStart: {
         label: "Opacity start",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       opacityEnd: {
         label: "Opacity end",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       sizeMinFactor: {
         label: "Size min factor",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       sizeMaxFactor: {
         label: "Size max factor",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       linesCount: {
         label: "Lines count (max)",
         component: "slider",
         min: 1,
         max: 32,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   motion: {
     component: "nested-object",
@@ -121,37 +114,37 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       ySpeed: {
         label: "Y speed",
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       drift: {
         label: "Translation drift",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       offsetMultMax: {
         label: "Shadow offset max",
         component: "slider",
         min: 0,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       offsetMultSpeed: {
         label: "Offset speed",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -162,23 +155,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       opacityPulseSpeed: {
         label: "Opacity pulse speed",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       opacityPulseMaxFactor: {
         label: "Opacity pulse max factor",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   background: {
     component: "nested-object",
@@ -186,8 +179,8 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       color: {
         component: "background",
-        label: "Background color"
-      }
-    }
-  }
+        label: "Background color",
+      },
+    },
+  },
 };

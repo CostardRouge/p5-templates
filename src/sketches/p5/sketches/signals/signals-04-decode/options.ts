@@ -1,21 +1,20 @@
-
 const FONT_OPTIONS = [
   {
     label: "Space Mono",
-    value: "spaceMonoRegular"
+    value: "spaceMonoRegular",
   },
   {
     label: "Martian",
-    value: "martian"
+    value: "martian",
   },
   {
     label: "Agiro",
-    value: "agiro"
+    value: "agiro",
   },
   {
     label: "Peix",
-    value: "peix"
-  }
+    value: "peix",
+  },
 ];
 
 export const formValues = {
@@ -23,41 +22,32 @@ export const formValues = {
     text: "SIGNAL",
     sizeFactor: 0.19,
     sampleFactor: 0.18,
-    font: "spaceMonoRegular"
+    font: "spaceMonoRegular",
   },
   signal: {
     scatterWidth: 0.85,
-    scatterHeight: 0.5
+    scatterHeight: 0.5,
   },
   render: {
     dotSize: 0.006,
-    lines: true
+    lines: true,
   },
   palette: {
     saturation: 0.28,
-    hueSpread: 1.2
+    hueSpread: 1.2,
   },
   hud: {
     show: true,
     label: "SIGNALS",
-    color: [
-      180,
-      230,
-      210
-    ]
+    color: [180, 230, 210],
   },
   audio: {
     enabled: true,
     freq: 520,
     duration: 0.18,
-    gain: 0.25
+    gain: 0.25,
   },
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ]
+  backgroundColor: [0, 0, 0, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -67,28 +57,28 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       text: {
         label: "Text",
-        component: "text"
+        component: "text",
       },
       sizeFactor: {
         label: "Size (× width)",
         component: "slider",
         min: 0.05,
         max: 0.5,
-        step: 0.005
+        step: 0.005,
       },
       sampleFactor: {
         label: "Sample density",
         component: "slider",
         min: 0.05,
         max: 0.6,
-        step: 0.01
+        step: 0.01,
       },
       font: {
         label: "Font",
         component: "select",
-        options: FONT_OPTIONS
-      }
-    }
+        options: FONT_OPTIONS,
+      },
+    },
   },
   signal: {
     component: "nested-object",
@@ -99,16 +89,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1.5,
-        step: 0.01
+        step: 0.01,
       },
       scatterHeight: {
         label: "Scatter height (× height)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   render: {
     component: "nested-object",
@@ -119,13 +109,13 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.001,
         max: 0.02,
-        step: 0.0005
+        step: 0.0005,
       },
       lines: {
         label: "Connecting lines",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   palette: {
     component: "nested-object",
@@ -136,16 +126,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       hueSpread: {
         label: "Hue spread",
         component: "slider",
         min: 0,
         max: 4,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   hud: {
     component: "nested-object",
@@ -153,17 +143,17 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show instrument frame",
-        component: "checkbox"
+        component: "checkbox",
       },
       label: {
         label: "Header label",
-        component: "text"
+        component: "text",
       },
       color: {
         label: "HUD color",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   audio: {
     component: "nested-object",
@@ -171,33 +161,33 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Lock tone",
-        component: "checkbox"
+        component: "checkbox",
       },
       freq: {
         label: "Frequency",
         component: "slider",
         min: 120,
         max: 1200,
-        step: 1
+        step: 1,
       },
       duration: {
         label: "Note duration",
         component: "slider",
         min: 0.05,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       gain: {
         label: "Gain",
         component: "slider",
         min: 0,
         max: 0.8,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

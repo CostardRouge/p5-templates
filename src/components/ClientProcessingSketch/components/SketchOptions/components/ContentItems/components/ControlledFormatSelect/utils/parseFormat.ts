@@ -1,24 +1,16 @@
-export default function parseFormat( value: string | number | null | undefined ): {
+export default function parseFormat(value: string | number | null | undefined): {
   width: number;
   height: number;
 } | null {
-  if ( typeof value !== "string" ) {
+  if (typeof value !== "string") {
     return null;
   }
-  const [
-    width,
-    height
-  ] = value
-    .split( "x" )
-    .map( ( number ) => parseInt(
-      number,
-      10
-    ) );
+  const [width, height] = value.split("x").map((number) => parseInt(number, 10));
 
-  return Number.isFinite( width ) && Number.isFinite( height )
+  return Number.isFinite(width) && Number.isFinite(height)
     ? {
-      width,
-      height
-    }
+        width,
+        height,
+      }
     : null;
 }

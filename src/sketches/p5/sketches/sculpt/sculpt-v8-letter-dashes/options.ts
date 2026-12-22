@@ -24,7 +24,7 @@ import {
   renderingFormValues,
   renderingFormConfiguration,
   backgroundColorFormConfiguration,
-  timeScaleFormConfiguration
+  timeScaleFormConfiguration,
 } from "../_form";
 
 // One dash per cell, lying on the sheet. On the ink a dash turns to lie along
@@ -35,14 +35,14 @@ export const formValues = {
   timeScale: 1,
 
   text: {
-    ...textFormValues
+    ...textFormValues,
   },
 
   field: {
     ...fieldFormValues,
     density: 19,
     jitter: 0.16,
-    drift: 0.14
+    drift: 0.14,
   },
 
   dashes: {
@@ -66,43 +66,43 @@ export const formValues = {
     // Whole half-turns per loop of the rest field (a dash is the same turned by π).
     spin: 0,
     // Flourish past the target angle mid-swing (radians).
-    swing: 0.6
+    swing: 0.6,
   },
 
   relief: {
     // Lift of the dashes on the ink (world units, 0 = flat).
-    height: 0.11
+    height: 0.11,
   },
 
   rhythm: {
     ...rhythmFormValues,
-    hold: 0.45
+    hold: 0.45,
   },
 
   rise: {
     ...riseFormValues,
     order: "reading",
     spread: 0.6,
-    easing: "easeOutCubic"
+    easing: "easeOutCubic",
   },
 
   fall: {
     ...fallFormValues,
     spread: 0.6,
-    easing: "easeInOutCubic"
+    easing: "easeInOutCubic",
   },
 
   squeeze: {
     // How much the dashes shorten and thin while they swing (0 = none).
     amount: 0.5,
     // How far past their size they pop as they land (0 = none).
-    overshoot: 0.15
+    overshoot: 0.15,
   },
 
   material: {
     ...lookFormValues,
     // Smooth-union fillet between touching dashes (fraction of a cell).
-    fusion: 0.4
+    fusion: 0.4,
   },
 
   cursor: {
@@ -110,34 +110,30 @@ export const formValues = {
     mode: "compass" as "off" | "compass" | "attract",
     ...cursorFormValues,
     radius: 0.25,
-    strength: 0.8
+    strength: 0.8,
   },
 
   interaction: {
-    ...sheetInteractionFormValues
+    ...sheetInteractionFormValues,
   },
 
   camera: {
-    ...sheetCameraFormValues
+    ...sheetCameraFormValues,
   },
 
   colors: {
-    ...colorsFormValues
+    ...colorsFormValues,
   },
 
   light: {
-    ...lightFormValues
+    ...lightFormValues,
   },
 
   rendering: {
-    ...renderingFormValues
+    ...renderingFormValues,
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ] as number[]
+  backgroundColor: [0, 0, 0] as number[],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -148,7 +144,7 @@ export const formConfiguration: Record<string, any> = {
   field: {
     component: "nested-object",
     label: "Grid of dashes",
-    fields: fieldFormFields
+    fields: fieldFormFields,
   },
 
   dashes: {
@@ -161,55 +157,55 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "capsule",
-            label: "Capsule"
+            label: "Capsule",
           },
           {
             value: "bar",
-            label: "Bar (rounded box)"
-          }
-        ]
+            label: "Bar (rounded box)",
+          },
+        ],
       },
       length: {
         label: "Half-length on the ink (cells)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       restLength: {
         label: "Half-length off the ink (cells)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       radius: {
         label: "Radius gained on the ink (fraction of a cell)",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       restRadius: {
         label: "Radius off the ink (fraction of a cell)",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       rounding: {
         label: "Bar rounding",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       reach: {
         label: "Alignment reach (cells from the ink)",
         component: "slider",
         min: 0,
         max: 6,
-        step: 0.1
+        step: 0.1,
       },
       rest: {
         label: "Rest field",
@@ -217,51 +213,51 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "flat",
-            label: "Flat (one angle)"
+            label: "Flat (one angle)",
           },
           {
             value: "radial",
-            label: "Radial (toward the centre)"
+            label: "Radial (toward the centre)",
           },
           {
             value: "rings",
-            label: "Rings (around the centre)"
+            label: "Rings (around the centre)",
           },
           {
             value: "noise",
-            label: "Noise"
-          }
-        ]
+            label: "Noise",
+          },
+        ],
       },
       restAngle: {
         label: "Rest angle (radians)",
         component: "slider",
         min: 0,
         max: 3.1416,
-        step: 0.01
+        step: 0.01,
       },
       restScale: {
         label: "Noise scale",
         component: "slider",
         min: 0.5,
         max: 8,
-        step: 0.1
+        step: 0.1,
       },
       spin: {
         label: "Rest spin (half-turns per loop)",
         component: "slider",
         min: -4,
         max: 4,
-        step: 1
+        step: 1,
       },
       swing: {
         label: "Swing past the target (radians)",
         component: "slider",
         min: 0,
         max: 3.1416,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   relief: {
@@ -273,9 +269,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1.5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   rhythm: rhythmFormConfiguration,
@@ -291,16 +287,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.01
+        step: 0.01,
       },
       overshoot: {
         label: "Overshoot (pop past the size)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   material: {
@@ -313,9 +309,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.02,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   cursor: {
@@ -328,20 +324,20 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "off",
-            label: "Off"
+            label: "Off",
           },
           {
             value: "compass",
-            label: "Compass (dashes point at it)"
+            label: "Compass (dashes point at it)",
           },
           {
             value: "attract",
-            label: "Attract (dashes slide toward it)"
-          }
-        ]
+            label: "Attract (dashes slide toward it)",
+          },
+        ],
       },
-      ...cursorFormFields
-    }
+      ...cursorFormFields,
+    },
   },
 
   interaction: sheetInteractionFormConfiguration,
@@ -349,5 +345,5 @@ export const formConfiguration: Record<string, any> = {
   colors: colorsFormConfiguration,
   light: lightFormConfiguration,
   rendering: renderingFormConfiguration,
-  backgroundColor: backgroundColorFormConfiguration
+  backgroundColor: backgroundColorFormConfiguration,
 };

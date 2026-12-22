@@ -13,36 +13,17 @@
  * animated sampleFactor used to cause).
  */
 
-function p5map(
-  n: number,
-  start1: number,
-  stop1: number,
-  start2: number,
-  stop2: number,
-  withinBounds = false
-): number {
-  const value = ( ( n - start1 ) / ( stop1 - start1 ) ) * ( stop2 - start2 ) + start2;
+function p5map(n: number, start1: number, stop1: number, start2: number, stop2: number, withinBounds = false): number {
+  const value = ((n - start1) / (stop1 - start1)) * (stop2 - start2) + start2;
 
-  if ( !withinBounds ) {
+  if (!withinBounds) {
     return value;
   }
 
-  const lower = Math.min(
-    start2,
-    stop2
-  );
-  const upper = Math.max(
-    start2,
-    stop2
-  );
+  const lower = Math.min(start2, stop2);
+  const upper = Math.max(start2, stop2);
 
-  return Math.max(
-    lower,
-    Math.min(
-      upper,
-      value
-    )
-  );
+  return Math.max(lower, Math.min(upper, value));
 }
 
 // Minimal p5.Vector — copy()/lerp() are all mappers.lerpVector needs.
@@ -50,26 +31,18 @@ class V {
   x: number;
   y: number;
   z: number;
-  constructor(
-    x = 0, y = 0, z = 0
-  ) {
+  constructor(x = 0, y = 0, z = 0) {
     this.x = x;
     this.y = y;
     this.z = z;
   }
   copy() {
-    return new V(
-      this.x,
-      this.y,
-      this.z
-    );
+    return new V(this.x, this.y, this.z);
   }
-  lerp(
-    o: V, a: number
-  ) {
-    this.x += ( o.x - this.x ) * a;
-    this.y += ( o.y - this.y ) * a;
-    this.z += ( o.z - this.z ) * a;
+  lerp(o: V, a: number) {
+    this.x += (o.x - this.x) * a;
+    this.y += (o.y - this.y) * a;
+    this.z += (o.z - this.z) * a;
 
     return this;
   }
@@ -81,81 +54,54 @@ const font = {
   font: {
     names: {
       fontFamily: {
-        en: "test"
-      }
-    }
+        en: "test",
+      },
+    },
   },
-  textToPoints: (
-    text: string,
-    _x: number,
-    _y: number,
-    size: number,
-    {
-      sampleFactor
-    }: { sampleFactor: number }
-  ) => {
-    const count = Math.max(
-      2,
-      Math.round( 5 / sampleFactor )
-    );
-    const base = text.charCodeAt( 0 );
+  textToPoints: (text: string, _x: number, _y: number, size: number, { sampleFactor }: { sampleFactor: number }) => {
+    const count = Math.max(2, Math.round(5 / sampleFactor));
+    const base = text.charCodeAt(0);
 
     return Array.from(
       {
-        length: count
+        length: count,
       },
-      (
-        _, i
-      ) => ( {
+      (_, i) => ({
         x: base + i * size * 0.01,
-        y: base - i * size * 0.02
-      } )
+        y: base - i * size * 0.02,
+      }),
     );
-  }
+  },
 };
 
 const p = {
-  createVector: (
-    x: number, y: number, z = 0
-  ) => new V(
-    x,
-    y,
-    z
-  ),
+  createVector: (x: number, y: number, z = 0) => new V(x, y, z),
   map: p5map,
   abs: Math.abs,
   PI: Math.PI,
   TAU: Math.PI * 2,
-  lerp: (
-    a: number, b: number, t: number
-  ) => a + ( b - a ) * t
+  lerp: (a: number, b: number, t: number) => a + (b - a) * t,
 };
 
-jest.mock(
-  "../sketch.js",
-  () => ( {
-    __esModule: true,
-    default: {
-      sketchOptions: {
-        animation: {
-          duration: 10
-        }
-      }
+jest.mock("../sketch.js", () => ({
+  __esModule: true,
+  default: {
+    sketchOptions: {
+      animation: {
+        duration: 10,
+      },
     },
-    getP5: () => p
-  } )
-);
+  },
+  getP5: () => p,
+}));
 
-jest.mock(
-  "../time.js",
-  () => ( {
-    __esModule: true,
-    default: {
-      seconds: () => 0,
-      isRecording: false
-    }
-  } )
-);
+jest.mock("../time.js", () => ({
+  __esModule: true,
+  default: {
+    seconds: () => 0,
+    isRecording: false,
+  },
+}));
 
 import traceLetters from "../traceLetters.js";
 import string from "../string.js";
@@ -163,248 +109,163 @@ import animation from "../animation.js";
 import mappers from "../mappers.js";
 import easing from "../easing.js";
 
-type Pt = { x: number;
-  y: number;
-  z: number };
+type Pt = { x: number; y: number; z: number };
 
-const flatten = ( cloud: V[] ): Pt[] => cloud.map( ( {
-  x, y, z
-} ) => ( {
-  x,
-  y,
-  z
-} ) );
+const flatten = (cloud: V[]): Pt[] =>
+  cloud.map(({ x, y, z }) => ({
+    x,
+    y,
+    z,
+  }));
 
 // The original inline build: rebuild the cloud list on demand (per step).
-function inlinePoints(
-  texts: string[], size: number, sampleFactor: number
-) {
-  return texts.map( ( text ) => string.getTextPoints( {
-    text,
-    size,
-    position: p.createVector(
-      0,
-      0
-    ),
-    sampleFactor,
-    font: font as never
-  } ) );
+function inlinePoints(texts: string[], size: number, sampleFactor: number) {
+  return texts.map((text) =>
+    string.getTextPoints({
+      text,
+      size,
+      position: p.createVector(0, 0),
+      sampleFactor,
+      font: font as never,
+    }),
+  );
 }
 
-beforeEach( () => traceLetters.clearMemo() );
+beforeEach(() => traceLetters.clearMemo());
 
-describe(
-  "traceLetters.points",
-  () => {
-    test.each( [
-      {
-        name: "static single glyph",
-        texts: [
-          "a"
-        ],
-        sampleFactor: 0.2
-      },
-      {
-        name: "multi-glyph morph",
-        texts: "abc".split( "" ),
-        sampleFactor: 0.15
-      },
-      {
-        name: "long word",
-        texts: [
-          "rainbow",
-          "curves"
-        ],
-        sampleFactor: 0.1
-      }
-    ] )(
-      "hoisted clouds equal the per-step inline build — $name",
-      ( {
-        texts, sampleFactor
-      } ) => {
-        const size = 400;
-        const steps = 33;
+describe("traceLetters.points", () => {
+  test.each([
+    {
+      name: "static single glyph",
+      texts: ["a"],
+      sampleFactor: 0.2,
+    },
+    {
+      name: "multi-glyph morph",
+      texts: "abc".split(""),
+      sampleFactor: 0.15,
+    },
+    {
+      name: "long word",
+      texts: ["rainbow", "curves"],
+      sampleFactor: 0.1,
+    },
+  ])("hoisted clouds equal the per-step inline build — $name", ({ texts, sampleFactor }) => {
+    const size = 400;
+    const steps = 33;
 
-        const hoisted = traceLetters.points( {
-          texts,
-          size,
-          sampleFactor,
-          font: font as never
-        } );
+    const hoisted = traceLetters.points({
+      texts,
+      size,
+      sampleFactor,
+      font: font as never,
+    });
 
-        // Every step used to rebuild the list inline; assert each rebuild
-        // matches the single hoisted list element-for-element.
-        for ( let step = 0; step < steps; step++ ) {
-          const inline = inlinePoints(
-            texts,
-            size,
-            sampleFactor
-          );
+    // Every step used to rebuild the list inline; assert each rebuild
+    // matches the single hoisted list element-for-element.
+    for (let step = 0; step < steps; step++) {
+      const inline = inlinePoints(texts, size, sampleFactor);
 
-          expect( inline.length ).toBe( hoisted.length );
-          inline.forEach( (
-            cloud, i
-          ) => expect( flatten( cloud ) ).toEqual( flatten( hoisted[ i ] ) ) );
-        }
-      }
-    );
+      expect(inline.length).toBe(hoisted.length);
+      inline.forEach((cloud, i) => expect(flatten(cloud)).toEqual(flatten(hoisted[i])));
+    }
+  });
 
-    test(
-      "returns the same memoised reference across frames",
-      () => {
-        const args = {
-          texts: "xyz".split( "" ),
-          size: 300,
-          sampleFactor: 0.12,
-          font: font as never
-        };
+  test("returns the same memoised reference across frames", () => {
+    const args = {
+      texts: "xyz".split(""),
+      size: 300,
+      sampleFactor: 0.12,
+      font: font as never,
+    };
 
-        expect( traceLetters.points( args ) ).toBe( traceLetters.points( args ) );
-      }
-    );
-  }
-);
+    expect(traceLetters.points(args)).toBe(traceLetters.points(args));
+  });
+});
 
-describe(
-  "traceLetters.morph vs naive per-step reduction",
-  () => {
-    test(
-      "traced output is identical whether clouds are hoisted or rebuilt per step",
-      () => {
-        const texts = "123".split( "" );
-        const size = 500;
-        const sampleFactor = 0.1;
-        const steps = 40;
-        const easingFn = easing.easeInOutExpo;
+describe("traceLetters.morph vs naive per-step reduction", () => {
+  test("traced output is identical whether clouds are hoisted or rebuilt per step", () => {
+    const texts = "123".split("");
+    const size = 500;
+    const sampleFactor = 0.1;
+    const steps = 40;
+    const easingFn = easing.easeInOutExpo;
 
-        const hoistedValues = traceLetters.points( {
-          texts,
-          size,
-          sampleFactor,
-          font: font as never
-        } );
+    const hoistedValues = traceLetters.points({
+      texts,
+      size,
+      sampleFactor,
+      font: font as never,
+    });
 
-        for ( let step = 0; step < steps; step++ ) {
-          const progression = step / ( steps - 1 );
-          const currentTime = p5map(
-            progression,
-            0,
-            1,
-            0,
-            texts.length - 1
-          );
+    for (let step = 0; step < steps; step++) {
+      const progression = step / (steps - 1);
+      const currentTime = p5map(progression, 0, 1, 0, texts.length - 1);
 
-          // OPTIMISED: hoist once, morph.
-          const optimised = traceLetters.morph( {
-            values: hoistedValues,
-            currentTime,
-            easingFn
-          } );
+      // OPTIMISED: hoist once, morph.
+      const optimised = traceLetters.morph({
+        values: hoistedValues,
+        currentTime,
+        easingFn,
+      });
 
-          // NAIVE: rebuild inline, then the exact animation.ease the sketches used.
-          const naive = animation.ease( {
-            values: inlinePoints(
-              texts,
-              size,
-              sampleFactor
-            ),
-            duration: 1,
-            lerpFn: mappers.lerpPoints,
-            easingFn,
-            currentTime
-          } );
+      // NAIVE: rebuild inline, then the exact animation.ease the sketches used.
+      const naive = animation.ease({
+        values: inlinePoints(texts, size, sampleFactor),
+        duration: 1,
+        lerpFn: mappers.lerpPoints,
+        easingFn,
+        currentTime,
+      });
 
-          expect( flatten( optimised ) ).toEqual( flatten( naive ) );
-        }
-      }
-    );
-  }
-);
+      expect(flatten(optimised)).toEqual(flatten(naive));
+    }
+  });
+});
 
-describe(
-  "animated sampleFactor (sf-height family)",
-  () => {
-    test(
-      "per-step clouds still match the inline build when sampleFactor varies",
-      () => {
-        const texts = "ab".split( "" );
-        const size = 350;
-        const steps = 26;
+describe("animated sampleFactor (sf-height family)", () => {
+  test("per-step clouds still match the inline build when sampleFactor varies", () => {
+    const texts = "ab".split("");
+    const size = 350;
+    const steps = 26;
 
-        for ( let step = 0; step < steps; step++ ) {
-          // sampleFactor animated, constant across glyphs within a step.
-          const sampleFactor = p5map(
-            Math.sin( step ),
-            -1,
-            1,
-            0.025,
-            0.1
-          );
+    for (let step = 0; step < steps; step++) {
+      // sampleFactor animated, constant across glyphs within a step.
+      const sampleFactor = p5map(Math.sin(step), -1, 1, 0.025, 0.1);
 
-          const hoisted = traceLetters.points( {
-            texts,
-            size,
-            sampleFactor,
-            font: font as never
-          } );
-          const inline = inlinePoints(
-            texts,
-            size,
-            sampleFactor
-          );
+      const hoisted = traceLetters.points({
+        texts,
+        size,
+        sampleFactor,
+        font: font as never,
+      });
+      const inline = inlinePoints(texts, size, sampleFactor);
 
-          inline.forEach( (
-            cloud, i
-          ) => expect( flatten( cloud ) ).toEqual( flatten( hoisted[ i ] ) ) );
-        }
-      }
-    );
+      inline.forEach((cloud, i) => expect(flatten(cloud)).toEqual(flatten(hoisted[i])));
+    }
+  });
 
-    test(
-      "memo stays bounded under a fresh sampleFactor every frame",
-      () => {
-        const texts = [
-          "a"
-        ];
+  test("memo stays bounded under a fresh sampleFactor every frame", () => {
+    const texts = ["a"];
 
-        for ( let frame = 0; frame < 1000; frame++ ) {
-          traceLetters.points( {
-            texts,
-            size: 300,
-            // a distinct float every frame → a new key every frame
-            sampleFactor: 0.02 + frame * 0.0001,
-            font: font as never
-          } );
-        }
+    for (let frame = 0; frame < 1000; frame++) {
+      traceLetters.points({
+        texts,
+        size: 300,
+        // a distinct float every frame → a new key every frame
+        sampleFactor: 0.02 + frame * 0.0001,
+        font: font as never,
+      });
+    }
 
-        expect( traceLetters._memo.size ).toBeLessThanOrEqual( 256 );
-      }
-    );
-  }
-);
+    expect(traceLetters._memo.size).toBeLessThanOrEqual(256);
+  });
+});
 
-describe(
-  "traceLetters.sweep",
-  () => {
-    test(
-      "sweeps the whole list `speed` times across one loop",
-      () => {
-        expect( traceLetters.sweep(
-          0,
-          9,
-          1
-        ) ).toBe( 0 );
-        expect( traceLetters.sweep(
-          1,
-          9,
-          1
-        ) ).toBe( 9 );
-        expect( traceLetters.sweep(
-          0.5,
-          9,
-          2
-        ) ).toBe( 9 );
-      }
-    );
-  }
-);
+describe("traceLetters.sweep", () => {
+  test("sweeps the whole list `speed` times across one loop", () => {
+    expect(traceLetters.sweep(0, 9, 1)).toBe(0);
+    expect(traceLetters.sweep(1, 9, 1)).toBe(9);
+    expect(traceLetters.sweep(0.5, 9, 2)).toBe(9);
+  });
+});

@@ -29,59 +29,36 @@ import {
   imageFilterCss,
   boxShadowCss,
   makeRandom,
-  sineEase
+  sineEase,
 } from "@/gsap/utils";
 
 /** Per-tile reveal order in [0, 1] for the chosen pattern (pre-normalised). */
-function tileOrder(
-  pattern, row, col, rows, columns, angleRad, rand
-) {
-  const cx = ( columns - 1 ) / 2;
-  const cy = ( rows - 1 ) / 2;
-  const nx = columns > 1 ? col / ( columns - 1 ) : 0.5;
-  const ny = rows > 1 ? row / ( rows - 1 ) : 0.5;
+function tileOrder(pattern, row, col, rows, columns, angleRad, rand) {
+  const cx = (columns - 1) / 2;
+  const cy = (rows - 1) / 2;
+  const nx = columns > 1 ? col / (columns - 1) : 0.5;
+  const ny = rows > 1 ? row / (rows - 1) : 0.5;
 
-  switch ( pattern ) {
+  switch (pattern) {
     case "checker":
-      return ( row + col ) % 2;
+      return (row + col) % 2;
     case "rows":
       return ny;
     case "columns":
       return nx;
     case "radial": {
-      const dx = ( col - cx ) / Math.max(
-        1,
-        columns
-      );
-      const dy = ( row - cy ) / Math.max(
-        1,
-        rows
-      );
+      const dx = (col - cx) / Math.max(1, columns);
+      const dy = (row - cy) / Math.max(1, rows);
 
-      return Math.hypot(
-        dx,
-        dy
-      );
+      return Math.hypot(dx, dy);
     }
     case "spiral": {
       const dx = col - cx;
       const dy = row - cy;
-      const angle = ( Math.atan2(
-        dy,
-        dx
-      ) + Math.PI ) / ( 2 * Math.PI );
-      const radius = Math.hypot(
-        dx,
-        dy
-      ) / Math.max(
-        1,
-        Math.hypot(
-          cx,
-          cy
-        )
-      );
+      const angle = (Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI);
+      const radius = Math.hypot(dx, dy) / Math.max(1, Math.hypot(cx, cy));
 
-      return ( angle + radius ) % 1;
+      return (angle + radius) % 1;
     }
     case "random":
       return rand;
@@ -92,24 +69,22 @@ function tileOrder(
       const px = nx - 0.5;
       const py = ny - 0.5;
 
-      return px * Math.cos( angleRad ) + py * Math.sin( angleRad );
+      return px * Math.cos(angleRad) + py * Math.sin(angleRad);
     }
   }
 }
 
 /** Enter / neutral GSAP prop pairs for the tile reveal transition. */
-function transitionStates(
-  transition, direction, tileScale, tileRotate, perspective, radius
-) {
-  const round = `round ${ radius }px`;
+function transitionStates(transition, direction, tileScale, tileRotate, perspective, radius) {
+  const round = `round ${radius}px`;
   const enter = {
-    rotation: tileRotate
+    rotation: tileRotate,
   };
   const neutral = {
-    rotation: 0
+    rotation: 0,
   };
 
-  switch ( transition ) {
+  switch (transition) {
     case "scale":
       enter.scale = tileScale;
       neutral.scale = 1;
@@ -118,7 +93,7 @@ function transitionStates(
       enter.transformPerspective = perspective;
       neutral.transformPerspective = perspective;
 
-      if ( direction === "up" || direction === "down" ) {
+      if (direction === "up" || direction === "down") {
         enter.rotationX = direction === "down" ? 90 : -90;
         neutral.rotationX = 0;
       } else {
@@ -128,7 +103,7 @@ function transitionStates(
 
       break;
     case "slide":
-      if ( direction === "up" || direction === "down" ) {
+      if (direction === "up" || direction === "down") {
         enter.yPercent = direction === "down" ? -120 : 120;
         neutral.yPercent = 0;
       } else {
@@ -139,14 +114,14 @@ function transitionStates(
       break;
     case "wipe": {
       const hidden = {
-        up: `inset(100% 0% 0% 0% ${ round })`,
-        down: `inset(0% 0% 100% 0% ${ round })`,
-        left: `inset(0% 0% 0% 100% ${ round })`,
-        right: `inset(0% 100% 0% 0% ${ round })`
+        up: `inset(100% 0% 0% 0% ${round})`,
+        down: `inset(0% 0% 100% 0% ${round})`,
+        left: `inset(0% 0% 0% 100% ${round})`,
+        right: `inset(0% 100% 0% 0% ${round})`,
       };
 
-      enter.clipPath = hidden[ direction ] ?? hidden.up;
-      neutral.clipPath = `inset(0% 0% 0% 0% ${ round })`;
+      enter.clipPath = hidden[direction] ?? hidden.up;
+      neutral.clipPath = `inset(0% 0% 0% 0% ${round})`;
       break;
     }
     case "fade":
@@ -156,85 +131,38 @@ function transitionStates(
 
   return {
     enter,
-    neutral
+    neutral,
   };
 }
 
-export default function DuoSwap( {
-  options
-} ) {
+export default function DuoSwap({ options }) {
   const sketch = options?.sketch ?? {};
   const size = options?.size ?? {
     width: 1080,
-    height: 1350
+    height: 1350,
   };
 
-  const columns = Math.max(
-    1,
-    Math.round( sketch.columns ?? 2 )
-  );
-  const rows = Math.max(
-    1,
-    Math.round( sketch.rows ?? 1 )
-  );
+  const columns = Math.max(1, Math.round(sketch.columns ?? 2));
+  const rows = Math.max(1, Math.round(sketch.rows ?? 1));
   const gap = sketch.gap ?? 8;
   const radius = sketch.cornerRadius ?? 0;
   const fit = sketch.imageFit ?? "cover";
-  const background = toCssColor(
-    sketch.backgroundColor,
-    "#0a0a0c"
-  );
-  const filter = imageFilterCss( sketch.imageEffect );
-  const shadow = boxShadowCss( sketch.shadow );
+  const background = toCssColor(sketch.backgroundColor, "#0a0a0c");
+  const filter = imageFilterCss(sketch.imageEffect);
+  const shadow = boxShadowCss(sketch.shadow);
 
-  const swap = Boolean( sketch.swap );
+  const swap = Boolean(sketch.swap);
   const splitAxis = sketch.splitAxis ?? "vertical";
-  const splitRatio = Math.max(
-    0.05,
-    Math.min(
-      0.95,
-      sketch.splitRatio ?? 0.5
-    )
-  );
-  const dividerWidth = Math.max(
-    0,
-    sketch.dividerWidth ?? 0
-  );
-  const dividerColor = toCssColor(
-    sketch.dividerColor,
-    "#ffffff"
-  );
+  const splitRatio = Math.max(0.05, Math.min(0.95, sketch.splitRatio ?? 0.5));
+  const dividerWidth = Math.max(0, sketch.dividerWidth ?? 0);
+  const dividerColor = toCssColor(sketch.dividerColor, "#ffffff");
 
-  const tileSize = Math.max(
-    0.02,
-    Math.min(
-      0.9,
-      sketch.tileSize ?? 0.3
-    )
-  );
-  const centerX = Math.max(
-    0,
-    Math.min(
-      1,
-      sketch.centerX ?? 0.5
-    )
-  );
-  const centerY = Math.max(
-    0,
-    Math.min(
-      1,
-      sketch.centerY ?? 0.5
-    )
-  );
+  const tileSize = Math.max(0.02, Math.min(0.9, sketch.tileSize ?? 0.3));
+  const centerX = Math.max(0, Math.min(1, sketch.centerX ?? 0.5));
+  const centerY = Math.max(0, Math.min(1, sketch.centerY ?? 0.5));
 
   const blendMode = sketch.blendMode ?? "normal";
-  const overlayOpacity = Math.max(
-    0,
-    Math.min(
-      1,
-      sketch.overlayOpacity ?? 1
-    )
-  );
+  const overlayOpacity = Math.max(0, Math.min(1, sketch.overlayOpacity ?? 1));
 
   const transition = sketch.transition ?? "scale";
   // In the static mode the tiles simply carry their swap opacity — no GSAP
@@ -243,37 +171,24 @@ export default function DuoSwap( {
   const revealMotion = transition !== "none";
   const useBlend = blendMode !== "normal";
 
-  const urls = resolveImages( options );
-  const imageA = imageAt(
-    urls,
-    swap ? 1 : 0
-  );
-  const imageB = imageAt(
-    urls,
-    swap ? 0 : 1
-  );
+  const urls = resolveImages(options);
+  const imageA = imageAt(urls, swap ? 1 : 0);
+  const imageB = imageAt(urls, swap ? 0 : 1);
 
   const isVertical = splitAxis === "vertical";
-  const backgroundSize = fit === "contain"
-    ? "contain"
-    : `${ size.width }px ${ size.height }px`;
+  const backgroundSize = fit === "contain" ? "contain" : `${size.width}px ${size.height}px`;
 
   // Seam clip for each base panel (a full-frame image clipped to its half).
   const panelAClip = isVertical
-    ? `inset(0% ${ ( 1 - splitRatio ) * 100 }% 0% 0%)`
-    : `inset(0% 0% ${ ( 1 - splitRatio ) * 100 }% 0%)`;
-  const panelBClip = isVertical
-    ? `inset(0% 0% 0% ${ splitRatio * 100 }%)`
-    : `inset(${ splitRatio * 100 }% 0% 0% 0%)`;
+    ? `inset(0% ${(1 - splitRatio) * 100}% 0% 0%)`
+    : `inset(0% 0% ${(1 - splitRatio) * 100}% 0%)`;
+  const panelBClip = isVertical ? `inset(0% 0% 0% ${splitRatio * 100}%)` : `inset(${splitRatio * 100}% 0% 0% 0%)`;
 
   // Swap-tile grid geometry, centred on (centerX, centerY).
-  const minDim = Math.min(
-    size.width,
-    size.height
-  );
+  const minDim = Math.min(size.width, size.height);
   const tilePx = tileSize * minDim;
-  const gridWidth = columns * tilePx + ( columns - 1 ) * gap;
-  const gridHeight = rows * tilePx + ( rows - 1 ) * gap;
+  const gridWidth = columns * tilePx + (columns - 1) * gap;
+  const gridHeight = rows * tilePx + (rows - 1) * gap;
   const originX = centerX * size.width - gridWidth / 2;
   const originY = centerY * size.height - gridHeight / 2;
   const seamX = splitRatio * size.width;
@@ -281,111 +196,68 @@ export default function DuoSwap( {
 
   const tiles = Array.from(
     {
-      length: rows * columns
+      length: rows * columns,
     },
-    (
-      _, index
-    ) => {
-      const row = Math.floor( index / columns );
+    (_, index) => {
+      const row = Math.floor(index / columns);
       const col = index % columns;
-      const left = originX + col * ( tilePx + gap );
-      const top = originY + row * ( tilePx + gap );
+      const left = originX + col * (tilePx + gap);
+      const top = originY + row * (tilePx + gap);
       const tileCenterX = left + tilePx / 2;
       const tileCenterY = top + tilePx / 2;
       // A tile sitting over panel A shows image B, and vice-versa — the swap.
-      const overPanelA = isVertical
-        ? tileCenterX < seamX
-        : tileCenterY < seamY;
+      const overPanelA = isVertical ? tileCenterX < seamX : tileCenterY < seamY;
 
       return {
         row,
         col,
         left,
         top,
-        image: overPanelA ? imageB : imageA
+        image: overPanelA ? imageB : imageA,
       };
-    }
+    },
   );
 
   useTimeline(
-    ( {
-      tl, gsap, options: opts
-    } ) => {
+    ({ tl, gsap, options: opts }) => {
       const duration = opts?.animation?.duration ?? 12;
-      const ease = toGsapEase( opts?.sketch?.ease );
-      const tileEls = gsap.utils.toArray( ".ds-tile" );
+      const ease = toGsapEase(opts?.sketch?.ease);
+      const tileEls = gsap.utils.toArray(".ds-tile");
       const transition = opts?.sketch?.transition ?? "scale";
       const direction = opts?.sketch?.direction ?? "up";
       const pattern = opts?.sketch?.pattern ?? "wave";
-      const seed = Math.round( opts?.sketch?.seed ?? 7 );
-      const angleRad = ( ( opts?.sketch?.angle ?? 135 ) * Math.PI ) / 180;
-      const spread = Math.max(
-        0,
-        Math.min(
-          0.95,
-          opts?.sketch?.spread ?? 0.55
-        )
-      );
-      const tileScale = Math.max(
-        0,
-        Math.min(
-          2,
-          opts?.sketch?.tileScale ?? 0
-        )
-      );
+      const seed = Math.round(opts?.sketch?.seed ?? 7);
+      const angleRad = ((opts?.sketch?.angle ?? 135) * Math.PI) / 180;
+      const spread = Math.max(0, Math.min(0.95, opts?.sketch?.spread ?? 0.55));
+      const tileScale = Math.max(0, Math.min(2, opts?.sketch?.tileScale ?? 0));
       const tileRotate = opts?.sketch?.tileRotate ?? 0;
       const perspective = opts?.sketch?.perspective ?? 1200;
-      const breathing = Math.max(
-        0,
-        Math.min(
-          0.3,
-          opts?.sketch?.breathing ?? 0
-        )
-      );
+      const breathing = Math.max(0, Math.min(0.3, opts?.sketch?.breathing ?? 0));
 
       // Static "none" mode does no timeline work at all — the tiles carry their
       // swap opacity inline (see the render below), so the loop is empty and a
       // rebuild on every settings edit stays essentially free. Motion modes
       // build one yoyo per tile.
-      if ( transition !== "none" ) {
-        const random = makeRandom( seed );
-        const rawOrders = tileEls.map( (
-          _, index
-        ) => tileOrder(
-          pattern,
-          Math.floor( index / columns ),
-          index % columns,
-          rows,
-          columns,
-          angleRad,
-          random()
-        ) );
+      if (transition !== "none") {
+        const random = makeRandom(seed);
+        const rawOrders = tileEls.map((_, index) =>
+          tileOrder(pattern, Math.floor(index / columns), index % columns, rows, columns, angleRad, random()),
+        );
 
-        const minOrder = Math.min( ...rawOrders );
-        const maxOrder = Math.max( ...rawOrders );
+        const minOrder = Math.min(...rawOrders);
+        const maxOrder = Math.max(...rawOrders);
         const orderSpan = maxOrder - minOrder;
         const degenerate = orderSpan <= 0;
 
         // With a normalised order the last tile begins at `spread · duration`
         // and its forward+back reveal (2·rise) lands exactly on `duration`.
         const effectiveSpread = degenerate ? 0 : spread;
-        const rise = ( duration * ( 1 - effectiveSpread ) ) / 2;
+        const rise = (duration * (1 - effectiveSpread)) / 2;
 
-        const {
-          enter, neutral
-        } = transitionStates(
-          transition,
-          direction,
-          tileScale,
-          tileRotate,
-          perspective,
-          radius
-        );
+        const { enter, neutral } = transitionStates(transition, direction, tileScale, tileRotate, perspective, radius);
 
-        tileEls.forEach( (
-          el, index
-        ) => {
-          const u = degenerate ? 0 : ( rawOrders[ index ] - minOrder ) / orderSpan;
+        tileEls.forEach((el, index) => {
+          const u = degenerate ? 0 : (rawOrders[index] - minOrder) / orderSpan;
           const start = u * effectiveSpread * duration;
 
           // Frame-0 state: hidden in the "enter" pose, so the loop's start and
@@ -394,16 +266,16 @@ export default function DuoSwap( {
             el,
             {
               ...enter,
-              opacity: 0
+              opacity: 0,
             },
-            0
+            0,
           );
 
           tl.fromTo(
             el,
             {
               ...enter,
-              opacity: 0
+              opacity: 0,
             },
             {
               ...neutral,
@@ -412,143 +284,128 @@ export default function DuoSwap( {
               ease,
               yoyo: true,
               repeat: 1,
-              immediateRender: false
+              immediateRender: false,
             },
-            start
+            start,
           );
-        } );
+        });
       }
 
       // Optional whole-frame breathing zoom. The sine ease returns to its
       // starting value at progress 1, so it stays seamless.
-      if ( breathing > 0 ) {
+      if (breathing > 0) {
         tl.fromTo(
           ".ds-frame",
           {
-            scale: 1
+            scale: 1,
           },
           {
             scale: 1 + breathing,
             duration,
-            ease: sineEase(
-              1,
-              0
-            ),
-            immediateRender: true
+            ease: sineEase(1, 0),
+            immediateRender: true,
           },
-          0
+          0,
         );
       }
     },
-    [
-      rows,
-      columns,
-      radius
-    ]
+    [rows, columns, radius],
   );
 
   return (
     <div
       className="ds-stage"
-      style={ {
+      style={{
         position: "relative",
         width: "100%",
         height: "100%",
         background,
-        overflow: "hidden"
-      } }
+        overflow: "hidden",
+      }}
     >
       <div
         className="ds-frame"
-        style={ {
+        style={{
           position: "relative",
           width: "100%",
           height: "100%",
           overflow: "hidden",
           isolation: useBlend ? "isolate" : "auto",
-          willChange: "transform"
-        } }
+          willChange: "transform",
+        }}
       >
-        { imageA
-          ? (
-            <img
-              className="ds-panel-a"
-              src={ imageA }
-              alt=""
-              style={ {
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: fit,
-                filter: filter === "none" ? undefined : filter,
-                clipPath: panelAClip
-              } }
-            />
-          )
-          : null }
+        {imageA ? (
+          <img
+            className="ds-panel-a"
+            src={imageA}
+            alt=""
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: fit,
+              filter: filter === "none" ? undefined : filter,
+              clipPath: panelAClip,
+            }}
+          />
+        ) : null}
 
-        { imageB
-          ? (
-            <img
-              className="ds-panel-b"
-              src={ imageB }
-              alt=""
-              style={ {
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: fit,
-                filter: filter === "none" ? undefined : filter,
-                clipPath: panelBClip
-              } }
-            />
-          )
-          : null }
+        {imageB ? (
+          <img
+            className="ds-panel-b"
+            src={imageB}
+            alt=""
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: fit,
+              filter: filter === "none" ? undefined : filter,
+              clipPath: panelBClip,
+            }}
+          />
+        ) : null}
 
-        { dividerWidth > 0
-          ? (
-            <div
-              className="ds-divider"
-              style={ {
-                position: "absolute",
-                background: dividerColor,
-                ...( isVertical
-                  ? {
+        {dividerWidth > 0 ? (
+          <div
+            className="ds-divider"
+            style={{
+              position: "absolute",
+              background: dividerColor,
+              ...(isVertical
+                ? {
                     top: 0,
                     bottom: 0,
                     left: seamX,
                     width: dividerWidth,
-                    transform: "translateX(-50%)"
+                    transform: "translateX(-50%)",
                   }
-                  : {
+                : {
                     left: 0,
                     right: 0,
                     top: seamY,
                     height: dividerWidth,
-                    transform: "translateY(-50%)"
-                  } )
-              } }
-            />
-          )
-          : null }
+                    transform: "translateY(-50%)",
+                  }),
+            }}
+          />
+        ) : null}
 
         <div
           className="ds-overlay"
-          style={ {
+          style={{
             position: "absolute",
             inset: 0,
-            mixBlendMode: useBlend ? blendMode : undefined
-          } }
+            mixBlendMode: useBlend ? blendMode : undefined,
+          }}
         >
-          { tiles.map( (
-            tile, index
-          ) => (
+          {tiles.map((tile, index) => (
             <div
-              key={ index }
+              key={index}
               className="ds-tile"
-              style={ {
+              style={{
                 position: "absolute",
                 left: tile.left,
                 top: tile.top,
@@ -560,17 +417,17 @@ export default function DuoSwap( {
                 // Static tiles carry their swap opacity directly; motion tiles
                 // start hidden and GSAP drives them.
                 opacity: revealMotion ? 0 : overlayOpacity,
-                backgroundImage: tile.image ? `url("${ tile.image }")` : undefined,
+                backgroundImage: tile.image ? `url("${tile.image}")` : undefined,
                 backgroundRepeat: "no-repeat",
                 backgroundSize,
-                backgroundPosition: `${ -tile.left }px ${ -tile.top }px`,
+                backgroundPosition: `${-tile.left}px ${-tile.top}px`,
                 filter: filter === "none" ? undefined : filter,
                 // Only promote to a compositor layer while actually animating —
                 // a permanent layer per tile would blow up with large grids.
-                willChange: revealMotion ? "transform, opacity" : undefined
-              } }
+                willChange: revealMotion ? "transform, opacity" : undefined,
+              }}
             />
-          ) ) }
+          ))}
         </div>
       </div>
     </div>

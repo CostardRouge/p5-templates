@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  useCallback, useSyncExternalStore
-} from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "sketchbook:dev-actions";
 
@@ -29,55 +27,46 @@ let hydrated = false;
 const listeners = new Set<() => void>();
 
 function hydrate() {
-  if ( hydrated || typeof window === "undefined" ) {
+  if (hydrated || typeof window === "undefined") {
     return;
   }
 
   hydrated = true;
 
   try {
-    const stored = localStorage.getItem( STORAGE_KEY );
+    const stored = localStorage.getItem(STORAGE_KEY);
 
-    if ( stored === null ) {
+    if (stored === null) {
       return;
     }
 
-    const parsed = JSON.parse( stored ) as unknown;
+    const parsed = JSON.parse(stored) as unknown;
 
-    if ( typeof parsed === "boolean" ) {
+    if (typeof parsed === "boolean") {
       visible = parsed;
     }
-  } catch( error ) {
-    console.warn(
-      `Failed to read ${ STORAGE_KEY } from localStorage:`,
-      error
-    );
+  } catch (error) {
+    console.warn(`Failed to read ${STORAGE_KEY} from localStorage:`, error);
   }
 }
 
-function setVisibleState( next: boolean ) {
+function setVisibleState(next: boolean) {
   visible = next;
 
   try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify( next )
-    );
-  } catch( error ) {
-    console.warn(
-      `Failed to save ${ STORAGE_KEY } to localStorage:`,
-      error
-    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch (error) {
+    console.warn(`Failed to save ${STORAGE_KEY} to localStorage:`, error);
   }
 
-  listeners.forEach( ( listener ) => listener() );
+  listeners.forEach((listener) => listener());
 }
 
-function subscribe( listener: () => void ) {
-  listeners.add( listener );
+function subscribe(listener: () => void) {
+  listeners.add(listener);
 
   return () => {
-    listeners.delete( listener );
+    listeners.delete(listener);
   };
 }
 
@@ -105,12 +94,12 @@ export function getDevActionsPreference(): boolean {
 }
 
 /** Set the stored preference and notify every consumer. Exported for tests. */
-export function setDevActionsPreference( next: boolean ): void {
-  setVisibleState( next );
+export function setDevActionsPreference(next: boolean): void {
+  setVisibleState(next);
 }
 
-export function subscribeDevActions( listener: () => void ): () => void {
-  return subscribe( listener );
+export function subscribeDevActions(listener: () => void): () => void {
+  return subscribe(listener);
 }
 
 /**
@@ -127,21 +116,11 @@ export function subscribeDevActions( listener: () => void ): () => void {
  * tools. Toggled from the menu bar, persisted per browser.
  */
 export function useDevActions() {
-  const preference = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot
-  );
+  const preference = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const setDevActionsVisible = useCallback(
-    ( next: boolean ) => setVisibleState( next ),
-    []
-  );
+  const setDevActionsVisible = useCallback((next: boolean) => setVisibleState(next), []);
 
-  const toggleDevActions = useCallback(
-    () => setVisibleState( !getSnapshot() ),
-    []
-  );
+  const toggleDevActions = useCallback(() => setVisibleState(!getSnapshot()), []);
 
   return {
     /** True only in development, and only while the flag is on. */
@@ -149,6 +128,6 @@ export function useDevActions() {
     /** True where the affordances exist at all — gates the menu toggle itself. */
     devActionsAvailable: IS_DEV,
     setDevActionsVisible,
-    toggleDevActions
+    toggleDevActions,
   };
 }

@@ -8,27 +8,22 @@
  * The montage slide is always excluded (no self-reference), and unknown /
  * deleted ids are dropped. Pure: array operations only, unit-testable in node.
  */
-export default function resolveMontageSources(
-  montageSlide, allSlides
-) {
+export default function resolveMontageSources(montageSlide, allSlides) {
   const transition = montageSlide?.transition;
-  const slides = Array.isArray( allSlides ) ? allSlides : [];
+  const slides = Array.isArray(allSlides) ? allSlides : [];
 
-  if ( !transition ) {
+  if (!transition) {
     return [];
   }
 
-  if ( transition.sources === "selected" ) {
-    const ids = Array.isArray( transition.slideIds ) ? transition.slideIds : [];
+  if (transition.sources === "selected") {
+    const ids = Array.isArray(transition.slideIds) ? transition.slideIds : [];
 
     return ids
-      .map( ( id ) => slides.find( ( slide ) => slide && slide.id === id ) )
-      .filter( ( slide ) => slide && slide.id !== montageSlide.id );
+      .map((id) => slides.find((slide) => slide && slide.id === id))
+      .filter((slide) => slide && slide.id !== montageSlide.id);
   }
 
   // "all" (default): other, non-montage slides in deck order.
-  return slides.filter( ( slide ) =>
-    slide &&
-      slide.id !== montageSlide.id &&
-      !slide.transition?.enabled );
+  return slides.filter((slide) => slide && slide.id !== montageSlide.id && !slide.transition?.enabled);
 }

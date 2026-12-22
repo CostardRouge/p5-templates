@@ -3,45 +3,26 @@ import {
   createRecorder,
   createSlidePlaylistHost,
   type RecorderProgress,
-  type RecordingSoundtrack
+  type RecordingSoundtrack,
 } from "@/engines/recording";
-import {
-  captureFreshPngBlob
-} from "@/lib/canvasSnapshot";
-import {
-  createZip, type ZipEntry
-} from "@/utils/clientZip";
-import type {
-  SketchEngine
-} from "@/engines/types";
-import type {
-  SketchOption
-} from "@/types/sketch.types";
-import {
-  applyExportOverrides, type OverrideHandle
-} from "./overrideScope";
-import {
-  phaseFraction, phasesFor, type ExportPhase
-} from "./progress";
+import { captureFreshPngBlob } from "@/lib/canvasSnapshot";
+import { createZip, type ZipEntry } from "@/utils/clientZip";
+import type { SketchEngine } from "@/engines/types";
+import type { SketchOption } from "@/types/sketch.types";
+import { applyExportOverrides, type OverrideHandle } from "./overrideScope";
+import { phaseFraction, phasesFor, type ExportPhase } from "./progress";
 import nextFrame from "./nextFrame";
-import {
-  resolveFrameIndices
-} from "./frameSampling";
+import { resolveFrameIndices } from "./frameSampling";
 import {
   nativeFramerateFor,
   resolveRunSize,
   resolveSlideIndices,
   variantFileName,
   type ExportSize,
-  type ExportVariant
+  type ExportVariant,
 } from "./variants";
 
-export type ExportItemStatus =
-  | "queued"
-  | "running"
-  | "done"
-  | "failed"
-  | "cancelled";
+export type ExportItemStatus = "queued" | "running" | "done" | "failed" | "cancelled";
 
 export type ExportItemState = {
   variantId: string;
@@ -76,7 +57,7 @@ export type ExportItemState = {
   error?: string;
 };
 
-export type ExportBatchProgress = ( items: ExportItemState[] ) => void;
+export type ExportBatchProgress = (items: ExportItemState[]) => void;
 
 /**
  * Hand a finished variant's files to the caller.
@@ -96,11 +77,7 @@ export type ExportBatchProgress = ( items: ExportItemState[] ) => void;
  * It is passed rather than derived because only the runner knows the size the
  * variant actually rendered at.
  */
-export type ExportBatchArtifacts = (
-  variantId: string,
-  artifacts: ExportArtifact[],
-  bundleFileName: string
-) => void;
+export type ExportBatchArtifacts = (variantId: string, artifacts: ExportArtifact[], bundleFileName: string) => void;
 
 export type RunExportBatchArgs = {
   engine: SketchEngine;
@@ -112,7 +89,7 @@ export type RunExportBatchArgs = {
   onArtifacts?: ExportBatchArtifacts;
   signal?: AbortSignal;
   /** Switch slides. Injected so the runner stays testable without `window`. */
-  selectSlide?: ( slideIndex: number ) => Promise<void>;
+  selectSlide?: (slideIndex: number) => Promise<void>;
   /**
    * The video's sound: absent = the sketch's own (its audio engine), `"none"`
    * = no audio track at all, a soundtrack = that sound under every video
@@ -126,20 +103,17 @@ export type ExportArtifact = {
   blob: Blob;
 };
 
-function isAbort( error: unknown ): boolean {
+function isAbort(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
 function abortError(): DOMException {
-  return new DOMException(
-    "Export cancelled.",
-    "AbortError"
-  );
+  return new DOMException("Export cancelled.", "AbortError");
 }
 
 /** The default slide switcher: the runtime bridge the studio already uses. */
-async function defaultSelectSlide( slideIndex: number ): Promise<void> {
-  window.setSlide?.( slideIndex );
+async function defaultSelectSlide(slideIndex: number): Promise<void> {
+  window.setSlide?.(slideIndex);
 
   // Give the engine a couple of frames to actually show the slide. p5 switches
   // synchronously; the GSAP runtime re-renders a React tree first, and reading
@@ -148,27 +122,22 @@ async function defaultSelectSlide( slideIndex: number ): Promise<void> {
   await nextFrame();
 }
 
-async function blobToBytes( blob: Blob ): Promise<Uint8Array> {
-  return new Uint8Array( await blob.arrayBuffer() );
+async function blobToBytes(blob: Blob): Promise<Uint8Array> {
+  return new Uint8Array(await blob.arrayBuffer());
 }
 
-function canvasToPngBlob( canvas: HTMLCanvasElement ): Promise<Blob> {
-  return new Promise( (
-    resolve, reject
-  ) => {
-    canvas.toBlob(
-      ( blob ) => {
-        if ( !blob ) {
-          reject( new Error( "Frame export: canvas.toBlob returned null." ) );
+function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error("Frame export: canvas.toBlob returned null."));
 
-          return;
-        }
+        return;
+      }
 
-        resolve( blob );
-      },
-      "image/png"
-    );
-  } );
+      resolve(blob);
+    }, "image/png");
+  });
 }
 
 /**
@@ -177,33 +146,29 @@ function canvasToPngBlob( canvas: HTMLCanvasElement ): Promise<Blob> {
  * Wraps the recorder's event API in a promise and forwards frame progress, so
  * both the single-slide and the slide-playlist paths report the same way.
  */
-function recordToBlob( args: {
-  host: Parameters<typeof createRecorder>[ 0 ][ "host" ];
+function recordToBlob(args: {
+  host: Parameters<typeof createRecorder>[0]["host"];
   variant: ExportVariant;
   audio: boolean;
   soundtrack?: RecordingSoundtrack;
   signal?: AbortSignal;
-  onProgress: ( progress: RecorderProgress ) => void;
-} ): Promise<Blob> {
-  const {
-    host, variant, audio, soundtrack, signal, onProgress
-  } = args;
+  onProgress: (progress: RecorderProgress) => void;
+}): Promise<Blob> {
+  const { host, variant, audio, soundtrack, signal, onProgress } = args;
 
-  return new Promise<Blob>( (
-    resolve, reject
-  ) => {
+  return new Promise<Blob>((resolve, reject) => {
     let recorder: ReturnType<typeof createRecorder>;
 
     try {
-      recorder = createRecorder( {
+      recorder = createRecorder({
         host,
         format: variant.format,
         mode: "async-loop",
         audio,
-        soundtrack
-      } );
-    } catch( error ) {
-      reject( error );
+        soundtrack,
+      });
+    } catch (error) {
+      reject(error);
 
       return;
     }
@@ -212,50 +177,31 @@ function recordToBlob( args: {
       recorder.cancel();
     };
 
-    signal?.addEventListener(
-      "abort",
-      onAbort,
-      {
-        once: true
-      }
-    );
+    signal?.addEventListener("abort", onAbort, {
+      once: true,
+    });
 
-    const settle = () => signal?.removeEventListener(
-      "abort",
-      onAbort
-    );
+    const settle = () => signal?.removeEventListener("abort", onAbort);
 
-    recorder.on(
-      "progress",
-      onProgress
-    );
-    recorder.on(
-      "stop",
-      ( result ) => {
-        settle();
-        resolve( result.blob );
-      }
-    );
-    recorder.on(
-      "error",
-      ( error ) => {
-        settle();
-        reject( error );
-      }
-    );
-    recorder.on(
-      "cancel",
-      () => {
-        settle();
-        reject( abortError() );
-      }
-    );
-
-    recorder.start().catch( ( error ) => {
+    recorder.on("progress", onProgress);
+    recorder.on("stop", (result) => {
       settle();
-      reject( error );
-    } );
-  } );
+      resolve(result.blob);
+    });
+    recorder.on("error", (error) => {
+      settle();
+      reject(error);
+    });
+    recorder.on("cancel", () => {
+      settle();
+      reject(abortError());
+    });
+
+    recorder.start().catch((error) => {
+      settle();
+      reject(error);
+    });
+  });
 }
 
 /**
@@ -268,15 +214,13 @@ function recordToBlob( args: {
  * than nothing: the bar used to be pinned at 100% for the whole encode, over a
  * label that never changed, which is indistinguishable from a hang.
  */
-function recorderPhase( progress: RecorderProgress ): StageUpdate {
-  if ( progress.stage === "capturing" ) {
+function recorderPhase(progress: RecorderProgress): StageUpdate {
+  if (progress.stage === "capturing") {
     return {
       phase: "capturing",
-      within: progress.totalFrames > 0
-        ? progress.frame / progress.totalFrames
-        : null,
+      within: progress.totalFrames > 0 ? progress.frame / progress.totalFrames : null,
       frame: progress.frame,
-      totalFrames: progress.totalFrames
+      totalFrames: progress.totalFrames,
     };
   }
 
@@ -284,7 +228,7 @@ function recorderPhase( progress: RecorderProgress ): StageUpdate {
     phase: progress.stage === "encoding" ? "encoding" : "saving",
     within: null,
     frame: progress.totalFrames,
-    totalFrames: progress.totalFrames
+    totalFrames: progress.totalFrames,
   };
 }
 
@@ -299,7 +243,7 @@ function recorderPhase( progress: RecorderProgress ): StageUpdate {
  * failed variant, a cancel, an engine error — the sketch goes back to the size,
  * framerate, slide and playback state it was found in.
  */
-export async function runExportBatch( {
+export async function runExportBatch({
   engine,
   options,
   sketchName,
@@ -309,32 +253,35 @@ export async function runExportBatch( {
   onArtifacts,
   signal,
   selectSlide = defaultSelectSlide,
-  soundtrack
-}: RunExportBatchArgs ): Promise<ExportItemState[]> {
-  const slideCount = Array.isArray( options.slides ) ? options.slides.length : 0;
+  soundtrack,
+}: RunExportBatchArgs): Promise<ExportItemState[]> {
+  const slideCount = Array.isArray(options.slides) ? options.slides.length : 0;
 
-  const items: ExportItemState[] = variants.map( ( variant ) => ( {
+  const items: ExportItemState[] = variants.map((variant) => ({
     variantId: variant.id,
     status: "queued",
     percentage: 0,
     phase: "preparing",
-    phaseProgress: 0
-  } ) );
+    phaseProgress: 0,
+  }));
 
-  const emit = () => onProgress?.( items.map( ( item ) => ( {
-    ...item
-  } ) ) );
+  const emit = () =>
+    onProgress?.(
+      items.map((item) => ({
+        ...item,
+      })),
+    );
 
   emit();
 
   const startedSlideIndex = activeSlideIndex;
 
   try {
-    for ( let index = 0; index < variants.length; index++ ) {
-      const variant = variants[ index ];
-      const item = items[ index ];
+    for (let index = 0; index < variants.length; index++) {
+      const variant = variants[index];
+      const item = items[index];
 
-      if ( signal?.aborted ) {
+      if (signal?.aborted) {
         item.status = "cancelled";
         emit();
         throw abortError();
@@ -349,28 +296,14 @@ export async function runExportBatch( {
       item.phaseProgress = null;
       emit();
 
-      const phases = phasesFor( variant.kind );
-      const slideIndices = resolveSlideIndices(
-        variant,
-        slideCount,
-        activeSlideIndex
-      );
-      const runSize: ExportSize = resolveRunSize(
-        variant,
-        options,
-        slideIndices
-      ) ?? {
+      const phases = phasesFor(variant.kind);
+      const slideIndices = resolveSlideIndices(variant, slideCount, activeSlideIndex);
+      const runSize: ExportSize = resolveRunSize(variant, options, slideIndices) ?? {
         width: 1080,
-        height: 1350
+        height: 1350,
       };
-      const nativeFramerate = nativeFramerateFor(
-        options,
-        slideIndices[ 0 ]
-      );
-      const framerate = Math.min(
-        variant.framerate ?? nativeFramerate,
-        nativeFramerate
-      );
+      const nativeFramerate = nativeFramerateFor(options, slideIndices[0]);
+      const framerate = Math.min(variant.framerate ?? nativeFramerate, nativeFramerate);
 
       item.slideCount = slideIndices.length;
       emit();
@@ -385,11 +318,11 @@ export async function runExportBatch( {
           options,
           {
             size: runSize,
-            framerate
+            framerate,
           },
-          signal
+          signal,
         );
-        const artifacts = await runVariant( {
+        const artifacts = await runVariant({
           engine,
           options,
           variant,
@@ -401,7 +334,7 @@ export async function runExportBatch( {
           signal,
           selectSlide,
           soundtrack,
-          report: ( update ) => {
+          report: (update) => {
             const span = update.slideTotal ?? 1;
             const position = update.slidePosition ?? 0;
 
@@ -409,23 +342,15 @@ export async function runExportBatch( {
             item.phaseProgress = update.within;
             item.frame = update.frame;
             item.totalFrames = update.totalFrames;
-            item.slide = update.slidePosition === undefined
-              ? undefined
-              : position + 1;
+            item.slide = update.slidePosition === undefined ? undefined : position + 1;
             // Slides are folded in HERE rather than in each runner, so one
             // formula covers them all — and the combined-video path, which
             // spans every slide in a single recording, simply reports no
             // position and is not divided by a slide count it never had.
-            item.percentage = ( (
-              position + phaseFraction(
-                phases,
-                update.phase,
-                update.within ?? 0
-              )
-            ) / span ) * 100;
+            item.percentage = ((position + phaseFraction(phases, update.phase, update.within ?? 0)) / span) * 100;
             emit();
-          }
-        } );
+          },
+        });
 
         await scope.restore();
         scope = null;
@@ -433,31 +358,21 @@ export async function runExportBatch( {
         onArtifacts?.(
           variant.id,
           artifacts,
-          variantFileName(
-            variant,
-            sketchName,
-            runSize,
-            {
-              bundled: true
-            }
-          )
+          variantFileName(variant, sketchName, runSize, {
+            bundled: true,
+          }),
         );
 
         item.status = "done";
         item.percentage = 100;
-        item.phase = phases[ phases.length - 1 ];
+        item.phase = phases[phases.length - 1];
         item.phaseProgress = 1;
-        item.bytes = artifacts.reduce(
-          (
-            sum, artifact
-          ) => sum + artifact.blob.size,
-          0
-        );
+        item.bytes = artifacts.reduce((sum, artifact) => sum + artifact.blob.size, 0);
         emit();
-      } catch( error ) {
+      } catch (error) {
         await scope?.restore();
 
-        if ( isAbort( error ) || signal?.aborted ) {
+        if (isAbort(error) || signal?.aborted) {
           item.status = "cancelled";
           emit();
           throw abortError();
@@ -466,21 +381,21 @@ export async function runExportBatch( {
         // One variant failing is not the batch failing — a 4K mp4 the encoder
         // refuses should not cost the user the square post queued behind it.
         item.status = "failed";
-        item.error = error instanceof Error ? error.message : String( error );
+        item.error = error instanceof Error ? error.message : String(error);
         emit();
       }
     }
   } finally {
-    if ( startedSlideIndex !== undefined && slideCount > 0 ) {
+    if (startedSlideIndex !== undefined && slideCount > 0) {
       try {
-        await selectSlide( startedSlideIndex );
+        await selectSlide(startedSlideIndex);
       } catch {
         // Restoring the slide must never mask the run's own outcome.
       }
     }
 
-    for ( const item of items ) {
-      if ( item.status === "queued" || item.status === "running" ) {
+    for (const item of items) {
+      if (item.status === "queued" || item.status === "running") {
         item.status = "cancelled";
       }
     }
@@ -501,9 +416,9 @@ type RunVariantArgs = {
   framerate: number;
   handle: OverrideHandle;
   signal?: AbortSignal;
-  selectSlide: ( slideIndex: number ) => Promise<void>;
+  selectSlide: (slideIndex: number) => Promise<void>;
   soundtrack?: RecordingSoundtrack | "none";
-  report: ( update: StageUpdate ) => void;
+  report: (update: StageUpdate) => void;
 };
 
 /**
@@ -528,28 +443,26 @@ type StageUpdate = {
 };
 
 /** Capture one variant, returning its artifacts without downloading them. */
-async function runVariant( args: RunVariantArgs ): Promise<ExportArtifact[]> {
-  const {
-    variant
-  } = args;
+async function runVariant(args: RunVariantArgs): Promise<ExportArtifact[]> {
+  const { variant } = args;
 
-  if ( variant.kind === "image" ) {
-    return runImageVariant( args );
+  if (variant.kind === "image") {
+    return runImageVariant(args);
   }
 
-  if ( variant.kind === "frames" ) {
-    return runFramesVariant( args );
+  if (variant.kind === "frames") {
+    return runFramesVariant(args);
   }
 
   if (
     variant.delivery === "combined" &&
-      args.slideIndices.length > 1 &&
-      args.slideIndices.every( ( index ) => index !== undefined )
+    args.slideIndices.length > 1 &&
+    args.slideIndices.every((index) => index !== undefined)
   ) {
-    return runCombinedVideoVariant( args );
+    return runCombinedVideoVariant(args);
   }
 
-  return runVideoVariant( args );
+  return runVideoVariant(args);
 }
 
 /**
@@ -559,101 +472,76 @@ async function runVariant( args: RunVariantArgs ): Promise<ExportArtifact[]> {
  * slide's own settings, so without the re-apply every slide boundary would
  * quietly undo the variant's resolution.
  */
-async function gotoSlide(
-  args: Pick<RunVariantArgs, "handle" | "selectSlide">,
-  slideIndex: number
-): Promise<void> {
-  await args.selectSlide( slideIndex );
+async function gotoSlide(args: Pick<RunVariantArgs, "handle" | "selectSlide">, slideIndex: number): Promise<void> {
+  await args.selectSlide(slideIndex);
   await args.handle.reapply();
 }
 
-async function runImageVariant( args: RunVariantArgs ): Promise<ExportArtifact[]> {
-  const {
-    engine, variant, sketchName, slideIndices, runSize, report
-  } = args;
+async function runImageVariant(args: RunVariantArgs): Promise<ExportArtifact[]> {
+  const { engine, variant, sketchName, slideIndices, runSize, report } = args;
   const artifacts: ExportArtifact[] = [];
 
-  for ( let position = 0; position < slideIndices.length; position++ ) {
-    if ( args.signal?.aborted ) {
+  for (let position = 0; position < slideIndices.length; position++) {
+    if (args.signal?.aborted) {
       throw abortError();
     }
 
-    const slideIndex = slideIndices[ position ];
+    const slideIndex = slideIndices[position];
 
-    if ( slideIndex !== undefined ) {
-      await gotoSlide(
-        args,
-        slideIndex
-      );
+    if (slideIndex !== undefined) {
+      await gotoSlide(args, slideIndex);
     }
 
-    report( {
+    report({
       phase: "capturing",
       within: null,
       slidePosition: position,
-      slideTotal: slideIndices.length
-    } );
+      slideTotal: slideIndices.length,
+    });
 
-    const blob = await captureFreshPngBlob( engine );
+    const blob = await captureFreshPngBlob(engine);
 
-    if ( !blob ) {
-      throw new Error( "Could not read a frame from the sketch." );
+    if (!blob) {
+      throw new Error("Could not read a frame from the sketch.");
     }
 
-    report( {
+    report({
       phase: "saving",
       within: null,
       slidePosition: position,
-      slideTotal: slideIndices.length
-    } );
+      slideTotal: slideIndices.length,
+    });
 
-    artifacts.push( {
-      fileName: variantFileName(
-        variant,
-        sketchName,
-        runSize,
-        {
-          slideIndex: slideIndices.length > 1 ? slideIndex : undefined
-        }
-      ),
-      blob
-    } );
+    artifacts.push({
+      fileName: variantFileName(variant, sketchName, runSize, {
+        slideIndex: slideIndices.length > 1 ? slideIndex : undefined,
+      }),
+      blob,
+    });
   }
 
   return artifacts;
 }
 
-async function runFramesVariant( args: RunVariantArgs ): Promise<ExportArtifact[]> {
-  const {
-    engine, options, variant, sketchName, slideIndices, runSize, report
-  } = args;
+async function runFramesVariant(args: RunVariantArgs): Promise<ExportArtifact[]> {
+  const { engine, options, variant, sketchName, slideIndices, runSize, report } = args;
   const artifacts: ExportArtifact[] = [];
 
-  for ( let position = 0; position < slideIndices.length; position++ ) {
-    const slideIndex = slideIndices[ position ];
+  for (let position = 0; position < slideIndices.length; position++) {
+    const slideIndex = slideIndices[position];
 
-    if ( slideIndex !== undefined ) {
-      await gotoSlide(
-        args,
-        slideIndex
-      );
+    if (slideIndex !== undefined) {
+      await gotoSlide(args, slideIndex);
     }
 
-    const host = createEngineHost(
-      engine,
-      options,
-      slideIndex
-    );
-    const totalFrames = Math.round( host.totalFrames );
+    const host = createEngineHost(engine, options, slideIndex);
+    const totalFrames = Math.round(host.totalFrames);
 
-    if ( !Number.isFinite( totalFrames ) || totalFrames <= 0 ) {
-      throw new Error( "This sketch has no frames to export." );
+    if (!Number.isFinite(totalFrames) || totalFrames <= 0) {
+      throw new Error("This sketch has no frames to export.");
     }
 
-    const indices = resolveFrameIndices(
-      variant.frameCount,
-      totalFrames
-    );
+    const indices = resolveFrameIndices(variant.frameCount, totalFrames);
     const source = host.getCaptureSource();
 
     host.pause();
@@ -662,84 +550,62 @@ async function runFramesVariant( args: RunVariantArgs ): Promise<ExportArtifact[
     try {
       await host.resetToStart();
 
-      const scratch = document.createElement( "canvas" );
+      const scratch = document.createElement("canvas");
 
       scratch.width = runSize.width;
       scratch.height = runSize.height;
 
-      const context = scratch.getContext( "2d" );
+      const context = scratch.getContext("2d");
 
-      if ( !context ) {
-        throw new Error( "Could not acquire a 2D context for frame export." );
+      if (!context) {
+        throw new Error("Could not acquire a 2D context for frame export.");
       }
 
-      const padWidth = Math.max(
-        2,
-        String( indices.length ).length
-      );
+      const padWidth = Math.max(2, String(indices.length).length);
       const entries: ZipEntry[] = [];
 
-      for ( let frame = 0; frame < indices.length; frame++ ) {
-        if ( args.signal?.aborted ) {
+      for (let frame = 0; frame < indices.length; frame++) {
+        if (args.signal?.aborted) {
           throw abortError();
         }
 
-        await host.seekAndDraw( indices[ frame ] );
+        await host.seekAndDraw(indices[frame]);
 
         const image = await source.readFrame();
 
-        context.clearRect(
-          0,
-          0,
-          runSize.width,
-          runSize.height
-        );
-        context.drawImage(
-          image,
-          0,
-          0,
-          runSize.width,
-          runSize.height
-        );
+        context.clearRect(0, 0, runSize.width, runSize.height);
+        context.drawImage(image, 0, 0, runSize.width, runSize.height);
 
-        entries.push( {
-          name: `frame-${ String( frame + 1 ).padStart(
-            padWidth,
-            "0"
-          ) }.png`,
-          data: await blobToBytes( await canvasToPngBlob( scratch ) )
-        } );
+        entries.push({
+          name: `frame-${String(frame + 1).padStart(padWidth, "0")}.png`,
+          data: await blobToBytes(await canvasToPngBlob(scratch)),
+        });
 
-        report( {
+        report({
           phase: "capturing",
-          within: ( frame + 1 ) / indices.length,
+          within: (frame + 1) / indices.length,
           slidePosition: position,
           slideTotal: slideIndices.length,
           frame: frame + 1,
-          totalFrames: indices.length
-        } );
+          totalFrames: indices.length,
+        });
       }
 
-      report( {
+      report({
         phase: "saving",
         within: null,
         slidePosition: position,
         slideTotal: slideIndices.length,
         frame: indices.length,
-        totalFrames: indices.length
-      } );
+        totalFrames: indices.length,
+      });
 
-      artifacts.push( {
-        fileName: variantFileName(
-          variant,
-          sketchName,
-          runSize,
-          {
-            slideIndex: slideIndices.length > 1 ? slideIndex : undefined
-          }
-        ),
-        blob: createZip( entries )
-      } );
+      artifacts.push({
+        fileName: variantFileName(variant, sketchName, runSize, {
+          slideIndex: slideIndices.length > 1 ? slideIndex : undefined,
+        }),
+        blob: createZip(entries),
+      });
     } finally {
       host.endDeterministicCapture();
     }
@@ -748,66 +614,53 @@ async function runFramesVariant( args: RunVariantArgs ): Promise<ExportArtifact[
   return artifacts;
 }
 
-async function runVideoVariant( args: RunVariantArgs ): Promise<ExportArtifact[]> {
-  const {
-    engine, options, variant, sketchName, slideIndices, runSize, framerate, report
-  } = args;
+async function runVideoVariant(args: RunVariantArgs): Promise<ExportArtifact[]> {
+  const { engine, options, variant, sketchName, slideIndices, runSize, framerate, report } = args;
   const artifacts: ExportArtifact[] = [];
 
-  for ( let position = 0; position < slideIndices.length; position++ ) {
-    if ( args.signal?.aborted ) {
+  for (let position = 0; position < slideIndices.length; position++) {
+    if (args.signal?.aborted) {
       throw abortError();
     }
 
-    const slideIndex = slideIndices[ position ];
+    const slideIndex = slideIndices[position];
 
-    if ( slideIndex !== undefined ) {
-      await gotoSlide(
-        args,
-        slideIndex
-      );
+    if (slideIndex !== undefined) {
+      await gotoSlide(args, slideIndex);
     }
 
-    const host = createEngineHost(
-      engine,
-      options,
-      slideIndex
-    );
+    const host = createEngineHost(engine, options, slideIndex);
 
-    const blob = await recordToBlob( {
+    const blob = await recordToBlob({
       host: {
         ...host,
-        frameRate: framerate
+        frameRate: framerate,
       },
       variant,
       audio: args.soundtrack !== "none",
-      soundtrack: soundtrackOf( args ),
+      soundtrack: soundtrackOf(args),
       signal: args.signal,
-      onProgress: ( progress ) => report( {
-        ...recorderPhase( progress ),
-        slidePosition: position,
-        slideTotal: slideIndices.length
-      } )
-    } );
+      onProgress: (progress) =>
+        report({
+          ...recorderPhase(progress),
+          slidePosition: position,
+          slideTotal: slideIndices.length,
+        }),
+    });
 
-    artifacts.push( {
-      fileName: variantFileName(
-        variant,
-        sketchName,
-        runSize,
-        {
-          slideIndex: slideIndices.length > 1 ? slideIndex : undefined
-        }
-      ),
-      blob
-    } );
+    artifacts.push({
+      fileName: variantFileName(variant, sketchName, runSize, {
+        slideIndex: slideIndices.length > 1 ? slideIndex : undefined,
+      }),
+      blob,
+    });
   }
 
   return artifacts;
 }
 
 /** The run's chosen sound, when it is one (not the sketch's own, not «none»). */
-function soundtrackOf( args: Pick<RunVariantArgs, "soundtrack"> ): RecordingSoundtrack | undefined {
+function soundtrackOf(args: Pick<RunVariantArgs, "soundtrack">): RecordingSoundtrack | undefined {
   return args.soundtrack && args.soundtrack !== "none" ? args.soundtrack : undefined;
 }
 
@@ -820,50 +673,41 @@ function soundtrackOf( args: Pick<RunVariantArgs, "soundtrack"> ): RecordingSoun
  * offline render would pile every slide's sound onto the first slide's span.
  * A chosen soundtrack has no such clock and spans the joined clip.
  */
-async function runCombinedVideoVariant( args: RunVariantArgs ): Promise<ExportArtifact[]> {
-  const {
-    engine, options, variant, sketchName, slideIndices, runSize, framerate, report
-  } = args;
+async function runCombinedVideoVariant(args: RunVariantArgs): Promise<ExportArtifact[]> {
+  const { engine, options, variant, sketchName, slideIndices, runSize, framerate, report } = args;
 
-  const host = createSlidePlaylistHost( {
+  const host = createSlidePlaylistHost({
     engine,
     options,
     slideIndices: slideIndices as number[],
     frameRate: framerate,
-    selectSlide: async( slideIndex: number ) => {
-      await gotoSlide(
-        args,
-        slideIndex
-      );
-    }
-  } );
+    selectSlide: async (slideIndex: number) => {
+      await gotoSlide(args, slideIndex);
+    },
+  });
 
-  const blob = await recordToBlob( {
+  const blob = await recordToBlob({
     host,
     variant,
     // A chosen sound does not follow the slide clock, so it spans the joined
     // clip whole; the sketch's own events would stack on the first slide.
-    audio: Boolean( soundtrackOf( args ) ),
-    soundtrack: soundtrackOf( args ),
+    audio: Boolean(soundtrackOf(args)),
+    soundtrack: soundtrackOf(args),
     signal: args.signal,
     // No slide position: every slide feeds one encoder here, so this IS the
     // whole variant. Folding it over a slide count would cap it at 1/N.
-    onProgress: ( progress ) => report( recorderPhase( progress ) )
-  } );
+    onProgress: (progress) => report(recorderPhase(progress)),
+  });
 
-  report( {
+  report({
     phase: "saving",
-    within: 1
-  } );
+    within: 1,
+  });
 
   return [
     {
-      fileName: variantFileName(
-        variant,
-        sketchName,
-        runSize
-      ),
-      blob
-    }
+      fileName: variantFileName(variant, sketchName, runSize),
+      blob,
+    },
   ];
 }

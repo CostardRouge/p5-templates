@@ -34,76 +34,83 @@
 export interface AnalyticsSeries {
   /** As Postiz wrote it: `Reach`, `Impressions`, `Follower Count`… */
   label: string;
-  points: { total: number;
+  points: {
+    total: number;
     /** `YYYY-MM-DD`, the day Postiz dates the total. */
-    date: string }[];
+    date: string;
+  }[];
 }
 
 /** What Postiz answered about ONE post. */
 export type PostAnalytics =
   /** Figures, label by label. */
-  | { kind: "figures";
-    series: AnalyticsSeries[] }
+  | { kind: "figures"; series: AnalyticsSeries[] }
   /** Postiz published it but does not know its id on the network (its own «missing» state): no figure can be read until that is fixed in Postiz. */
   | { kind: "missing" }
   /** An empty answer: not out yet, a network Postiz reads nothing from, a token it could not refresh, or the network's refusal — Postiz does not say which. */
   | { kind: "none" };
 
-function total( raw: unknown ): number | null {
+function total(raw: unknown): number | null {
   // Postiz writes a post's totals as strings and an account's as numbers.
-  const n = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() !== "" ? Number( raw ) : NaN;
+  const n = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() !== "" ? Number(raw) : NaN;
 
-  return Number.isFinite( n ) ? n : null;
+  return Number.isFinite(n) ? n : null;
 }
 
 /** The series of an analytics answer, whatever extra fields a version adds; a label with no readable total is left out, never filled. */
-export function readAnalytics( raw: unknown ): AnalyticsSeries[] {
-  if ( !Array.isArray( raw ) ) {
+export function readAnalytics(raw: unknown): AnalyticsSeries[] {
+  if (!Array.isArray(raw)) {
     return [];
   }
 
-  return raw.flatMap( ( x ) => {
-    if ( !x || typeof x !== "object" ) {
+  return raw.flatMap((x) => {
+    if (!x || typeof x !== "object") {
       return [];
     }
 
     const r = x as Record<string, unknown>;
     const label = typeof r.label === "string" ? r.label.trim() : "";
-    const points = ( Array.isArray( r.data ) ? r.data : [] ).flatMap( ( p ) => {
-      const point = ( p && typeof p === "object" ? p : {} ) as Record<string, unknown>;
-      const value = total( point.total );
+    const points = (Array.isArray(r.data) ? r.data : []).flatMap((p) => {
+      const point = (p && typeof p === "object" ? p : {}) as Record<string, unknown>;
+      const value = total(point.total);
 
-      return value === null ? [] : [
-        {
-          total: value,
-          date: typeof point.date === "string" ? point.date : ""
-        }
-      ];
-    } );
+      return value === null
+        ? []
+        : [
+            {
+              total: value,
+              date: typeof point.date === "string" ? point.date : "",
+            },
+          ];
+    });
 
-    return label && points.length ? [
-      {
-        label,
-        points
-      }
-    ] : [];
-  } );
+    return label && points.length
+      ? [
+          {
+            label,
+            points,
+          },
+        ]
+      : [];
+  });
 }
 
 /** One post's answer: figures, Postiz's «missing», or nothing. */
-export function readPostAnalytics( raw: unknown ): PostAnalytics {
-  if ( raw && typeof raw === "object" && !Array.isArray( raw ) && ( raw as { missing?: unknown } ).missing === true ) {
+export function readPostAnalytics(raw: unknown): PostAnalytics {
+  if (raw && typeof raw === "object" && !Array.isArray(raw) && (raw as { missing?: unknown }).missing === true) {
     return {
-      kind: "missing"
+      kind: "missing",
     };
   }
 
-  const series = readAnalytics( raw );
+  const series = readAnalytics(raw);
 
-  return series.length ? {
-    kind: "figures",
-    series
-  } : {
-    kind: "none"
-  };
+  return series.length
+    ? {
+        kind: "figures",
+        series,
+      }
+    : {
+        kind: "none",
+      };
 }

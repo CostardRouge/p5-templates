@@ -7,7 +7,7 @@ import {
   interactionDefaults,
   interactionMixValues,
   interactionMixConfig,
-  interactionFormConfiguration
+  interactionFormConfiguration,
 } from "../_options";
 
 export const formValues = {
@@ -18,21 +18,12 @@ export const formValues = {
     hueSpeed: 0,
     shade: 0.5,
     edgeStrength: 0.85,
-    edgeColor: [
-      10,
-      10,
-      14
-    ],
-    showSites: false
+    edgeColor: [10, 10, 14],
+    showSites: false,
   },
   interactionMix: interactionMixValues,
   interaction: interactionDefaults,
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ]
+  backgroundColor: [0, 0, 0, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -45,43 +36,43 @@ export const formConfiguration: Record<string, any> = {
       palette: {
         label: "Palette",
         component: "select",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       hueSpeed: {
         label: "Hue scroll speed",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.05
+        step: 0.05,
       },
       shade: {
         label: "Cell shading (depth)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.05
+        step: 0.05,
       },
       edgeStrength: {
         label: "Edge strength",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.05
+        step: 0.05,
       },
       edgeColor: {
         label: "Edge color",
-        component: "color"
+        component: "color",
       },
       showSites: {
         label: "Show site points",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   interactionMix: interactionMixConfig,
   interaction: interactionFormConfiguration,
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

@@ -10,83 +10,59 @@
  * the person sees the variant in the list and can change it.
  */
 
-import {
-  addVariant, ensureVariants, getVariantSnapshot, patchVariant
-} from "../export/variantStore";
-import {
-  VARIANT_PRESETS, type ExportVariant
-} from "../export/variants";
-import {
-  getDraft, patchDraft
-} from "../postiz/publishStore";
+import { addVariant, ensureVariants, getVariantSnapshot, patchVariant } from "../export/variantStore";
+import { VARIANT_PRESETS, type ExportVariant } from "../export/variants";
+import { getDraft, patchDraft } from "../postiz/publishStore";
 
 export const CAROUSEL_NAME = "Variations carousel";
 
-const isCarousel = ( variant: ExportVariant ) => variant.kind === "image" && variant.slides === "all";
+const isCarousel = (variant: ExportVariant) => variant.kind === "image" && variant.slides === "all";
 
 /**
  * Route the sketch's post for the beat being opened. `carousel` is true for a
  * Variations beat staged as slides; `channelIds` are the accounts of the kept
  * Postiz (none without one: the variant is still made, for Save).
  */
-export function routeBeat(
-  sketchKey: string, carousel: boolean, channelIds: readonly string[]
-): string | null {
-  const draft = getDraft( sketchKey );
-  const carousels = new Set( ensureVariants( sketchKey ).variants.filter( isCarousel ).map( ( variant ) => variant.id ) );
+export function routeBeat(sketchKey: string, carousel: boolean, channelIds: readonly string[]): string | null {
+  const draft = getDraft(sketchKey);
+  const carousels = new Set(
+    ensureVariants(sketchKey)
+      .variants.filter(isCarousel)
+      .map((variant) => variant.id),
+  );
 
-  if ( !carousel ) {
-    if ( !carousels.size ) {
+  if (!carousel) {
+    if (!carousels.size) {
       return null;
     }
 
     // The carousel was the variations': every other beat goes back to the usual routing.
-    patchDraft(
-      sketchKey,
-      {
-        variantId: draft.variantId && carousels.has( draft.variantId ) ? null : draft.variantId,
-        variantFor: Object.fromEntries( Object.entries( draft.variantFor ).filter( ( [
-          , id
-        ] ) => !carousels.has( id ) ) )
-      }
-    );
+    patchDraft(sketchKey, {
+      variantId: draft.variantId && carousels.has(draft.variantId) ? null : draft.variantId,
+      variantFor: Object.fromEntries(Object.entries(draft.variantFor).filter(([, id]) => !carousels.has(id))),
+    });
 
     return null;
   }
 
-  let id = [
-    ...carousels
-  ][ 0 ];
+  let id = [...carousels][0];
 
-  if ( !id ) {
-    addVariant(
-      sketchKey,
-      VARIANT_PRESETS.find( ( preset ) => preset.key === "still" )!
-    );
-    id = getVariantSnapshot( sketchKey ).variants.at( -1 )!.id;
-    patchVariant(
-      sketchKey,
-      id,
-      {
-        name: CAROUSEL_NAME,
-        slides: "all"
-      }
-    );
+  if (!id) {
+    addVariant(sketchKey, VARIANT_PRESETS.find((preset) => preset.key === "still")!);
+    id = getVariantSnapshot(sketchKey).variants.at(-1)!.id;
+    patchVariant(sketchKey, id, {
+      name: CAROUSEL_NAME,
+      slides: "all",
+    });
   }
 
-  patchDraft(
-    sketchKey,
-    {
-      variantId: id,
-      variantFor: {
-        ...draft.variantFor,
-        ...Object.fromEntries( channelIds.map( ( channel ) => [
-          channel,
-          id
-        ] ) )
-      }
-    }
-  );
+  patchDraft(sketchKey, {
+    variantId: id,
+    variantFor: {
+      ...draft.variantFor,
+      ...Object.fromEntries(channelIds.map((channel) => [channel, id])),
+    },
+  });
 
   return id;
 }

@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  MenuBarSlot
-} from "@/components/MenuBarPortal";
-import {
-  EngineControls
-} from "@/components/SketchPage/EngineControls";
-import {
-  getEngineLabel
-} from "@/engines/engineCatalog";
+import { MenuBarSlot } from "@/components/MenuBarPortal";
+import { EngineControls } from "@/components/SketchPage/EngineControls";
+import { getEngineLabel } from "@/engines/engineCatalog";
 import useSketch from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketch";
 import SketchPerformanceLabel from "@/components/SketchPage/SketchPerformanceLabel";
 
@@ -26,27 +20,23 @@ import SketchPerformanceLabel from "@/components/SketchPage/SketchPerformanceLab
  * layout. `items-stretch` + `h-full` cells make every divider span the whole
  * bar height edge-to-edge.
  */
-export default function DockedTopBar( {
+export default function DockedTopBar({
   zoomSlotRef,
   actionsSlotRef,
   targetFps,
-  interactionMode
+  interactionMode,
 }: {
   /** Portal target for the ScalableViewport's zoom controls. */
-  zoomSlotRef: ( el: HTMLDivElement | null ) => void;
+  zoomSlotRef: (el: HTMLDivElement | null) => void;
   /** Portal target for the options form's bar actions (undo/redo). Filled by
    *  SketchOptions, which owns the form context they need. */
-  actionsSlotRef?: ( el: HTMLDivElement | null ) => void;
+  actionsSlotRef?: (el: HTMLDivElement | null) => void;
   /** Sketch's target framerate, for the fps readout beside the zoom controls. */
   targetFps: number;
   /** Current viewport gesture, shown in place of the fps value. */
   interactionMode?: "panning" | "zooming" | "seeking" | null;
-} ) {
-  const [
-    {
-      engineId, name, category
-    }
-  ] = useSketch();
+}) {
+  const [{ engineId, name, category }] = useSketch();
 
   return (
     <div className="absolute top-0 left-0 right-0 h-12 z-50 flex items-stretch glass border-b border-theme">
@@ -57,7 +47,7 @@ export default function DockedTopBar( {
       <Divider />
 
       <div className="flex items-center gap-1.5 px-3 text-sm truncate">
-        <span className="text-foreground/60">{getEngineLabel( engineId )}</span>
+        <span className="text-foreground/60">{getEngineLabel(engineId)}</span>
 
         {category && (
           <>
@@ -77,23 +67,14 @@ export default function DockedTopBar( {
       <div className="flex-1" />
 
       <div className="flex items-center px-3 text-xs font-mono tabular-nums text-foreground/70">
-        <SketchPerformanceLabel
-          targetFps={ targetFps }
-          interactionMode={ interactionMode }
-        />
+        <SketchPerformanceLabel targetFps={targetFps} interactionMode={interactionMode} />
       </div>
 
       <Divider />
 
-      <div
-        ref={ zoomSlotRef }
-        className="flex items-stretch"
-      />
+      <div ref={zoomSlotRef} className="flex items-stretch" />
 
-      <div
-        ref={ actionsSlotRef }
-        className="flex items-stretch"
-      />
+      <div ref={actionsSlotRef} className="flex items-stretch" />
     </div>
   );
 }

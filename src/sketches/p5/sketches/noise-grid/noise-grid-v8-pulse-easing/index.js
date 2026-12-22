@@ -1,25 +1,12 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import easing from "@/p5/utils/easing.js";
 import mappers from "@/p5/utils/mappers.js";
 import animation from "@/p5/utils/animation.js";
-import {
-  createInstancedFieldRenderer,
-  computeFieldRange,
-  easingId
-} from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_RAINBOW_GLSL
-} from "@/p5/utils/paletteGlsl.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { createInstancedFieldRenderer, computeFieldRange, easingId } from "@/p5/utils/noiseFieldGpu.js";
+import { PALETTE_RAINBOW_GLSL } from "@/p5/utils/paletteGlsl.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GPU port of "noise grid v8 — pulse easing" (instanced).
@@ -41,7 +28,7 @@ const VERTEX = `
   uniform float uHueRange;
   uniform float uHueOffset;
 
-  ${ PALETTE_RAINBOW_GLSL }
+  ${PALETTE_RAINBOW_GLSL}
   uniform float uOpacityFactor;
   uniform float uWeightMin;
   uniform float uWeightMax;
@@ -87,31 +74,23 @@ const FRAGMENT = `
   }
 `;
 
-const field = createInstancedFieldRenderer( {
+const field = createInstancedFieldRenderer({
   vertexBody: VERTEX,
-  fragmentBody: FRAGMENT
-} );
+  fragmentBody: FRAGMENT,
+});
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
 
   p.clear();
-  const background = resolveBackground(
-    options.sketch.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: options.sketch.colors?.palette
-    }
-  );
+  const background = resolveBackground(options.sketch.backgroundColor, {
+    fallback: [0],
+    palette: options.sketch.colors?.palette,
+  });
 
-  paintBackground( background );
+  paintBackground(background);
 
   const t = animation.angle;
 
@@ -134,51 +113,31 @@ sketch.draw( () => {
   const cellWidth = p.width / columns;
   const cellHeight = p.height / rows;
 
-  const bass = mappers.fn(
-    p.sin( t * pulseSpeed ),
-    -1,
-    1,
-    0,
-    1,
-    easing.easeInOutSine
-  );
+  const bass = mappers.fn(p.sin(t * pulseSpeed), -1, 1, 0, 1, easing.easeInOutSine);
 
-  const range = computeFieldRange( {
-    key: `v8-${ seed }-${ detailLod }-${ columns }-${ rows }-${ angleCycles }-${ yTimeMult }-${ zTimeMult }-${ pulseSpeed }-${ p.width }-${ p.height }`,
+  const range = computeFieldRange({
+    key: `v8-${seed}-${detailLod}-${columns}-${rows}-${angleCycles}-${yTimeMult}-${zTimeMult}-${pulseSpeed}-${p.width}-${p.height}`,
     columns,
     rows,
-    prepareFrame: ( u ) => {
-      const frameBass = mappers.fn(
-        p.sin( u * p.TAU * pulseSpeed ),
-        -1,
-        1,
-        0,
-        1,
-        easing.easeInOutSine
-      );
+    prepareFrame: (u) => {
+      const frameBass = mappers.fn(p.sin(u * p.TAU * pulseSpeed), -1, 1, 0, 1, easing.easeInOutSine);
 
-      p.noiseSeed( seed );
-      p.noiseDetail(
-        detailLod,
-        frameBass
-      );
+      p.noiseSeed(seed);
+      p.noiseDetail(detailLod, frameBass);
     },
-    sampleAt: (
-      col, row, u
-    ) => {
+    sampleAt: (col, row, u) => {
       const frameT = u * p.TAU;
 
-      return p.noise(
-        ( col * cellWidth ) / columns,
-        ( row * cellHeight ) / rows + frameT * yTimeMult,
-        frameT * zTimeMult
-      ) * ( p.TAU * angleCycles );
-    }
-  } );
+      return (
+        p.noise((col * cellWidth) / columns, (row * cellHeight) / rows + frameT * yTimeMult, frameT * zTimeMult) *
+        (p.TAU * angleCycles)
+      );
+    },
+  });
 
-  const palette = shaderPalette( options.sketch.colors );
+  const palette = shaderPalette(options.sketch.colors);
 
-  field.render( {
+  field.render({
     textures: palette.textures,
     seed,
     octaves: detailLod,
@@ -200,7 +159,7 @@ sketch.draw( () => {
       uOpacityFactor: opacityFactor,
       uWeightMin: weightMin,
       uWeightMax: weightMax,
-      uWeightEasing: easingId( weightEasing )
-    }
-  } );
-} );
+      uWeightEasing: easingId(weightEasing),
+    },
+  });
+});

@@ -1,6 +1,4 @@
-import type {
-  Month
-} from "./calendar";
+import type { Month } from "./calendar";
 
 /**
  * What the gallery's address says beyond its view (the view is a cookie's,
@@ -17,10 +15,9 @@ export interface SheetTarget {
 }
 
 export type GallerySheet =
-  | ( { kind: "sketch" } & SheetTarget )
+  | ({ kind: "sketch" } & SheetTarget)
   /** Everything a calendar day holds, `YYYY-MM-DD`. */
-  | { kind: "day";
-    day: string };
+  | { kind: "day"; day: string };
 
 export interface GalleryPlace {
   sheet: GallerySheet | null;
@@ -36,86 +33,56 @@ const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const WEEK = /^-?\d{1,4}$/;
 
 /** The address is anybody's to type: whatever does not read as one of ours is left out. */
-export function readGalleryPlace( params: Pick<URLSearchParams, "get"> ): GalleryPlace {
-  const sketchKey = params.get( "sketch" ) ?? "";
-  const day = params.get( "day" ) ?? "";
-  const month = MONTH.exec( params.get( "month" ) ?? "" );
-  const week = params.get( "week" ) ?? "";
+export function readGalleryPlace(params: Pick<URLSearchParams, "get">): GalleryPlace {
+  const sketchKey = params.get("sketch") ?? "";
+  const day = params.get("day") ?? "";
+  const month = MONTH.exec(params.get("month") ?? "");
+  const week = params.get("week") ?? "";
 
   return {
-    sheet: SKETCH_KEY.test( sketchKey )
+    sheet: SKETCH_KEY.test(sketchKey)
       ? {
-        kind: "sketch",
-        sketchKey,
-        pieceId: params.get( "piece" ) || null,
-        sendKey: params.get( "send" ) || null
-      }
-      : DAY.test( day )
-        ? {
-          kind: "day",
-          day
+          kind: "sketch",
+          sketchKey,
+          pieceId: params.get("piece") || null,
+          sendKey: params.get("send") || null,
         }
+      : DAY.test(day)
+        ? {
+            kind: "day",
+            day,
+          }
         : null,
     month: month
       ? {
-        y: Number( month[ 1 ] ),
-        mo: Number( month[ 2 ] )
-      }
+          y: Number(month[1]),
+          mo: Number(month[2]),
+        }
       : null,
-    week: WEEK.test( week ) ? Number( week ) : 0
+    week: WEEK.test(week) ? Number(week) : 0,
   };
 }
 
 /** The query for a place, `""` for the gallery as it opens; parameters that are not the gallery's are kept. */
-export function galleryPlaceQuery(
-  place: GalleryPlace, current: URLSearchParams = new URLSearchParams()
-): string {
-  const params = new URLSearchParams( current );
-  const put = (
-    key: string, value: string | null
-  ) => {
-    if ( value ) {
-      params.set(
-        key,
-        value
-      );
+export function galleryPlaceQuery(place: GalleryPlace, current: URLSearchParams = new URLSearchParams()): string {
+  const params = new URLSearchParams(current);
+  const put = (key: string, value: string | null) => {
+    if (value) {
+      params.set(key, value);
     } else {
-      params.delete( key );
+      params.delete(key);
     }
   };
-  const {
-    sheet, month, week
-  } = place;
+  const { sheet, month, week } = place;
 
-  put(
-    "month",
-    month ? `${ month.y }-${ String( month.mo ).padStart(
-      2,
-      "0"
-    ) }` : null
-  );
-  put(
-    "week",
-    week ? String( week ) : null
-  );
-  put(
-    "day",
-    sheet?.kind === "day" ? sheet.day : null
-  );
-  put(
-    "sketch",
-    sheet?.kind === "sketch" ? sheet.sketchKey : null
-  );
-  put(
-    "piece",
-    sheet?.kind === "sketch" ? sheet.pieceId : null
-  );
-  put(
-    "send",
-    sheet?.kind === "sketch" ? sheet.sendKey : null
-  );
+  put("month", month ? `${month.y}-${String(month.mo).padStart(2, "0")}` : null);
+  put("week", week ? String(week) : null);
+  put("day", sheet?.kind === "day" ? sheet.day : null);
+  put("sketch", sheet?.kind === "sketch" ? sheet.sketchKey : null);
+  put("piece", sheet?.kind === "sketch" ? sheet.pieceId : null);
+  put("send", sheet?.kind === "sketch" ? sheet.sendKey : null);
 
   const query = params.toString();
 
-  return query ? `?${ query }` : "";
+  return query ? `?${query}` : "";
 }

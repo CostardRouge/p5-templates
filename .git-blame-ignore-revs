@@ -1,0 +1,5 @@
+# Commits that only reformat the code: GitHub skips them in blame by itself, git does with
+#   git blame --ignore-revs-file .git-blame-ignore-revs <file>
+
+# Reformat the code with Biome (2026-12-22)
+796d84be9dcf093eed0e3ff01f84de634aee0d2c

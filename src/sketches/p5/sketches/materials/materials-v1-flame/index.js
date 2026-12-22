@@ -1,20 +1,11 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 
-import {
-  RAMP_WIDTH,
-  resolveLook,
-  materialRender,
-  drawBackground
-} from "@/p5/sketches/iridescent/_iridescence.js";
+import { RAMP_WIDTH, resolveLook, materialRender, drawBackground } from "@/p5/sketches/iridescent/_iridescence.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // materials-v1-flame
@@ -42,7 +33,7 @@ const MAX_STEPS = 96;
 const MAX_SPARKS = 64;
 
 const FRAGMENT = `
-  const float PERIOD = ${ PERIOD.toFixed( 1 ) };
+  const float PERIOD = ${PERIOD.toFixed(1)};
 
   uniform float uPhase;
 
@@ -236,7 +227,7 @@ const FRAGMENT = `
   vec3 sparks(vec2 lp) {
     vec3 acc = vec3(0.0);
 
-    for (int i = 0; i < ${ MAX_SPARKS }; i++) {
+    for (int i = 0; i < ${MAX_SPARKS}; i++) {
       if (float(i) >= uSparkCount) { break; }
 
       float fi = float(i);
@@ -286,7 +277,7 @@ const FRAGMENT = `
       // A static per-pixel offset turns the slices' banding into grain.
       float t = t0 + dt * hash12(gl_FragCoord.xy);
 
-      for (int i = 0; i < ${ MAX_STEPS }; i++) {
+      for (int i = 0; i < ${MAX_STEPS}; i++) {
         if (float(i) >= uSteps) { break; }
 
         vec3 pl = (ro + rd * t - vec3(0.0, uBaseY, 0.0)) / uSize;
@@ -332,14 +323,11 @@ const FRAGMENT = `
   }
 `;
 
-const renderer = createNoiseFieldRenderer( FRAGMENT );
+const renderer = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
@@ -351,88 +339,65 @@ sketch.draw( () => {
       ...o.material,
       ramp: {
         ...defaults.material.ramp,
-        ...o.material?.ramp
-      }
+        ...o.material?.ramp,
+      },
     },
-    o.background
+    o.background,
   );
 
-  drawBackground(
-    p,
-    look.background
-  );
+  drawBackground(p, look.background);
 
   const flame = {
     ...defaults.flame,
-    ...o.flame
+    ...o.flame,
   };
   const turbulence = {
     ...defaults.turbulence,
-    ...o.turbulence
+    ...o.turbulence,
   };
   const motion = {
     ...defaults.motion,
-    ...o.motion
+    ...o.motion,
   };
   const heat = {
     ...defaults.heat,
-    ...o.heat
+    ...o.heat,
   };
   const sparks = {
     ...defaults.sparks,
-    ...o.sparks
+    ...o.sparks,
   };
   const quality = {
     ...defaults.quality,
-    ...o.quality
+    ...o.quality,
   };
 
   const phase = animation.progression;
   const angle = animation.angle;
 
   // Whole cycles of the loop, whatever the sliders hold.
-  const swayCycles = Math.round( motion.swayCycles );
-  const flicker = 1 + motion.flicker * (
-    0.5 * Math.sin( angle * 5 )
-    + 0.3 * Math.sin( angle * 11 + 1.3 )
-    + 0.2 * Math.sin( angle * 17 + 2.9 )
-  );
+  const swayCycles = Math.round(motion.swayCycles);
+  const flicker =
+    1 +
+    motion.flicker * (0.5 * Math.sin(angle * 5) + 0.3 * Math.sin(angle * 11 + 1.3) + 0.2 * Math.sin(angle * 17 + 2.9));
 
   // The silhouette h^belly × (1 - h)^taper, scaled so its widest point is 1.
-  const belly = Math.max(
-    flame.belly,
-    0.01
-  );
-  const taper = Math.max(
-    flame.taper,
-    0.01
-  );
-  const widest = belly / ( belly + taper );
-  const profileNorm = 1 / ( Math.pow(
-    widest,
-    belly
-  ) * Math.pow(
-    1 - widest,
-    taper
-  ) );
+  const belly = Math.max(flame.belly, 0.01);
+  const taper = Math.max(flame.taper, 0.01);
+  const widest = belly / (belly + taper);
+  const profileNorm = 1 / (Math.pow(widest, belly) * Math.pow(1 - widest, taper));
 
-  const reach = turbulence.amount * ( 1 + turbulence.rise );
-  const lean = [
-    flame.lean,
-    0
-  ];
+  const reach = turbulence.amount * (1 + turbulence.rise);
+  const lean = [flame.lean, 0];
   // The noise all but never reaches its extremes: three quarters of the
   // theoretical reach bounds every tongue seen, and spends the slices where
   // the flame is.
-  const bound = flame.width * ( 1 + 0.75 * reach ) + 1.5 * motion.sway + Math.abs( flame.lean );
+  const bound = flame.width * (1 + 0.75 * reach) + 1.5 * motion.sway + Math.abs(flame.lean);
 
-  const material = materialRender(
-    look.material,
-    look.background
-  );
+  const material = materialRender(look.material, look.background);
   const stops = look.material.ramp?.stops?.length ?? 2;
 
-  renderer.render( {
+  renderer.render({
     columns: 1,
     rows: 1,
     resolutionScale: quality.renderScale,
@@ -441,12 +406,12 @@ sketch.draw( () => {
         data: material.ramp.bytes,
         width: RAMP_WIDTH,
         height: 1,
-        format: "rgba"
-      }
+        format: "rgba",
+      },
     },
     uniforms: {
       uPhase: phase,
-      uSize: flame.size * ( 1 + 0.04 * ( flicker - 1 ) ),
+      uSize: flame.size * (1 + 0.04 * (flicker - 1)),
       uBaseY: flame.baseY,
       uCamDist: 3,
       uBound: bound,
@@ -459,75 +424,44 @@ sketch.draw( () => {
       uLean: lean,
       uSway: motion.sway,
       uSwayWave: motion.swayWave,
-      uSwayPhase: [
-        angle * swayCycles,
-        angle * ( 2 * swayCycles + 1 )
-      ],
+      uSwayPhase: [angle * swayCycles, angle * (2 * swayCycles + 1)],
       uFreq: turbulence.frequency,
       uStretch: turbulence.stretch,
-      uDetail: Math.round( turbulence.detail ),
+      uDetail: Math.round(turbulence.detail),
       uGain: turbulence.gain,
-      uScroll: Math.round( turbulence.speed ) * PERIOD * phase,
-      uShearPhase: Math.round( turbulence.shear ) * phase,
+      uScroll: Math.round(turbulence.speed) * PERIOD * phase,
+      uShearPhase: Math.round(turbulence.shear) * phase,
       uTurb: turbulence.amount,
       uTurbRise: turbulence.rise,
       uTwist: motion.twist,
-      uSpin: Math.round( motion.spinTurns ) * angle,
+      uSpin: Math.round(motion.spinTurns) * angle,
       uMirror: motion.mirror ? 1 : 0,
-      uSteps: Math.max(
-        4,
-        Math.min(
-          MAX_STEPS,
-          Math.round( quality.steps )
-        )
-      ),
-      uSoft: Math.max(
-        heat.softness,
-        1e-3
-      ),
-      uCore: Math.max(
-        heat.core,
-        1e-3
-      ),
+      uSteps: Math.max(4, Math.min(MAX_STEPS, Math.round(quality.steps))),
+      uSoft: Math.max(heat.softness, 1e-3),
+      uCore: Math.max(heat.core, 1e-3),
       uCool: heat.cooling,
       uHeatPower: heat.contrast,
       uIntensity: heat.intensity * flicker,
       uExposure: heat.exposure,
       uOpacity: heat.opacity,
-      uBlue: [
-        heat.blueColor[ 0 ] / 255,
-        heat.blueColor[ 1 ] / 255,
-        heat.blueColor[ 2 ] / 255
-      ],
+      uBlue: [heat.blueColor[0] / 255, heat.blueColor[1] / 255, heat.blueColor[2] / 255],
       uBlueAmount: heat.blue,
       uFront: heat.front,
-      uFrontWidth: Math.max(
-        heat.frontWidth,
-        1e-3
-      ),
+      uFrontWidth: Math.max(heat.frontWidth, 1e-3),
       uBurn: heat.burn,
       uGlow: heat.glow * flicker,
-      uGlowSize: Math.max(
-        heat.glowSize,
-        1e-3
-      ),
-      uSparkCount: Math.min(
-        MAX_SPARKS,
-        Math.round( sparks.count )
-      ),
-      uSparkSize: Math.max(
-        sparks.size,
-        1e-4
-      ),
+      uGlowSize: Math.max(heat.glowSize, 1e-3),
+      uSparkCount: Math.min(MAX_SPARKS, Math.round(sparks.count)),
+      uSparkSize: Math.max(sparks.size, 1e-4),
       uSparkRise: sparks.rise,
       uSparkSpread: sparks.spread,
       uSparkDrift: sparks.drift,
       uSparkBright: sparks.brightness,
-      uSparkSpeed: Math.round( sparks.speed ),
+      uSparkSpeed: Math.round(sparks.speed),
       uRampWidth: RAMP_WIDTH,
       uBands: material.uniforms.uBands,
       uShift: material.uniforms.uShift,
-      uRampSpan: ( stops - 1 ) / stops
-    }
-  } );
-} );
+      uRampSpan: (stops - 1) / stops,
+    },
+  });
+});

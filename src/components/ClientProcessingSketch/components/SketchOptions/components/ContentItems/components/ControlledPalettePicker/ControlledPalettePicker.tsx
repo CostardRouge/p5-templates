@@ -1,44 +1,25 @@
 "use client";
 
-import {
-  useMemo, useState
-} from "react";
-import {
-  Check, ChevronDown, Copy, Palette
-} from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, ChevronDown, Copy, Palette } from "lucide-react";
 import clsx from "clsx";
-import {
-  useFormContext, useWatch
-} from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import deepClone from "@/utils/deepClone";
-import type {
-  PaletteOption, PalettePickerConfig
-} from "../../constants/field-config";
-import {
-  CONTROL_BAR_CLASS,
-  CONTROL_CHEVRON_CLASS
-} from "../../constants/control-bar";
-import {
-  BarLabelSegment
-} from "../ControlChrome";
+import type { PaletteOption, PalettePickerConfig } from "../../constants/field-config";
+import { CONTROL_BAR_CLASS, CONTROL_CHEVRON_CLASS } from "../../constants/control-bar";
+import { BarLabelSegment } from "../ControlChrome";
 import CollapsibleItem from "@/components/CollapsibleItem";
-import {
-  bindingValueVarName
-} from "@/lib/channelBridge";
+import { bindingValueVarName } from "@/lib/channelBridge";
 import LiveBindingValue from "../BindingAffordance/LiveBindingValue";
-import {
-  paperGradient, rampGradient, type Paper, type Rgb
-} from "./paletteSwatch";
-import {
-  resolveRelativePath
-} from "../../../../utils/resolveRelativePath";
+import { paperGradient, rampGradient, type Paper, type Rgb } from "./paletteSwatch";
+import { resolveRelativePath } from "../../../../utils/resolveRelativePath";
 
 type Props = {
   name: string;
   config: PalettePickerConfig;
   label?: string;
   isModified?: boolean;
-  onReset?: ( event: React.MouseEvent ) => void;
+  onReset?: (event: React.MouseEvent) => void;
   // An enum binding driving the field: the palette ids it cycles through, in
   // order, and the target whose published index says which one plays now.
   live?: {
@@ -58,38 +39,24 @@ type Look = {
  * strip is inset so the paper shows around it — a riso ink set on cream and
  * the same set on graphite are different looks, and the tile has to say so.
  */
-function Swatch( {
-  look,
-  className,
-  style
-}: {
-  look: Look;
-  className?: string;
-  style?: React.CSSProperties;
-} ) {
-  const ramp = rampGradient(
-    look.stops,
-    look.hardness
-  );
-  const paper = paperGradient( look.paper );
+function Swatch({ look, className, style }: { look: Look; className?: string; style?: React.CSSProperties }) {
+  const ramp = rampGradient(look.stops, look.hardness);
+  const paper = paperGradient(look.paper);
 
   return (
     <span
       aria-hidden
-      className={ clsx(
-        "block overflow-hidden rounded-md border border-theme",
-        className
-      ) }
-      style={ {
+      className={clsx("block overflow-hidden rounded-md border border-theme", className)}
+      style={{
         ...style,
-        background: paper ?? undefined
-      } }
+        background: paper ?? undefined,
+      }}
     >
       <span
         className="block h-full w-full rounded-[3px]"
-        style={ {
-          background: ramp ?? undefined
-        } }
+        style={{
+          background: ramp ?? undefined,
+        }}
       />
     </span>
   );
@@ -98,10 +65,8 @@ function Swatch( {
 // Opacity of cycle slot `index` under the published index `v`: 1 on it, 0 one
 // slot away, written `1 - |v - i|` floored at 0 — CSS has max(), not abs()
 // everywhere. The select's option lane uses the same expression.
-function litAt(
-  indexVar: string, index: number
-): string {
-  return `max(0, 1 - max(${ indexVar } - ${ index }, ${ index } - ${ indexVar }))`;
+function litAt(indexVar: string, index: number): string {
+  return `max(0, 1 - max(${indexVar} - ${index}, ${index} - ${indexVar}))`;
 }
 
 /**
@@ -119,166 +84,105 @@ function litAt(
  * bar's bottom edge lights the same slot, and each tile in the cycle carries
  * its own segment of it — so the grid also says which looks the knob walks.
  */
-export default function ControlledPalettePicker( {
-  name,
-  config,
-  label,
-  isModified = false,
-  onReset,
-  live
-}: Props ) {
-  const {
-    control, register, getValues, setValue
-  } = useFormContext();
-  const [
-    open,
-    setOpen
-  ] = useState( false );
+export default function ControlledPalettePicker({ name, config, label, isModified = false, onReset, live }: Props) {
+  const { control, register, getValues, setValue } = useFormContext();
+  const [open, setOpen] = useState(false);
 
   const customValue = config.custom?.value ?? "custom";
   const paths = useMemo(
-    () => ( {
-      stops: config.custom?.stops ? resolveRelativePath(
-        name,
-        config.custom.stops
-      ) : null,
-      hardness: config.custom?.hardness ? resolveRelativePath(
-        name,
-        config.custom.hardness
-      ) : null,
-      paper: config.custom?.paper ? resolveRelativePath(
-        name,
-        config.custom.paper
-      ) : null
-    } ),
-    [
-      name,
-      config.custom
-    ]
+    () => ({
+      stops: config.custom?.stops ? resolveRelativePath(name, config.custom.stops) : null,
+      hardness: config.custom?.hardness ? resolveRelativePath(name, config.custom.hardness) : null,
+      paper: config.custom?.paper ? resolveRelativePath(name, config.custom.paper) : null,
+    }),
+    [name, config.custom],
   );
 
-  const current = useWatch( {
+  const current = useWatch({
     control,
-    name
-  } ) as string | undefined;
+    name,
+  }) as string | undefined;
   // The hand-made look, live: watched so the Custom tile and the bar repaint
   // as a stop is edited below. A path that is not configured watches the
   // field itself, which is harmless and keeps the hook count constant.
-  const [
-    customStops,
-    customHardness,
-    customPaper
-  ] = useWatch( {
+  const [customStops, customHardness, customPaper] = useWatch({
     control,
-    name: [
-      paths.stops ?? name,
-      paths.hardness ?? name,
-      paths.paper ?? name
-    ]
-  } ) as [ unknown, unknown, unknown ];
+    name: [paths.stops ?? name, paths.hardness ?? name, paths.paper ?? name],
+  }) as [unknown, unknown, unknown];
 
   const customLook: Look = {
-    stops: paths.stops && Array.isArray( customStops ) ? customStops as Rgb[] : undefined,
+    stops: paths.stops && Array.isArray(customStops) ? (customStops as Rgb[]) : undefined,
     hardness: paths.hardness && typeof customHardness === "number" ? customHardness : undefined,
-    paper: paths.paper && customPaper && typeof customPaper === "object" ? customPaper as Paper : undefined
+    paper: paths.paper && customPaper && typeof customPaper === "object" ? (customPaper as Paper) : undefined,
   };
 
-  const lookOf = ( option: PaletteOption | undefined ): Look => (
+  const lookOf = (option: PaletteOption | undefined): Look =>
     !option || option.value === customValue || !option.stops
       ? customLook
       : {
-        stops: option.stops,
-        hardness: option.hardness,
-        paper: option.paper
-      } );
+          stops: option.stops,
+          hardness: option.hardness,
+          paper: option.paper,
+        };
 
-  const selected = config.options.find( ( option ) => option.value === ( current ?? customValue ) );
-  const selectedLook = lookOf( selected );
+  const selected = config.options.find((option) => option.value === (current ?? customValue));
+  const selectedLook = lookOf(selected);
 
   // Groups in first-seen order; options without one share an untitled group.
-  const groups = useMemo(
-    () => {
-      const map = new Map<string, PaletteOption[]>();
+  const groups = useMemo(() => {
+    const map = new Map<string, PaletteOption[]>();
 
-      for ( const option of config.options ) {
-        const key = option.group ?? "";
+    for (const option of config.options) {
+      const key = option.group ?? "";
 
-        map.set(
-          key,
-          [
-            ...( map.get( key ) ?? [] ),
-            option
-          ]
-        );
-      }
+      map.set(key, [...(map.get(key) ?? []), option]);
+    }
 
-      return [
-        ...map.entries()
-      ];
-    },
-    [
-      config.options
-    ]
-  );
+    return [...map.entries()];
+  }, [config.options]);
 
   const cycle = live?.values?.length ? live.values : null;
-  const optionOf = ( value: unknown ) => config.options.find( ( option ) => option.value === String( value ) );
-  const cycleLabels = cycle?.map( ( value ) => optionOf( value )?.label ?? String( value ) );
-  const baseIndex = cycle
-    ? cycle.findIndex( ( value ) => String( value ) === ( current ?? customValue ) )
-    : -1;
+  const optionOf = (value: unknown) => config.options.find((option) => option.value === String(value));
+  const cycleLabels = cycle?.map((value) => optionOf(value)?.label ?? String(value));
+  const baseIndex = cycle ? cycle.findIndex((value) => String(value) === (current ?? customValue)) : -1;
   // Before the first frame (or once the binding stops playing) the var is
   // absent and the base palette's slot is the lit one; a base outside the
   // cycle lights none.
-  const indexVar = live && cycle
-    ? `var(${ bindingValueVarName( live.target ) }, ${ baseIndex >= 0 ? baseIndex : -9 })`
-    : "";
+  const indexVar = live && cycle ? `var(${bindingValueVarName(live.target)}, ${baseIndex >= 0 ? baseIndex : -9})` : "";
 
   const canCopy = !!selected && selected.value !== customValue && !!selected.stops && !!paths.stops;
 
   const copyIntoCustom = () => {
-    if ( !canCopy || !selected?.stops ) {
+    if (!canCopy || !selected?.stops) {
       return;
     }
 
     const options = {
       shouldDirty: true,
-      shouldTouch: true
+      shouldTouch: true,
     };
 
-    setValue(
-      paths.stops as string,
-      deepClone( selected.stops ),
-      options
-    );
+    setValue(paths.stops as string, deepClone(selected.stops), options);
 
-    if ( paths.hardness && typeof selected.hardness === "number" ) {
-      setValue(
-        paths.hardness,
-        selected.hardness,
-        options
-      );
+    if (paths.hardness && typeof selected.hardness === "number") {
+      setValue(paths.hardness, selected.hardness, options);
     }
 
-    if ( paths.paper && selected.paper ) {
+    if (paths.paper && selected.paper) {
       setValue(
         paths.paper,
         {
-          ...( getValues( paths.paper ) ?? {} ),
-          ...deepClone( selected.paper )
+          ...(getValues(paths.paper) ?? {}),
+          ...deepClone(selected.paper),
         },
-        options
+        options,
       );
     }
 
-    setValue(
-      name,
-      customValue,
-      options
-    );
+    setValue(name, customValue, options);
   };
 
-  const registration = register( name );
+  const registration = register(name);
 
   // The bar IS the collapsible's header: CollapsibleItem makes it a keyboard
   // button (Enter / Space, aria-expanded) around the label segment, whose own
@@ -286,47 +190,40 @@ export default function ControlledPalettePicker( {
   // use while the grid is shut, so the panel stays one line tall at rest.
   return (
     <CollapsibleItem
-      expanded={ open }
-      onToggle={ setOpen }
+      expanded={open}
+      onToggle={setOpen}
       headerContainerClassName="rounded-lg"
-      header={ () => (
-        <div className={ clsx(
-          CONTROL_BAR_CLASS,
-          "relative cursor-pointer hover:bg-hover",
-          cycle && "binding-live-ring"
-        ) }>
+      header={() => (
+        <div
+          className={clsx(CONTROL_BAR_CLASS, "relative cursor-pointer hover:bg-hover", cycle && "binding-live-ring")}
+        >
           <BarLabelSegment
-            label={ label }
-            icon={ <Palette className="h-4 w-4 md:h-3 md:w-3 shrink-0 text-label" /> }
-            isModified={ isModified }
-            onReset={ onReset }
+            label={label}
+            icon={<Palette className="h-4 w-4 md:h-3 md:w-3 shrink-0 text-label" />}
+            isModified={isModified}
+            onReset={onReset}
           />
 
           <span className="relative flex h-full min-w-0 flex-1 items-center gap-2 px-2.5">
             <span className="relative h-4 w-10 shrink-0 md:h-3.5">
-              <Swatch look={ selectedLook } className="h-full w-full p-[2px]" />
-              {cycle?.map( (
-                value, index
-              ) => (
+              <Swatch look={selectedLook} className="h-full w-full p-[2px]" />
+              {cycle?.map((value, index) => (
                 <Swatch
-                  key={ `${ String( value ) }-${ index }` }
-                  look={ lookOf( optionOf( value ) ) }
+                  key={`${String(value)}-${index}`}
+                  look={lookOf(optionOf(value))}
                   className="absolute inset-0 p-[2px]"
-                  style={ {
-                    opacity: litAt(
-                      indexVar,
-                      index
-                    )
-                  } }
+                  style={{
+                    opacity: litAt(indexVar, index),
+                  }}
                 />
-              ) )}
+              ))}
             </span>
             {cycle && live && cycleLabels ? (
               <span className="flex min-w-0 flex-1 items-center gap-1">
                 <LiveBindingValue
-                  target={ live.target }
-                  fallback={ selected?.label ?? current ?? "—" }
-                  labels={ cycleLabels }
+                  target={live.target}
+                  fallback={selected?.label ?? current ?? "—"}
+                  labels={cycleLabels}
                   className="min-w-0 truncate text-foreground"
                 />
                 {/* The base yields its room first: the live palette is the
@@ -337,91 +234,68 @@ export default function ControlledPalettePicker( {
               <span className="min-w-0 flex-1 truncate">{selected?.label ?? current ?? "—"}</span>
             )}
             <ChevronDown
-              className={ clsx(
+              className={clsx(
                 CONTROL_CHEVRON_CLASS,
                 "transition-transform duration-200 motion-reduce:transition-none",
-                open && "rotate-180"
-              ) }
+                open && "rotate-180",
+              )}
             />
 
             {cycle && (
               <span
                 aria-hidden
                 className="pointer-events-none absolute inset-x-2.5 bottom-0.5 grid h-[3px] gap-0.5"
-                style={ {
-                  gridTemplateColumns: `repeat(${ cycle.length }, minmax(0, 1fr))`
-                } }
+                style={{
+                  gridTemplateColumns: `repeat(${cycle.length}, minmax(0, 1fr))`,
+                }}
               >
-                {cycle.map( (
-                  value, index
-                ) => (
+                {cycle.map((value, index) => (
                   <span
-                    key={ `${ String( value ) }-${ index }` }
+                    key={`${String(value)}-${index}`}
                     className="relative overflow-hidden rounded-full bg-foreground/15"
                   >
                     <span
                       className="binding-iridescent absolute inset-0"
-                      style={ {
-                        opacity: litAt(
-                          indexVar,
-                          index
-                        )
-                      } }
+                      style={{
+                        opacity: litAt(indexVar, index),
+                      }}
                     />
                   </span>
-                ) )}
+                ))}
               </span>
             )}
           </span>
         </div>
-      ) }
+      )}
     >
       {/* The spacing lives inside the content, never on CollapsibleItem's
           own wrapper: padding there survives the 0fr collapse and left the
           shut picker 10px taller than its bar. */}
-      <div
-        role="radiogroup"
-        aria-label={ label ?? name }
-        className="space-y-2 pb-2 pt-2"
-      >
-        {groups.map( ( [
-          group,
-          options
-        ] ) => (
-          <div key={ group || "_" } className="space-y-1">
-            {group && (
-              <div className="text-[10px] font-medium uppercase tracking-wider text-label">{group}</div>
-            )}
+      <div role="radiogroup" aria-label={label ?? name} className="space-y-2 pb-2 pt-2">
+        {groups.map(([group, options]) => (
+          <div key={group || "_"} className="space-y-1">
+            {group && <div className="text-[10px] font-medium uppercase tracking-wider text-label">{group}</div>}
 
             <div className="grid grid-cols-2 gap-1.5">
-              {options.map( ( option ) => {
-                const isSelected = option.value === ( current ?? customValue );
-                const cycleIndex = cycle
-                  ? cycle.findIndex( ( value ) => String( value ) === option.value )
-                  : -1;
+              {options.map((option) => {
+                const isSelected = option.value === (current ?? customValue);
+                const cycleIndex = cycle ? cycle.findIndex((value) => String(value) === option.value) : -1;
 
                 return (
                   <label
-                    key={ option.value }
-                    title={ option.description ?? option.label }
+                    key={option.value}
+                    title={option.description ?? option.label}
                     className="group relative block cursor-pointer"
                   >
-                    <input
-                      type="radio"
-                      value={ option.value }
-                      className="peer sr-only"
-                      { ...registration }
-                    />
+                    <input type="radio" value={option.value} className="peer sr-only" {...registration} />
                     <span
-                      className={ clsx(
+                      className={clsx(
                         "flex flex-col gap-1 rounded-lg border p-1 transition-colors",
                         "peer-focus-visible:ring-1 peer-focus-visible:ring-focus",
-                        isSelected
-                          ? "border-foreground bg-foreground/5"
-                          : "border-theme hover:bg-hover"
-                      ) }
+                        isSelected ? "border-foreground bg-foreground/5" : "border-theme hover:bg-hover",
+                      )}
                     >
-                      <Swatch look={ lookOf( option ) } className="h-7 p-1 md:h-6" />
+                      <Swatch look={lookOf(option)} className="h-7 p-1 md:h-6" />
                       {/* A tile the binding does not reach keeps the row's
                           height with an empty slot. */}
                       {cycle && cycleIndex < 0 && <span aria-hidden className="mx-0.5 h-[3px]" />}
@@ -432,21 +306,18 @@ export default function ControlledPalettePicker( {
                         >
                           <span
                             className="binding-iridescent absolute inset-0"
-                            style={ {
-                              opacity: litAt(
-                                indexVar,
-                                cycleIndex
-                              )
-                            } }
+                            style={{
+                              opacity: litAt(indexVar, cycleIndex),
+                            }}
                           />
                         </span>
                       )}
                       <span className="flex min-w-0 items-center gap-1 px-0.5">
                         <span
-                          className={ clsx(
+                          className={clsx(
                             "min-w-0 flex-1 truncate text-[11px] leading-4",
-                            isSelected ? "font-medium text-foreground" : "text-label"
-                          ) }
+                            isSelected ? "font-medium text-foreground" : "text-label",
+                          )}
                         >
                           {option.label}
                         </span>
@@ -455,15 +326,15 @@ export default function ControlledPalettePicker( {
                     </span>
                   </label>
                 );
-              } )}
+              })}
             </div>
           </div>
-        ) )}
+        ))}
 
         {canCopy && (
           <button
             type="button"
-            onClick={ copyIntoCustom }
+            onClick={copyIntoCustom}
             className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-theme px-2 py-2 text-label hover:bg-hover hover:text-foreground md:py-1"
           >
             <Copy className="h-3.5 w-3.5 md:h-3 md:w-3" />

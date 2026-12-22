@@ -4,23 +4,18 @@
  * `getEngine()` / `listEngines()`.
  */
 export {
-  getEngine, listEngines, hasEngine, listEngineIds
+  getEngine,
+  listEngines,
+  hasEngine,
+  listEngineIds,
 } from "./registry";
 
-import {
-  registerEngine
-} from "./registry";
-import {
-  p5Registration
-} from "./p5/index";
-import {
-  gsapRegistration
-} from "./gsap/index";
-import {
-  threejsRegistration
-} from "./threejs/index";
+import { registerEngine } from "./registry";
+import { p5Registration } from "./p5/index";
+import { gsapRegistration } from "./gsap/index";
+import { threejsRegistration } from "./threejs/index";
 
 /* ---- register built-in engines ----------------------------------- */
-registerEngine( p5Registration );
-registerEngine( gsapRegistration );
-registerEngine( threejsRegistration );
+registerEngine(p5Registration);
+registerEngine(gsapRegistration);
+registerEngine(threejsRegistration);

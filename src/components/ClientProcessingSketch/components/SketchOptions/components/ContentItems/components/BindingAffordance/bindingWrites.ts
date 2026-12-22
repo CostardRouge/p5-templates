@@ -10,17 +10,13 @@
  * `interactive` namespace when the sketch declares none), and the block is
  * pruned again once no binding needs it.
  */
-import {
-  needsInteractionBlock
-} from "@/p5/utils/interaction/bindings.js";
-import {
-  type Binding, interactionEnablePaths
-} from "./bindingUtils";
+import { needsInteractionBlock } from "@/p5/utils/interaction/bindings.js";
+import { type Binding, interactionEnablePaths } from "./bindingUtils";
 
 /** The form, as the write path needs it: react-hook-form's pair, or a fake. */
 export type BindingFormIO = {
-  getValues: ( path: string ) => unknown;
-  setValue: ( path: string, value: unknown ) => void;
+  getValues: (path: string) => unknown;
+  setValue: (path: string, value: unknown) => void;
 };
 
 /**
@@ -29,33 +25,19 @@ export type BindingFormIO = {
  * `interactive` namespace is pruned: a sketch-DECLARED block at
  * `<sketchScope>.interaction` is a real sketch parameter and is never touched.
  */
-export function pruneInteractionIfUnused(
-  io: BindingFormIO, interactiveScope: string, list: Binding[]
-): void {
-  if ( needsInteractionBlock( list ) ) {
+export function pruneInteractionIfUnused(io: BindingFormIO, interactiveScope: string, list: Binding[]): void {
+  if (needsInteractionBlock(list)) {
     return;
   }
-  if ( io.getValues( `${ interactiveScope }.interaction` ) !== undefined ) {
-    io.setValue(
-      `${ interactiveScope }.interaction`,
-      undefined
-    );
+  if (io.getValues(`${interactiveScope}.interaction`) !== undefined) {
+    io.setValue(`${interactiveScope}.interaction`, undefined);
   }
 }
 
 /** Store `list` as the scope's bindings, then prune the interaction block if nothing needs it. */
-export function writeBindingList(
-  io: BindingFormIO, interactiveScope: string, list: Binding[]
-): void {
-  io.setValue(
-    `${ interactiveScope }.bindings`,
-    list
-  );
-  pruneInteractionIfUnused(
-    io,
-    interactiveScope,
-    list
-  );
+export function writeBindingList(io: BindingFormIO, interactiveScope: string, list: Binding[]): void {
+  io.setValue(`${interactiveScope}.bindings`, list);
+  pruneInteractionIfUnused(io, interactiveScope, list);
 }
 
 /**
@@ -69,35 +51,30 @@ export function writeBindingList(
  * flipped. Generators have nothing to enable.
  */
 export async function enableSourceInputs(
-  io: BindingFormIO, sketchScope: string, interactiveScope: string, source: string
+  io: BindingFormIO,
+  sketchScope: string,
+  interactiveScope: string,
+  source: string,
 ): Promise<void> {
-  const paths = interactionEnablePaths( source );
+  const paths = interactionEnablePaths(source);
 
-  if ( paths.length === 0 ) {
+  if (paths.length === 0) {
     return;
   }
 
   let interactionScope = sketchScope;
 
-  if ( io.getValues( `${ sketchScope }.interaction` ) === undefined ) {
+  if (io.getValues(`${sketchScope}.interaction`) === undefined) {
     interactionScope = interactiveScope;
 
-    if ( io.getValues( `${ interactiveScope }.interaction` ) === undefined ) {
-      const {
-        inertInteractionFormValues
-      } = await import( "@/p5/utils/interaction/defaults.js" );
+    if (io.getValues(`${interactiveScope}.interaction`) === undefined) {
+      const { inertInteractionFormValues } = await import("@/p5/utils/interaction/defaults.js");
 
-      io.setValue(
-        `${ interactiveScope }.interaction`,
-        inertInteractionFormValues()
-      );
+      io.setValue(`${interactiveScope}.interaction`, inertInteractionFormValues());
     }
   }
 
-  for ( const path of paths ) {
-    io.setValue(
-      `${ interactionScope }.interaction.${ path }`,
-      true
-    );
+  for (const path of paths) {
+    io.setValue(`${interactionScope}.interaction.${path}`, true);
   }
 }

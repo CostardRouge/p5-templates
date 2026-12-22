@@ -20,9 +20,7 @@
  * `p.loop()` / `p.noLoop()` directly.
  */
 
-import {
-  cancelNextFrame
-} from "./p5Loop.js";
+import { cancelNextFrame } from "./p5Loop.js";
 
 // `p.isLooping() === false` alone can't tell an explicitly paused sketch
 // apart from one that's simply static (noLoop by design) — both look
@@ -34,41 +32,35 @@ const pausedInstances = new WeakMap();
 /**
  * Stop the draw loop and drop the trailing frame p5 leaves scheduled.
  */
-export function pauseLoop( p ) {
-  if ( !p ) {
+export function pauseLoop(p) {
+  if (!p) {
     return;
   }
 
   p.noLoop();
-  cancelNextFrame( p );
-  pausedInstances.set(
-    p,
-    true
-  );
+  cancelNextFrame(p);
+  pausedInstances.set(p, true);
 }
 
 /**
  * Resume the draw loop without ever creating a second `_draw` chain.
  */
-export function resumeLoop( p ) {
-  if ( !p ) {
+export function resumeLoop(p) {
+  if (!p) {
     return;
   }
 
-  pausedInstances.set(
-    p,
-    false
-  );
+  pausedInstances.set(p, false);
 
   // Already looping: a single chain is live and p5's own `loop()` would be a
   // no-op, so leave it running rather than risk kicking a duplicate.
-  if ( typeof p.isLooping === "function" && p.isLooping() ) {
+  if (typeof p.isLooping === "function" && p.isLooping()) {
     return;
   }
 
   // Clear any trailing frame before starting a fresh chain so we never run
   // two at once.
-  cancelNextFrame( p );
+  cancelNextFrame(p);
   p.loop();
 }
 
@@ -77,6 +69,6 @@ export function resumeLoop( p ) {
  * matching `resumeLoop` — as opposed to a sketch that's merely static
  * (noLoop by design) and has never been paused at all.
  */
-export function isPaused( p ) {
-  return Boolean( p && pausedInstances.get( p ) );
+export function isPaused(p) {
+  return Boolean(p && pausedInstances.get(p));
 }

@@ -1,23 +1,15 @@
-import {
-  textForm,
-  textStyleForm,
-  tracedForm,
-  colorsForm,
-  loopForm,
-  lettersForm,
-  baseDefaults
-} from "../_form";
+import { textForm, textStyleForm, tracedForm, colorsForm, loopForm, lettersForm, baseDefaults } from "../_form";
 
 export const formValues = {
   ...baseDefaults,
   text: {
     mode: "single",
-    value: "i.n.f.i.n.i.t.e."
+    value: "i.n.f.i.n.i.t.e.",
   },
   textStyle: {
     ...baseDefaults.textStyle,
     size: 0.66,
-    sampleFactor: 0.18
+    sampleFactor: 0.18,
   },
   grid: {
     show: true,
@@ -26,35 +18,30 @@ export const formValues = {
     weight: 0.5,
     showCellLabels: true,
     cellLabelSize: 22,
-    labels: "infinite."
+    labels: "infinite.",
   },
   path: {
-    cellIndexes: [
-      1,
-      5,
-      7,
-      3
-    ]
+    cellIndexes: [1, 5, 7, 3],
   },
   traced: {
     steps: 12,
-    weight: 4
+    weight: 4,
   },
   extremes: {
     show: true,
-    weight: 4
+    weight: 4,
   },
   colors: {
     palette: "test",
     hueIndexMultiplier: 8,
     hueOffset: 0,
     opacityMin: 1.5,
-    opacityMax: 2.5
+    opacityMax: 2.5,
   },
   loop: {
     timeScale: 6.6,
-    timeOffset: 0
-  }
+    timeOffset: 0,
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -67,45 +54,45 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show grid?",
-        component: "checkbox"
+        component: "checkbox",
       },
       columns: {
         label: "Columns",
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       rows: {
         label: "Rows",
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       weight: {
         label: "Line weight",
         component: "slider",
         min: 0.1,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       showCellLabels: {
         label: "Show cell labels?",
-        component: "checkbox"
+        component: "checkbox",
       },
       cellLabelSize: {
         label: "Cell label size",
         component: "slider",
         min: 6,
         max: 80,
-        step: 1
+        step: 1,
       },
       labels: {
         label: "Per-cell labels (text)",
-        component: "text"
-      }
-    }
+        component: "text",
+      },
+    },
   },
   path: {
     component: "nested-object",
@@ -115,10 +102,10 @@ export const formConfiguration: Record<string, any> = {
         label: "Cell index sequence (0-indexed)",
         component: "item-list",
         itemConfig: {
-          label: "Cell indexes"
-        }
-      }
-    }
+          label: "Cell indexes",
+        },
+      },
+    },
   },
   traced: tracedForm,
   extremes: {
@@ -127,22 +114,22 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show?",
-        component: "checkbox"
+        component: "checkbox",
       },
       weight: {
         label: "Stroke weight",
         component: "slider",
         min: 0.5,
         max: 16,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   colors: colorsForm,
   loop: loopForm,
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

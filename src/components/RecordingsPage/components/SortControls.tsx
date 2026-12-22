@@ -1,13 +1,9 @@
-import {
-  ArrowUpDown, ArrowUp, ArrowDown
-} from "lucide-react";
-import type {
-  SortConfig, SortField
-} from "../hooks/useSorting";
+import { ArrowUp, ArrowDown } from "lucide-react";
+import type { SortConfig, SortField } from "../hooks/useSorting";
 
 interface SortControlsProps {
   sortConfig: SortConfig;
-  onSortChange: ( config: SortConfig ) => void;
+  onSortChange: (config: SortConfig) => void;
 }
 
 const SORT_OPTIONS: {
@@ -16,39 +12,36 @@ const SORT_OPTIONS: {
 }[] = [
   {
     value: "createdAt",
-    label: "Created Date"
+    label: "Created Date",
   },
   {
     value: "updatedAt",
-    label: "Updated Date"
+    label: "Updated Date",
   },
   {
     value: "status",
-    label: "Status"
+    label: "Status",
   },
   {
     value: "sketch",
-    label: "Sketch"
+    label: "Sketch",
   },
   {
     value: "duration",
-    label: "Duration"
+    label: "Duration",
   },
   {
     value: "id",
-    label: "ID"
-  }
+    label: "ID",
+  },
 ];
 
-export default function SortControls( {
-  sortConfig,
-  onSortChange
-}: SortControlsProps ) {
+export default function SortControls({ sortConfig, onSortChange }: SortControlsProps) {
   const toggleOrder = () => {
-    onSortChange( {
+    onSortChange({
       ...sortConfig,
-      order: sortConfig.order === "asc" ? "desc" : "asc"
-    } );
+      order: sortConfig.order === "asc" ? "desc" : "asc",
+    });
   };
 
   const SortIcon = sortConfig.order === "asc" ? ArrowUp : ArrowDown;
@@ -57,26 +50,26 @@ export default function SortControls( {
     <div className="flex items-center gap-1.5 sm:gap-2">
       <select
         aria-label="Sort by"
-        value={ sortConfig.field }
-        onChange={ ( e ) =>
-          onSortChange( {
+        value={sortConfig.field}
+        onChange={(e) =>
+          onSortChange({
             ...sortConfig,
-            field: e.target.value as SortField
-          } )
+            field: e.target.value as SortField,
+          })
         }
         className="px-2.5 py-2 sm:px-4 sm:py-2.5 rounded-lg sm:rounded-xl bg-background border border-border hover:border-foreground/30 focus:border-foreground/50 focus:outline-hidden focus:ring-2 focus:ring-foreground/10 transition-all text-xs sm:text-sm font-medium cursor-pointer shrink-0 min-w-0"
       >
-        {SORT_OPTIONS.map( ( option ) => (
-          <option key={ option.value } value={ option.value }>
+        {SORT_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
             Sort: {option.label}
           </option>
-        ) )}
+        ))}
       </select>
 
       <button
-        onClick={ toggleOrder }
+        onClick={toggleOrder}
         className="p-2 sm:p-2.5 rounded-lg sm:rounded-xl bg-background border border-border hover:border-foreground/30 hover:bg-hover transition-all shrink-0"
-        title={ `Sort ${ sortConfig.order === "asc" ? "ascending" : "descending" }` }
+        title={`Sort ${sortConfig.order === "asc" ? "ascending" : "descending"}`}
       >
         <SortIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
       </button>

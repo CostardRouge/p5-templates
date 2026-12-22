@@ -1,29 +1,24 @@
-
 export const formValues = {
   layout: {
     xCount: 1,
     yCount: 5,
     sizeDivisor: 5.5,
-    axis: "horizontal" as "vertical" | "horizontal"
+    axis: "horizontal" as "vertical" | "horizontal",
   },
   spiral: {
     lerpSteps: 200,
     waveAmplitudeDivisor: 1,
-    circleSize: 80
+    circleSize: 80,
   },
   motion: {
     timeSpeed: 3,
     angleLimitSpeed: 1,
-    alternateDirection: true
+    alternateDirection: true,
   },
   colors: {
-    hueSpeed: -2
+    hueSpeed: -2,
   },
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -36,21 +31,21 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 20,
-        step: 1
+        step: 1,
       },
       yCount: {
         label: "Y count",
         component: "slider",
         min: 1,
         max: 20,
-        step: 1
+        step: 1,
       },
       sizeDivisor: {
         label: "Size divisor",
         component: "slider",
         min: 1,
         max: 12,
-        step: 0.1
+        step: 0.1,
       },
       axis: {
         label: "Axis",
@@ -58,15 +53,15 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Vertical",
-            value: "vertical"
+            value: "vertical",
           },
           {
             label: "Horizontal",
-            value: "horizontal"
-          }
-        ]
-      }
-    }
+            value: "horizontal",
+          },
+        ],
+      },
+    },
   },
   spiral: {
     component: "nested-object",
@@ -77,23 +72,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 20,
         max: 2000,
-        step: 1
+        step: 1,
       },
       waveAmplitudeDivisor: {
         label: "Wave amplitude divisor",
         component: "slider",
         min: 0.2,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       circleSize: {
         label: "Circle size",
         component: "slider",
         min: 1,
         max: 500,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   motion: {
     component: "nested-object",
@@ -104,20 +99,20 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       angleLimitSpeed: {
         label: "Angle limit speed",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       alternateDirection: {
         label: "Alternate row direction",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -128,12 +123,12 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

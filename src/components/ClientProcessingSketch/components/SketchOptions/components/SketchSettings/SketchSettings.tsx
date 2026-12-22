@@ -1,41 +1,24 @@
 "use client";
 
-import React, {
-  useMemo
-} from "react";
-import {
-  SlidersHorizontal
-} from "lucide-react";
+import { useMemo } from "react";
+import { SlidersHorizontal } from "lucide-react";
 
 import RandomizeSettingsButton from "@/components/RandomizeSettingsButton";
 import ResetSettingsButton from "@/components/ResetSettingsButton";
 import ApplyToAllSlidesButton from "@/components/ApplyToAllSlidesButton";
-import {
-  useDevActions
-} from "@/hooks/useDevActions";
+import { useDevActions } from "@/hooks/useDevActions";
 import SaveDefaultsButton from "./SaveDefaultsButton";
 import GenerateThumbnailButton from "./GenerateThumbnailButton";
 import GeneratePreviewButton from "./GeneratePreviewButton";
 import UiSoundSettingsButton from "./UiSoundSettingsButton";
-import {
-  playAction
-} from "@/lib/uiSound";
-import GenericObjectForm
-  from "@/components/ClientProcessingSketch/components/SketchOptions/components/RootSettings/components/GenericObjectForm/GenericObjectForm";
-import RootSettings
-  from "@/components/ClientProcessingSketch/components/SketchOptions/components/RootSettings/RootSettings";
-import PanelSection
-  from "@/components/ClientProcessingSketch/components/SketchOptions/components/PanelSection";
+import { playAction } from "@/lib/uiSound";
+import GenericObjectForm from "@/components/ClientProcessingSketch/components/SketchOptions/components/RootSettings/components/GenericObjectForm/GenericObjectForm";
+import RootSettings from "@/components/ClientProcessingSketch/components/SketchOptions/components/RootSettings/RootSettings";
+import PanelSection from "@/components/ClientProcessingSketch/components/SketchOptions/components/PanelSection";
 import useSketch from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketch";
-import type {
-  FieldConfig
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
-import {
-  injectSketchSchemas
-} from "./utils/injectSketchSchemas";
-import {
-  LEFT_RAIL_WIDTH
-} from "../../constants/drawer-events";
+import type { FieldConfig } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { injectSketchSchemas } from "./utils/injectSketchSchemas";
+import { LEFT_RAIL_WIDTH } from "../../constants/drawer-events";
 
 type SketchSettingsProps = {
   basePath?: string;
@@ -48,10 +31,10 @@ type SketchSettingsProps = {
   /** Expand state of the "canvas & animation" section, lifted so the mobile
    *  drawer and the desktop panel share it. */
   rootSettingsExpanded?: boolean;
-  onRootSettingsToggle?: ( expanded: boolean ) => void;
+  onRootSettingsToggle?: (expanded: boolean) => void;
   /** Expand state of the sketch's own "N options" section. */
   sketchSectionExpanded?: boolean;
-  onSketchSectionToggle?: ( expanded: boolean ) => void;
+  onSketchSectionToggle?: (expanded: boolean) => void;
 };
 
 // The docked rail reaches the bottom edge (the transport bar runs between the
@@ -61,11 +44,10 @@ type SketchSettingsProps = {
 // below.)
 const DOCKED_RAIL = {
   bottom: 0,
-  width: LEFT_RAIL_WIDTH
+  width: LEFT_RAIL_WIDTH,
 };
 
-const HEADER_ACTION_CLASS =
-  "p-2 md:p-1.5 text-foreground hover:bg-hover rounded-lg transition-colors";
+const HEADER_ACTION_CLASS = "p-2 md:p-1.5 text-foreground hover:bg-hover rounded-lg transition-colors";
 
 /**
  * Resolves the sketch's form configuration (with schemas injected) and the
@@ -74,46 +56,31 @@ const HEADER_ACTION_CLASS =
  */
 export function useSketchSettings(
   basePath?: string,
-  activeSlideIndex?: number
+  activeSlideIndex?: number,
 ): {
   config: Record<string, FieldConfig> | undefined;
   effectiveBasePath: string;
 } {
-  const [
-    {
-      sketchFormConfiguration, name
-    }
-  ] = useSketch();
+  const [{ sketchFormConfiguration, name }] = useSketch();
 
   // Inject schemas on the client side
-  const config = useMemo(
-    () => {
-      if ( !sketchFormConfiguration ) {
-        return undefined;
-      }
+  const config = useMemo(() => {
+    if (!sketchFormConfiguration) {
+      return undefined;
+    }
 
-      const withSchemas = injectSketchSchemas(
-        name,
-        sketchFormConfiguration
-      );
+    const withSchemas = injectSketchSchemas(name, sketchFormConfiguration);
 
-      return Object.keys( withSchemas ).length > 0 ? withSchemas : undefined;
-    },
-    [
-      name,
-      sketchFormConfiguration
-    ]
-  );
+    return Object.keys(withSchemas).length > 0 ? withSchemas : undefined;
+  }, [name, sketchFormConfiguration]);
 
   // Use slide-specific basePath if a slide is active, otherwise use global sketch settings
   const effectiveBasePath =
-    activeSlideIndex !== undefined
-      ? `slides.${ activeSlideIndex }.sketch`
-      : ( basePath ?? "sketch" );
+    activeSlideIndex !== undefined ? `slides.${activeSlideIndex}.sketch` : (basePath ?? "sketch");
 
   return {
     config,
-    effectiveBasePath
+    effectiveBasePath,
   };
 }
 
@@ -123,44 +90,26 @@ export function useSketchSettings(
  * and the ui-sound toggle pushed to the far edge. Shared by the desktop
  * panel's sticky footer and the mobile drawer.
  */
-export function SketchSettingsActions( {
-  config,
-  basePath
-}: {
-  config: Record<string, FieldConfig>;
-  basePath: string;
-} ) {
+export function SketchSettingsActions({ config, basePath }: { config: Record<string, FieldConfig>; basePath: string }) {
   // Hidden by default: this bar is the most-photographed strip in the studio,
   // and the dev trio doubled the number of affordances a screenshot showed.
-  const {
-    devActionsVisible
-  } = useDevActions();
+  const { devActionsVisible } = useDevActions();
 
   return (
     <>
       {/* display:contents keeps the row layout untouched while catching every
           action click for the audible confirmation (see @/lib/uiSound). */}
       <span
-        style={ {
-          display: "contents"
-        } }
-        onClickCapture={ () => playAction() }
+        style={{
+          display: "contents",
+        }}
+        onClickCapture={() => playAction()}
       >
-        <ResetSettingsButton
-          basePath={ basePath }
-          className={ HEADER_ACTION_CLASS }
-        />
+        <ResetSettingsButton basePath={basePath} className={HEADER_ACTION_CLASS} />
 
-        <RandomizeSettingsButton
-          config={ config }
-          basePath={ basePath }
-          className={ HEADER_ACTION_CLASS }
-        />
+        <RandomizeSettingsButton config={config} basePath={basePath} className={HEADER_ACTION_CLASS} />
 
-        <ApplyToAllSlidesButton
-          basePath={ basePath }
-          className={ HEADER_ACTION_CLASS }
-        />
+        <ApplyToAllSlidesButton basePath={basePath} className={HEADER_ACTION_CLASS} />
 
         {devActionsVisible && (
           <>
@@ -178,7 +127,7 @@ export function SketchSettingsActions( {
       {/* Outside the capture wrapper so tweaking sound settings doesn't
           itself fire action clicks. */}
       <span className="ml-auto">
-        <UiSoundSettingsButton className={ HEADER_ACTION_CLASS } />
+        <UiSoundSettingsButton className={HEADER_ACTION_CLASS} />
       </span>
     </>
   );
@@ -193,7 +142,7 @@ export function SketchSettingsActions( {
  * always on screen. The mobile drawer hosts the same pieces through
  * {@link useSketchSettings}.
  */
-export default function SketchSettings( {
+export default function SketchSettings({
   basePath,
   activeSlideIndex,
   activeSlideId,
@@ -201,20 +150,11 @@ export default function SketchSettings( {
   rootSettingsExpanded,
   onRootSettingsToggle,
   sketchSectionExpanded,
-  onSketchSectionToggle
-}: SketchSettingsProps ) {
-  const [
-    {
-      sketchFormValues
-    }
-  ] = useSketch();
+  onSketchSectionToggle,
+}: SketchSettingsProps) {
+  const [{ sketchFormValues }] = useSketch();
 
-  const {
-    config, effectiveBasePath
-  } = useSketchSettings(
-    basePath,
-    activeSlideIndex
-  );
+  const { config, effectiveBasePath } = useSketchSettings(basePath, activeSlideIndex);
 
   // The panel header names the surface, nothing else. It used to append
   // "slide N", but the selected slide is named once — by the filmstrip's
@@ -228,31 +168,25 @@ export default function SketchSettings( {
     </>
   );
 
-  const optionCount = sketchFormValues
-    ? Object.keys( sketchFormValues ).length
-    : undefined;
+  const optionCount = sketchFormValues ? Object.keys(sketchFormValues).length : undefined;
 
   const body = (
     <>
       <RootSettings
-        activeSlideIndex={ activeSlideIndex }
-        expanded={ rootSettingsExpanded }
-        onToggle={ onRootSettingsToggle }
+        activeSlideIndex={activeSlideIndex}
+        expanded={rootSettingsExpanded}
+        onToggle={onRootSettingsToggle}
       />
 
       {config && (
         <PanelSection
-          label={ optionCount !== undefined ? `${ optionCount } options` : "options" }
-          expanded={ sketchSectionExpanded }
-          onToggle={ onSketchSectionToggle }
+          label={optionCount !== undefined ? `${optionCount} options` : "options"}
+          expanded={sketchSectionExpanded}
+          onToggle={onSketchSectionToggle}
           bodyPaddingClassName="px-0 pt-0.5"
           last
         >
-          <GenericObjectForm
-            key={ activeSlideId ?? effectiveBasePath }
-            basePath={ effectiveBasePath }
-            config={ config }
-          />
+          <GenericObjectForm key={activeSlideId ?? effectiveBasePath} basePath={effectiveBasePath} config={config} />
         </PanelSection>
       )}
     </>
@@ -262,14 +196,8 @@ export default function SketchSettings( {
   // slightly larger targets are what make it read as a bar instead of stray
   // icons on the form's surface.
   const actionBar = config && (
-    <div
-      className="flex items-center gap-0.5 px-2 py-1"
-      onClick={ ( e ) => e.stopPropagation() }
-    >
-      <SketchSettingsActions
-        config={ config }
-        basePath={ effectiveBasePath }
-      />
+    <div className="flex items-center gap-0.5 px-2 py-1" onClick={(e) => e.stopPropagation()}>
+      <SketchSettingsActions config={config} basePath={effectiveBasePath} />
     </div>
   );
 
@@ -277,25 +205,16 @@ export default function SketchSettings( {
   // footer — instead of CollapsibleItem (the rail never collapses, and the
   // collapse animation wrapper would keep the footer from pinning to the
   // rail's bottom edge when the form is short).
-  if ( docked ) {
+  if (docked) {
     return (
-      <div
-        className="absolute z-40 left-0 top-12 flex flex-col glass border-r border-theme"
-        style={ DOCKED_RAIL }
-      >
+      <div className="absolute z-40 left-0 top-12 flex flex-col glass border-r border-theme" style={DOCKED_RAIL}>
         <div className="flex items-center gap-1.5 px-3 py-2 text-xs text-foreground border-b border-theme">
           {headerLabel}
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto">
-          {body}
-        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto">{body}</div>
 
-        {actionBar && (
-          <div className="glass border-t border-theme">
-            {actionBar}
-          </div>
-        )}
+        {actionBar && <div className="glass border-t border-theme">{actionBar}</div>}
       </div>
     );
   }
@@ -312,22 +231,14 @@ export default function SketchSettings( {
   // flow, so the mixer clears this card's actual rendered height with no
   // measurement code, however tall its expanded sections make it.
   return (
-    <div
-      className="max-h-[calc(80svh-5rem)] flex flex-col glass shadow-lg rounded-2xl border border-theme overflow-hidden"
-    >
+    <div className="max-h-[calc(80svh-5rem)] flex flex-col glass shadow-lg rounded-2xl border border-theme overflow-hidden">
       <div className="flex items-center gap-1.5 px-3 py-2 text-xs text-foreground border-b border-theme">
         {headerLabel}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        {body}
-      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto">{body}</div>
 
-      {actionBar && (
-        <div className="glass border-t border-theme">
-          {actionBar}
-        </div>
-      )}
+      {actionBar && <div className="glass border-t border-theme">{actionBar}</div>}
     </div>
   );
 }

@@ -20,7 +20,7 @@ import {
   renderingFormValues,
   renderingFormConfiguration,
   backgroundColorFormConfiguration,
-  timeScaleFormConfiguration
+  timeScaleFormConfiguration,
 } from "../_form";
 
 // The sheet stays put; the letter moves under it, cut into strips of rows (or
@@ -32,7 +32,7 @@ export const formValues = {
   timeScale: 1,
 
   text: {
-    ...textFormValues
+    ...textFormValues,
   },
 
   field: {
@@ -41,7 +41,7 @@ export const formValues = {
     jitter: 0.1,
     drift: 0.05,
     // Radius of a junction bead at rest (fraction of a cell; 0 = tubes only).
-    bead: 0.15
+    bead: 0.15,
   },
 
   slices: {
@@ -66,21 +66,21 @@ export const formValues = {
     outEasing: "easeInCubic",
     inEasing: "easeOutBack",
     // How much a point on the ink is carried with its strip (its cell caps it).
-    carry: 0.37
+    carry: 0.37,
   },
 
   relief: {
     // Full elevation, world units (the sheet is 2 units tall).
     height: 0.17,
     // flat: every strip level · ramp: each strip higher than the last.
-    profile: "flat" as "flat" | "ramp"
+    profile: "flat" as "flat" | "ramp",
   },
 
   rhythm: {
     ...rhythmFormValues,
     hold: 0.45,
     // crossfade: the strips slide out and in at once · sequential: out, then in.
-    transition: "crossfade" as "crossfade" | "sequential"
+    transition: "crossfade" as "crossfade" | "sequential",
   },
 
   links: {
@@ -89,45 +89,41 @@ export const formValues = {
     restWeight: 0.05,
     gain: 0.7,
     // Stretched links between two strips survive up to this length (cells).
-    maxLength: 1.9
+    maxLength: 1.9,
   },
 
   material: {
     ...lookFormValues,
     thickness: 0.45,
-    fusion: 0.45
+    fusion: 0.45,
   },
 
   cursor: {
     mode: "lift" as "off" | "lift" | "press" | "attract",
-    ...cursorFormValues
+    ...cursorFormValues,
   },
 
   interaction: {
-    ...sheetInteractionFormValues
+    ...sheetInteractionFormValues,
   },
 
   camera: {
-    ...sheetCameraFormValues
+    ...sheetCameraFormValues,
   },
 
   colors: {
-    ...colorsFormValues
+    ...colorsFormValues,
   },
 
   light: {
-    ...lightFormValues
+    ...lightFormValues,
   },
 
   rendering: {
-    ...renderingFormValues
+    ...renderingFormValues,
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ] as number[]
+  backgroundColor: [0, 0, 0] as number[],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -145,9 +141,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   slices: {
@@ -160,52 +156,52 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "rows",
-            label: "Rows (strips slide sideways)"
+            label: "Rows (strips slide sideways)",
           },
           {
             value: "columns",
-            label: "Columns (strips slide up and down)"
-          }
-        ]
+            label: "Columns (strips slide up and down)",
+          },
+        ],
       },
       band: {
         label: "Rows / columns per strip",
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       wave: {
         label: "Wave amplitude (fraction of the sheet)",
         component: "slider",
         min: 0,
         max: 0.3,
-        step: 0.005
+        step: 0.005,
       },
       cycles: {
         label: "Wave cycles per loop",
         component: "slider",
         min: 1,
         max: 6,
-        step: 1
+        step: 1,
       },
       phase: {
         label: "Phase step per strip (radians)",
         component: "slider",
         min: -3.1416,
         max: 3.1416,
-        step: 0.01
+        step: 0.01,
       },
       alternate: {
         label: "Alternate directions",
-        component: "checkbox"
+        component: "checkbox",
       },
       scatter: {
         label: "Scatter on handover (fraction of the sheet)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       order: {
         label: "Handover order",
@@ -213,53 +209,53 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "first-last",
-            label: "First strip first"
+            label: "First strip first",
           },
           {
             value: "last-first",
-            label: "Last strip first"
+            label: "Last strip first",
           },
           {
             value: "centre-out",
-            label: "Centre out"
+            label: "Centre out",
           },
           {
             value: "edges-in",
-            label: "Edges in"
+            label: "Edges in",
           },
           {
             value: "alternate",
-            label: "Even strips, then odd"
+            label: "Even strips, then odd",
           },
           {
             value: "random",
-            label: "Random"
-          }
-        ]
+            label: "Random",
+          },
+        ],
       },
       spread: {
         label: "Spread (0 = together, 0.95 = one by one)",
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.01
+        step: 0.01,
       },
       outEasing: {
         label: "Easing out",
-        component: "easing"
+        component: "easing",
       },
       inEasing: {
         label: "Easing in",
-        component: "easing"
+        component: "easing",
       },
       carry: {
         label: "Carry the points with their strip",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   relief: {
@@ -271,7 +267,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       profile: {
         label: "Profile",
@@ -279,15 +275,15 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "flat",
-            label: "Flat"
+            label: "Flat",
           },
           {
             value: "ramp",
-            label: "Ramp (a staircase of strips)"
-          }
-        ]
-      }
-    }
+            label: "Ramp (a staircase of strips)",
+          },
+        ],
+      },
+    },
   },
 
   rhythm: {
@@ -300,15 +296,15 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "crossfade",
-            label: "Crossfade (out and in at once)"
+            label: "Crossfade (out and in at once)",
           },
           {
             value: "sequential",
-            label: "Sequential (out, then in)"
-          }
-        ]
-      }
-    }
+            label: "Sequential (out, then in)",
+          },
+        ],
+      },
+    },
   },
 
   links: {
@@ -321,13 +317,13 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "4",
-            label: "4 (orthogonal)"
+            label: "4 (orthogonal)",
           },
           {
             value: "8",
-            label: "8 (with diagonals)"
-          }
-        ]
+            label: "8 (with diagonals)",
+          },
+        ],
       },
       rule: {
         label: "Readability rule",
@@ -335,36 +331,36 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "ink",
-            label: "Midpoint must be on the ink"
+            label: "Midpoint must be on the ink",
           },
           {
             value: "endpoints",
-            label: "Two raised ends suffice"
-          }
-        ]
+            label: "Two raised ends suffice",
+          },
+        ],
       },
       restWeight: {
         label: "Rest mesh weight (0 = none)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       gain: {
         label: "Thickening with elevation",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       maxLength: {
         label: "Max link length (cells)",
         component: "slider",
         min: 1,
         max: 3,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   material: {
@@ -377,16 +373,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.05,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       fusion: {
         label: "Junction fusion (fraction of a cell)",
         component: "slider",
         min: 0.02,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   cursor: {
@@ -399,24 +395,24 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "off",
-            label: "Off"
+            label: "Off",
           },
           {
             value: "lift",
-            label: "Lift (a finger under the sheet)"
+            label: "Lift (a finger under the sheet)",
           },
           {
             value: "press",
-            label: "Press (push the sheet down)"
+            label: "Press (push the sheet down)",
           },
           {
             value: "attract",
-            label: "Attract (points slide toward it)"
-          }
-        ]
+            label: "Attract (points slide toward it)",
+          },
+        ],
       },
-      ...cursorFormFields
-    }
+      ...cursorFormFields,
+    },
   },
 
   interaction: sheetInteractionFormConfiguration,
@@ -424,5 +420,5 @@ export const formConfiguration: Record<string, any> = {
   colors: colorsFormConfiguration,
   light: lightFormConfiguration,
   rendering: renderingFormConfiguration,
-  backgroundColor: backgroundColorFormConfiguration
+  backgroundColor: backgroundColorFormConfiguration,
 };

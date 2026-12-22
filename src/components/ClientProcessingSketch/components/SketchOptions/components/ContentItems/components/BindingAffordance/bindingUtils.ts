@@ -12,23 +12,11 @@
 // The Input source list is data-driven from the interaction handler's manifest
 // (a pure module — importing it does NOT pull the handler/MediaPipe into the
 // editor bundle). Adding a source there makes it bindable here automatically.
-import {
-  INTERACTION_SOURCES
-} from "@/p5/utils/interaction/sources.js";
-import {
-  channelVarName, type ChannelSnapshot
-} from "@/lib/channelBridge";
-import type {
-  FieldConfig, SelectOption
-} from "../../constants/field-config";
+import { INTERACTION_SOURCES } from "@/p5/utils/interaction/sources.js";
+import { channelVarName, type ChannelSnapshot } from "@/lib/channelBridge";
+import type { FieldConfig, SelectOption } from "../../constants/field-config";
 
-export type BindingKind =
-  | "continuous"
-  | "vector2d"
-  | "vector3d"
-  | "boolean"
-  | "enum"
-  | "color";
+export type BindingKind = "continuous" | "vector2d" | "vector3d" | "boolean" | "enum" | "color";
 
 /**
  * The binding family a form control belongs to. Every kind but `vector2d` is
@@ -36,8 +24,8 @@ export type BindingKind =
  * turns it into (see `bindings.js`), which is why the source picker, the
  * generators and the meters are shared across all of them.
  */
-export function bindingKindFor( component: FieldConfig[ "component" ] ): BindingKind | null {
-  switch ( component ) {
+export function bindingKindFor(component: FieldConfig["component"]): BindingKind | null {
+  switch (component) {
     case "slider":
     case "number":
       return "continuous";
@@ -57,13 +45,7 @@ export function bindingKindFor( component: FieldConfig[ "component" ] ): Binding
   }
 }
 
-export type BlendMode =
-  | "replace"
-  | "add"
-  | "multiply"
-  | "max"
-  | "min"
-  | "average";
+export type BlendMode = "replace" | "add" | "multiply" | "max" | "min" | "average";
 
 export type Binding = {
   id?: string;
@@ -138,41 +120,36 @@ const DESCRIPTORS = INTERACTION_SOURCES as ChannelDescriptor[];
 const PROJECTIONS = [
   {
     project: "x",
-    suffix: "X"
+    suffix: "X",
   },
   {
     project: "y",
-    suffix: "Y"
+    suffix: "Y",
   },
   {
     project: "mag",
-    suffix: "Magnitude"
+    suffix: "Magnitude",
   },
   {
     project: "angle",
-    suffix: "Angle"
-  }
+    suffix: "Angle",
+  },
 ];
 
 /** Encode / decode a (source, project) pair for the source <select>. */
-export function encodeSource(
-  source: string, project?: string
-): string {
-  return `${ source }::${ project ?? "" }`;
+export function encodeSource(source: string, project?: string): string {
+  return `${source}::${project ?? ""}`;
 }
 
-export function decodeSource( value: string ): {
+export function decodeSource(value: string): {
   source: string;
   project?: string;
 } {
-  const [
-    source,
-    project
-  ] = String( value ).split( "::" );
+  const [source, project] = String(value).split("::");
 
   return {
     source,
-    project: project || undefined
+    project: project || undefined,
   };
 }
 
@@ -184,61 +161,57 @@ export function decodeSource( value: string ): {
  * A manifest hit always wins; otherwise the label is derived from the id, and
  * the type defaults to scalar because every runtime-minted channel is one.
  */
-export function describeChannel( id: string ): ChannelDescriptor {
-  const declared = DESCRIPTORS.find( ( d ) => d.id === id );
+export function describeChannel(id: string): ChannelDescriptor {
+  const declared = DESCRIPTORS.find((d) => d.id === id);
 
-  if ( declared ) {
+  if (declared) {
     return declared;
   }
 
-  const cc = /^midi\.cc(\d+)$/.exec( id );
+  const cc = /^midi\.cc(\d+)$/.exec(id);
 
-  if ( cc ) {
+  if (cc) {
     return {
       id,
       type: "scalar",
-      label: `MIDI · CC ${ cc[ 1 ] }`
+      label: `MIDI · CC ${cc[1]}`,
     };
   }
 
-  const dot = id.indexOf( "." );
+  const dot = id.indexOf(".");
 
   return {
     id,
     type: "scalar",
-    label: dot > 0
-      ? `${ sourceFamilyLabel( id ) } · ${ id.slice( dot + 1 ) }`
-      : id
+    label: dot > 0 ? `${sourceFamilyLabel(id)} · ${id.slice(dot + 1)}` : id,
   };
 }
 
 // Runtime channels sort after the manifest, by family and then by the number in
 // their id where they have one — so CC 9 sits before CC 29 before CC 104, which
 // a plain string sort gets wrong.
-function trailingNumber( id: string ): number {
-  const match = /(\d+)$/.exec( id );
+function trailingNumber(id: string): number {
+  const match = /(\d+)$/.exec(id);
 
-  return match ? Number( match[ 1 ] ) : Number.NaN;
+  return match ? Number(match[1]) : Number.NaN;
 }
 
-function compareChannelIds(
-  a: string, b: string
-): number {
-  const familyA = a.split( "." )[ 0 ];
-  const familyB = b.split( "." )[ 0 ];
+function compareChannelIds(a: string, b: string): number {
+  const familyA = a.split(".")[0];
+  const familyB = b.split(".")[0];
 
-  if ( familyA !== familyB ) {
-    return familyA.localeCompare( familyB );
+  if (familyA !== familyB) {
+    return familyA.localeCompare(familyB);
   }
 
-  const numA = trailingNumber( a );
-  const numB = trailingNumber( b );
+  const numA = trailingNumber(a);
+  const numB = trailingNumber(b);
 
-  if ( !Number.isNaN( numA ) && !Number.isNaN( numB ) ) {
+  if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
     return numA - numB;
   }
 
-  return a.localeCompare( b );
+  return a.localeCompare(b);
 }
 
 /**
@@ -254,63 +227,47 @@ function compareChannelIds(
  * the manifest already opened. Ids already declared are ignored, and the
  * function stays pure: nothing here reads the live snapshot itself.
  */
-export function channelSourceOptions(
-  kind: BindingKind, extra?: Iterable<string>
-): SourceOption[] {
+export function channelSourceOptions(kind: BindingKind, extra?: Iterable<string>): SourceOption[] {
   const options: SourceOption[] = [];
-  const declared = new Set( DESCRIPTORS.map( ( d ) => d.id ) );
-  const runtime = Array.from( new Set( extra ?? [] ) )
-    .filter( ( id ) => id && !declared.has( id ) )
-    .sort( compareChannelIds )
-    .map( describeChannel );
+  const declared = new Set(DESCRIPTORS.map((d) => d.id));
+  const runtime = Array.from(new Set(extra ?? []))
+    .filter((id) => id && !declared.has(id))
+    .sort(compareChannelIds)
+    .map(describeChannel);
 
-  for ( const descriptor of [
-    ...DESCRIPTORS,
-    ...runtime
-  ] ) {
-    if ( kind === "vector2d" ) {
-      if ( descriptor.type === "vector2d" ) {
-        options.push( {
-          value: encodeSource( descriptor.id ),
+  for (const descriptor of [...DESCRIPTORS, ...runtime]) {
+    if (kind === "vector2d") {
+      if (descriptor.type === "vector2d") {
+        options.push({
+          value: encodeSource(descriptor.id),
           label: descriptor.label,
           source: descriptor.id,
-          varName: channelVarName(
-            descriptor.id,
-            "mag"
-          )
-        } );
+          varName: channelVarName(descriptor.id, "mag"),
+        });
       }
 
       continue;
     }
 
     // Continuous target
-    if ( descriptor.type === "scalar" ) {
-      options.push( {
-        value: encodeSource( descriptor.id ),
+    if (descriptor.type === "scalar") {
+      options.push({
+        value: encodeSource(descriptor.id),
         label: descriptor.label,
         source: descriptor.id,
-        varName: channelVarName( descriptor.id )
-      } );
+        varName: channelVarName(descriptor.id),
+      });
       continue;
     }
 
-    for ( const {
-      project, suffix
-    } of PROJECTIONS ) {
-      options.push( {
-        value: encodeSource(
-          descriptor.id,
-          project
-        ),
-        label: `${ descriptor.label } · ${ suffix }`,
+    for (const { project, suffix } of PROJECTIONS) {
+      options.push({
+        value: encodeSource(descriptor.id, project),
+        label: `${descriptor.label} · ${suffix}`,
         source: descriptor.id,
         project,
-        varName: channelVarName(
-          descriptor.id,
-          project
-        )
-      } );
+        varName: channelVarName(descriptor.id, project),
+      });
     }
   }
 
@@ -326,9 +283,9 @@ export type SourceGroup = {
 };
 
 /** Family label for a (possibly dotted) source id — "audio.bass" → "Audio". */
-function sourceFamilyLabel( sourceId: string ): string {
-  const base = String( sourceId ).split( "." )[ 0 ];
-  const descriptor = DESCRIPTORS.find( ( d ) => d.id === base );
+function sourceFamilyLabel(sourceId: string): string {
+  const base = String(sourceId).split(".")[0];
+  const descriptor = DESCRIPTORS.find((d) => d.id === base);
 
   return descriptor ? descriptor.label : base;
 }
@@ -340,34 +297,26 @@ function sourceFamilyLabel( sourceId: string ): string {
  * sit under one heading instead of flooding a flat list. Group order follows
  * the source manifest; option order within a group is preserved.
  */
-export function channelSourceGroups(
-  kind: BindingKind, extra?: Iterable<string>
-): SourceGroup[] {
+export function channelSourceGroups(kind: BindingKind, extra?: Iterable<string>): SourceGroup[] {
   const groups: SourceGroup[] = [];
   const byKey = new Map<string, SourceGroup>();
 
-  for ( const option of channelSourceOptions(
-    kind,
-    extra
-  ) ) {
-    const key = String( option.source ).split( "." )[ 0 ];
+  for (const option of channelSourceOptions(kind, extra)) {
+    const key = String(option.source).split(".")[0];
 
-    let group = byKey.get( key );
+    let group = byKey.get(key);
 
-    if ( !group ) {
+    if (!group) {
       group = {
         key,
-        label: sourceFamilyLabel( option.source ),
-        options: []
+        label: sourceFamilyLabel(option.source),
+        options: [],
       };
-      byKey.set(
-        key,
-        group
-      );
-      groups.push( group );
+      byKey.set(key, group);
+      groups.push(group);
     }
 
-    group.options.push( option );
+    group.options.push(option);
   }
 
   return groups;
@@ -375,7 +324,7 @@ export function channelSourceGroups(
 
 // Channels that mirror or aggregate other channels, and so can never answer
 // "which control did you just move".
-const DERIVED_IDS = new Set( DESCRIPTORS.filter( ( d ) => d.derived ).map( ( d ) => d.id ) );
+const DERIVED_IDS = new Set(DESCRIPTORS.filter((d) => d.derived).map((d) => d.id));
 
 /**
  * How far a channel must travel from where it was first seen before it counts
@@ -416,37 +365,26 @@ export const LEARN_THRESHOLD = 0.15;
 export function observeForLearn(
   snapshot: ChannelSnapshot,
   references: Map<string, number>,
-  threshold: number = LEARN_THRESHOLD
+  threshold: number = LEARN_THRESHOLD,
 ): string | null {
   let winner: string | null = null;
   let best = threshold;
 
-  for ( const [
-    id,
-    channel
-  ] of Object.entries( snapshot ?? {} ) ) {
-    if (
-      !channel ||
-      channel.type !== "scalar" ||
-      !Number.isFinite( channel.value ) ||
-      DERIVED_IDS.has( id )
-    ) {
+  for (const [id, channel] of Object.entries(snapshot ?? {})) {
+    if (!channel || channel.type !== "scalar" || !Number.isFinite(channel.value) || DERIVED_IDS.has(id)) {
       continue;
     }
 
-    const reference = references.get( id );
+    const reference = references.get(id);
 
-    if ( reference === undefined ) {
-      references.set(
-        id,
-        channel.value
-      );
+    if (reference === undefined) {
+      references.set(id, channel.value);
       continue;
     }
 
-    const delta = Math.abs( channel.value - reference );
+    const delta = Math.abs(channel.value - reference);
 
-    if ( delta > best ) {
+    if (delta > best) {
       best = delta;
       winner = id;
     }
@@ -470,59 +408,48 @@ export function observeForLearn(
 export function withSelectedSource(
   groups: SourceGroup[],
   source: string | undefined,
-  project: string | undefined
+  project: string | undefined,
 ): SourceGroup[] {
-  if ( !source || sourceCategory( source ) !== "input" ) {
+  if (!source || sourceCategory(source) !== "input") {
     return groups;
   }
 
-  const value = encodeSource(
-    source,
-    project
-  );
+  const value = encodeSource(source, project);
 
-  if ( groups.some( ( group ) => group.options.some( ( option ) => option.value === value ) ) ) {
+  if (groups.some((group) => group.options.some((option) => option.value === value))) {
     return groups;
   }
 
-  const descriptor = describeChannel( source );
-  const suffix = project
-    ? PROJECTIONS.find( ( p ) => p.project === project )?.suffix ?? project
-    : "";
+  const descriptor = describeChannel(source);
+  const suffix = project ? (PROJECTIONS.find((p) => p.project === project)?.suffix ?? project) : "";
   const option: SourceOption = {
     value,
-    label: `${ descriptor.label }${ suffix ? ` · ${ suffix }` : "" } (not arriving)`,
+    label: `${descriptor.label}${suffix ? ` · ${suffix}` : ""} (not arriving)`,
     source,
     project,
-    varName: channelVarName(
-      source,
-      project
-    )
+    varName: channelVarName(source, project),
   };
-  const key = source.split( "." )[ 0 ];
-  const existing = groups.find( ( group ) => group.key === key );
+  const key = source.split(".")[0];
+  const existing = groups.find((group) => group.key === key);
 
-  if ( existing ) {
-    return groups.map( ( group ) => ( group.key === key
-      ? {
-        ...group,
-        options: [
-          ...group.options,
-          option
-        ]
-      }
-      : group ) );
+  if (existing) {
+    return groups.map((group) =>
+      group.key === key
+        ? {
+            ...group,
+            options: [...group.options, option],
+          }
+        : group,
+    );
   }
 
   return [
     ...groups,
     {
       key,
-      label: sourceFamilyLabel( source ),
-      options: [
-        option
-      ]
-    }
+      label: sourceFamilyLabel(source),
+      options: [option],
+    },
   ];
 }
 
@@ -531,25 +458,19 @@ export function withSelectedSource(
  * for display under an `<optgroup>` whose heading already names the family.
  * Falls back to the full label when there is no projection/scalar suffix.
  */
-export function sourceOptionShortLabel( option: SourceOption ): string {
-  const idx = option.label.lastIndexOf( " · " );
+export function sourceOptionShortLabel(option: SourceOption): string {
+  const idx = option.label.lastIndexOf(" · ");
 
-  return idx >= 0 ? option.label.slice( idx + 3 ) : option.label;
+  return idx >= 0 ? option.label.slice(idx + 3) : option.label;
 }
 
 /** CSS var the VU meter should read for a given binding. */
-export function bindingVarName( binding: Binding ): string {
-  if ( binding.kind === "vector2d" ) {
-    return channelVarName(
-      binding.source,
-      "mag"
-    );
+export function bindingVarName(binding: Binding): string {
+  if (binding.kind === "vector2d") {
+    return channelVarName(binding.source, "mag");
   }
 
-  return channelVarName(
-    binding.source,
-    binding.project
-  );
+  return channelVarName(binding.source, binding.project);
 }
 
 // ── Form-path ↔ sketch-relative-path mapping ────────────────────────────────
@@ -560,29 +481,26 @@ export function bindingVarName( binding: Binding ): string {
  * Returns null when the field is not a sketch parameter (so non-bindable
  * panels — size, animation, … — show no affordance).
  */
-export function getSketchScope( registeredName: string ): string | null {
-  const parts = String( registeredName ).split( "." );
-  const index = parts.indexOf( "sketch" );
+export function getSketchScope(registeredName: string): string | null {
+  const parts = String(registeredName).split(".");
+  const index = parts.indexOf("sketch");
 
-  if ( index === -1 || index === parts.length - 1 ) {
+  if (index === -1 || index === parts.length - 1) {
     return null;
   }
 
-  return parts.slice(
-    0,
-    index + 1
-  ).join( "." );
+  return parts.slice(0, index + 1).join(".");
 }
 
 /** The binding target (sketch-relative dotted path) for a field. */
-export function toSketchRelativePath( registeredName: string ): string | null {
-  const scope = getSketchScope( registeredName );
+export function toSketchRelativePath(registeredName: string): string | null {
+  const scope = getSketchScope(registeredName);
 
-  if ( !scope ) {
+  if (!scope) {
     return null;
   }
 
-  return String( registeredName ).slice( scope.length + 1 );
+  return String(registeredName).slice(scope.length + 1);
 }
 
 /**
@@ -592,26 +510,18 @@ export function toSketchRelativePath( registeredName: string ): string | null {
  *   "sketch"          → "interactive"
  *   "slides.2.sketch" → "slides.2.interactive"
  */
-export function interactiveScopeFor( sketchScope: string ): string {
-  return sketchScope === "sketch"
-    ? "interactive"
-    : sketchScope.replace(
-      /\.sketch$/,
-      ".interactive"
-    );
+export function interactiveScopeFor(sketchScope: string): string {
+  return sketchScope === "sketch" ? "interactive" : sketchScope.replace(/\.sketch$/, ".interactive");
 }
 
 // ── Default binding factory ─────────────────────────────────────────────────
 
 function makeId(): string {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
 
-  return `b_${ Math.round( performance.now() ) }`;
+  return `b_${Math.round(performance.now())}`;
 }
 
 // ── Defaults for the scalar-driven families ─────────────────────────────────
@@ -621,51 +531,39 @@ export const DEFAULT_BOOLEAN_MAPPING = {
   threshold: 0.5,
   hysteresis: 0.05,
   mode: "gate",
-  curve: "linear"
+  curve: "linear",
 };
 
 export const BOOLEAN_MODE_OPTIONS = [
   {
     value: "gate",
-    label: "Gate (follows the signal)"
+    label: "Gate (follows the signal)",
   },
   {
     value: "toggle",
-    label: "Toggle (flips on each rise)"
-  }
+    label: "Toggle (flips on each rise)",
+  },
 ];
 
-const DEFAULT_COLOR_FROM = [
-  0,
-  0,
-  0,
-  255
-];
+const DEFAULT_COLOR_FROM = [0, 0, 0, 255];
 
 /**
  * The option values an enum binding cycles through, in the field's own order.
  * They are copied ONTO the binding because the resolver runs in the engine,
  * where the form config does not exist.
  */
-export function enumMappingValues( config: FieldConfig ): Array<string | number> {
+export function enumMappingValues(config: FieldConfig): Array<string | number> {
   const anyConfig = config as any;
-  const options: SelectOption[] = Array.isArray( anyConfig.options )
-    ? anyConfig.options
-    : [];
+  const options: SelectOption[] = Array.isArray(anyConfig.options) ? anyConfig.options : [];
 
-  return options.map( ( option ) =>
-    ( anyConfig.asNumber ? Number( option.value ) : option.value ) );
+  return options.map((option) => (anyConfig.asNumber ? Number(option.value) : option.value));
 }
 
 /** A `[r, g, b, a]` tuple from a form colour value, component by component. */
-export function asRgba(
-  value: unknown, fallback: number[]
-): number[] {
-  const list = Array.isArray( value ) ? value : [];
+export function asRgba(value: unknown, fallback: number[]): number[] {
+  const list = Array.isArray(value) ? value : [];
 
-  return fallback.map( (
-    component, i
-  ) => ( typeof list[ i ] === "number" ? ( list[ i ] as number ) : component ) );
+  return fallback.map((component, i) => (typeof list[i] === "number" ? (list[i] as number) : component));
 }
 
 /**
@@ -674,36 +572,19 @@ export function asRgba(
  * itself (128 → 127) and the new binding would look broken, so mid-tones ramp
  * to the opposite end of the greyscale instead.
  */
-export function complementRgba( rgba: number[] ): number[] {
-  const [
-    r,
-    g,
-    b,
-    a
-  ] = rgba;
-  const inverse = [
-    255 - r,
-    255 - g,
-    255 - b
-  ];
-  const luminance = ( r + g + b ) / 3;
-  const inverseLuminance = ( inverse[ 0 ] + inverse[ 1 ] + inverse[ 2 ] ) / 3;
+export function complementRgba(rgba: number[]): number[] {
+  const [r, g, b, a] = rgba;
+  const inverse = [255 - r, 255 - g, 255 - b];
+  const luminance = (r + g + b) / 3;
+  const inverseLuminance = (inverse[0] + inverse[1] + inverse[2]) / 3;
 
-  if ( Math.abs( inverseLuminance - luminance ) < 48 ) {
+  if (Math.abs(inverseLuminance - luminance) < 48) {
     const end = luminance < 128 ? 255 : 0;
 
-    return [
-      end,
-      end,
-      end,
-      a
-    ];
+    return [end, end, end, a];
   }
 
-  return [
-    ...inverse,
-    a
-  ];
+  return [...inverse, a];
 }
 
 /**
@@ -731,11 +612,11 @@ export function makeDefaultBinding(
   target: string,
   kind: BindingKind,
   config: FieldConfig,
-  currentValue?: unknown
+  currentValue?: unknown,
 ): Binding {
   const anyConfig = config as any;
 
-  if ( kind === "boolean" ) {
+  if (kind === "boolean") {
     return {
       id: makeId(),
       source: "oscillator",
@@ -743,19 +624,19 @@ export function makeDefaultBinding(
       kind: "boolean",
       oscillator: {
         ...DEFAULT_OSCILLATOR,
-        wave: "square"
+        wave: "square",
       },
       mapping: {
-        ...DEFAULT_BOOLEAN_MAPPING
+        ...DEFAULT_BOOLEAN_MAPPING,
       },
       smoothing: 0,
       enabled: true,
       weight: 1,
-      blend: "replace"
+      blend: "replace",
     };
   }
 
-  if ( kind === "enum" ) {
+  if (kind === "enum") {
     return {
       id: makeId(),
       source: "oscillator",
@@ -763,56 +644,50 @@ export function makeDefaultBinding(
       kind: "enum",
       oscillator: {
         ...DEFAULT_OSCILLATOR,
-        wave: "sawtooth"
+        wave: "sawtooth",
       },
       mapping: {
-        values: enumMappingValues( config )
+        values: enumMappingValues(config),
       },
       smoothing: 0,
       enabled: true,
       weight: 1,
-      blend: "replace"
+      blend: "replace",
     };
   }
 
-  if ( kind === "color" ) {
+  if (kind === "color") {
     return {
       id: makeId(),
       source: "oscillator",
       target,
       kind: "color",
       oscillator: {
-        ...DEFAULT_OSCILLATOR
+        ...DEFAULT_OSCILLATOR,
       },
       mapping: {
-        from: asRgba(
-          currentValue,
-          DEFAULT_COLOR_FROM
-        ),
-        to: complementRgba( asRgba(
-          currentValue,
-          DEFAULT_COLOR_FROM
-        ) ),
-        curve: "linear"
+        from: asRgba(currentValue, DEFAULT_COLOR_FROM),
+        to: complementRgba(asRgba(currentValue, DEFAULT_COLOR_FROM)),
+        curve: "linear",
       },
       smoothing: 0.2,
       enabled: true,
       weight: 1,
-      blend: "replace"
+      blend: "replace",
     };
   }
 
-  if ( kind === "vector3d" ) {
+  if (kind === "vector3d") {
     // Each axis sweeps its whole range, so the point travels the box's
     // diagonal — the one path that moves all three numbers at once and reads
     // as motion in the box. A generator, like every scalar family: no channel
     // carries a triple.
-    const min = anyConfig.min ?? ( anyConfig.allowNegative === false ? 0 : -1 );
+    const min = anyConfig.min ?? (anyConfig.allowNegative === false ? 0 : -1);
     const max = anyConfig.max ?? 1;
-    const axis = ( key: "xAxis" | "yAxis" | "zAxis" ) => ( {
-      min: anyConfig[ key ]?.min ?? min,
-      max: anyConfig[ key ]?.max ?? max
-    } );
+    const axis = (key: "xAxis" | "yAxis" | "zAxis") => ({
+      min: anyConfig[key]?.min ?? min,
+      max: anyConfig[key]?.max ?? max,
+    });
 
     return {
       id: makeId(),
@@ -820,25 +695,25 @@ export function makeDefaultBinding(
       target,
       kind: "vector3d",
       oscillator: {
-        ...DEFAULT_OSCILLATOR
+        ...DEFAULT_OSCILLATOR,
       },
       mapping: {
-        x: axis( "xAxis" ),
-        y: axis( "yAxis" ),
-        z: axis( "zAxis" ),
-        curve: "linear"
+        x: axis("xAxis"),
+        y: axis("yAxis"),
+        z: axis("zAxis"),
+        curve: "linear",
       },
       smoothing: 0.15,
       enabled: true,
       weight: 1,
-      blend: "replace"
+      blend: "replace",
     };
   }
 
-  if ( kind === "vector2d" ) {
+  if (kind === "vector2d") {
     const min = anyConfig.min ?? 0;
     const max = anyConfig.max ?? 1;
-    const source = channelSourceOptions( kind )[ 0 ];
+    const source = channelSourceOptions(kind)[0];
 
     return {
       id: makeId(),
@@ -848,17 +723,17 @@ export function makeDefaultBinding(
       mapping: {
         x: {
           min: anyConfig.xAxis?.min ?? min,
-          max: anyConfig.xAxis?.max ?? max
+          max: anyConfig.xAxis?.max ?? max,
         },
         y: {
           min: anyConfig.yAxis?.min ?? min,
-          max: anyConfig.yAxis?.max ?? max
-        }
+          max: anyConfig.yAxis?.max ?? max,
+        },
       },
       smoothing: 0.15,
       enabled: true,
       weight: 1,
-      blend: "replace"
+      blend: "replace",
     };
   }
 
@@ -868,17 +743,17 @@ export function makeDefaultBinding(
     target,
     kind: "continuous",
     oscillator: {
-      ...DEFAULT_OSCILLATOR
+      ...DEFAULT_OSCILLATOR,
     },
     mapping: {
       min: anyConfig.min ?? 0,
       max: anyConfig.max ?? 1,
-      curve: "linear"
+      curve: "linear",
     },
     smoothing: 0.2,
     enabled: true,
     weight: 1,
-    blend: "replace"
+    blend: "replace",
   };
 }
 
@@ -887,13 +762,7 @@ export function makeDefaultBinding(
 // sketch's animation progression (oscillator, ramp). New categories — API,
 // date, … — slot in here as another branch.
 
-export type SourceCategory =
-  | "input"
-  | "oscillator"
-  | "ramp"
-  | "sequence"
-  | "noise"
-  | "random";
+export type SourceCategory = "input" | "oscillator" | "ramp" | "sequence" | "noise" | "random";
 
 export const SOURCE_CATEGORIES: Array<{
   value: SourceCategory;
@@ -901,31 +770,31 @@ export const SOURCE_CATEGORIES: Array<{
 }> = [
   {
     value: "input",
-    label: "Interaction Inputs"
+    label: "Interaction Inputs",
   },
   {
     value: "oscillator",
-    label: "Oscillator"
+    label: "Oscillator",
   },
   {
     value: "ramp",
-    label: "Ramp"
+    label: "Ramp",
   },
   {
     value: "sequence",
-    label: "Sequence"
+    label: "Sequence",
   },
   {
     value: "noise",
-    label: "Noise"
+    label: "Noise",
   },
   {
     value: "random",
-    label: "Random"
-  }
+    label: "Random",
+  },
 ];
 
-export function sourceCategory( source: string | undefined ): SourceCategory {
+export function sourceCategory(source: string | undefined): SourceCategory {
   if (
     source === "oscillator" ||
     source === "ramp" ||
@@ -952,61 +821,39 @@ export function sourceCategory( source: string | undefined ): SourceCategory {
  * Mirrors the per-source `enabled` guards the interaction handler's collectors
  * check (see the `_collect*` functions in `@/p5/utils/interaction/index.js`).
  */
-export function interactionEnablePaths( source: string ): string[] {
+export function interactionEnablePaths(source: string): string[] {
   // Semantic audio scalars: mic on + named-bands feature computed.
-  if ( source.startsWith( "audio." ) ) {
-    return [
-      "enabled",
-      "audio.enabled",
-      "audio.features.bands"
-    ];
+  if (source.startsWith("audio.")) {
+    return ["enabled", "audio.enabled", "audio.features.bands"];
   }
 
   // MIDI control-change scalars (midi.cc1 … midi.cc8, midi.ccLast): just the
   // MIDI source on. There is no per-CC feature flag — the handler keeps every
   // CC the selected input sends.
-  if ( source.startsWith( "midi." ) ) {
-    return [
-      "enabled",
-      "midi.enabled"
-    ];
+  if (source.startsWith("midi.")) {
+    return ["enabled", "midi.enabled"];
   }
 
   // Semantic hand gesture scalars (hands.openness, hands.fingers, hands.pinch …):
   // camera on + the hand tracker (the gesture metrics read its landmarks).
-  if ( source.startsWith( "hands." ) ) {
-    return [
-      "enabled",
-      "vision.enabled",
-      "vision.hands.enabled"
-    ];
+  if (source.startsWith("hands.")) {
+    return ["enabled", "vision.enabled", "vision.hands.enabled"];
   }
 
   // Semantic face gesture scalars (face.count, face.depth): camera + face tracker.
-  if ( source.startsWith( "face." ) ) {
-    return [
-      "enabled",
-      "vision.enabled",
-      "vision.face.enabled"
-    ];
+  if (source.startsWith("face.")) {
+    return ["enabled", "vision.enabled", "vision.face.enabled"];
   }
 
-  switch ( source ) {
+  switch (source) {
     case "hands":
     case "fingers":
     case "face":
     case "body":
-      return [
-        "enabled",
-        "vision.enabled",
-        `vision.${ source }.enabled`
-      ];
+      return ["enabled", "vision.enabled", `vision.${source}.enabled`];
 
     case "audio":
-      return [
-        "enabled",
-        "audio.enabled"
-      ];
+      return ["enabled", "audio.enabled"];
 
     case "mouse":
     case "touch":
@@ -1015,18 +862,12 @@ export function interactionEnablePaths( source: string ): string[] {
     case "gyroscope":
     case "midi":
     case "joypad":
-      return [
-        "enabled",
-        `${ source }.enabled`
-      ];
+      return ["enabled", `${source}.enabled`];
 
     // Right stick shares the left stick's single `joypad.enabled` flag — no
     // per-stick flag to derive from the source id.
     case "joypadRight":
-      return [
-        "enabled",
-        "joypad.enabled"
-      ];
+      return ["enabled", "joypad.enabled"];
 
     default:
       // Generators (oscillator / ramp / sequence / noise / random) and unknown
@@ -1038,68 +879,68 @@ export function interactionEnablePaths( source: string ): string[] {
 export const SEQUENCE_MODE_OPTIONS = [
   {
     value: "step",
-    label: "Step"
+    label: "Step",
   },
   {
     value: "smooth",
-    label: "Smooth"
-  }
+    label: "Smooth",
+  },
 ];
 
 export const WAVE_OPTIONS = [
   {
     value: "sine",
-    label: "Sine"
+    label: "Sine",
   },
   {
     value: "triangle",
-    label: "Triangle"
+    label: "Triangle",
   },
   {
     value: "square",
-    label: "Square"
+    label: "Square",
   },
   {
     value: "sawtooth",
-    label: "Sawtooth"
-  }
+    label: "Sawtooth",
+  },
 ];
 
 export const DEFAULT_OSCILLATOR = {
   wave: "sine",
   cycles: 1,
-  phase: 0
+  phase: 0,
 };
 
 export const DEFAULT_RAMP = {
   easing: "linear",
   count: 1,
   phase: 0,
-  yoyo: false
+  yoyo: false,
 };
 
 // Stops are seeded by the caller from the field's own domain (e.g. [min, max]),
 // since they live in the target parameter's units.
-export function defaultSequence( stops: number[] ) {
+export function defaultSequence(stops: number[]) {
   return {
     stops,
     cycles: 1,
     phase: 0,
     mode: "step",
     easing: "linear",
-    hold: 0
+    hold: 0,
   };
 }
 
 export const DEFAULT_NOISE = {
   speed: 1,
-  seed: 0
+  seed: 0,
 };
 
 export const DEFAULT_RANDOM = {
   steps: 4,
   seed: 0,
-  phase: 0
+  phase: 0,
 };
 
 // ── Layering UI ──────────────────────────────────────────────────────────────
@@ -1112,62 +953,57 @@ export const BLEND_OPTIONS: Array<{
 }> = [
   {
     value: "replace",
-    label: "Replace"
+    label: "Replace",
   },
   {
     value: "add",
-    label: "Add"
+    label: "Add",
   },
   {
     value: "multiply",
-    label: "Multiply"
+    label: "Multiply",
   },
   {
     value: "max",
-    label: "Max"
+    label: "Max",
   },
   {
     value: "min",
-    label: "Min"
+    label: "Min",
   },
   {
     value: "average",
-    label: "Average"
-  }
+    label: "Average",
+  },
 ];
 
 /** A short, human label for a binding's source — for the matrix / layer rows. */
-export function bindingSourceLabel( binding: Binding ): string {
-  if ( sourceCategory( binding.source ) !== "input" ) {
-    return binding.source.charAt( 0 ).toUpperCase() + binding.source.slice( 1 );
+export function bindingSourceLabel(binding: Binding): string {
+  if (sourceCategory(binding.source) !== "input") {
+    return binding.source.charAt(0).toUpperCase() + binding.source.slice(1);
   }
 
   // describeChannel covers runtime-minted ids too, so a mixer row reads
   // "MIDI · CC 29" instead of collapsing every bound knob to "MIDI".
-  const familyLabel = describeChannel( binding.source ).label;
+  const familyLabel = describeChannel(binding.source).label;
 
-  if ( binding.project ) {
-    const suffix =
-      PROJECTIONS.find( ( p ) => p.project === binding.project )?.suffix ??
-      binding.project;
+  if (binding.project) {
+    const suffix = PROJECTIONS.find((p) => p.project === binding.project)?.suffix ?? binding.project;
 
-    return `${ familyLabel } · ${ suffix }`;
+    return `${familyLabel} · ${suffix}`;
   }
 
   return familyLabel;
 }
 
 /** A human label for a sketch-relative target path: "ring.radius" → "Ring radius". */
-export function humanizeTarget( target: string ): string {
-  const words = String( target )
-    .split( "." )
-    .join( " " )
-    .replace(
-      /([a-z0-9])([A-Z])/g,
-      "$1 $2"
-    )
+export function humanizeTarget(target: string): string {
+  const words = String(target)
+    .split(".")
+    .join(" ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .toLowerCase()
     .trim();
 
-  return words.charAt( 0 ).toUpperCase() + words.slice( 1 );
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }

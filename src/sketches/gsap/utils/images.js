@@ -6,17 +6,15 @@
  * resolve them to browser-usable URLs — mirroring how the p5 engine resolves
  * image assets — so templates can drop them straight into `<img>`/`background`.
  */
-import {
-  resolveAssetURL
-} from "@/lib/assets/resolveAssetURL";
+import { resolveAssetURL } from "@/lib/assets/resolveAssetURL";
 
 /** Extract the raw asset path from a string entry or an `{ path }` instance. */
-function entryToPath( entry ) {
-  if ( !entry ) {
+function entryToPath(entry) {
+  if (!entry) {
     return "";
   }
 
-  return typeof entry === "string" ? entry : ( entry.path ?? "" );
+  return typeof entry === "string" ? entry : (entry.path ?? "");
 }
 
 /**
@@ -25,17 +23,12 @@ function entryToPath( entry ) {
  * `options.id` (the job id, when present) lets uploaded assets resolve through
  * the S3 proxy; bundled test images and blobs resolve without it.
  */
-export function resolveImages( options ) {
+export function resolveImages(options) {
   const sketch = options?.sketch ?? {};
-  const paths = Array.isArray( sketch.images ) ? sketch.images : [];
+  const paths = Array.isArray(sketch.images) ? sketch.images : [];
   const id = options?.id;
 
-  return paths
-    .map( ( entry ) => resolveAssetURL(
-      entryToPath( entry ),
-      id
-    ) )
-    .filter( Boolean );
+  return paths.map((entry) => resolveAssetURL(entryToPath(entry), id)).filter(Boolean);
 }
 
 /**
@@ -43,12 +36,10 @@ export function resolveImages( options ) {
  * more cells than images keeps repeating instead of leaving gaps. Returns
  * `undefined` when there are no images at all.
  */
-export function imageAt(
-  urls, index
-) {
-  if ( !Array.isArray( urls ) || urls.length === 0 ) {
+export function imageAt(urls, index) {
+  if (!Array.isArray(urls) || urls.length === 0) {
     return undefined;
   }
 
-  return urls[ ( ( index % urls.length ) + urls.length ) % urls.length ];
+  return urls[((index % urls.length) + urls.length) % urls.length];
 }

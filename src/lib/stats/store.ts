@@ -17,15 +17,9 @@
  * The reducers are pure; nothing here asks Postiz anything (`reader.ts`).
  */
 
-import type {
-  PostAnalytics
-} from "../postiz/analytics";
-import {
-  kept
-} from "./kept";
-import {
-  figuresOf, type Figure, type MetricKey
-} from "./metrics";
+import type { PostAnalytics } from "../postiz/analytics";
+import { kept } from "./kept";
+import { figuresOf, type Figure, type MetricKey } from "./metrics";
 
 export const DAY_MS = 86_400_000;
 /** From this age a reading is the «early» one. */
@@ -60,16 +54,15 @@ export interface StatsState {
   /** By Postiz post id. */
   posts: Record<string, PostRecord>;
   /** A Postiz whose public API has no analytics route (an older version): its base, and when that was found. */
-  unsupported: { base: string;
-    at: number } | null;
+  unsupported: { base: string; at: number } | null;
 }
 
 export const EMPTY_STATS: StatsState = {
   posts: {},
-  unsupported: null
+  unsupported: null,
 };
 
-const KEYS: ReadonlySet<string> = new Set<MetricKey>( [
+const KEYS: ReadonlySet<string> = new Set<MetricKey>([
   "reach",
   "views",
   "likes",
@@ -77,91 +70,100 @@ const KEYS: ReadonlySet<string> = new Set<MetricKey>( [
   "shares",
   "saves",
   "quotes",
-  "favorites"
-] );
+  "favorites",
+]);
 
-function readReading( raw: unknown ): Reading | undefined {
-  const r = ( raw && typeof raw === "object" ? raw : {} ) as Record<string, unknown>;
+function readReading(raw: unknown): Reading | undefined {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
 
-  if ( typeof r.at !== "number" || typeof r.ageDays !== "number" || !Array.isArray( r.figures ) ) {
+  if (typeof r.at !== "number" || typeof r.ageDays !== "number" || !Array.isArray(r.figures)) {
     return undefined;
   }
 
-  const figures = r.figures.flatMap( ( f ) => {
-    const x = ( f && typeof f === "object" ? f : {} ) as Record<string, unknown>;
+  const figures = r.figures.flatMap((f) => {
+    const x = (f && typeof f === "object" ? f : {}) as Record<string, unknown>;
 
-    return typeof x.label === "string" && typeof x.value === "number" && Number.isFinite( x.value ) ? [
-      {
-        label: x.label.slice(
-          0,
-          40
-        ),
-        key: typeof x.key === "string" && KEYS.has( x.key ) ? x.key as MetricKey : null,
-        value: x.value
+    return typeof x.label === "string" && typeof x.value === "number" && Number.isFinite(x.value)
+      ? [
+          {
+            label: x.label.slice(0, 40),
+            key: typeof x.key === "string" && KEYS.has(x.key) ? (x.key as MetricKey) : null,
+            value: x.value,
+          },
+        ]
+      : [];
+  });
+
+  return figures.length
+    ? {
+        at: r.at,
+        ageDays: r.ageDays,
+        figures,
       }
-    ] : [];
-  } );
-
-  return figures.length ? {
-    at: r.at,
-    ageDays: r.ageDays,
-    figures
-  } : undefined;
+    : undefined;
 }
 
 /** The readings as stored, whatever an older or a hand-edited copy holds. */
-export function readStats( raw: unknown ): StatsState {
-  const r = ( raw && typeof raw === "object" ? raw : {} ) as Record<string, unknown>;
+export function readStats(raw: unknown): StatsState {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const posts: Record<string, PostRecord> = {};
 
-  for ( const [
-    id,
-    value
-  ] of Object.entries( r.posts && typeof r.posts === "object" ? r.posts as Record<string, unknown> : {} ) ) {
-    const p = ( value && typeof value === "object" ? value : {} ) as Record<string, unknown>;
+  for (const [id, value] of Object.entries(
+    r.posts && typeof r.posts === "object" ? (r.posts as Record<string, unknown>) : {},
+  )) {
+    const p = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
 
-    if ( typeof p.publishedAt !== "number" || typeof p.askedAt !== "number" ) {
+    if (typeof p.publishedAt !== "number" || typeof p.askedAt !== "number") {
       continue;
     }
 
-    const early = readReading( p.early );
-    const settled = readReading( p.settled );
-    const last = readReading( p.last );
+    const early = readReading(p.early);
+    const settled = readReading(p.settled);
+    const last = readReading(p.last);
 
-    posts[ id ] = {
+    posts[id] = {
       publishedAt: p.publishedAt,
       askedAt: p.askedAt,
-      ...( early ? {
-        early
-      } : {} ),
-      ...( settled ? {
-        settled
-      } : {} ),
-      ...( last ? {
-        last
-      } : {} ),
-      ...( p.empty === "none" || p.empty === "missing" ? {
-        empty: p.empty
-      } : {} )
+      ...(early
+        ? {
+            early,
+          }
+        : {}),
+      ...(settled
+        ? {
+            settled,
+          }
+        : {}),
+      ...(last
+        ? {
+            last,
+          }
+        : {}),
+      ...(p.empty === "none" || p.empty === "missing"
+        ? {
+            empty: p.empty,
+          }
+        : {}),
     };
   }
 
-  const u = ( r.unsupported && typeof r.unsupported === "object" ? r.unsupported : {} ) as Record<string, unknown>;
+  const u = (r.unsupported && typeof r.unsupported === "object" ? r.unsupported : {}) as Record<string, unknown>;
 
   return {
     posts,
-    unsupported: typeof u.base === "string" && typeof u.at === "number" ? {
-      base: u.base,
-      at: u.at
-    } : null
+    unsupported:
+      typeof u.base === "string" && typeof u.at === "number"
+        ? {
+            base: u.base,
+            at: u.at,
+          }
+        : null,
   };
 }
 
 /** A post's age at `now`, in days. */
-export function ageDays(
-  publishedAt: number, now: number
-): number {
-  return ( now - publishedAt ) / DAY_MS;
+export function ageDays(publishedAt: number, now: number): number {
+  return (now - publishedAt) / DAY_MS;
 }
 
 /**
@@ -170,43 +172,40 @@ export function ageDays(
  * and none is kept yet; no figure is only remembered as asked.
  */
 export function withAnswer(
-  record: PostRecord | undefined, publishedAt: number, answer: PostAnalytics, now: number
+  record: PostRecord | undefined,
+  publishedAt: number,
+  answer: PostAnalytics,
+  now: number,
 ): PostRecord {
   const base: PostRecord = {
-    ...( record ?? {} ),
+    ...(record ?? {}),
     publishedAt,
-    askedAt: now
+    askedAt: now,
   };
 
-  if ( answer.kind !== "figures" ) {
+  if (answer.kind !== "figures") {
     return {
       ...base,
-      empty: answer.kind
+      empty: answer.kind,
     };
   }
 
-  const age = ageDays(
-    publishedAt,
-    now
-  );
+  const age = ageDays(publishedAt, now);
   const reading: Reading = {
     at: now,
-    ageDays: Math.max(
-      0,
-      Math.round( age * 10 ) / 10
-    ),
-    figures: figuresOf( answer.series )
+    ageDays: Math.max(0, Math.round(age * 10) / 10),
+    figures: figuresOf(answer.series),
   };
   const next: PostRecord = {
     ...base,
-    last: reading
+    last: reading,
   };
 
   delete next.empty;
 
-  if ( age >= SETTLED_DAYS ) {
+  if (age >= SETTLED_DAYS) {
     next.settled ??= reading;
-  } else if ( age >= EARLY_DAYS ) {
+  } else if (age >= EARLY_DAYS) {
     next.early ??= reading;
   }
 
@@ -214,35 +213,24 @@ export function withAnswer(
 }
 
 /** `state` holding at most `cap` posts: the ones that went out longest ago are dropped first. */
-export function pruned(
-  state: StatsState, cap = STATS_CAP
-): StatsState {
-  const ids = Object.keys( state.posts );
+export function pruned(state: StatsState, cap = STATS_CAP): StatsState {
+  const ids = Object.keys(state.posts);
 
-  if ( ids.length <= cap ) {
+  if (ids.length <= cap) {
     return state;
   }
 
-  const keep = ids.sort( (
-    a, b
-  ) => state.posts[ b ].publishedAt - state.posts[ a ].publishedAt || a.localeCompare( b ) ).slice(
-    0,
-    cap
-  );
+  const keep = ids
+    .sort((a, b) => state.posts[b].publishedAt - state.posts[a].publishedAt || a.localeCompare(b))
+    .slice(0, cap);
 
   return {
     ...state,
-    posts: Object.fromEntries( keep.map( ( id ) => [
-      id,
-      state.posts[ id ]
-    ] ) )
+    posts: Object.fromEntries(keep.map((id) => [id, state.posts[id]])),
   };
 }
 
-const store = kept(
-  STATS_KEY,
-  readStats
-);
+const store = kept(STATS_KEY, readStats);
 
 export const getStats = store.get;
 export const subscribeStats = store.subscribe;
@@ -250,37 +238,32 @@ export const subscribeStats = store.subscribe;
 export const clearStats = store.clear;
 
 /** Keep what Postiz answered about `postId`. */
-export function keepAnswer(
-  postId: string, publishedAt: number, answer: PostAnalytics, now: number
-): StatsState {
-  return store.update( ( state ) => pruned( {
-    ...state,
-    posts: {
-      ...state.posts,
-      [ postId ]: withAnswer(
-        state.posts[ postId ],
-        publishedAt,
-        answer,
-        now
-      )
-    }
-  } ) );
+export function keepAnswer(postId: string, publishedAt: number, answer: PostAnalytics, now: number): StatsState {
+  return store.update((state) =>
+    pruned({
+      ...state,
+      posts: {
+        ...state.posts,
+        [postId]: withAnswer(state.posts[postId], publishedAt, answer, now),
+      },
+    }),
+  );
 }
 
 /** Remember that the Postiz at `base` has no analytics route — or, with null, that it has one after all. */
-export function markUnsupported(
-  base: string | null, now: number
-): StatsState {
+export function markUnsupported(base: string | null, now: number): StatsState {
   // Nothing to forget: no write, no reader woken.
-  if ( !base && !store.get().unsupported ) {
+  if (!base && !store.get().unsupported) {
     return store.get();
   }
 
-  return store.update( ( state ) => ( {
+  return store.update((state) => ({
     ...state,
-    unsupported: base ? {
-      base,
-      at: now
-    } : null
-  } ) );
+    unsupported: base
+      ? {
+          base,
+          at: now,
+        }
+      : null,
+  }));
 }

@@ -1,12 +1,8 @@
 "use client";
 
 import React from "react";
-import {
-  useSortable
-} from "@dnd-kit/sortable";
-import {
-  CSS
-} from "@dnd-kit/utilities";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
 
 /**
@@ -16,9 +12,8 @@ import clsx from "clsx";
  * listeners swallow the click.
  */
 export type DragBinder = {
-  handleProps: ReturnType<typeof useSortable>[ "attributes" ] &
-    NonNullable<ReturnType<typeof useSortable>[ "listeners" ]>;
-  setHandleRef: ReturnType<typeof useSortable>[ "setActivatorNodeRef" ];
+  handleProps: ReturnType<typeof useSortable>["attributes"] & NonNullable<ReturnType<typeof useSortable>["listeners"]>;
+  setHandleRef: ReturnType<typeof useSortable>["setActivatorNodeRef"];
   isDragging: boolean;
 };
 
@@ -26,47 +21,33 @@ export type DragBinder = {
  * One dnd-kit sortable row. Shared by the layers list, the slide filmstrip and
  * the slide thumbnails — the three places the studio lets you reorder things.
  */
-export function SortableRow( props: {
-  id: string;
-  children: ( drag: DragBinder ) => React.ReactNode;
-} ) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging
-  } = useSortable( {
-    id: props.id
-  } );
+export function SortableRow(props: { id: string; children: (drag: DragBinder) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: props.id,
+  });
 
   const style: React.CSSProperties = {
-    transform: CSS.Transform.toString( transform ),
-    transition
+    transform: CSS.Transform.toString(transform),
+    transition,
   };
 
   const handleProps = {
-    ...( attributes as object ),
-    ...( listeners as object )
-  } as DragBinder[ "handleProps" ];
+    ...(attributes as object),
+    ...(listeners as object),
+  } as DragBinder["handleProps"];
 
   return (
     <div
-      ref={ setNodeRef }
-      style={ style }
-      className={ clsx(
-        "relative",
-        "data-[dragging=true]:opacity-70"
-      ) }
-      data-dragging={ isDragging ? "true" : "false" }
+      ref={setNodeRef}
+      style={style}
+      className={clsx("relative", "data-[dragging=true]:opacity-70")}
+      data-dragging={isDragging ? "true" : "false"}
     >
-      {props.children( {
+      {props.children({
         handleProps,
         isDragging,
-        setHandleRef: setActivatorNodeRef
-      } )}
+        setHandleRef: setActivatorNodeRef,
+      })}
     </div>
   );
 }

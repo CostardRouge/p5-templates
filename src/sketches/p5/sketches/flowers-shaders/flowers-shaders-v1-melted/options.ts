@@ -1,6 +1,4 @@
-import {
-  shaderPaletteFormFields, shaderPaletteFormValues
-} from "@/p5/utils/palettes.js";
+import { shaderPaletteFormFields, shaderPaletteFormValues } from "@/p5/utils/palettes.js";
 
 export const formValues = {
   timeScale: 2.2,
@@ -8,7 +6,7 @@ export const formValues = {
     boundary: 263,
     step: 0.003 / 250,
     anchorTimeScale: 0.25,
-    easing: "linear"
+    easing: "linear",
   },
   flower: {
     sides: 3,
@@ -18,7 +16,7 @@ export const formValues = {
     rotationSpeed: -0.98,
     innerRotationGain: 16.2,
     borderWidth: 0,
-    borderDarken: 0
+    borderDarken: 0,
   },
   colors: {
     ...shaderPaletteFormValues,
@@ -30,17 +28,13 @@ export const formValues = {
     petalHueShift: 1.32,
     shimmer: 2.5,
     saturation: 1,
-    brightness: 2
+    brightness: 2,
   },
   aberration: {
     amount: 0,
-    mode: "radial" as "radial" | "horizontal"
+    mode: "radial" as "radial" | "horizontal",
   },
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -49,7 +43,7 @@ export const formConfiguration: Record<string, any> = {
     component: "slider",
     min: 0,
     max: 5,
-    step: 0.01
+    step: 0.01,
   },
   path: {
     component: "nested-object",
@@ -60,27 +54,27 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 600,
-        step: 1
+        step: 1,
       },
       step: {
         label: "Step (smaller = denser)",
         component: "slider",
         min: 0.002,
         max: 0.05,
-        step: 0.0005
+        step: 0.0005,
       },
       anchorTimeScale: {
         label: "Anchor cycle speed (snaps to whole cycles/loop)",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       easing: {
         label: "Anchor easing",
-        component: "easing"
-      }
-    }
+        component: "easing",
+      },
+    },
   },
   flower: {
     component: "nested-object",
@@ -91,58 +85,58 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 16,
-        step: 1
+        step: 1,
       },
       flowerPetals: {
         label: "Petals per flower",
         component: "slider",
         min: 3,
         max: 32,
-        step: 1
+        step: 1,
       },
       sizeMin: {
         label: "Size min",
         component: "slider",
         min: 0,
         max: 400,
-        step: 1
+        step: 1,
       },
       sizeMax: {
         label: "Size max",
         component: "slider",
         min: 10,
         max: 1200,
-        step: 1
+        step: 1,
       },
       rotationSpeed: {
         label: "Rotation speed (snaps to whole turns/loop)",
         component: "slider",
         min: -3,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       innerRotationGain: {
         label: "Inner rotation gain",
         component: "slider",
         min: 0,
         max: 30,
-        step: 0.1
+        step: 0.1,
       },
       borderWidth: {
         label: "Outline width px",
         component: "slider",
         min: 0,
         max: 30,
-        step: 0.5
+        step: 0.5,
       },
       borderDarken: {
         label: "Outline darken (0 = black)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -154,65 +148,65 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       hueSpread: {
         label: "Hue spread",
         component: "slider",
         min: 0.1,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       huePhase: {
         label: "Hue phase",
         component: "slider",
         min: 0,
         max: 6.2832,
-        step: 0.01
+        step: 0.01,
       },
       pathHueShift: {
         label: "Path hue shift",
         component: "slider",
         min: -6.2832,
         max: 6.2832,
-        step: 0.01
+        step: 0.01,
       },
       sideHueShift: {
         label: "Flower hue shift",
         component: "slider",
         min: -6.2832,
         max: 6.2832,
-        step: 0.01
+        step: 0.01,
       },
       petalHueShift: {
         label: "Petal hue shift",
         component: "slider",
         min: -6.2832,
         max: 6.2832,
-        step: 0.01
+        step: 0.01,
       },
       shimmer: {
         label: "Shimmer",
         component: "slider",
         min: 0,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       saturation: {
         label: "Saturation",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       brightness: {
         label: "Brightness",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   aberration: {
     component: "nested-object",
@@ -223,7 +217,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       mode: {
         label: "Direction",
@@ -231,19 +225,19 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Radial",
-            value: "radial"
+            value: "radial",
           },
           {
             label: "Horizontal",
-            value: "horizontal"
-          }
-        ]
-      }
-    }
+            value: "horizontal",
+          },
+        ],
+      },
+    },
   },
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

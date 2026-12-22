@@ -5,10 +5,8 @@ export const formValues = {
   // Assets — each entry is { id, path, params: { repeat, speed, offset,
   // loopMode, scale, posX, posY, fit } }. In the grid, each video's
   // scale / position / fit apply *within its own cell*.
-  videos: ( await getTestVideoPaths() ).map( (
-    path, index
-  ) => ( {
-    id: `test-grid-${ index }`,
+  videos: (await getTestVideoPaths()).map((path, index) => ({
+    id: `test-grid-${index}`,
     path,
     params: {
       repeat: 1,
@@ -18,9 +16,9 @@ export const formValues = {
       scale: 1,
       posX: 0,
       posY: 0,
-      fit: "cover"
-    }
-  } ) ),
+      fit: "cover",
+    },
+  })),
 
   // Grid layout
   autoColumns: false,
@@ -30,18 +28,10 @@ export const formValues = {
 
   // Per-cell backdrop (helps letterboxed clips read as distinct tiles)
   showCellBackground: false,
-  cellColor: [
-    20,
-    20,
-    24
-  ],
+  cellColor: [20, 20, 24],
 
   // Colors
-  backgroundColor: [
-    10,
-    10,
-    12
-  ]
+  backgroundColor: [10, 10, 12],
 };
 
 // UI configuration only
@@ -49,12 +39,12 @@ export const formConfiguration: Record<string, any> = {
   videos: {
     component: "asset-stack",
     kind: "videos",
-    label: "Videos"
+    label: "Videos",
   },
 
   autoColumns: {
     component: "checkbox",
-    label: "Auto columns (fit to count)"
+    label: "Auto columns (fit to count)",
   },
 
   columns: {
@@ -62,7 +52,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Columns",
     min: 1,
     max: 12,
-    step: 1
+    step: 1,
   },
 
   gap: {
@@ -70,7 +60,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Gap (px)",
     min: 0,
     max: 300,
-    step: 1
+    step: 1,
   },
 
   padding: {
@@ -78,21 +68,21 @@ export const formConfiguration: Record<string, any> = {
     label: "Outer padding (px)",
     min: 0,
     max: 500,
-    step: 1
+    step: 1,
   },
 
   showCellBackground: {
     component: "checkbox",
-    label: "Cell background"
+    label: "Cell background",
   },
 
   cellColor: {
     component: "color",
-    label: "Cell background color"
+    label: "Cell background color",
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

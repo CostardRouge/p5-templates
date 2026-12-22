@@ -1,19 +1,10 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // flowers-shaders v2 — pipes.
@@ -62,7 +53,7 @@ const MAX_STEPS = 96; // sphere-trace iterations per ray
 const SURF_EPS = 0.001; // hit threshold (world units)
 
 const FRAGMENT = `
-  const float SURF_EPS = ${ SURF_EPS.toFixed( 4 ) }; // hit threshold (world units)
+  const float SURF_EPS = ${SURF_EPS.toFixed(4)}; // hit threshold (world units)
 
   uniform float uT;
 
@@ -113,7 +104,7 @@ const FRAGMENT = `
   // melted: a cosine (IQ) spectrum with the RGB channels phase-shifted so the hue
   // sweeps cleanly through the rainbow, desaturated toward luma and scaled by
   // brightness.
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // braidRadius pulsing along the axis — the 3D echo of v1's size pulse that made
   // the flower cluster breathe along its path.
@@ -131,7 +122,7 @@ const FRAGMENT = `
     float br = braidRadiusAt(p.y);
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -156,7 +147,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -229,7 +220,7 @@ const FRAGMENT = `
     float t = 0.0;
     bool  hit = false;
 
-    for (int i = 0; i < ${ MAX_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_STEPS}; i++) {
       vec3  pos = ro + rd * t;
       float d = mapScene(pos);
 
@@ -291,14 +282,11 @@ const FRAGMENT = `
   }
 `;
 
-const pipes = createNoiseFieldRenderer( FRAGMENT );
+const pipes = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const braid = o.braid ?? {};
@@ -308,15 +296,12 @@ sketch.draw( () => {
   const aberration = o.aberration ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const timeScale = o.timeScale ?? 1;
 
@@ -328,18 +313,15 @@ sketch.draw( () => {
   // the first.
   const t = animation.angle;
 
-  const spinTurns = Math.round( ( braid.spin ?? 0.6 ) * timeScale );
-  const pulseCycles = Math.round( ( braid.pulseSpeed ?? 1 ) * timeScale );
-  const orbitTurns = Math.round( ( camera.orbitSpeed ?? 0.15 ) * timeScale );
+  const spinTurns = Math.round((braid.spin ?? 0.6) * timeScale);
+  const pulseCycles = Math.round((braid.pulseSpeed ?? 1) * timeScale);
+  const orbitTurns = Math.round((camera.orbitSpeed ?? 0.15) * timeScale);
 
   // Hue scroll — whole palette periods (one period = 1 / hueSpread) per loop.
   const hueSpread = colors.hueSpread ?? 1.4;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0.05 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0.05) * timeScale * p.TAU * hueSpread);
 
-  const pipeCount = Math.min(
-    braid.pipeCount ?? 3,
-    MAX_PIPES
-  );
+  const pipeCount = Math.min(braid.pipeCount ?? 3, MAX_PIPES);
   const pipeRadius = braid.pipeRadius ?? 0.28;
   const braidRadius = braid.braidRadius ?? 0.85;
   const twist = braid.twist ?? 2.2;
@@ -349,27 +331,23 @@ sketch.draw( () => {
   // Conservative Lipschitz bound for the twisted field: the radial gradient is
   // amplified by the helix winding (maxR·twist) and by the pulse's slope
   // (braidRadius·pulse·pulseFreq). A 10% margin keeps the march from overshooting.
-  const maxR = braidRadius * ( 1 + radiusPulse ) + pipeRadius;
+  const maxR = braidRadius * (1 + radiusPulse) + pipeRadius;
   const pulseSlope = braidRadius * radiusPulse * pulseFreq;
-  const twistLipschitz = Math.sqrt( 1 + ( maxR * twist + pulseSlope ) ** 2 ) * 1.1;
+  const twistLipschitz = Math.sqrt(1 + (maxR * twist + pulseSlope) ** 2) * 1.1;
 
   // Field of view (degrees) → focal length of the pinhole camera.
   const fov = camera.fov ?? 45;
-  const focal = 1 / Math.tan( ( fov * Math.PI ) / 180 / 2 );
+  const focal = 1 / Math.tan((fov * Math.PI) / 180 / 2);
   const camDist = camera.distance ?? 4.2;
 
   // Light direction from azimuth/elevation sliders (kept off the GLSL form).
   const az = light.azimuth ?? -0.6;
   const el = light.elevation ?? 0.8;
-  const lightDir = [
-    Math.cos( el ) * Math.sin( az ),
-    Math.sin( el ),
-    -Math.cos( el ) * Math.cos( az )
-  ];
+  const lightDir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  pipes.render( {
+  pipes.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -387,8 +365,8 @@ sketch.draw( () => {
       uCamDist: camDist,
       uFocal: focal,
       uPitch: camera.pitch ?? 0.18,
-      uYaw: ( camera.yaw ?? 0.5 ) + t * orbitTurns,
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uYaw: (camera.yaw ?? 0.5) + t * orbitTurns,
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 0,
@@ -409,8 +387,8 @@ sketch.draw( () => {
       uMaxDist: camDist + 10,
       uAberration: aberration.amount ?? 0,
       uAberrationMode: {
-        int: ( aberration.mode ?? "radial" ) === "horizontal" ? 1 : 0
-      }
-    }
-  } );
-} );
+        int: (aberration.mode ?? "radial") === "horizontal" ? 1 : 0,
+      },
+    },
+  });
+});

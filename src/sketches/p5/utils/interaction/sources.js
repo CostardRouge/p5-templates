@@ -27,72 +27,72 @@ export const INTERACTION_SOURCES = [
   {
     id: "mouse",
     type: "vector2d",
-    label: "Mouse"
+    label: "Mouse",
   },
   {
     id: "touch",
     type: "vector2d",
-    label: "Touch"
+    label: "Touch",
   },
   {
     id: "hands",
     type: "vector2d",
-    label: "Hands"
+    label: "Hands",
   },
   {
     id: "fingers",
     type: "vector2d",
-    label: "Fingers"
+    label: "Fingers",
   },
   {
     id: "face",
     type: "vector2d",
-    label: "Face"
+    label: "Face",
   },
   {
     id: "faceMesh",
     type: "vector2d",
-    label: "Face mesh"
+    label: "Face mesh",
   },
   {
     id: "body",
     type: "vector2d",
-    label: "Body"
+    label: "Body",
   },
   {
     id: "orbit",
     type: "vector2d",
-    label: "Orbit"
+    label: "Orbit",
   },
   {
     id: "perlinNoise",
     type: "vector2d",
-    label: "Perlin noise"
+    label: "Perlin noise",
   },
   {
     id: "gyroscope",
     type: "vector2d",
-    label: "Gyroscope"
+    label: "Gyroscope",
   },
   {
     id: "midi",
     type: "vector2d",
-    label: "MIDI"
+    label: "MIDI",
   },
   {
     id: "audio",
     type: "vector2d",
-    label: "Audio"
+    label: "Audio",
   },
   {
     id: "joypad",
     type: "vector2d",
-    label: "Joypad · Left stick"
+    label: "Joypad · Left stick",
   },
   {
     id: "joypadRight",
     type: "vector2d",
-    label: "Joypad · Right stick"
+    label: "Joypad · Right stick",
   },
 
   // ── Semantic audio scalars (from getAudio().bands) ────────────────────────
@@ -101,42 +101,42 @@ export const INTERACTION_SOURCES = [
     type: "scalar",
     label: "Audio · Level",
     // The mean of the bands below, so it moves whenever any of them does.
-    derived: true
+    derived: true,
   },
   {
     id: "audio.sub",
     type: "scalar",
-    label: "Audio · Sub"
+    label: "Audio · Sub",
   },
   {
     id: "audio.bass",
     type: "scalar",
-    label: "Audio · Bass"
+    label: "Audio · Bass",
   },
   {
     id: "audio.midLow",
     type: "scalar",
-    label: "Audio · Mid-low"
+    label: "Audio · Mid-low",
   },
   {
     id: "audio.mid",
     type: "scalar",
-    label: "Audio · Mid"
+    label: "Audio · Mid",
   },
   {
     id: "audio.midHigh",
     type: "scalar",
-    label: "Audio · Mid-high"
+    label: "Audio · Mid-high",
   },
   {
     id: "audio.treble",
     type: "scalar",
-    label: "Audio · Treble"
+    label: "Audio · Treble",
   },
   {
     id: "audio.presence",
     type: "scalar",
-    label: "Audio · Presence"
+    label: "Audio · Presence",
   },
 
   // ── MIDI control change (from getMidiControls()) ──────────────────────────
@@ -151,7 +151,7 @@ export const INTERACTION_SOURCES = [
     label: "MIDI · Last moved CC",
     // Mirrors whichever control moved last, so it is never the answer to
     // "which control did you just move" — see `derived` below.
-    derived: true
+    derived: true,
   },
 
   // ── Semantic hand/face gesture scalars (from getInteractionMetrics()) ──────
@@ -164,47 +164,47 @@ export const INTERACTION_SOURCES = [
   {
     id: "hands.count",
     type: "scalar",
-    label: "Hands · Count"
+    label: "Hands · Count",
   },
   {
     id: "hands.open",
     type: "scalar",
-    label: "Hands · Open count"
+    label: "Hands · Open count",
   },
   {
     id: "hands.openness",
     type: "scalar",
-    label: "Hands · Openness"
+    label: "Hands · Openness",
   },
   {
     id: "hands.fingers",
     type: "scalar",
-    label: "Hands · Fingers up"
+    label: "Hands · Fingers up",
   },
   {
     id: "hands.depth",
     type: "scalar",
-    label: "Hands · Depth (near)"
+    label: "Hands · Depth (near)",
   },
   {
     id: "hands.pinch",
     type: "scalar",
-    label: "Hands · Pinch"
+    label: "Hands · Pinch",
   },
   {
     id: "hands.spread",
     type: "scalar",
-    label: "Hands · Spread"
+    label: "Hands · Spread",
   },
   {
     id: "face.count",
     type: "scalar",
-    label: "Face · Count"
+    label: "Face · Count",
   },
   {
     id: "face.depth",
     type: "scalar",
-    label: "Face · Depth (near)"
+    label: "Face · Depth (near)",
   },
 
   // ── Semantic face-mesh blendshape scalars (from the faceMesh tracker) ──────
@@ -213,28 +213,28 @@ export const INTERACTION_SOURCES = [
   {
     id: "face.mouthOpen",
     type: "scalar",
-    label: "Face · Mouth open"
+    label: "Face · Mouth open",
   },
   {
     id: "face.smile",
     type: "scalar",
-    label: "Face · Smile"
+    label: "Face · Smile",
   },
   {
     id: "face.blinkLeft",
     type: "scalar",
-    label: "Face · Blink (left)"
+    label: "Face · Blink (left)",
   },
   {
     id: "face.blinkRight",
     type: "scalar",
-    label: "Face · Blink (right)"
+    label: "Face · Blink (right)",
   },
   {
     id: "face.browUp",
     type: "scalar",
-    label: "Face · Brow raise"
-  }
+    label: "Face · Brow raise",
+  },
 ];
 
 // The flat-collector source tags getPointersDebug() emits (mirrors
@@ -253,7 +253,7 @@ export const FLAT_SOURCE_IDS = [
   "midi",
   "audio",
   "joypad",
-  "joypadRight"
+  "joypadRight",
 ];
 
 // The channel id prefix for a single MIDI control: `midi.cc29` is CC 29. The id
@@ -280,12 +280,4 @@ export const MIDI_CC_LAST_ID = "midi.ccLast";
 export const MIDI_NOTE_PREFIX = "midi.note";
 
 // The getAudio().bands keys exposed as `audio.<band>` scalar channels.
-export const AUDIO_BANDS = [
-  "sub",
-  "bass",
-  "midLow",
-  "mid",
-  "midHigh",
-  "treble",
-  "presence"
-];
+export const AUDIO_BANDS = ["sub", "bass", "midLow", "mid", "midHigh", "treble", "presence"];

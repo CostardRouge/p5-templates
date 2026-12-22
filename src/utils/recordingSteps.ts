@@ -1,6 +1,4 @@
-import {
-  JobModel
-} from "@/types/recording.types";
+import { JobModel } from "@/types/recording.types";
 
 export interface RecordingStep {
   id: string;
@@ -27,18 +25,18 @@ const DEFAULT_STEP_CONFIG: StepConfig[] = [
   {
     id: "launching-browser",
     name: "Launching browser",
-    weight: 15
+    weight: 15,
   },
   {
     id: "encoding",
     name: "Encoding video",
-    weight: 75
+    weight: 75,
   },
   {
     id: "upload",
     name: "Uploading",
-    weight: 10
-  }
+    weight: 10,
+  },
 ];
 
 /**
@@ -49,25 +47,22 @@ const DEFAULT_STEP_CONFIG: StepConfig[] = [
  * @param stepConfig - Optional custom step configuration
  * @returns Array of recording steps with calculated status and percentage
  */
-export function getRecordingSteps(
-  job: JobModel,
-  stepConfig: StepConfig[] = DEFAULT_STEP_CONFIG
-): RecordingStep[] {
+export function getRecordingSteps(job: JobModel, stepConfig: StepConfig[] = DEFAULT_STEP_CONFIG): RecordingStep[] {
   const progress = job.progress || 0;
 
   // Handle draft/queued recordings (no progress yet)
-  if ( progress === 0 || job.status === "draft" || job.status === "queued" ) {
-    return stepConfig.map( ( config ) => ( {
+  if (progress === 0 || job.status === "draft" || job.status === "queued") {
+    return stepConfig.map((config) => ({
       id: config.id,
       name: config.name,
       status: "pending" as const,
-      percentage: 0
-    } ) );
+      percentage: 0,
+    }));
   }
 
   // Calculate cumulative progress ranges for each step
   let cumulativeProgress = 0;
-  const stepRanges = stepConfig.map( ( config ) => {
+  const stepRanges = stepConfig.map((config) => {
     const start = cumulativeProgress;
     const end = cumulativeProgress + config.weight;
 
@@ -75,22 +70,20 @@ export function getRecordingSteps(
     return {
       ...config,
       start,
-      end
+      end,
     };
-  } );
+  });
 
   // Calculate status and percentage for each step
-  return stepRanges.map( (
-    range, index
-  ) => {
+  return stepRanges.map((range, index) => {
     let status: "pending" | "active" | "completed" | "error";
     let percentage: number;
 
-    if ( progress < range.start ) {
+    if (progress < range.start) {
       // Step hasn't started yet
       status = "pending";
       percentage = 0;
-    } else if ( progress >= range.end ) {
+    } else if (progress >= range.end) {
       // Step is completed
       status = "completed";
       percentage = 100;
@@ -101,29 +94,23 @@ export function getRecordingSteps(
       const stepProgress = progress - range.start;
       const stepRange = range.end - range.start;
 
-      percentage = Math.min(
-        100,
-        Math.max(
-          0,
-          ( stepProgress / stepRange ) * 100
-        )
-      );
+      percentage = Math.min(100, Math.max(0, (stepProgress / stepRange) * 100));
     }
 
     return {
       id: range.id,
       name: range.name,
       status,
-      percentage
+      percentage,
     };
-  } );
+  });
 }
 
 /**
  * Get the current step index from a list of steps
  */
-export function getCurrentStepIndex( steps: RecordingStep[] ): number {
-  const index = steps.findIndex( ( s ) => s.status === "active" );
+export function getCurrentStepIndex(steps: RecordingStep[]): number {
+  const index = steps.findIndex((s) => s.status === "active");
 
   return index >= 0 ? index : 0;
 }
@@ -131,8 +118,8 @@ export function getCurrentStepIndex( steps: RecordingStep[] ): number {
 /**
  * Get the number of completed steps
  */
-export function getCompletedStepsCount( steps: RecordingStep[] ): number {
-  return steps.filter( ( s ) => s.status === "completed" ).length;
+export function getCompletedStepsCount(steps: RecordingStep[]): number {
+  return steps.filter((s) => s.status === "completed").length;
 }
 
 /**
@@ -147,22 +134,17 @@ export function getCompletedStepsCount( steps: RecordingStep[] ): number {
  * ]);
  * const steps = getRecordingSteps(job, customSteps);
  */
-export function createStepConfig( configs: StepConfig[] ): StepConfig[] {
-  const totalWeight = configs.reduce(
-    (
-      sum, config
-    ) => sum + config.weight,
-    0
-  );
+export function createStepConfig(configs: StepConfig[]): StepConfig[] {
+  const totalWeight = configs.reduce((sum, config) => sum + config.weight, 0);
 
-  if ( Math.abs( totalWeight - 100 ) > 0.01 ) {
-    console.warn( `Step weights sum to ${ totalWeight }%, expected 100%. Normalizing...` );
+  if (Math.abs(totalWeight - 100) > 0.01) {
+    console.warn(`Step weights sum to ${totalWeight}%, expected 100%. Normalizing...`);
 
     // Normalize weights to sum to 100
-    return configs.map( ( config ) => ( {
+    return configs.map((config) => ({
       ...config,
-      weight: ( config.weight / totalWeight ) * 100
-    } ) );
+      weight: (config.weight / totalWeight) * 100,
+    }));
   }
 
   return configs;

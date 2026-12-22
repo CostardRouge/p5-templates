@@ -92,7 +92,7 @@ npm run check               # lint + typecheck + test
 npm run build               # compiles every sketch route — catches broken imports the tests cannot
 ```
 
-`npm run lint:fix` is the formatter (ESLint `@stylistic`; there is no Prettier). A new or renamed sketch needs `npm run sketch:meta:write` to regenerate the catalogue; the pre-commit hook does it for you when a sketch is staged.
+`npm run lint:fix` is the formatter (Biome, which is also the linter). A new or renamed sketch needs `npm run sketch:meta:write` to regenerate the catalogue; the pre-commit hook does it for you when a sketch is staged.
 
 ## Driving it from Claude (MCP)
 

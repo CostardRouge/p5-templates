@@ -1,13 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // materials-v4-sand
@@ -38,7 +34,7 @@ const MAX_STEPS = 160;
 const MAX_SHADOW_STEPS = 64;
 
 const FRAGMENT = `
-  const float PERIOD = ${ PERIOD.toFixed( 1 ) };
+  const float PERIOD = ${PERIOD.toFixed(1)};
 
   uniform float uPhase;
 
@@ -191,7 +187,7 @@ const FRAGMENT = `
     float lit = 1.0;
     float t = 0.05;
 
-    for (int i = 0; i < ${ MAX_SHADOW_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_SHADOW_STEPS}; i++) {
       if (float(i) >= uShadowSteps) { break; }
 
       vec3 q = pos + uSunDir * t;
@@ -222,7 +218,7 @@ const FRAGMENT = `
     if (rd.y >= 0.0 && ro.y > top) {
       escaped = true;
     } else {
-      for (int i = 0; i < ${ MAX_STEPS }; i++) {
+      for (int i = 0; i < ${MAX_STEPS}; i++) {
         if (float(i) >= uSteps) { break; }
 
         vec3 pos = ro + rd * t;
@@ -318,26 +314,16 @@ const FRAGMENT = `
   }
 `;
 
-const renderer = createNoiseFieldRenderer( FRAGMENT );
+const renderer = createNoiseFieldRenderer(FRAGMENT);
 
-const radians = ( degrees ) => degrees * Math.PI / 180;
+const radians = (degrees) => (degrees * Math.PI) / 180;
 
 // A screen colour as light.
-const linear = ( color ) => [
-  0,
-  1,
-  2
-].map( ( channel ) => Math.pow(
-  ( color?.[ channel ] ?? 0 ) / 255,
-  2.2
-) );
+const linear = (color) => [0, 1, 2].map((channel) => Math.pow((color?.[channel] ?? 0) / 255, 2.2));
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
@@ -345,81 +331,63 @@ sketch.draw( () => {
 
   const dunes = {
     ...defaults.dunes,
-    ...o.dunes
+    ...o.dunes,
   };
   const wind = {
     ...defaults.wind,
-    ...o.wind
+    ...o.wind,
   };
   const sun = {
     ...defaults.sun,
-    ...o.sun
+    ...o.sun,
   };
   const sky = {
     ...defaults.sky,
-    ...o.sky
+    ...o.sky,
   };
   const sand = {
     ...defaults.sand,
-    ...o.sand
+    ...o.sand,
   };
   const camera = {
     ...defaults.camera,
-    ...o.camera
+    ...o.camera,
   };
   const quality = {
     ...defaults.quality,
-    ...o.quality
+    ...o.quality,
   };
 
   const phase = animation.progression;
   const angle = animation.angle;
 
   // The wind blows along +x. The camera's heading is measured from it.
-  const swayCycles = Math.round( camera.swayCycles );
-  const yaw = radians( camera.heading ) + radians( camera.sway ) * Math.sin( angle * swayCycles );
-  const pitch = radians( camera.pitch ) + radians( camera.sway ) * 0.4 * Math.sin( angle * swayCycles + 1.1 );
+  const swayCycles = Math.round(camera.swayCycles);
+  const yaw = radians(camera.heading) + radians(camera.sway) * Math.sin(angle * swayCycles);
+  const pitch = radians(camera.pitch) + radians(camera.sway) * 0.4 * Math.sin(angle * swayCycles + 1.1);
 
-  const cp = Math.cos( pitch );
-  const sp = Math.sin( pitch );
-  const forward = [
-    Math.cos( yaw ) * cp,
-    sp,
-    Math.sin( yaw ) * cp
-  ];
-  const right = [
-    Math.sin( yaw ),
-    0,
-    -Math.cos( yaw )
-  ];
-  const up = [
-    -Math.cos( yaw ) * sp,
-    cp,
-    -Math.sin( yaw ) * sp
-  ];
+  const cp = Math.cos(pitch);
+  const sp = Math.sin(pitch);
+  const forward = [Math.cos(yaw) * cp, sp, Math.sin(yaw) * cp];
+  const right = [Math.sin(yaw), 0, -Math.cos(yaw)];
+  const up = [-Math.cos(yaw) * sp, cp, -Math.sin(yaw) * sp];
 
-  const elevation = radians( sun.elevation );
-  const azimuth = radians( sun.azimuth );
+  const elevation = radians(sun.elevation);
+  const azimuth = radians(sun.azimuth);
   const sunDir = [
-    Math.cos( azimuth ) * Math.cos( elevation ),
-    Math.sin( elevation ),
-    Math.sin( azimuth ) * Math.cos( elevation )
+    Math.cos(azimuth) * Math.cos(elevation),
+    Math.sin(elevation),
+    Math.sin(azimuth) * Math.cos(elevation),
   ];
-  const sunSharpness = Math.log( 0.5 ) / Math.log( Math.cos( radians( Math.max(
-    sun.size,
-    0.2
-  ) ) ) );
+  const sunSharpness = Math.log(0.5) / Math.log(Math.cos(radians(Math.max(sun.size, 0.2))));
 
-  renderer.render( {
+  renderer.render({
     columns: 1,
     rows: 1,
     resolutionScale: quality.renderScale,
     uniforms: {
       uPhase: phase,
-      uLength: Math.max(
-        dunes.length,
-        0.5
-      ),
+      uLength: Math.max(dunes.length, 0.5),
       uHeight: dunes.height,
       uBrink: dunes.brink,
       uSinuosity: dunes.sinuosity,
@@ -429,58 +397,37 @@ sketch.draw( () => {
       uSmallDunes: dunes.smallDunes,
       uRolling: dunes.rolling,
       uVeils: wind.veils,
-      uVeilScale: [
-        wind.veilLength > 0 ? 1 / wind.veilLength : 1,
-        wind.veilWidth > 0 ? 1 / wind.veilWidth : 1
-      ],
+      uVeilScale: [wind.veilLength > 0 ? 1 / wind.veilLength : 1, wind.veilWidth > 0 ? 1 / wind.veilWidth : 1],
       uVeilSharpness: wind.veilSharpness,
-      uVeilScroll: Math.round( wind.speed ) * PERIOD * phase,
-      uVeilShear: Math.round( wind.gusts ) * phase,
+      uVeilScroll: Math.round(wind.speed) * PERIOD * phase,
+      uVeilShear: Math.round(wind.gusts) * phase,
       uPlume: wind.plume,
       uPlumeLength: wind.plumeLength,
       uRipples: wind.ripples,
-      uRippleLength: Math.max(
-        wind.rippleLength,
-        0.01
-      ),
-      uRipplePhase: Math.round( wind.rippleSpeed ) * phase,
+      uRippleLength: Math.max(wind.rippleLength, 0.01),
+      uRipplePhase: Math.round(wind.rippleSpeed) * phase,
       uSunDir: sunDir,
-      uSunColor: linear( sun.color ),
+      uSunColor: linear(sun.color),
       uSunPower: sun.power,
       uSunSharpness: sunSharpness,
       uShadowSoftness: sun.shadowSoftness,
-      uShadowSteps: Math.max(
-        4,
-        Math.min(
-          MAX_SHADOW_STEPS,
-          Math.round( quality.shadowSteps )
-        )
-      ),
-      uZenith: linear( sky.zenith ),
-      uHorizon: linear( sky.horizon ),
+      uShadowSteps: Math.max(4, Math.min(MAX_SHADOW_STEPS, Math.round(quality.shadowSteps))),
+      uZenith: linear(sky.zenith),
+      uHorizon: linear(sky.horizon),
       uSkyLight: sky.light,
-      uSand: linear( sand.color ),
-      uDust: linear( sand.dust ),
+      uSand: linear(sand.color),
+      uDust: linear(sand.dust),
       uGrain: sand.grain,
       uHaze: sand.haze,
       uExposure: sand.exposure,
-      uCamPlace: [
-        camera.along,
-        camera.across
-      ],
+      uCamPlace: [camera.along, camera.across],
       uCamHeight: camera.height,
       uRight: right,
       uUp: up,
       uForward: forward,
-      uFocal: 0.5 / Math.tan( radians( camera.fieldOfView ) / 2 ),
-      uSteps: Math.max(
-        16,
-        Math.min(
-          MAX_STEPS,
-          Math.round( quality.steps )
-        )
-      ),
-      uFar: camera.far
-    }
-  } );
-} );
+      uFocal: 0.5 / Math.tan(radians(camera.fieldOfView) / 2),
+      uSteps: Math.max(16, Math.min(MAX_STEPS, Math.round(quality.steps))),
+      uFar: camera.far,
+    },
+  });
+});

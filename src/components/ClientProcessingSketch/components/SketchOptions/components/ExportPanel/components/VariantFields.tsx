@@ -1,15 +1,8 @@
 "use client";
 
-import React from "react";
 import clsx from "clsx";
-import {
-  framerateOptionsFor,
-  type ExportSize,
-  type ExportVariant
-} from "@/lib/export/variants";
-import type {
-  RecordingFormat
-} from "@/engines/recording";
+import { framerateOptionsFor, type ExportSize, type ExportVariant } from "@/lib/export/variants";
+import type { RecordingFormat } from "@/engines/recording";
 import ExportSizeSelect from "./ExportSizeSelect";
 
 /**
@@ -23,55 +16,55 @@ import ExportSizeSelect from "./ExportSizeSelect";
 type OutputChoice = {
   value: string;
   label: string;
-  kind: ExportVariant[ "kind" ];
+  kind: ExportVariant["kind"];
   format?: RecordingFormat;
-  frameCount?: ExportVariant[ "frameCount" ];
+  frameCount?: ExportVariant["frameCount"];
 };
 
-function outputChoices( supportedFormats: RecordingFormat[] ): OutputChoice[] {
+function outputChoices(supportedFormats: RecordingFormat[]): OutputChoice[] {
   return [
-    ...supportedFormats.map( ( format ) => ( {
-      value: `video:${ format }`,
+    ...supportedFormats.map((format) => ({
+      value: `video:${format}`,
       label: format,
       kind: "video" as const,
-      format
-    } ) ),
+      format,
+    })),
     {
       value: "image",
       label: "png (still)",
-      kind: "image" as const
+      kind: "image" as const,
     },
     {
       value: "frames:10",
       label: "png × 10",
       kind: "frames" as const,
-      frameCount: 10
+      frameCount: 10,
     },
     {
       value: "frames:20",
       label: "png × 20",
       kind: "frames" as const,
-      frameCount: 20
+      frameCount: 20,
     },
     {
       value: "frames:all",
       label: "png × all",
       kind: "frames" as const,
-      frameCount: "all" as const
-    }
+      frameCount: "all" as const,
+    },
   ];
 }
 
-function currentChoiceValue( variant: ExportVariant ): string {
-  if ( variant.kind === "image" ) {
+function currentChoiceValue(variant: ExportVariant): string {
+  if (variant.kind === "image") {
     return "image";
   }
 
-  if ( variant.kind === "frames" ) {
-    return `frames:${ variant.frameCount }`;
+  if (variant.kind === "frames") {
+    return `frames:${variant.frameCount}`;
   }
 
-  return `video:${ variant.format }`;
+  return `video:${variant.format}`;
 }
 
 export const SELECT_CLASS =
@@ -93,170 +86,178 @@ export function NotApplicable() {
 export type VariantFieldProps = {
   variant: ExportVariant;
   running: boolean;
-  onPatch: ( patch: Partial<ExportVariant> ) => void;
+  onPatch: (patch: Partial<ExportVariant>) => void;
 };
 
-export function VariantName( {
+export function VariantName({
   variant,
   running,
   onPatch,
-  className
+  className,
 }: VariantFieldProps & {
   className?: string;
-} ) {
+}) {
   return (
     <input
-      value={ variant.name }
-      disabled={ running }
+      value={variant.name}
+      disabled={running}
       aria-label="Variant name"
-      onChange={ ( event ) => onPatch( {
-        name: event.target.value
-      } ) }
-      className={ clsx(
+      onChange={(event) =>
+        onPatch({
+          name: event.target.value,
+        })
+      }
+      className={clsx(
         "w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 font-medium text-foreground transition-colors hover:border-theme focus:border-theme focus:outline-hidden disabled:opacity-60",
-        className ?? "text-[11.5px]"
-      ) }
+        className ?? "text-[11.5px]",
+      )}
     />
   );
 }
 
-export function VariantSize( {
+export function VariantSize({
   variant,
   running,
   onPatch,
   nativeSize,
-  mixedSizes
+  mixedSizes,
 }: VariantFieldProps & {
   nativeSize: ExportSize;
   mixedSizes: boolean;
-} ) {
+}) {
   return (
     <ExportSizeSelect
-      value={ variant.size }
-      disabled={ running }
-      nativeSize={ nativeSize }
-      mixedSizes={ mixedSizes }
-      sizeStrategy={ variant.sizeStrategy }
-      onStrategyChange={ ( sizeStrategy ) => onPatch( {
-        sizeStrategy
-      } ) }
-      onChange={ ( size ) => onPatch( {
-        size
-      } ) }
+      value={variant.size}
+      disabled={running}
+      nativeSize={nativeSize}
+      mixedSizes={mixedSizes}
+      sizeStrategy={variant.sizeStrategy}
+      onStrategyChange={(sizeStrategy) =>
+        onPatch({
+          sizeStrategy,
+        })
+      }
+      onChange={(size) =>
+        onPatch({
+          size,
+        })
+      }
     />
   );
 }
 
-export function VariantOutput( {
+export function VariantOutput({
   variant,
   running,
   onPatch,
-  supportedFormats
+  supportedFormats,
 }: VariantFieldProps & {
   supportedFormats: RecordingFormat[];
-} ) {
-  const choices = outputChoices( supportedFormats );
+}) {
+  const choices = outputChoices(supportedFormats);
 
   return (
     <select
-      value={ currentChoiceValue( variant ) }
-      disabled={ running }
+      value={currentChoiceValue(variant)}
+      disabled={running}
       aria-label="Output file"
-      onChange={ ( event ) => {
-        const choice = choices.find( ( entry ) => entry.value === event.target.value );
+      onChange={(event) => {
+        const choice = choices.find((entry) => entry.value === event.target.value);
 
-        if ( !choice ) {
+        if (!choice) {
           return;
         }
 
-        onPatch( {
+        onPatch({
           kind: choice.kind,
-          ...( choice.format ? {
-            format: choice.format
-          } : {} ),
-          ...( choice.frameCount !== undefined ? {
-            frameCount: choice.frameCount
-          } : {} )
-        } );
-      } }
-      className={ clsx(
-        SELECT_CLASS,
-        "font-mono"
-      ) }
+          ...(choice.format
+            ? {
+                format: choice.format,
+              }
+            : {}),
+          ...(choice.frameCount !== undefined
+            ? {
+                frameCount: choice.frameCount,
+              }
+            : {}),
+        });
+      }}
+      className={clsx(SELECT_CLASS, "font-mono")}
     >
-      {choices.map( ( choice ) => (
-        <option key={ choice.value } value={ choice.value }>
+      {choices.map((choice) => (
+        <option key={choice.value} value={choice.value}>
           {choice.label}
         </option>
-      ) )}
+      ))}
     </select>
   );
 }
 
-export function VariantRate( {
+export function VariantRate({
   variant,
   running,
   onPatch,
-  nativeFramerate
+  nativeFramerate,
 }: VariantFieldProps & {
   nativeFramerate: number;
-} ) {
-  if ( variant.kind !== "video" ) {
+}) {
+  if (variant.kind !== "video") {
     return <NotApplicable />;
   }
 
-  const framerates = framerateOptionsFor( nativeFramerate );
-  const effectiveFramerate = Math.min(
-    variant.framerate ?? nativeFramerate,
-    nativeFramerate
-  );
+  const framerates = framerateOptionsFor(nativeFramerate);
+  const effectiveFramerate = Math.min(variant.framerate ?? nativeFramerate, nativeFramerate);
 
   return (
     <select
-      value={ String( effectiveFramerate ) }
-      disabled={ running }
+      value={String(effectiveFramerate)}
+      disabled={running}
       aria-label="Frame rate"
-      onChange={ ( event ) => {
-        const rate = Number( event.target.value );
+      onChange={(event) => {
+        const rate = Number(event.target.value);
 
         // Choosing the sketch's own rate means following it, not pinning a
         // number that happens to match today — so a later change to the sketch
         // still carries the variant with it.
-        onPatch( {
-          framerate: rate === nativeFramerate ? null : rate
-        } );
-      } }
-      className={ SELECT_CLASS }
-      title={ `The sketch renders at ${ nativeFramerate } fps` }
+        onPatch({
+          framerate: rate === nativeFramerate ? null : rate,
+        });
+      }}
+      className={SELECT_CLASS}
+      title={`The sketch renders at ${nativeFramerate} fps`}
     >
-      {framerates.map( ( rate ) => (
-        <option key={ rate } value={ rate }>{rate}</option>
-      ) )}
+      {framerates.map((rate) => (
+        <option key={rate} value={rate}>
+          {rate}
+        </option>
+      ))}
     </select>
   );
 }
 
-export function VariantSlides( {
+export function VariantSlides({
   variant,
   running,
   onPatch,
-  slideCount
+  slideCount,
 }: VariantFieldProps & {
   slideCount: number;
-} ) {
-  if ( slideCount === 0 ) {
+}) {
+  if (slideCount === 0) {
     return <NotApplicable />;
   }
 
   return (
     <select
-      value={ Array.isArray( variant.slides ) ? "all" : variant.slides }
-      disabled={ running }
+      value={Array.isArray(variant.slides) ? "all" : variant.slides}
+      disabled={running}
       aria-label="Slides"
-      onChange={ ( event ) => onPatch( {
-        slides: event.target.value as ExportVariant[ "slides" ]
-      } ) }
-      className={ SELECT_CLASS }
+      onChange={(event) =>
+        onPatch({
+          slides: event.target.value as ExportVariant["slides"],
+        })
+      }
+      className={SELECT_CLASS}
     >
       <option value="current">Current</option>
       <option value="all">All {slideCount}</option>
@@ -268,29 +269,28 @@ export function VariantSlides( {
  * What the variant hands back: a `.zip`, one file, or — for several slides of
  * video — a choice between the two.
  */
-export function VariantDelivery( {
+export function VariantDelivery({
   variant,
   running,
   onPatch,
   slideSpan,
-  align
+  align,
 }: VariantFieldProps & {
   slideSpan: number;
   align?: "right";
-} ) {
-  if ( slideSpan > 1 && variant.kind === "video" ) {
+}) {
+  if (slideSpan > 1 && variant.kind === "video") {
     return (
       <select
-        value={ variant.delivery }
-        disabled={ running }
+        value={variant.delivery}
+        disabled={running}
         aria-label="Delivery"
-        onChange={ ( event ) => onPatch( {
-          delivery: event.target.value as ExportVariant[ "delivery" ]
-        } ) }
-        className={ clsx(
-          SELECT_CLASS,
-          align === "right" && "text-right"
-        ) }
+        onChange={(event) =>
+          onPatch({
+            delivery: event.target.value as ExportVariant["delivery"],
+          })
+        }
+        className={clsx(SELECT_CLASS, align === "right" && "text-right")}
       >
         <option value="separate">.zip</option>
         <option value="combined">one {variant.format}</option>

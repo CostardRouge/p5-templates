@@ -7,46 +7,42 @@ export const formValues = {
   center: true,
   clip: false,
   fill: false,
-  backgroundColor: [
-    246,
-    235,
-    225
-  ]
+  backgroundColor: [246, 235, 225],
 };
 
 export const formConfiguration: Record<string, any> = {
   images: {
     component: "images-stack",
-    label: "Images"
+    label: "Images",
   },
   margin: {
     label: "Image margin",
     component: "slider",
     min: 0,
     max: 0.45,
-    step: 0.005
+    step: 0.005,
   },
   scale: {
     label: "Scale",
     component: "slider",
     min: 0.1,
     max: 4,
-    step: 0.1
+    step: 0.1,
   },
   center: {
     label: "Center",
-    component: "checkbox"
+    component: "checkbox",
   },
   clip: {
     label: "Clip",
-    component: "checkbox"
+    component: "checkbox",
   },
   fill: {
     label: "Fill",
-    component: "checkbox"
+    component: "checkbox",
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

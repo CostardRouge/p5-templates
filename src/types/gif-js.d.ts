@@ -21,14 +21,11 @@ declare module "gif.js" {
   type GifEvent = "start" | "progress" | "finished" | "abort";
 
   export default class GIF {
-    constructor( options?: GifOptions );
-    addFrame(
-      image: CanvasImageSource | CanvasRenderingContext2D,
-      options?: AddFrameOptions,
-    ): void;
-    on( event: "progress", handler: ( progress: number ) => void ): void;
-    on( event: "finished", handler: ( blob: Blob ) => void ): void;
-    on( event: Exclude<GifEvent, "progress" | "finished">, handler: () => void ): void;
+    constructor(options?: GifOptions);
+    addFrame(image: CanvasImageSource | CanvasRenderingContext2D, options?: AddFrameOptions): void;
+    on(event: "progress", handler: (progress: number) => void): void;
+    on(event: "finished", handler: (blob: Blob) => void): void;
+    on(event: Exclude<GifEvent, "progress" | "finished">, handler: () => void): void;
     render(): void;
     abort(): void;
   }

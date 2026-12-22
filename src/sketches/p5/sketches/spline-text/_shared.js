@@ -1,15 +1,9 @@
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
+import { getP5 } from "@/p5/utils/sketch.js";
 import string from "@/p5/utils/string.js";
 import easing from "@/p5/utils/easing.js";
 import mappers from "@/p5/utils/mappers.js";
 import animation from "@/p5/utils/animation.js";
-import {
-  buildBasePoints,
-  animatePoints,
-  renderSplines
-} from "../splines/_shared.js";
+import { buildBasePoints, animatePoints, renderSplines } from "../splines/_shared.js";
 
 /**
  * Shared engine for the `spline-text` category.
@@ -31,42 +25,32 @@ import {
  * stroke options are all shared with that category instead of reinvented here.
  */
 
-function clamp(
-  value, min, max
-) {
-  return Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
-function resolveFont( name ) {
-  return string.fonts[ name ] ?? string.fonts.sans;
+function resolveFont(name) {
+  return string.fonts[name] ?? string.fonts.sans;
 }
 
 // Base (un-drifted) random layout, rebuilt only when count / seed / canvas size
 // change — same caching trick the splines and neon sketches use for their grids.
 const baseState = {
   points: [],
-  key: ""
+  key: "",
 };
 
-function ensureBasePoints(
-  count, seed
-) {
+function ensureBasePoints(count, seed) {
   const p = getP5();
-  const key = `${ count }-${ seed }-${ p.width }x${ p.height }`;
+  const key = `${count}-${seed}-${p.width}x${p.height}`;
 
-  if ( key !== baseState.key ) {
+  if (key !== baseState.key) {
     baseState.key = key;
-    baseState.points = buildBasePoints( {
+    baseState.points = buildBasePoints({
       count,
       seed,
-      layout: "random"
-    } );
+      layout: "random",
+    });
   }
 
   return baseState.points;
@@ -78,19 +62,14 @@ function ensureBasePoints(
  * glyph by glyph in reading order, so an evenly indexed subsample keeps the
  * left-to-right letter ordering the progressive reveal relies on.
  */
-export function resampleOrdered(
-  points, count
-) {
+export function resampleOrdered(points, count) {
   const n = points.length;
   const out = [];
 
-  for ( let i = 0; i < count; i++ ) {
-    const idx = Math.min(
-      n - 1,
-      Math.floor( i * n / count )
-    );
+  for (let i = 0; i < count; i++) {
+    const idx = Math.min(n - 1, Math.floor((i * n) / count));
 
-    out.push( points[ idx ] );
+    out.push(points[idx]);
   }
 
   return out;
@@ -104,15 +83,7 @@ export function resampleOrdered(
 const TARGET_MEMO_MAX = 64;
 const targetMemo = new Map();
 
-function getTextTargets( {
-  text,
-  font,
-  size,
-  sampleFactor,
-  simplifyThreshold,
-  count,
-  position
-} ) {
+function getTextTargets({ text, font, size, sampleFactor, simplifyThreshold, count, position }) {
   const fontFamily = font?.font?.names?.fontFamily?.en || "unknown";
   const key = [
     text,
@@ -122,41 +93,35 @@ function getTextTargets( {
     sampleFactor,
     simplifyThreshold,
     count,
-    Math.round( position.x ),
-    Math.round( position.y )
-  ].join( "-" );
+    Math.round(position.x),
+    Math.round(position.y),
+  ].join("-");
 
-  const cached = targetMemo.get( key );
+  const cached = targetMemo.get(key);
 
-  if ( cached && cached.length ) {
+  if (cached && cached.length) {
     return cached;
   }
 
-  const raw = string.getTextPoints( {
+  const raw = string.getTextPoints({
     text,
     size,
     font,
     position,
     sampleFactor,
-    simplifyThreshold
-  } );
+    simplifyThreshold,
+  });
 
-  if ( !raw.length ) {
+  if (!raw.length) {
     return [];
   }
 
-  const resampled = resampleOrdered(
-    raw,
-    count
-  );
+  const resampled = resampleOrdered(raw, count);
 
-  targetMemo.set(
-    key,
-    resampled
-  );
+  targetMemo.set(key, resampled);
 
-  if ( targetMemo.size > TARGET_MEMO_MAX ) {
-    targetMemo.delete( targetMemo.keys().next().value );
+  if (targetMemo.size > TARGET_MEMO_MAX) {
+    targetMemo.delete(targetMemo.keys().next().value);
   }
 
   return resampled;
@@ -169,27 +134,22 @@ function getTextTargets( {
  * drift on a seamless noise loop, returning to 0 at the end matches the start,
  * so the loop is seamless.
  */
-export function morphEnvelope(
-  progression, assemble, hold
-) {
-  if ( progression < assemble ) {
+export function morphEnvelope(progression, assemble, hold) {
+  if (progression < assemble) {
     return assemble <= 0 ? 1 : progression / assemble;
   }
 
-  if ( progression < assemble + hold ) {
+  if (progression < assemble + hold) {
     return 1;
   }
 
   const dissolve = 1 - assemble - hold;
 
-  if ( dissolve <= 0 ) {
+  if (dissolve <= 0) {
     return 1;
   }
 
-  return Math.max(
-    0,
-    1 - ( progression - assemble - hold ) / dissolve
-  );
+  return Math.max(0, 1 - (progression - assemble - hold) / dissolve);
 }
 
 /**
@@ -198,46 +158,40 @@ export function morphEnvelope(
  * global 1 every point is 1, and a point with a smaller key (further left)
  * finishes first — the handwriting reveal.
  */
-export function staggeredProgress(
-  global, key, spread
-) {
-  if ( spread <= 0 ) {
+export function staggeredProgress(global, key, spread) {
+  if (spread <= 0) {
     return global;
   }
 
   const start = key * spread;
   const span = 1 - spread;
 
-  return clamp(
-    ( global - start ) / span,
-    0,
-    1
-  );
+  return clamp((global - start) / span, 0, 1);
 }
 
 // Normalised x of each target (0 = leftmost, 1 = rightmost) → the reveal order
 // for the progressive mode, so the word is written left to right.
-function staggerKeys( targets ) {
-  if ( targets.length === 0 ) {
+function staggerKeys(targets) {
+  if (targets.length === 0) {
     return [];
   }
 
   let min = Infinity;
   let max = -Infinity;
 
-  for ( const target of targets ) {
-    if ( target.x < min ) {
+  for (const target of targets) {
+    if (target.x < min) {
       min = target.x;
     }
 
-    if ( target.x > max ) {
+    if (target.x > max) {
       max = target.x;
     }
   }
 
   const span = max - min || 1;
 
-  return targets.map( ( target ) => ( target.x - min ) / span );
+  return targets.map((target) => (target.x - min) / span);
 }
 
 /**
@@ -246,61 +200,32 @@ function staggerKeys( targets ) {
  * sit on top of each other. Optionally fades in with the morph so the word only
  * appears as the spline gathers onto it, and can be hidden entirely.
  */
-function drawText( {
-  text,
-  font,
-  size,
-  position,
-  cfg,
-  envelope
-} ) {
-  if ( !font?.font || !text.length ) {
+function drawText({ text, font, size, position, cfg, envelope }) {
+  if (!font?.font || !text.length) {
     return;
   }
 
   const p = getP5();
-  const color = cfg.color ?? [
-    255,
-    255,
-    255,
-    90
-  ];
-  const alpha = ( color[ 3 ] ?? 255 ) * ( cfg.fade ? envelope : 1 );
+  const color = cfg.color ?? [255, 255, 255, 90];
+  const alpha = (color[3] ?? 255) * (cfg.fade ? envelope : 1);
 
-  if ( alpha <= 0 ) {
+  if (alpha <= 0) {
     return;
   }
 
   // Match getTextPoints: offset so the glyph bounding-box centre lands on
   // `position` (textToPoints/textBounds share the same metrics).
-  const bounds = font.textBounds(
-    text,
-    0,
-    0,
-    size
-  );
+  const bounds = font.textBounds(text, 0, 0, size);
   const cx = bounds.x + bounds.w / 2;
   const cy = bounds.y + bounds.h / 2;
 
   p.push();
   p.noStroke();
-  p.fill(
-    color[ 0 ],
-    color[ 1 ],
-    color[ 2 ],
-    alpha
-  );
-  p.textFont( font );
-  p.textSize( size );
-  p.textAlign(
-    p.LEFT,
-    p.BASELINE
-  );
-  p.text(
-    text,
-    position.x - cx,
-    position.y - cy
-  );
+  p.fill(color[0], color[1], color[2], alpha);
+  p.textFont(font);
+  p.textSize(size);
+  p.textAlign(p.LEFT, p.BASELINE);
+  p.text(text, position.x - cx, position.y - cy);
   p.pop();
 }
 
@@ -318,60 +243,54 @@ const detailState = {
   structural: null,
   prev: null,
   next: null,
-  t: null
+  t: null,
 };
 
-export function ensureDetailMap(
-  count, detail
-) {
-  const key = `${ count }|${ detail }`;
+export function ensureDetailMap(count, detail) {
+  const key = `${count}|${detail}`;
 
-  if ( key === detailState.key ) {
+  if (key === detailState.key) {
     return detailState;
   }
 
   // How many points stay structural off the word (always at least the two
   // endpoints, at most every point — in which case nothing collapses).
-  const kept = clamp(
-    Math.round( count * detail ),
-    2,
-    count
-  );
-  const structural = new Uint8Array( count );
+  const kept = clamp(Math.round(count * detail), 2, count);
+  const structural = new Uint8Array(count);
 
-  for ( let s = 0; s < kept; s++ ) {
-    structural[ Math.round( s * ( count - 1 ) / ( kept - 1 ) ) ] = 1;
+  for (let s = 0; s < kept; s++) {
+    structural[Math.round((s * (count - 1)) / (kept - 1))] = 1;
   }
 
-  structural[ 0 ] = 1;
-  structural[ count - 1 ] = 1;
+  structural[0] = 1;
+  structural[count - 1] = 1;
 
   // For every point: the nearest structural index at or before it, the nearest at
   // or after it, and where it sits between the two (so fillers land on the chord).
-  const prev = new Int32Array( count );
-  const next = new Int32Array( count );
-  const t = new Float32Array( count );
+  const prev = new Int32Array(count);
+  const next = new Int32Array(count);
+  const t = new Float32Array(count);
 
-  for ( let i = 0, last = 0; i < count; i++ ) {
-    if ( structural[ i ] ) {
+  for (let i = 0, last = 0; i < count; i++) {
+    if (structural[i]) {
       last = i;
     }
 
-    prev[ i ] = last;
+    prev[i] = last;
   }
 
-  for ( let i = count - 1, upcoming = count - 1; i >= 0; i-- ) {
-    if ( structural[ i ] ) {
+  for (let i = count - 1, upcoming = count - 1; i >= 0; i--) {
+    if (structural[i]) {
       upcoming = i;
     }
 
-    next[ i ] = upcoming;
+    next[i] = upcoming;
   }
 
-  for ( let i = 0; i < count; i++ ) {
-    const span = next[ i ] - prev[ i ];
+  for (let i = 0; i < count; i++) {
+    const span = next[i] - prev[i];
 
-    t[ i ] = span > 0 ? ( i - prev[ i ] ) / span : 0;
+    t[i] = span > 0 ? (i - prev[i]) / span : 0;
   }
 
   detailState.key = key;
@@ -389,32 +308,20 @@ export function ensureDetailMap(
  * a map from `ensureDetailMap`. Returns a new point list; structural points pass
  * through unchanged so the curve keeps its overall shape and never pops.
  */
-export function applyTravelDetail(
-  points, map, amount
-) {
-  if ( amount <= 0 ) {
+export function applyTravelDetail(points, map, amount) {
+  if (amount <= 0) {
     return points;
   }
 
-  return points.map( (
-    point, i
-  ) => {
-    if ( map.structural[ i ] ) {
+  return points.map((point, i) => {
+    if (map.structural[i]) {
       return point;
     }
 
-    const chord = mappers.lerpVector(
-      points[ map.prev[ i ] ],
-      points[ map.next[ i ] ],
-      map.t[ i ]
-    );
+    const chord = mappers.lerpVector(points[map.prev[i]], points[map.next[i]], map.t[i]);
 
-    return mappers.lerpVector(
-      point,
-      chord,
-      amount
-    );
-  } );
+    return mappers.lerpVector(point, chord, amount);
+  });
 }
 
 /**
@@ -422,151 +329,89 @@ export function applyTravelDetail(
  * object. Both category variants (instant / progressive defaults) call this so
  * they share exactly the same behaviour and only differ by their form defaults.
  */
-export function renderSplineText( o = {} ) {
+export function renderSplineText(o = {}) {
   const p = getP5();
   const pointsCfg = o.points ?? {};
   const textCfg = o.text ?? {};
   const morphCfg = o.morph ?? {};
 
-  const count = Math.max(
-    3,
-    Math.round( pointsCfg.count ?? 55 )
-  );
+  const count = Math.max(3, Math.round(pointsCfg.count ?? 55));
   const seed = pointsCfg.seed ?? 7;
 
   // 1. Random anchors: a seeded layout drifting on a noise loop.
-  const base = ensureBasePoints(
-    count,
-    seed
-  );
-  const anchors = animatePoints(
-    base,
-    {
-      motion: pointsCfg.motion ?? 0.08,
-      speed: pointsCfg.speed ?? 1,
-      seed,
-      angle: animation.angle
-    }
-  );
+  const base = ensureBasePoints(count, seed);
+  const anchors = animatePoints(base, {
+    motion: pointsCfg.motion ?? 0.08,
+    speed: pointsCfg.speed ?? 1,
+    seed,
+    angle: animation.angle,
+  });
 
   // 2. Text targets: the glyph outline resampled to `count` ordered points.
-  const position = p.createVector(
-    p.width / 2,
-    p.height / 2
-  );
-  const font = resolveFont( textCfg.font );
-  const size = ( textCfg.size ?? 0.2 ) * Math.min(
-    p.width,
-    p.height
-  );
-  const text = ( textCfg.value ?? "" ).toString();
+  const position = p.createVector(p.width / 2, p.height / 2);
+  const font = resolveFont(textCfg.font);
+  const size = (textCfg.size ?? 0.2) * Math.min(p.width, p.height);
+  const text = (textCfg.value ?? "").toString();
   const targets = text.trim().length
-    ? getTextTargets( {
-      text,
-      font,
-      size,
-      sampleFactor: textCfg.sampleFactor ?? 0.2,
-      simplifyThreshold: textCfg.simplifyThreshold ?? 0,
-      count,
-      position
-    } )
+    ? getTextTargets({
+        text,
+        font,
+        size,
+        sampleFactor: textCfg.sampleFactor ?? 0.2,
+        simplifyThreshold: textCfg.simplifyThreshold ?? 0,
+        count,
+        position,
+      })
     : [];
 
   // 3. Morph: a loop-wide envelope, optionally staggered per point.
-  const assemble = clamp(
-    morphCfg.assemble ?? 0.35,
-    0,
-    1
-  );
-  const hold = clamp(
-    morphCfg.hold ?? 0.2,
-    0,
-    Math.max(
-      0,
-      1 - assemble
-    )
-  );
-  const envelope = morphEnvelope(
-    animation.progression,
-    assemble,
-    hold
-  );
-  const easeFn = easing[ morphCfg.easing ] ?? easing.easeInOutCubic;
-  const spread = morphCfg.mode === "progressive"
-    ? clamp(
-      morphCfg.spread ?? 0.6,
-      0,
-      0.95
-    )
-    : 0;
-  const keys = spread > 0 ? staggerKeys( targets ) : null;
+  const assemble = clamp(morphCfg.assemble ?? 0.35, 0, 1);
+  const hold = clamp(morphCfg.hold ?? 0.2, 0, Math.max(0, 1 - assemble));
+  const envelope = morphEnvelope(animation.progression, assemble, hold);
+  const easeFn = easing[morphCfg.easing] ?? easing.easeInOutCubic;
+  const spread = morphCfg.mode === "progressive" ? clamp(morphCfg.spread ?? 0.6, 0, 0.95) : 0;
+  const keys = spread > 0 ? staggerKeys(targets) : null;
 
-  let current = anchors.map( (
-    anchor, index
-  ) => {
-    const target = targets[ index ];
+  let current = anchors.map((anchor, index) => {
+    const target = targets[index];
 
-    if ( !target ) {
+    if (!target) {
       return anchor;
     }
 
-    const progress = easeFn( staggeredProgress(
-      envelope,
-      keys ? keys[ index ] : 0,
-      spread
-    ) );
+    const progress = easeFn(staggeredProgress(envelope, keys ? keys[index] : 0, spread));
 
-    return mappers.lerpVector(
-      anchor,
-      target,
-      progress
-    );
-  } );
+    return mappers.lerpVector(anchor, target, progress);
+  });
 
   // Declutter the cloud: `travelDetail` is the fraction of points kept away from
   // the word (1 = the full, busy cloud; small = a clean, sparse strand). The word
   // is always traced at full detail — `envelope` is 1 there, so the simplification
   // (driven by 1 − envelope) fades fully out as the spline gathers onto the glyph.
-  const detail = clamp(
-    pointsCfg.travelDetail ?? 0.2,
-    0,
-    1
-  );
+  const detail = clamp(pointsCfg.travelDetail ?? 0.2, 0, 1);
 
-  if ( detail < 1 && count > 2 ) {
-    current = applyTravelDetail(
-      current,
-      ensureDetailMap(
-        count,
-        detail
-      ),
-      1 - envelope
-    );
+  if (detail < 1 && count > 2) {
+    current = applyTravelDetail(current, ensureDetailMap(count, detail), 1 - envelope);
   }
 
   // 4. The literal word underneath (optional / fades with the morph).
-  if ( textCfg.visible ?? true ) {
-    drawText( {
+  if (textCfg.visible ?? true) {
+    drawText({
       text,
       font,
       size,
       position,
       cfg: textCfg,
-      envelope
-    } );
+      envelope,
+    });
   }
 
   // 5. The spline itself, with the shared neon look.
-  if ( current.length >= 2 ) {
-    renderSplines(
-      [
-        current
-      ],
-      {
-        curve: o.curve ?? {},
-        stroke: o.stroke ?? {},
-        overlay: o.overlay ?? {}
-      }
-    );
+  if (current.length >= 2) {
+    renderSplines([current], {
+      curve: o.curve ?? {},
+      stroke: o.stroke ?? {},
+      overlay: o.overlay ?? {},
+    });
   }
 }

@@ -25,53 +25,35 @@
 // in pixels and the callers convert to cells through `pixelsPerCell`.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import {
-  MAX_OFFSET
-} from "./_mesh.js";
+import { MAX_OFFSET } from "./_mesh.js";
 
 const INF = 1e20;
 const TAU = Math.PI * 2;
 
-function clamp(
-  value, min, max
-) {
-  return Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
 /** 1 where the pixel under ( u, v ) is lit, 0 elsewhere or off the sheet. */
-export function inkAt(
-  mask, u, v
-) {
-  if ( u < 0 || u >= 1 || v < 0 || v >= 1 ) {
+export function inkAt(mask, u, v) {
+  if (u < 0 || u >= 1 || v < 0 || v >= 1) {
     return 0;
   }
 
-  return mask.data[ ( ( v * mask.h ) | 0 ) * mask.w + ( ( u * mask.w ) | 0 ) ] > 127 ? 1 : 0;
+  return mask.data[((v * mask.h) | 0) * mask.w + ((u * mask.w) | 0)] > 127 ? 1 : 0;
 }
 
 /**
  * Fraction of eight samples on a circle of radius `r` (sheet-height units)
  * that are on the ink: 1 deep inside a stroke, 0 well outside.
  */
-export function ringInside(
-  mask, u, v, r, aspect
-) {
+export function ringInside(mask, u, v, r, aspect) {
   let inside = 0;
 
-  for ( let k = 0; k < 8; k++ ) {
-    const a = ( k * Math.PI ) / 4;
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4;
 
-    inside += inkAt(
-      mask,
-      u + ( Math.cos( a ) * r ) / aspect,
-      v + Math.sin( a ) * r
-    );
+    inside += inkAt(mask, u + (Math.cos(a) * r) / aspect, v + Math.sin(a) * r);
   }
 
   return inside / 8;
@@ -83,119 +65,91 @@ export function ringInside(
  * outline reads a fraction rather than a bit. That fraction is what sizes a
  * halftone dot.
  */
-export function coverageAt(
-  mask, u, v, ru, rv, samples = 4
-) {
-  const s = Math.max(
-    1,
-    Math.round( samples )
-  );
+export function coverageAt(mask, u, v, ru, rv, samples = 4) {
+  const s = Math.max(1, Math.round(samples));
   let lit = 0;
 
-  for ( let j = 0; j < s; j++ ) {
-    const fv = ( ( j + 0.5 ) / s - 0.5 ) * 2 * rv;
+  for (let j = 0; j < s; j++) {
+    const fv = ((j + 0.5) / s - 0.5) * 2 * rv;
 
-    for ( let i = 0; i < s; i++ ) {
-      const fu = ( ( i + 0.5 ) / s - 0.5 ) * 2 * ru;
+    for (let i = 0; i < s; i++) {
+      const fu = ((i + 0.5) / s - 0.5) * 2 * ru;
 
-      lit += inkAt(
-        mask,
-        u + fu,
-        v + fv
-      );
+      lit += inkAt(mask, u + fu, v + fv);
     }
   }
 
-  return lit / ( s * s );
+  return lit / (s * s);
 }
 
 // Felzenszwalb & Huttenlocher's 1D squared-distance transform of a sampled
 // function: `f[q]` is 0 at a seed and INF elsewhere, `d[q]` comes out as the
 // squared distance to the nearest seed. `v` / `z` are integer / float scratch
 // of length n and n + 1.
-function edt1d(
-  f, n, d, v, z
-) {
+function edt1d(f, n, d, v, z) {
   let k = 0;
 
-  v[ 0 ] = 0;
-  z[ 0 ] = -INF;
-  z[ 1 ] = INF;
+  v[0] = 0;
+  z[0] = -INF;
+  z[1] = INF;
 
-  for ( let q = 1; q < n; q++ ) {
-    let s = ( ( f[ q ] + q * q ) - ( f[ v[ k ] ] + v[ k ] * v[ k ] ) ) / ( 2 * q - 2 * v[ k ] );
+  for (let q = 1; q < n; q++) {
+    let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
 
-    while ( s <= z[ k ] ) {
+    while (s <= z[k]) {
       k--;
-      s = ( ( f[ q ] + q * q ) - ( f[ v[ k ] ] + v[ k ] * v[ k ] ) ) / ( 2 * q - 2 * v[ k ] );
+      s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
     }
 
     k++;
-    v[ k ] = q;
-    z[ k ] = s;
-    z[ k + 1 ] = INF;
+    v[k] = q;
+    z[k] = s;
+    z[k + 1] = INF;
   }
 
   k = 0;
 
-  for ( let q = 0; q < n; q++ ) {
-    while ( z[ k + 1 ] < q ) {
+  for (let q = 0; q < n; q++) {
+    while (z[k + 1] < q) {
       k++;
     }
 
-    d[ q ] = ( q - v[ k ] ) * ( q - v[ k ] ) + f[ v[ k ] ];
+    d[q] = (q - v[k]) * (q - v[k]) + f[v[k]];
   }
 }
 
 // Squared distance from every pixel to the nearest seed, in place over
 // `grid` (w × h, 0 at a seed, INF elsewhere). Rows first, then columns.
-function edt2d(
-  grid, w, h
-) {
-  const n = Math.max(
-    w,
-    h
-  );
-  const f = new Float64Array( n );
-  const d = new Float64Array( n );
-  const v = new Int32Array( n );
-  const z = new Float64Array( n + 1 );
+function edt2d(grid, w, h) {
+  const n = Math.max(w, h);
+  const f = new Float64Array(n);
+  const d = new Float64Array(n);
+  const v = new Int32Array(n);
+  const z = new Float64Array(n + 1);
 
-  for ( let y = 0; y < h; y++ ) {
+  for (let y = 0; y < h; y++) {
     const row = y * w;
 
-    for ( let x = 0; x < w; x++ ) {
-      f[ x ] = grid[ row + x ];
+    for (let x = 0; x < w; x++) {
+      f[x] = grid[row + x];
     }
 
-    edt1d(
-      f,
-      w,
-      d,
-      v,
-      z
-    );
+    edt1d(f, w, d, v, z);
 
-    for ( let x = 0; x < w; x++ ) {
-      grid[ row + x ] = d[ x ];
+    for (let x = 0; x < w; x++) {
+      grid[row + x] = d[x];
     }
   }
 
-  for ( let x = 0; x < w; x++ ) {
-    for ( let y = 0; y < h; y++ ) {
-      f[ y ] = grid[ y * w + x ];
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) {
+      f[y] = grid[y * w + x];
     }
 
-    edt1d(
-      f,
-      h,
-      d,
-      v,
-      z
-    );
+    edt1d(f, h, d, v, z);
 
-    for ( let y = 0; y < h; y++ ) {
-      grid[ y * w + x ] = d[ y ];
+    for (let y = 0; y < h; y++) {
+      grid[y * w + x] = d[y];
     }
   }
 }
@@ -210,66 +164,50 @@ function edt2d(
  * @param {Float32Array} [out] w × h
  * @returns {Float32Array}
  */
-export function distanceField(
-  mask, out = null
-) {
-  const {
-    data,
-    w,
-    h
-  } = mask;
+export function distanceField(mask, out = null) {
+  const { data, w, h } = mask;
   const count = w * h;
-  const field = out && out.length === count ? out : new Float32Array( count );
-  const outside = new Float64Array( count );
-  const inside = new Float64Array( count );
+  const field = out && out.length === count ? out : new Float32Array(count);
+  const outside = new Float64Array(count);
+  const inside = new Float64Array(count);
   let anyInk = false;
   let anyAir = false;
 
-  for ( let i = 0; i < count; i++ ) {
-    const lit = data[ i ] > 127;
+  for (let i = 0; i < count; i++) {
+    const lit = data[i] > 127;
 
-    outside[ i ] = lit ? 0 : INF;
-    inside[ i ] = lit ? INF : 0;
+    outside[i] = lit ? 0 : INF;
+    inside[i] = lit ? INF : 0;
     anyInk = anyInk || lit;
     anyAir = anyAir || !lit;
   }
 
-  if ( !anyInk ) {
-    field.fill( INF );
+  if (!anyInk) {
+    field.fill(INF);
 
     return field;
   }
 
-  if ( !anyAir ) {
-    field.fill( -INF );
+  if (!anyAir) {
+    field.fill(-INF);
 
     return field;
   }
 
-  edt2d(
-    outside,
-    w,
-    h
-  );
-  edt2d(
-    inside,
-    w,
-    h
-  );
+  edt2d(outside, w, h);
+  edt2d(inside, w, h);
 
-  for ( let i = 0; i < count; i++ ) {
-    field[ i ] = data[ i ] > 127
-      ? -Math.sqrt( inside[ i ] )
-      : Math.sqrt( outside[ i ] );
+  for (let i = 0; i < count; i++) {
+    field[i] = data[i] > 127 ? -Math.sqrt(inside[i]) : Math.sqrt(outside[i]);
   }
 
   return field;
 }
 
 /** The mask's distance field, computed once and kept on the mask. */
-export function fieldOf( mask ) {
-  if ( !mask.field ) {
-    mask.field = distanceField( mask );
+export function fieldOf(mask) {
+  if (!mask.field) {
+    mask.field = distanceField(mask);
   }
 
   return mask.field;
@@ -279,45 +217,24 @@ export function fieldOf( mask ) {
  * Bilinear sample of a per-pixel field at ( u, v ) sheet coordinates, clamped
  * to the mask so a point just off the sheet reads the edge.
  */
-export function sampleField(
-  field, mask, u, v
-) {
-  const {
-    w,
-    h
-  } = mask;
-  const x = clamp(
-    u * w - 0.5,
-    0,
-    w - 1
-  );
-  const y = clamp(
-    v * h - 0.5,
-    0,
-    h - 1
-  );
-  const x0 = Math.floor( x );
-  const y0 = Math.floor( y );
-  const x1 = Math.min(
-    x0 + 1,
-    w - 1
-  );
-  const y1 = Math.min(
-    y0 + 1,
-    h - 1
-  );
+export function sampleField(field, mask, u, v) {
+  const { w, h } = mask;
+  const x = clamp(u * w - 0.5, 0, w - 1);
+  const y = clamp(v * h - 0.5, 0, h - 1);
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const x1 = Math.min(x0 + 1, w - 1);
+  const y1 = Math.min(y0 + 1, h - 1);
   const fx = x - x0;
   const fy = y - y0;
-  const top = field[ y0 * w + x0 ] * ( 1 - fx ) + field[ y0 * w + x1 ] * fx;
-  const bottom = field[ y1 * w + x0 ] * ( 1 - fx ) + field[ y1 * w + x1 ] * fx;
+  const top = field[y0 * w + x0] * (1 - fx) + field[y0 * w + x1] * fx;
+  const bottom = field[y1 * w + x0] * (1 - fx) + field[y1 * w + x1] * fx;
 
-  return top * ( 1 - fy ) + bottom * fy;
+  return top * (1 - fy) + bottom * fy;
 }
 
 /** Mask pixels per grid cell (the mask spans the sheet, the grid too). */
-export function pixelsPerCell(
-  mask, grid
-) {
+export function pixelsPerCell(mask, grid) {
   return mask.w / grid.cols;
 }
 
@@ -325,18 +242,8 @@ export function pixelsPerCell(
  * Signed distance from ( u, v ) to the ink, in CELLS of the given grid.
  * Negative inside the ink.
  */
-export function distanceAt(
-  mask, grid, u, v
-) {
-  return sampleField(
-    fieldOf( mask ),
-    mask,
-    u,
-    v
-  ) / pixelsPerCell(
-    mask,
-    grid
-  );
+export function distanceAt(mask, grid, u, v) {
+  return sampleField(fieldOf(mask), mask, u, v) / pixelsPerCell(mask, grid);
 }
 
 /**
@@ -346,39 +253,17 @@ export function distanceAt(
  * on the medial axis of a stroke, where the two sides cancel. Written into
  * `out` as [ gu, gv ] (u right, v down).
  */
-export function gradientAt(
-  field, mask, u, v, out
-) {
+export function gradientAt(field, mask, u, v, out) {
   const du = 1 / mask.w;
   const dv = 1 / mask.h;
 
-  out[ 0 ] = ( sampleField(
-    field,
-    mask,
-    u + du,
-    v
-  ) - sampleField(
-    field,
-    mask,
-    u - du,
-    v
-  ) ) * 0.5;
-  out[ 1 ] = ( sampleField(
-    field,
-    mask,
-    u,
-    v + dv
-  ) - sampleField(
-    field,
-    mask,
-    u,
-    v - dv
-  ) ) * 0.5;
+  out[0] = (sampleField(field, mask, u + du, v) - sampleField(field, mask, u - du, v)) * 0.5;
+  out[1] = (sampleField(field, mask, u, v + dv) - sampleField(field, mask, u, v - dv)) * 0.5;
 
   return out;
 }
 
-const gradScratch = new Float32Array( 2 );
+const gradScratch = new Float32Array(2);
 
 /**
  * Which way the nearest stroke RUNS at ( u, v ): the tangent of the distance
@@ -391,88 +276,50 @@ const gradScratch = new Float32Array( 2 );
  * @returns {{ angle: number, strength: number }} angle in [ 0, π ), on the
  *   sheet (0 = along u, π / 2 = along v)
  */
-export function orientationAt(
-  field, mask, u, v, radius, aspect
-) {
+export function orientationAt(field, mask, u, v, radius, aspect) {
   const offsets = [
-    [
-      0,
-      0
-    ],
-    [
-      radius / aspect,
-      0
-    ],
-    [
-      -radius / aspect,
-      0
-    ],
-    [
-      0,
-      radius
-    ],
-    [
-      0,
-      -radius
-    ]
+    [0, 0],
+    [radius / aspect, 0],
+    [-radius / aspect, 0],
+    [0, radius],
+    [0, -radius],
   ];
   let cx = 0;
   let cy = 0;
   let total = 0;
 
-  for ( const [
-    ou,
-    ov
-  ] of offsets ) {
-    gradientAt(
-      field,
-      mask,
-      u + ou,
-      v + ov,
-      gradScratch
-    );
+  for (const [ou, ov] of offsets) {
+    gradientAt(field, mask, u + ou, v + ov, gradScratch);
 
-    const gu = gradScratch[ 0 ];
-    const gv = gradScratch[ 1 ];
-    const weight = Math.hypot(
-      gu,
-      gv
-    );
+    const gu = gradScratch[0];
+    const gv = gradScratch[1];
+    const weight = Math.hypot(gu, gv);
 
-    if ( weight < 1e-6 ) {
+    if (weight < 1e-6) {
       continue;
     }
 
     // The tangent is the gradient turned by 90°; doubling its angle turns
     // the gradient's doubled angle by 180°, hence the negation.
-    const g2 = 2 * Math.atan2(
-      gv,
-      gu
-    );
+    const g2 = 2 * Math.atan2(gv, gu);
 
-    cx -= Math.cos( g2 ) * weight;
-    cy -= Math.sin( g2 ) * weight;
+    cx -= Math.cos(g2) * weight;
+    cy -= Math.sin(g2) * weight;
     total += weight;
   }
 
-  if ( total < 1e-6 ) {
+  if (total < 1e-6) {
     return {
       angle: 0,
-      strength: 0
+      strength: 0,
     };
   }
 
-  const angle = ( ( Math.atan2(
-    cy,
-    cx
-  ) / 2 ) % Math.PI + Math.PI ) % Math.PI;
+  const angle = (((Math.atan2(cy, cx) / 2) % Math.PI) + Math.PI) % Math.PI;
 
   return {
     angle,
-    strength: Math.hypot(
-      cx,
-      cy
-    ) / total
+    strength: Math.hypot(cx, cy) / total,
   };
 }
 
@@ -501,109 +348,64 @@ export function orientationAt(
  *   relative to `pull` (what the sketch orders the morph by)
  */
 export function pinchOffsets(
-  grid, mask, {
-    pull,
-    reach,
-    inside = 1,
-    falloff = ( x ) => x
-  }, outX, outZ, outAmount = null
+  grid,
+  mask,
+  { pull, reach, inside = 1, falloff = (x) => x },
+  outX,
+  outZ,
+  outAmount = null,
 ) {
-  const field = fieldOf( mask );
-  const ppc = pixelsPerCell(
-    mask,
-    grid
-  );
-  const {
-    count,
-    u,
-    v,
-    jx,
-    jz
-  } = grid;
+  const field = fieldOf(mask);
+  const ppc = pixelsPerCell(mask, grid);
+  const { count, u, v, jx, jz } = grid;
 
-  outX.set( jx );
-  outZ.set( jz );
+  outX.set(jx);
+  outZ.set(jz);
 
-  if ( outAmount ) {
-    outAmount.fill( 0 );
+  if (outAmount) {
+    outAmount.fill(0);
   }
 
-  if ( pull <= 0 || reach <= 0 ) {
+  if (pull <= 0 || reach <= 0) {
     return;
   }
 
-  for ( let n = 0; n < count; n++ ) {
-    const d = sampleField(
-      field,
-      mask,
-      u[ n ],
-      v[ n ]
-    ) / ppc;
+  for (let n = 0; n < count; n++) {
+    const d = sampleField(field, mask, u[n], v[n]) / ppc;
 
-    if ( d >= reach || d > 1e6 ) {
+    if (d >= reach || d > 1e6) {
       continue;
     }
 
-    gradientAt(
-      field,
-      mask,
-      u[ n ],
-      v[ n ],
-      gradScratch
-    );
+    gradientAt(field, mask, u[n], v[n], gradScratch);
 
-    const gu = gradScratch[ 0 ];
-    const gv = gradScratch[ 1 ];
-    const g = Math.hypot(
-      gu,
-      gv
-    );
+    const gu = gradScratch[0];
+    const gv = gradScratch[1];
+    const g = Math.hypot(gu, gv);
 
-    if ( g < 1e-6 ) {
+    if (g < 1e-6) {
       continue;
     }
 
     let amount;
 
-    if ( d > 0 ) {
+    if (d > 0) {
       // Outside: toward the outline, and never past it.
-      amount = Math.min(
-        pull * falloff( clamp(
-          1 - d / reach,
-          0,
-          1
-        ) ),
-        d
-      );
+      amount = Math.min(pull * falloff(clamp(1 - d / reach, 0, 1)), d);
     } else {
       // Inside: toward the axis, as far as the gradient carries.
-      amount = pull * inside * Math.min(
-        g,
-        1
-      );
+      amount = pull * inside * Math.min(g, 1);
     }
 
-    if ( amount <= 0 ) {
+    if (amount <= 0) {
       continue;
     }
 
-    outX[ n ] = clamp(
-      jx[ n ] - ( gu / g ) * amount,
-      -MAX_OFFSET,
-      MAX_OFFSET
-    );
-    outZ[ n ] = clamp(
-      jz[ n ] - ( gv / g ) * amount,
-      -MAX_OFFSET,
-      MAX_OFFSET
-    );
+    outX[n] = clamp(jx[n] - (gu / g) * amount, -MAX_OFFSET, MAX_OFFSET);
+    outZ[n] = clamp(jz[n] - (gv / g) * amount, -MAX_OFFSET, MAX_OFFSET);
 
-    if ( outAmount ) {
-      outAmount[ n ] = clamp(
-        amount / pull,
-        0,
-        1
-      );
+    if (outAmount) {
+      outAmount[n] = clamp(amount / pull, 0, 1);
     }
   }
 }
@@ -612,21 +414,17 @@ export function pinchOffsets(
  * Shortest-arc interpolation between two undirected angles (mod π): a dash
  * turning from `a` to `b` takes the shorter of the two ways round.
  */
-export function lerpOrientation(
-  a, b, t
-) {
-  let delta = ( ( b - a ) % Math.PI + Math.PI ) % Math.PI;
+export function lerpOrientation(a, b, t) {
+  let delta = (((b - a) % Math.PI) + Math.PI) % Math.PI;
 
-  if ( delta > Math.PI / 2 ) {
+  if (delta > Math.PI / 2) {
     delta -= Math.PI;
   }
 
-  return ( ( a + delta * t ) % Math.PI + Math.PI ) % Math.PI;
+  return (((a + delta * t) % Math.PI) + Math.PI) % Math.PI;
 }
 
 /** A whole number of turns of the loop, as an angle — closes at progression 1. */
-export function loopTurns(
-  progression, turns
-) {
-  return progression * Math.round( turns ) * TAU;
+export function loopTurns(progression, turns) {
+  return progression * Math.round(turns) * TAU;
 }

@@ -16,32 +16,27 @@
  */
 export function resolveEffectiveSketch(
   options: Record<string, any> | null | undefined,
-  slideIndex: number | null | undefined
+  slideIndex: number | null | undefined,
 ): Record<string, any> {
   const globalSketch = options?.sketch ?? {};
   const slides = options?.slides;
 
-  if (
-    slideIndex === null ||
-    slideIndex === undefined ||
-    !Array.isArray( slides ) ||
-    slides.length === 0
-  ) {
+  if (slideIndex === null || slideIndex === undefined || !Array.isArray(slides) || slides.length === 0) {
     return globalSketch;
   }
 
   // Match the p5 slides module: coerce + wrap so a transiently out-of-range or
   // negative index still resolves to a real slide instead of dropping overrides.
   const count = slides.length;
-  const index = ( ( Math.floor( Number( slideIndex ) || 0 ) % count ) + count ) % count;
-  const slide = slides[ index ];
+  const index = ((Math.floor(Number(slideIndex) || 0) % count) + count) % count;
+  const slide = slides[index];
 
-  if ( !slide ) {
+  if (!slide) {
     return globalSketch;
   }
 
   return {
     ...globalSketch,
-    ...( slide.sketch ?? {} )
+    ...(slide.sketch ?? {}),
   };
 }

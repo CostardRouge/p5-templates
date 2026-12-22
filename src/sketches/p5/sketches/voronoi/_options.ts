@@ -1,13 +1,8 @@
 // Shared form fragments for the "voronoi" category.
 
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
 
-export {
-  interactionFormConfiguration
-};
+export { interactionFormConfiguration };
 
 // Interaction defaults: every source starts OFF and the debug overlay is muted,
 // so the procedural diagram is unchanged until the user enables a source. Then
@@ -16,16 +11,16 @@ export const interactionDefaults = {
   ...interactionFormValues,
   orbit: {
     ...interactionFormValues.orbit,
-    enabled: false
+    enabled: false,
   },
   visualization: {
     ...interactionFormValues.visualization,
-    enabled: false
-  }
+    enabled: false,
+  },
 };
 
 export const interactionMixValues = {
-  mode: "add"
+  mode: "add",
 };
 
 export const interactionMixConfig = {
@@ -38,95 +33,95 @@ export const interactionMixConfig = {
       options: [
         {
           label: "Add (pointers become extra sites)",
-          value: "add"
+          value: "add",
         },
         {
           label: "Replace (only pointer sites)",
-          value: "replace"
+          value: "replace",
         },
         {
           label: "Off (ignore pointers)",
-          value: "off"
-        }
-      ]
-    }
-  }
+          value: "off",
+        },
+      ],
+    },
+  },
 };
 
 export const PALETTE_OPTIONS = [
   {
     label: "Rainbow",
-    value: "rainbow"
+    value: "rainbow",
   },
   {
     label: "Sunset",
-    value: "sunset"
+    value: "sunset",
   },
   {
     label: "Fire",
-    value: "fire"
+    value: "fire",
   },
   {
     label: "Ice",
-    value: "ice"
+    value: "ice",
   },
   {
     label: "Magma",
-    value: "magma"
+    value: "magma",
   },
   {
     label: "Viridis",
-    value: "viridis"
-  }
+    value: "viridis",
+  },
 ];
 
 export const METRIC_OPTIONS = [
   {
     label: "Euclidean",
-    value: "euclidean"
+    value: "euclidean",
   },
   {
     label: "Manhattan",
-    value: "manhattan"
+    value: "manhattan",
   },
   {
     label: "Chebyshev",
-    value: "chebyshev"
+    value: "chebyshev",
   },
   {
     label: "Minkowski (p)",
-    value: "minkowski"
-  }
+    value: "minkowski",
+  },
 ];
 
 export const LAYOUT_OPTIONS = [
   {
     label: "Random",
-    value: "random"
+    value: "random",
   },
   {
     label: "Grid jitter",
-    value: "grid-jitter"
+    value: "grid-jitter",
   },
   {
     label: "Ring",
-    value: "ring"
-  }
+    value: "ring",
+  },
 ];
 
 export const MOTION_OPTIONS = [
   {
     label: "Drift (looping noise)",
-    value: "drift"
+    value: "drift",
   },
   {
     label: "Orbit (looping Lissajous)",
-    value: "orbit"
+    value: "orbit",
   },
   {
     label: "Bounce (live, no loop)",
-    value: "bounce"
-  }
+    value: "bounce",
+  },
 ];
 
 export const sitesValues = {
@@ -135,7 +130,7 @@ export const sitesValues = {
   layout: "random",
   motionMode: "drift",
   motion: 1,
-  speed: 1
+  speed: 1,
 };
 
 export const sitesConfig = {
@@ -147,46 +142,46 @@ export const sitesConfig = {
       component: "slider",
       min: 2,
       max: 120,
-      step: 1
+      step: 1,
     },
     seed: {
       label: "Layout seed",
       component: "slider",
       min: 0,
       max: 999,
-      step: 1
+      step: 1,
     },
     layout: {
       label: "Layout",
       component: "select",
-      options: LAYOUT_OPTIONS
+      options: LAYOUT_OPTIONS,
     },
     motionMode: {
       label: "Motion mode",
       component: "select",
-      options: MOTION_OPTIONS
+      options: MOTION_OPTIONS,
     },
     motion: {
       label: "Motion amount",
       component: "slider",
       min: 0,
       max: 3,
-      step: 0.05
+      step: 0.05,
     },
     speed: {
       label: "Speed (integer loops best)",
       component: "slider",
       min: 0,
       max: 6,
-      step: 1
-    }
-  }
+      step: 1,
+    },
+  },
 };
 
 export const metricValues = {
   metric: "euclidean",
   minkowskiP: 3,
-  resolution: 240
+  resolution: 240,
 };
 
 export const metricConfig = {
@@ -196,21 +191,21 @@ export const metricConfig = {
     metric: {
       label: "Distance metric",
       component: "select",
-      options: METRIC_OPTIONS
+      options: METRIC_OPTIONS,
     },
     minkowskiP: {
       label: "Minkowski exponent p",
       component: "slider",
       min: 0.5,
       max: 8,
-      step: 0.1
+      step: 0.1,
     },
     resolution: {
       label: "Resolution (buffer columns)",
       component: "slider",
       min: 60,
       max: 600,
-      step: 10
-    }
-  }
+      step: 10,
+    },
+  },
 };

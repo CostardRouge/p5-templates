@@ -1,20 +1,11 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 import drawInstrument from "../_instrument.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SIGNALS — 03 / TORSADE
@@ -59,7 +50,7 @@ const FRAGMENT = `
   uniform float uSaturation;
   uniform float uBrightness;
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   void spiralAxis(out vec2 s, out vec2 e) {
     if (uAxis == 1) {
@@ -94,10 +85,10 @@ const FRAGMENT = `
     vec3 bestColor = vec3(0.0);
     float bestMask = 0.0;
 
-    for (int gx = 1; gx <= ${ MAX_DIM }; gx++) {
+    for (int gx = 1; gx <= ${MAX_DIM}; gx++) {
       if (gx > xc) { break; }
 
-      for (int gy = 1; gy <= ${ MAX_DIM }; gy++) {
+      for (int gy = 1; gy <= ${MAX_DIM}; gy++) {
         if (gy > yc) { break; }
 
         float index = float(gx - 1) * uYCount + float(gy - 1);
@@ -110,7 +101,7 @@ const FRAGMENT = `
         float spiralBase = index * perSpiral;
         float hueCadence = uTime * uHueSpeed + index * uIndexHueShift;
 
-        for (int i = 0; i < ${ MAX_SAMPLES }; i++) {
+        for (int i = 0; i < ${MAX_SAMPLES}; i++) {
           if (float(i) >= samples) { break; }
 
           float lerpIndex = float(i) / samples;
@@ -160,14 +151,11 @@ const FRAGMENT = `
   }
 `;
 
-const torsade = createNoiseFieldRenderer( FRAGMENT );
+const torsade = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const layout = o.layout ?? {};
@@ -176,46 +164,31 @@ sketch.draw( () => {
   const colors = o.colors ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0,
-        255
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0, 255],
+      palette: o.colors?.palette,
+    }),
+  );
 
   // Seamless loop: drive uTime over exactly one TAU. timeScale stays an integer.
   const timeScale = o.timeScale ?? 1;
   const time = animation.angle * timeScale;
 
-  const xCount = Math.min(
-    layout.xCount ?? 1,
-    MAX_DIM
-  );
-  const yCount = Math.min(
-    layout.yCount ?? 1,
-    MAX_DIM
-  );
-  const samples = Math.min(
-    spiral.lerpSteps ?? 220,
-    MAX_SAMPLES
-  );
+  const xCount = Math.min(layout.xCount ?? 1, MAX_DIM);
+  const yCount = Math.min(layout.yCount ?? 1, MAX_DIM);
+  const samples = Math.min(spiral.lerpSteps ?? 220, MAX_SAMPLES);
   const sizeDivisor = layout.sizeDivisor ?? 3.5;
   const waveAmpDiv = spiral.waveAmplitudeDivisor ?? 3.0;
   const circleSize = spiral.circleSize ?? 180;
   const cadenceMin = spiral.cadenceMin ?? -3;
   const cadenceMax = spiral.cadenceMax ?? 3;
   const cadenceSpeed = motion.cadenceSpeed ?? 1;
-  const axisVertical = ( layout.axis ?? "vertical" ) !== "horizontal";
+  const axisVertical = (layout.axis ?? "vertical") !== "horizontal";
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  torsade.render( {
+  torsade.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -232,7 +205,7 @@ sketch.draw( () => {
       uCadenceIndexScale: motion.cadenceIndexScale ?? 0,
       uSamples: samples,
       uAxis: {
-        int: axisVertical ? 0 : 1
+        int: axisVertical ? 0 : 1,
       },
       uHueSpeed: colors.hueSpeed ?? 1,
       uPaletteOn: palette.uniforms.uPaletteOn,
@@ -241,19 +214,19 @@ sketch.draw( () => {
       uIndexHueShift: colors.indexHueShift ?? 1,
       uShimmer: colors.shimmer ?? 0.25,
       uSaturation: colors.saturation ?? 0.24,
-      uBrightness: colors.brightness ?? 1.1
-    }
-  } );
+      uBrightness: colors.brightness ?? 1.1,
+    },
+  });
 
   // ── structural instrument frame ─────────────────────────────────────────────
-  if ( o.hud?.show ?? true ) {
+  if (o.hud?.show ?? true) {
     const W = p.width;
     const H = p.height;
     const cx = W / 2;
 
     // The strand is a centred column. Its horizontal envelope is the wave sway
     // (±waveAmp) plus the disc radius; reconstruct it the way the shader does.
-    const size = ( W + H ) * 0.5 / ( xCount + yCount ) / sizeDivisor;
+    const size = ((W + H) * 0.5) / (xCount + yCount) / sizeDivisor;
     const waveAmp = size / waveAmpDiv;
     const radius = circleSize * 0.5;
     const halfW = waveAmp + radius;
@@ -262,63 +235,33 @@ sketch.draw( () => {
     // with the same cadence wave.
     const lh = 0.08;
     const angle = -p.PI + 2 * p.PI * lh;
-    const cadence = p.map(
-      Math.sin( time * cadenceSpeed + lh ),
-      -1,
-      1,
-      cadenceMin,
-      cadenceMax
-    );
+    const cadence = p.map(Math.sin(time * cadenceSpeed + lh), -1, 1, cadenceMin, cadenceMax);
     const waveIndex = angle * cadence;
-    const headX = axisVertical
-      ? cx + p.map(
-        Math.sin( waveIndex ),
-        -1,
-        1,
-        -waveAmp,
-        waveAmp
-      )
-      : cx;
-    const headY = H * lh + p.map(
-      Math.cos( waveIndex ),
-      -1,
-      1,
-      -waveAmp,
-      waveAmp
-    );
+    const headX = axisVertical ? cx + p.map(Math.sin(waveIndex), -1, 1, -waveAmp, waveAmp) : cx;
+    const headY = H * lh + p.map(Math.cos(waveIndex), -1, 1, -waveAmp, waveAmp);
 
     const vMargin = o.hud?.verticalMargin ?? 0.05;
 
-    drawInstrument(
-      p,
-      {
-        box: {
-          minX: cx - halfW,
-          minY: H * vMargin,
-          maxX: cx + halfW,
-          maxY: H * ( 1 - vMargin )
-        },
-        head: {
-          x: headX,
-          y: headY
-        },
-        hudColor: o.hud?.color ?? [
-          180,
-          230,
-          210
-        ],
-        label: o.hud?.label ?? "SIGNALS",
-        spec: "SPEC.03 / TORSADE",
-        rows: [
-          "STRAND 2",
-          `CADENCE ${ cadenceMax.toFixed( 1 ) }`,
-          `WAVE  ${ Math.round( waveAmp ) }`,
-          `PHASE ${ String( Math.round( ( animation.progression * 360 ) % 360 ) ).padStart(
-            3,
-            "0"
-          ) }°`
-        ]
-      }
-    );
+    drawInstrument(p, {
+      box: {
+        minX: cx - halfW,
+        minY: H * vMargin,
+        maxX: cx + halfW,
+        maxY: H * (1 - vMargin),
+      },
+      head: {
+        x: headX,
+        y: headY,
+      },
+      hudColor: o.hud?.color ?? [180, 230, 210],
+      label: o.hud?.label ?? "SIGNALS",
+      spec: "SPEC.03 / TORSADE",
+      rows: [
+        "STRAND 2",
+        `CADENCE ${cadenceMax.toFixed(1)}`,
+        `WAVE  ${Math.round(waveAmp)}`,
+        `PHASE ${String(Math.round((animation.progression * 360) % 360)).padStart(3, "0")}°`,
+      ],
+    });
   }
-} );
+});

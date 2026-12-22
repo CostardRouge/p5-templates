@@ -1,9 +1,5 @@
-import {
-  Plus
-} from "lucide-react";
-import {
-  horizontalListSortingStrategy, SortableContext
-} from "@dnd-kit/sortable";
+import { Plus } from "lucide-react";
+import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import {
   closestCenter,
   DndContext,
@@ -12,29 +8,16 @@ import {
   MouseSensor,
   TouchSensor,
   useSensor,
-  useSensors
+  useSensors,
 } from "@dnd-kit/core";
-import {
-  restrictToParentElement
-} from "@dnd-kit/modifiers";
-import React from "react";
+import { restrictToParentElement } from "@dnd-kit/modifiers";
 import clsx from "clsx";
-import {
-  useFormContext, useWatch
-} from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
-import type {
-  SlideOption
-} from "@/types/sketch.types";
-import {
-  mergeSlideOverride
-} from "@/lib/effectiveSlideSettings";
-import {
-  SortableRow
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/SortableRow";
-import {
-  indexToLetters
-} from "@/utils/slideNaming";
+import type { SlideOption } from "@/types/sketch.types";
+import { mergeSlideOverride } from "@/lib/effectiveSlideSettings";
+import { SortableRow } from "@/components/ClientProcessingSketch/components/SketchOptions/components/SortableRow";
+import { indexToLetters } from "@/utils/slideNaming";
 import CollapsibleItem from "@/components/CollapsibleItem";
 import SlideThumbnail from "./SlideThumbnail";
 
@@ -44,19 +27,18 @@ export type SlideFilmstripProps = {
   thumbnails: Record<string, string>;
   activeIndex: number | undefined;
   isAdding: boolean;
-  onSelect: ( index: number ) => void;
-  onReorder: ( oldIndex: number, newIndex: number ) => void;
+  onSelect: (index: number) => void;
+  onReorder: (oldIndex: number, newIndex: number) => void;
   onAdd: () => void;
-  onDuplicate: ( index: number ) => void;
-  onDelete: ( index: number ) => void;
-  onRename: ( index: number, newName: string ) => void;
+  onDuplicate: (index: number) => void;
+  onDelete: (index: number) => void;
+  onRename: (index: number, newName: string) => void;
   /** Thumbnail height in px — the strip's own height derives from it. */
   thumbnailHeight?: number;
   className?: string;
 };
 
-type SizeOverride = { width?: number;
-  height?: number };
+type SizeOverride = { width?: number; height?: number };
 
 /**
  * The "add a slide" slot: a dashed tile the shape and size of the slide that
@@ -64,31 +46,31 @@ type SizeOverride = { width?: number;
  * rather than as a button parked next to it. Used by both branches below —
  * an empty deck is the same row with nothing but this slot in it.
  */
-function AddSlideTile( {
+function AddSlideTile({
   onAdd,
   disabled,
   height,
   aspectRatio,
-  label
+  label,
 }: {
   onAdd: () => void;
   disabled: boolean;
   height: number;
   aspectRatio: number;
   label: string;
-} ) {
+}) {
   return (
     <button
       type="button"
-      onClick={ onAdd }
-      disabled={ disabled }
+      onClick={onAdd}
+      disabled={disabled}
       className="flex shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-theme text-label hover:bg-hover hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-      style={ {
+      style={{
         height,
-        width: Math.round( height * aspectRatio )
-      } }
-      aria-label={ label }
-      title={ label }
+        width: Math.round(height * aspectRatio),
+      }}
+      aria-label={label}
+      title={label}
     >
       <Plus className="h-4 w-4" />
     </button>
@@ -103,26 +85,18 @@ function AddSlideTile( {
  * current state (see useSlideManagement), so there is nothing to configure
  * and nothing to lose — the copy says exactly that in one line.
  */
-function EmptyDeckRow( {
-  onAdd,
-  disabled
-}: {
-  onAdd: () => void;
-  disabled: boolean;
-} ) {
+function EmptyDeckRow({ onAdd, disabled }: { onAdd: () => void; disabled: boolean }) {
   return (
     <button
       type="button"
-      onClick={ onAdd }
-      disabled={ disabled }
+      onClick={onAdd}
+      disabled={disabled}
       className="flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-dashed border-theme text-label">
         <Plus className="h-3.5 w-3.5" />
       </span>
-      <span className="min-w-0 flex-1 truncate text-xs text-label">
-        Add a slide to start a collection
-      </span>
+      <span className="min-w-0 flex-1 truncate text-xs text-label">Add a slide to start a collection</span>
     </button>
   );
 }
@@ -141,7 +115,7 @@ function EmptyDeckRow( {
  * reuses the same grid-template-rows animation every other expand/collapse in
  * this app already runs on, rather than a bespoke height transition.
  */
-export default function SlideFilmstrip( {
+export default function SlideFilmstrip({
   slideFields,
   slides,
   thumbnails,
@@ -154,87 +128,64 @@ export default function SlideFilmstrip( {
   onDelete,
   onRename,
   thumbnailHeight = 72,
-  className
-}: SlideFilmstripProps ) {
-  const {
-    control
-  } = useFormContext();
+  className,
+}: SlideFilmstripProps) {
+  const { control } = useFormContext();
 
   // Per-slide aspect ratio: the slide's own size override wins, the global
   // canvas size fills in — same precedence as getEffectiveSlideSettings, so
   // thumbnails keep the shape of what they render.
-  const globalSize = useWatch( {
+  const globalSize = useWatch({
     control,
-    name: "size"
-  } ) as SizeOverride | undefined;
+    name: "size",
+  }) as SizeOverride | undefined;
 
-  const slideIds = slideFields.map( ( field ) => field.id );
+  const slideIds = slideFields.map((field) => field.id);
 
   const sensors = useSensors(
-    useSensor(
-      MouseSensor,
-      {
-        activationConstraint: {
-          distance: 6
-        }
-      }
-    ),
-    useSensor(
-      TouchSensor,
-      {
-        activationConstraint: {
-          delay: 120,
-          tolerance: 8
-        }
-      }
-    ),
-    useSensor( KeyboardSensor )
+    useSensor(MouseSensor, {
+      activationConstraint: {
+        distance: 6,
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 120,
+        tolerance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor),
   );
 
-  const handleDragEnd = ( event: DragEndEvent ) => {
-    const {
-      active, over
-    } = event;
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
 
-    if ( !over || active.id === over.id ) {
+    if (!over || active.id === over.id) {
       return;
     }
 
-    const oldIndex = slideIds.indexOf( String( active.id ) );
-    const newIndex = slideIds.indexOf( String( over.id ) );
+    const oldIndex = slideIds.indexOf(String(active.id));
+    const newIndex = slideIds.indexOf(String(over.id));
 
-    if ( oldIndex < 0 || newIndex < 0 || oldIndex === newIndex ) {
+    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) {
       return;
     }
 
-    onReorder(
-      oldIndex,
-      newIndex
-    );
+    onReorder(oldIndex, newIndex);
   };
 
-  const aspectRatioFor = ( index: number ): number => {
-    const merged = mergeSlideOverride(
-      globalSize,
-      slides?.[ index ]?.size as SizeOverride | undefined
-    );
-    const ratio =
-      merged?.width && merged?.height ? merged.width / merged.height : 0.8;
+  const aspectRatioFor = (index: number): number => {
+    const merged = mergeSlideOverride(globalSize, slides?.[index]?.size as SizeOverride | undefined);
+    const ratio = merged?.width && merged?.height ? merged.width / merged.height : 0.8;
 
     // Clamp so one extreme banner format cannot eat the whole strip.
-    return Math.min(
-      2.4,
-      Math.max(
-        0.4,
-        ratio
-      )
-    );
+    return Math.min(2.4, Math.max(0.4, ratio));
   };
 
   // A new slide inherits the active slide's settings (see useSlideManagement),
   // so the add slot takes that slide's shape — and the canvas's when the deck
   // is empty (an out-of-range index resolves to the global size).
-  const addAspectRatio = aspectRatioFor( activeIndex ?? -1 );
+  const addAspectRatio = aspectRatioFor(activeIndex ?? -1);
 
   const hasSlides = slideFields.length > 0;
 
@@ -242,22 +193,17 @@ export default function SlideFilmstrip( {
   // content, and there's nothing to click-toggle: `expanded` is driven purely
   // by the slide count, never by the user.
   return (
-    <div className={ clsx(
-      "flex flex-col",
-      className
-    ) }>
-      <CollapsibleItem expanded={ !hasSlides } header={ () => <></> }>
-        <EmptyDeckRow onAdd={ onAdd } disabled={ isAdding } />
+    <div className={clsx("flex flex-col", className)}>
+      <CollapsibleItem expanded={!hasSlides} header={() => <></>}>
+        <EmptyDeckRow onAdd={onAdd} disabled={isAdding} />
       </CollapsibleItem>
 
-      <CollapsibleItem expanded={ hasSlides } header={ () => <></> }>
+      <CollapsibleItem expanded={hasSlides} header={() => <></>}>
         <DndContext
-          collisionDetection={ closestCenter }
-          onDragEnd={ handleDragEnd }
-          sensors={ sensors }
-          modifiers={ [
-            restrictToParentElement
-          ] }
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+          sensors={sensors}
+          modifiers={[restrictToParentElement]}
         >
           <div
             // items-center now that a slide is a bare thumbnail: the name
@@ -274,57 +220,47 @@ export default function SlideFilmstrip( {
             // here.
             className="flex w-full items-center gap-2 overflow-x-auto overflow-y-hidden touch-pan-x p-2"
           >
-            <SortableContext
-              items={ slideIds }
-              strategy={ horizontalListSortingStrategy }
-            >
-              {slideFields.map( (
-                field, index
-              ) => {
-                const slide = slides
-                  ? slides[ index ]
-                  : ( field.value as SlideOption );
+            <SortableContext items={slideIds} strategy={horizontalListSortingStrategy}>
+              {slideFields.map((field, index) => {
+                const slide = slides ? slides[index] : (field.value as SlideOption);
                 const id = field.id;
-                const thumbnail = thumbnails[ id ] || null;
-                const name = slide?.name || indexToLetters( index );
-                const aspectRatio = aspectRatioFor( index );
+                const thumbnail = thumbnails[id] || null;
+                const name = slide?.name || indexToLetters(index);
+                const aspectRatio = aspectRatioFor(index);
 
                 return (
-                  <SortableRow key={ id } id={ id }>
-                    {( dragBinder ) => (
+                  <SortableRow key={id} id={id}>
+                    {(dragBinder) => (
                       <div
                         className="shrink-0"
-                        style={ {
-                          width: Math.round( thumbnailHeight * aspectRatio )
-                        } }
+                        style={{
+                          width: Math.round(thumbnailHeight * aspectRatio),
+                        }}
                       >
                         <SlideThumbnail
-                          id={ id }
-                          name={ name }
-                          isActive={ index === activeIndex }
-                          thumbnailUrl={ thumbnail }
-                          aspectRatio={ aspectRatio }
-                          onSelect={ () => onSelect( index ) }
-                          onRename={ ( newName ) => onRename(
-                            index,
-                            newName
-                          ) }
-                          onDelete={ () => onDelete( index ) }
-                          onDuplicate={ () => onDuplicate( index ) }
-                          dragBinder={ dragBinder }
+                          id={id}
+                          name={name}
+                          isActive={index === activeIndex}
+                          thumbnailUrl={thumbnail}
+                          aspectRatio={aspectRatio}
+                          onSelect={() => onSelect(index)}
+                          onRename={(newName) => onRename(index, newName)}
+                          onDelete={() => onDelete(index)}
+                          onDuplicate={() => onDuplicate(index)}
+                          dragBinder={dragBinder}
                         />
                       </div>
                     )}
                   </SortableRow>
                 );
-              } )}
+              })}
             </SortableContext>
 
             <AddSlideTile
-              onAdd={ onAdd }
-              disabled={ isAdding }
-              height={ thumbnailHeight }
-              aspectRatio={ addAspectRatio }
+              onAdd={onAdd}
+              disabled={isAdding}
+              height={thumbnailHeight}
+              aspectRatio={addAspectRatio}
               label="Add new slide"
             />
           </div>

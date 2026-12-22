@@ -14,35 +14,19 @@ import {
   resolveImages,
   imageAt,
   imageFilterCss,
-  boxShadowCss
+  boxShadowCss,
 } from "@/gsap/utils";
 
-export default function StackPeel( {
-  options
-} ) {
+export default function StackPeel({ options }) {
   const sketch = options?.sketch ?? {};
   const size = options?.size ?? {
     width: 1080,
-    height: 1350
+    height: 1350,
   };
 
-  const urls = resolveImages( options );
-  const maxCards = Math.max(
-    2,
-    Math.min(
-      12,
-      Math.round( sketch.maxCards ?? 5 )
-    )
-  );
-  const count = urls.length
-    ? Math.max(
-      2,
-      Math.min(
-        maxCards,
-        urls.length
-      )
-    )
-    : maxCards;
+  const urls = resolveImages(options);
+  const maxCards = Math.max(2, Math.min(12, Math.round(sketch.maxCards ?? 5)));
+  const count = urls.length ? Math.max(2, Math.min(maxCards, urls.length)) : maxCards;
 
   const cardWidthRatio = sketch.cardWidthRatio ?? 0.6;
   const cardAspect = sketch.cardAspect ?? 1.3;
@@ -55,122 +39,100 @@ export default function StackPeel( {
 
   const radius = sketch.cornerRadius ?? 16;
   const fit = sketch.imageFit ?? "cover";
-  const background = toCssColor(
-    sketch.backgroundColor,
-    "#0a0a0c"
-  );
-  const filter = imageFilterCss( sketch.imageEffect );
-  const shadow = boxShadowCss( sketch.shadow );
+  const background = toCssColor(sketch.backgroundColor, "#0a0a0c");
+  const filter = imageFilterCss(sketch.imageEffect);
+  const shadow = boxShadowCss(sketch.shadow);
 
-  const minDim = Math.min(
-    size.width,
-    size.height
-  );
+  const minDim = Math.min(size.width, size.height);
   const cardWidth = minDim * cardWidthRatio;
   const cardHeight = cardWidth * cardAspect;
 
   const cards = Array.from(
     {
-      length: count
+      length: count,
     },
-    (
-      _, index
-    ) => imageAt(
-      urls,
-      index
-    )
+    (_, index) => imageAt(urls, index),
   );
 
   useTimeline(
-    ( {
-      tl, gsap, options: opts
-    } ) => {
+    ({ tl, gsap, options: opts }) => {
       const duration = opts?.animation?.duration ?? 12;
-      const ease = toGsapEase( opts?.sketch?.ease );
+      const ease = toGsapEase(opts?.sketch?.ease);
 
-      const slot = ( s ) => ( {
+      const slot = (s) => ({
         y: s * offsetY,
         rotationX: 0,
         scale: 1 - s * scaleStep,
-        z: -s * depthStep
-      } );
-      const shade = ( s ) => Math.min(
-        0.65,
-        s * dimStep
-      );
+        z: -s * depthStep,
+      });
+      const shade = (s) => Math.min(0.65, s * dimStep);
 
-      const cardEls = gsap.utils.toArray( ".sp-card" );
-      const shadeEls = gsap.utils.toArray( ".sp-shade" );
+      const cardEls = gsap.utils.toArray(".sp-card");
+      const shadeEls = gsap.utils.toArray(".sp-shade");
 
-      if ( !cardEls.length ) {
+      if (!cardEls.length) {
         return;
       }
 
-      cardEls.forEach( (
-        el, i
-      ) => {
+      cardEls.forEach((el, i) => {
+        tl.set(el, slot(i), 0);
         tl.set(
-          el,
-          slot( i ),
-          0
-        );
-        tl.set(
-          shadeEls[ i ],
+          shadeEls[i],
           {
-            opacity: shade( i )
+            opacity: shade(i),
           },
-          0
+          0,
         );
-      } );
+      });
 
       const n = cardEls.length;
       const stepDuration = duration / n;
 
-      for ( let k = 0; k < n; k++ ) {
+      for (let k = 0; k < n; k++) {
         const start = k * stepDuration;
 
-        for ( let i = 0; i < n; i++ ) {
-          const startSlot = ( ( i - k ) % n + n ) % n;
-          const card = cardEls[ i ];
-          const sh = shadeEls[ i ];
+        for (let i = 0; i < n; i++) {
+          const startSlot = (((i - k) % n) + n) % n;
+          const card = cardEls[i];
+          const sh = shadeEls[i];
 
-          if ( startSlot === 0 ) {
+          if (startSlot === 0) {
             tl.to(
               card,
               {
                 rotationX: -peelAngle,
                 z: depthStep,
                 duration: stepDuration * 0.5,
-                ease
+                ease,
               },
-              start
+              start,
             );
             tl.to(
               sh,
               {
                 opacity: 0,
                 duration: stepDuration * 0.5,
-                ease
+                ease,
               },
-              start
+              start,
             );
             tl.to(
               card,
               {
-                ...slot( n - 1 ),
+                ...slot(n - 1),
                 duration: stepDuration * 0.5,
-                ease
+                ease,
               },
-              start + stepDuration * 0.5
+              start + stepDuration * 0.5,
             );
             tl.to(
               sh,
               {
-                opacity: shade( n - 1 ),
+                opacity: shade(n - 1),
                 duration: stepDuration * 0.5,
-                ease
+                ease,
               },
-              start + stepDuration * 0.5
+              start + stepDuration * 0.5,
             );
           } else {
             const endSlot = startSlot - 1;
@@ -178,69 +140,57 @@ export default function StackPeel( {
             tl.to(
               card,
               {
-                ...slot( endSlot ),
+                ...slot(endSlot),
                 duration: stepDuration,
-                ease
+                ease,
               },
-              start
+              start,
             );
             tl.to(
               sh,
               {
-                opacity: shade( endSlot ),
+                opacity: shade(endSlot),
                 duration: stepDuration,
-                ease
+                ease,
               },
-              start
+              start,
             );
           }
         }
       }
     },
-    [
-      count,
-      cardWidthRatio,
-      cardAspect,
-      offsetY,
-      scaleStep,
-      depthStep,
-      dimStep,
-      peelAngle,
-      perspective
-    ]
+    [count, cardWidthRatio, cardAspect, offsetY, scaleStep, depthStep, dimStep, peelAngle, perspective],
   );
 
   return (
     <div
       className="sp-stage"
-      style={ {
+      style={{
         position: "relative",
         width: "100%",
         height: "100%",
         background,
         overflow: "hidden",
-        perspective: `${ perspective }px`,
-        perspectiveOrigin: "50% 50%"
-      } }
+        perspective: `${perspective}px`,
+        perspectiveOrigin: "50% 50%",
+      }}
     >
       <div
         className="sp-deck"
-        style={ {
+        style={{
           position: "absolute",
           left: "50%",
           top: "50%",
           width: 0,
           height: 0,
-          transformStyle: "preserve-3d"
-        } }
+          transformStyle: "preserve-3d",
+        }}
       >
-        { cards.map( (
-          url, index
-        ) => (
+        {cards.map((url, index) => (
           <div
-            key={ index }
+            key={index}
             className="sp-card"
-            style={ {
+            style={{
               position: "absolute",
               width: cardWidth,
               height: cardHeight,
@@ -251,37 +201,35 @@ export default function StackPeel( {
               overflow: "hidden",
               background: "#15151a",
               boxShadow: shadow,
-              willChange: "transform"
-            } }
+              willChange: "transform",
+            }}
           >
-            { url
-              ? (
-                <img
-                  src={ url }
-                  alt=""
-                  style={ {
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    objectFit: fit,
-                    filter
-                  } }
-                />
-              )
-              : null }
+            {url ? (
+              <img
+                src={url}
+                alt=""
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: fit,
+                  filter,
+                }}
+              />
+            ) : null}
             <div
               className="sp-shade"
-              style={ {
+              style={{
                 position: "absolute",
                 inset: 0,
                 background: "#000",
                 opacity: 0,
-                pointerEvents: "none"
-              } }
+                pointerEvents: "none",
+              }}
             />
           </div>
-        ) ) }
+        ))}
       </div>
     </div>
   );

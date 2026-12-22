@@ -1,5 +1,5 @@
-function clamp01( value ) {
-  if ( !Number.isFinite( value ) ) {
+function clamp01(value) {
+  if (!Number.isFinite(value)) {
     return 0;
   }
 
@@ -22,24 +22,22 @@ function clamp01( value ) {
  * `t` is the (already eased) global morph progress 0..1. Every item is at 0 at
  * t=0 and at 1 at t=1, so segment boundaries always settle cleanly.
  */
-export default function sequenceProgress(
-  t, index, count, spread
-) {
-  const progress = clamp01( t );
+export default function sequenceProgress(t, index, count, spread) {
+  const progress = clamp01(t);
 
-  if ( count <= 1 || spread <= 0 ) {
+  if (count <= 1 || spread <= 0) {
     return progress;
   }
 
-  const s = clamp01( spread );
+  const s = clamp01(spread);
   // Window width shrinks from the full range (s=0) to one even slice (s=1).
-  const width = 1 - s * ( 1 - 1 / count );
+  const width = 1 - s * (1 - 1 / count);
   const startSpan = 1 - width;
-  const start = ( index / ( count - 1 ) ) * startSpan;
+  const start = (index / (count - 1)) * startSpan;
 
-  if ( width <= 0 ) {
+  if (width <= 0) {
     return progress >= start ? 1 : 0;
   }
 
-  return clamp01( ( progress - start ) / width );
+  return clamp01((progress - start) / width);
 }

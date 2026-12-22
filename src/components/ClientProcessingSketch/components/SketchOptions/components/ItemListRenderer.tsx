@@ -1,6 +1,4 @@
-import React, {
-  useEffect, useRef, useState
-} from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   closestCenter,
   DndContext,
@@ -9,41 +7,20 @@ import {
   MouseSensor,
   TouchSensor,
   useSensor,
-  useSensors
+  useSensors,
 } from "@dnd-kit/core";
-import {
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy
-} from "@dnd-kit/sortable";
-import {
-  restrictToParentElement,
-  restrictToVerticalAxis
-} from "@dnd-kit/modifiers";
-import {
-  CSS
-} from "@dnd-kit/utilities";
-import {
-  useFormContext, useWatch
-} from "react-hook-form";
-import {
-  ChevronDown, GripVertical, Plus, Trash2
-} from "lucide-react";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { CSS } from "@dnd-kit/utilities";
+import { useFormContext, useWatch } from "react-hook-form";
+import { ChevronDown, GripVertical, Plus, Trash2 } from "lucide-react";
 import clsx from "clsx";
 import FieldRenderer from "./FieldRenderer";
-import {
-  isValueless
-} from "../utils/liveFields";
+import { isValueless } from "../utils/liveFields";
 import CollapsibleItem from "@/components/CollapsibleItem";
-import type {
-  FieldConfig
-} from "./ContentItems/constants/field-config";
-import {
-  useCollapsibleContext
-} from "../hooks/useCollapsibleStates";
-import {
-  getSharedCollapsibleKey
-} from "../utils/getSharedCollapsibleKey";
+import type { FieldConfig } from "./ContentItems/constants/field-config";
+import { useCollapsibleContext } from "../hooks/useCollapsibleStates";
+import { getSharedCollapsibleKey } from "../utils/getSharedCollapsibleKey";
 
 type ItemListRendererProps = {
   name: string;
@@ -78,61 +55,34 @@ type SortableItemProps = {
 };
 
 function createId() {
-  if ( typeof crypto !== "undefined" && "randomUUID" in crypto ) {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
   }
-  return `${ Date.now() }-${ Math.random().toString( 16 )
-    .slice( 2 ) }`;
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-function arrayMove<T>(
-  arr: T[], fromIndex: number, toIndex: number
-) {
+function arrayMove<T>(arr: T[], fromIndex: number, toIndex: number) {
   const next = arr.slice();
-  const [
-    item
-  ] = next.splice(
-    fromIndex,
-    1
-  );
+  const [item] = next.splice(fromIndex, 1);
 
-  next.splice(
-    toIndex,
-    0,
-    item
-  );
+  next.splice(toIndex, 0, item);
   return next;
 }
 
-function SortableItem( {
-  id,
-  fieldPath,
-  itemConfig,
-  onRemove,
-  locked,
-  depth
-}: SortableItemProps ) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging
-  } = useSortable( {
-    id
-  } );
+function SortableItem({ id, fieldPath, itemConfig, onRemove, locked, depth }: SortableItemProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+  });
 
   const style: React.CSSProperties = {
-    transform: CSS.Transform.toString( transform ),
-    transition
+    transform: CSS.Transform.toString(transform),
+    transition,
   };
 
   return (
     <div
-      ref={ setNodeRef }
-      style={ style }
+      ref={setNodeRef}
+      style={style}
       // A border, not just the space-y gap between rows: bg-background on a
       // bg-background/50 parent (see the box below) painted the same color as
       // the parent it sits in, so items had no visible edge of their own —
@@ -145,17 +95,17 @@ function SortableItem( {
       // the whole card instead of sitting beside its header row. Both action
       // buttons are sized to that header's own row height (see their classes
       // below) so they land beside it, not merely "near the top".
-      className={ clsx(
+      className={clsx(
         "relative flex items-start gap-1 p-1 rounded-lg border border-theme bg-background",
-        "data-[dragging=true]:opacity-70"
-      ) }
-      data-dragging={ isDragging ? "true" : "false" }
+        "data-[dragging=true]:opacity-70",
+      )}
+      data-dragging={isDragging ? "true" : "false"}
     >
       <button
         type="button"
-        ref={ setActivatorNodeRef }
-        { ...attributes }
-        { ...listeners }
+        ref={setActivatorNodeRef}
+        {...attributes}
+        {...listeners}
         className="flex shrink-0 cursor-grab items-center justify-center rounded-md p-2 text-label transition-colors hover:bg-hover hover:text-foreground active:cursor-grabbing md:p-1.5"
         aria-label="Drag to reorder"
       >
@@ -171,19 +121,13 @@ function SortableItem( {
             p-1. One level down uses the lighter indent-guide treatment
             instead, sized for sitting inside something that already has its
             own chrome. */}
-        <FieldRenderer
-          fieldBasePath={ fieldPath }
-          fieldName=""
-          config={ itemConfig }
-          hideLabel={ true }
-          depth={ depth + 1 }
-        />
+        <FieldRenderer fieldBasePath={fieldPath} fieldName="" config={itemConfig} hideLabel={true} depth={depth + 1} />
       </div>
 
       {!locked && (
         <button
           type="button"
-          onClick={ onRemove }
+          onClick={onRemove}
           className="flex shrink-0 items-center justify-center rounded-md p-2 text-red-500 transition-colors hover:bg-hover hover:text-red-700 md:p-1.5"
           aria-label="Remove item"
         >
@@ -194,265 +138,182 @@ function SortableItem( {
   );
 }
 
-export default function ItemListRenderer( {
+export default function ItemListRenderer({
   name,
   config,
   depth = 0,
-  leafPaddingClassName = "px-3"
-}: ItemListRendererProps ) {
+  leafPaddingClassName = "px-3",
+}: ItemListRendererProps) {
   const isBand = depth === 0;
 
-  const {
-    control, getValues, setValue
-  } = useFormContext();
+  const { control, getValues, setValue } = useFormContext();
 
-  const {
-    getExpanded, setExpanded
-  } = useCollapsibleContext();
+  const { getExpanded, setExpanded } = useCollapsibleContext();
 
-  const collapsibleKey = `list-${ getSharedCollapsibleKey( name ) }`;
-  const expanded = getExpanded(
-    collapsibleKey,
-    false
-  );
+  const collapsibleKey = `list-${getSharedCollapsibleKey(name)}`;
+  const expanded = getExpanded(collapsibleKey, false);
 
-  const watchedValue = useWatch( {
+  const watchedValue = useWatch({
     control,
-    name
-  } );
+    name,
+  });
 
-  const values = Array.isArray( watchedValue ) ? watchedValue : [];
+  const values = Array.isArray(watchedValue) ? watchedValue : [];
 
-  const [
-    itemIds,
-    setItemIds
-  ] = useState<string[]>( [] );
-  const didInitRef = useRef( false );
+  const [itemIds, setItemIds] = useState<string[]>([]);
+  const didInitRef = useRef(false);
 
   // Initialize values once (defaults/minItems) without clobbering existing values.
-  useEffect(
-    () => {
-      if ( didInitRef.current ) {
-        return;
-      }
+  useEffect(() => {
+    if (didInitRef.current) {
+      return;
+    }
 
-      const currentValue = getValues( name );
-      const hasExistingValues =
-        Array.isArray( currentValue ) && currentValue.length > 0;
+    const currentValue = getValues(name);
+    const hasExistingValues = Array.isArray(currentValue) && currentValue.length > 0;
 
-      if ( !hasExistingValues ) {
-        if ( config.defaultItems && config.defaultItems.length > 0 ) {
-          setValue(
-            name,
-            config.defaultItems,
+    if (!hasExistingValues) {
+      if (config.defaultItems && config.defaultItems.length > 0) {
+        setValue(name, config.defaultItems, {
+          shouldDirty: false,
+          shouldTouch: false,
+        });
+      } else if (config.minItems && config.minItems > 0) {
+        setValue(
+          name,
+          Array.from(
             {
-              shouldDirty: false,
-              shouldTouch: false
-            }
-          );
-        } else if ( config.minItems && config.minItems > 0 ) {
-          setValue(
-            name,
-            Array.from(
-              {
-                length: config.minItems
-              },
-              () =>
-                getDefaultValueForConfig( config.itemConfig )
-            ),
-            {
-              shouldDirty: false,
-              shouldTouch: false
-            }
-          );
-        }
+              length: config.minItems,
+            },
+            () => getDefaultValueForConfig(config.itemConfig),
+          ),
+          {
+            shouldDirty: false,
+            shouldTouch: false,
+          },
+        );
       }
+    }
 
-      didInitRef.current = true;
-    },
-    [
-      config.defaultItems,
-      config.itemConfig,
-      config.minItems,
-      getValues,
-      name,
-      setValue
-    ]
-  );
+    didInitRef.current = true;
+  }, [config.defaultItems, config.itemConfig, config.minItems, getValues, name, setValue]);
 
   // Keep stable ids aligned with array length.
-  useEffect(
-    () => {
-      setItemIds( ( prev ) => {
-        const next = prev.slice(
-          0,
-          values.length
-        );
+  useEffect(() => {
+    setItemIds((prev) => {
+      const next = prev.slice(0, values.length);
 
-        while ( next.length < values.length ) {
-          next.push( createId() );
-        }
-        return next;
-      } );
-    },
-    [
-      values.length
-    ]
-  );
+      while (next.length < values.length) {
+        next.push(createId());
+      }
+      return next;
+    });
+  }, [values.length]);
 
   const sensors = useSensors(
-    useSensor(
-      MouseSensor,
-      {
-        activationConstraint: {
-          distance: 8
-        }
-      }
-    ),
-    useSensor(
-      TouchSensor,
-      {
-        activationConstraint: {
-          delay: 200,
-          tolerance: 5
-        }
-      }
-    ),
-    useSensor( KeyboardSensor )
+    useSensor(MouseSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 200,
+        tolerance: 5,
+      },
+    }),
+    useSensor(KeyboardSensor),
   );
 
-  const handleDragEnd = ( event: DragEndEvent ) => {
-    const {
-      active, over
-    } = event;
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
 
-    if ( !over || active.id === over.id ) {
+    if (!over || active.id === over.id) {
       return;
     }
 
-    const oldIndex = itemIds.indexOf( String( active.id ) );
-    const newIndex = itemIds.indexOf( String( over.id ) );
+    const oldIndex = itemIds.indexOf(String(active.id));
+    const newIndex = itemIds.indexOf(String(over.id));
 
-    if ( oldIndex < 0 || newIndex < 0 || oldIndex === newIndex ) {
+    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) {
       return;
     }
 
-    const currentValue = getValues( name );
-    const currentArray = Array.isArray( currentValue ) ? currentValue : [];
+    const currentValue = getValues(name);
+    const currentArray = Array.isArray(currentValue) ? currentValue : [];
 
-    setItemIds( ( prev ) => arrayMove(
-      prev,
-      oldIndex,
-      newIndex
-    ) );
-    setValue(
-      name,
-      arrayMove(
-        currentArray,
-        oldIndex,
-        newIndex
-      ),
-      {
-        shouldDirty: true,
-        shouldTouch: true
-      }
-    );
+    setItemIds((prev) => arrayMove(prev, oldIndex, newIndex));
+    setValue(name, arrayMove(currentArray, oldIndex, newIndex), {
+      shouldDirty: true,
+      shouldTouch: true,
+    });
   };
 
   const handleAdd = () => {
-    if ( config.locked ) {
+    if (config.locked) {
       return;
     }
-    if ( config.maxItems && values.length >= config.maxItems ) {
+    if (config.maxItems && values.length >= config.maxItems) {
       return;
     }
 
-    const next = values.concat( getDefaultValueForConfig( config.itemConfig ) );
+    const next = values.concat(getDefaultValueForConfig(config.itemConfig));
 
-    setValue(
-      name,
-      next,
-      {
-        shouldDirty: true,
-        shouldTouch: true
-      }
-    );
-    setItemIds( ( prev ) => prev.concat( createId() ) );
+    setValue(name, next, {
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+    setItemIds((prev) => prev.concat(createId()));
   };
 
-  const handleRemove = ( index: number ) => {
-    if ( config.locked ) {
+  const handleRemove = (index: number) => {
+    if (config.locked) {
       return;
     }
-    if ( config.minItems && values.length <= config.minItems ) {
+    if (config.minItems && values.length <= config.minItems) {
       return;
     }
 
-    const next = values.slice(
-      0,
-      index
-    ).concat( values.slice( index + 1 ) );
+    const next = values.slice(0, index).concat(values.slice(index + 1));
 
-    setValue(
-      name,
-      next,
-      {
-        shouldDirty: true,
-        shouldTouch: true
-      }
-    );
+    setValue(name, next, {
+      shouldDirty: true,
+      shouldTouch: true,
+    });
 
-    setItemIds( ( prev ) => prev.slice(
-      0,
-      index
-    ).concat( prev.slice( index + 1 ) ) );
+    setItemIds((prev) => prev.slice(0, index).concat(prev.slice(index + 1)));
   };
 
   return (
     <div className="text-xs">
       <CollapsibleItem
-        expanded={ expanded }
-        onToggle={ ( isExpanded ) => setExpanded(
-          collapsibleKey,
-          isExpanded
-        ) }
-        header={ (
-          expanded, title
-        ) => (
+        expanded={expanded}
+        onToggle={(isExpanded) => setExpanded(collapsibleKey, isExpanded)}
+        header={(expanded, title) => (
           // Same header shape as a nested-object group at this depth (see
           // FieldRenderer) — chevron size/color, text color and vertical
           // rhythm all matched, so this list reads as one more field in the
           // section rather than a visually distinct component.
           <div
-            className={ clsx(
+            className={clsx(
               "cursor-pointer select-none flex items-center justify-between w-full gap-2 min-h-10 md:min-h-0",
-              isBand
-                ? clsx(
-                  "py-2 md:py-1.5",
-                  leafPaddingClassName
-                )
-                : "py-1.5 md:py-1 text-label"
-            ) }
-            title={ title }
+              isBand ? clsx("py-2 md:py-1.5", leafPaddingClassName) : "py-1.5 md:py-1 text-label",
+            )}
+            title={title}
           >
             <div className="flex min-w-0 items-center gap-1.5">
               <ChevronDown
                 className="w-4 h-4 md:w-3 md:h-3 shrink-0 text-label transition-transform"
-                style={ {
-                  transform: expanded ? "rotate(0deg)" : "rotate(-90deg)"
-                } }
+                style={{
+                  transform: expanded ? "rotate(0deg)" : "rotate(-90deg)",
+                }}
               />
-              <span
-                className={ clsx(
-                  "truncate text-label",
-                  isBand && "text-xs"
-                ) }
-              >
+              <span className={clsx("truncate text-label", isBand && "text-xs")}>
                 {config.label ?? "Items"} ({values.length} items)
               </span>
             </div>
           </div>
-        ) }
+        )}
       >
         {/* Same outer treatment as a nested-object body at this depth: a
             band pads its own bottom/horizontal space (leafPaddingClassName),
@@ -461,48 +322,36 @@ export default function ItemListRenderer( {
             and benefit from a visible drop zone that nested-object's flat
             field list doesn't need. */}
         <div
-          className={ clsx( isBand
-            ? clsx(
-              "pb-2 pt-0.5",
-              leafPaddingClassName
-            )
-            : "ml-1.5 border-l border-theme pl-2.5 pb-1" ) }
+          className={clsx(
+            isBand ? clsx("pb-2 pt-0.5", leafPaddingClassName) : "ml-1.5 border-l border-theme pl-2.5 pb-1",
+          )}
         >
           <div className="space-y-1 p-1 border border-theme rounded-xl bg-background/50">
             <DndContext
-              sensors={ sensors }
-              collisionDetection={ closestCenter }
-              onDragEnd={ handleDragEnd }
-              modifiers={ [
-                restrictToVerticalAxis,
-                restrictToParentElement
-              ] }
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+              modifiers={[restrictToVerticalAxis, restrictToParentElement]}
             >
-              <SortableContext
-                items={ itemIds }
-                strategy={ verticalListSortingStrategy }
-              >
-                {itemIds.map( (
-                  id, index
-                ) => (
+              <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
+                {itemIds.map((id, index) => (
                   <SortableItem
-                    key={ id }
-                    id={ id }
-                    fieldPath={ `${ name }.${ index }` }
-                    itemConfig={ config.itemConfig }
-                    onRemove={ () => handleRemove( index ) }
-                    locked={ config.locked }
-                    depth={ depth }
+                    key={id}
+                    id={id}
+                    fieldPath={`${name}.${index}`}
+                    itemConfig={config.itemConfig}
+                    onRemove={() => handleRemove(index)}
+                    locked={config.locked}
+                    depth={depth}
                   />
-                ) )}
+                ))}
               </SortableContext>
             </DndContext>
 
-            {!config.locked &&
-              ( !config.maxItems || values.length < config.maxItems ) && (
+            {!config.locked && (!config.maxItems || values.length < config.maxItems) && (
               <button
                 type="button"
-                onClick={ handleAdd }
+                onClick={handleAdd}
                 className="w-full flex items-center gap-1 px-1 py-1 border border-theme rounded-lg bg-background hover:bg-theme/10"
               >
                 <Plus className="h-4 w-4" />
@@ -516,8 +365,8 @@ export default function ItemListRenderer( {
   );
 }
 
-function getDefaultValueForConfig( config: FieldConfig ): any {
-  switch ( config.component ) {
+function getDefaultValueForConfig(config: FieldConfig): any {
+  switch (config.component) {
     case "text":
     case "textarea":
       return "";
@@ -530,48 +379,41 @@ function getDefaultValueForConfig( config: FieldConfig ): any {
     case "checkbox":
       return false;
     case "color":
-      return [
-        255,
-        255,
-        255
-      ];
+      return [255, 255, 255];
     case "select":
     case "palette-picker": {
-      return config.options[ 0 ]?.value ?? "";
+      return config.options[0]?.value ?? "";
     }
     // The pad edits an { x, y } pair in place: without a shaped default a new
     // row starts as "" and the pad has nothing to bind to. Centre of the range
     // is the neutral choice — the middle of the pad, whatever its bounds.
     case "vector2d": {
-      const min = config.min ?? ( config.allowNegative === false ? 0 : -1 );
+      const min = config.min ?? (config.allowNegative === false ? 0 : -1);
       const max = config.max ?? 1;
-      const center = ( min + max ) / 2;
-
-      return {
-        x: center,
-        y: center
-      };
-    }
-    case "vector3d": {
-      const min = config.min ?? ( config.allowNegative === false ? 0 : -1 );
-      const max = config.max ?? 1;
-      const center = ( min + max ) / 2;
+      const center = (min + max) / 2;
 
       return {
         x: center,
         y: center,
-        z: center
+      };
+    }
+    case "vector3d": {
+      const min = config.min ?? (config.allowNegative === false ? 0 : -1);
+      const max = config.max ?? 1;
+      const center = (min + max) / 2;
+
+      return {
+        x: center,
+        y: center,
+        z: center,
       };
     }
     case "nested-object": {
       const obj: Record<string, any> = {};
 
-      for ( const [
-        key,
-        subConfig
-      ] of Object.entries( config.fields ) ) {
-        if ( !isValueless( subConfig ) ) {
-          obj[ key ] = getDefaultValueForConfig( subConfig );
+      for (const [key, subConfig] of Object.entries(config.fields)) {
+        if (!isValueless(subConfig)) {
+          obj[key] = getDefaultValueForConfig(subConfig);
         }
       }
       return obj;
@@ -580,29 +422,27 @@ function getDefaultValueForConfig( config: FieldConfig ): any {
     // variant, whole — parsed through the group's schema when it has one, so
     // every nested default is filled, else built from that branch's configs.
     case "conditional-group": {
-      const first = config.typeSelector.options[ 0 ]?.value ?? "";
+      const first = config.typeSelector.options[0]?.value ?? "";
       const seed = {
-        [ config.conditionalOn ]: first
+        [config.conditionalOn]: first,
       };
 
-      if ( config.schema && typeof ( config.schema as any ).parse === "function" ) {
-        return config.schema.parse( seed );
+      if (config.schema && typeof (config.schema as any).parse === "function") {
+        return config.schema.parse(seed);
       }
 
-      const branch = config.configs[ String( first ) ] ?? {};
+      const branch = config.configs[String(first)] ?? {};
 
       return {
         ...seed,
-        ...Object.fromEntries( Object.entries( branch ).filter( ( [
-          , subConfig
-        ] ) => !isValueless( subConfig ) )
-          .map( ( [
-            key,
-            subConfig
-          ] ) => [
-            key,
-            subConfig.default !== undefined ? subConfig.default : getDefaultValueForConfig( subConfig )
-          ] ) )
+        ...Object.fromEntries(
+          Object.entries(branch)
+            .filter(([, subConfig]) => !isValueless(subConfig))
+            .map(([key, subConfig]) => [
+              key,
+              subConfig.default !== undefined ? subConfig.default : getDefaultValueForConfig(subConfig),
+            ]),
+        ),
       };
     }
     default:

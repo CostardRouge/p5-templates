@@ -7,47 +7,32 @@ import {
   interactionDefaults,
   interactionMixValues,
   interactionMixConfig,
-  interactionFormConfiguration
+  interactionFormConfiguration,
 } from "../_options";
 
 export const formValues = {
   balls: {
     ...ballsValues,
-    radiusPulse: 0.2
+    radiusPulse: 0.2,
   },
   grid: {
     ...gridValues,
-    cellSize: 12
+    cellSize: 12,
   },
   fill: {
     gradient: true,
     palette: "sunset",
     hueSpeed: 0.5,
-    color: [
-      120,
-      180,
-      255,
-      255
-    ]
+    color: [120, 180, 255, 255],
   },
   outline: {
     weight: 5.5,
     glow: 0,
-    color: [
-      255,
-      255,
-      255,
-      255
-    ]
+    color: [255, 255, 255, 255],
   },
   interactionMix: interactionMixValues,
   interaction: interactionDefaults,
-  backgroundColor: [
-    6,
-    4,
-    12,
-    255
-  ]
+  backgroundColor: [6, 4, 12, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -59,25 +44,25 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       gradient: {
         label: "Vertical gradient",
-        component: "checkbox"
+        component: "checkbox",
       },
       palette: {
         label: "Palette",
         component: "select",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       hueSpeed: {
         label: "Hue scroll speed",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       color: {
         label: "Solid fill (gradient off)",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   outline: {
     label: "Outline & glow",
@@ -88,25 +73,25 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 12,
-        step: 0.5
+        step: 0.5,
       },
       glow: {
         label: "Glow layers",
         component: "slider",
         min: 0,
         max: 8,
-        step: 1
+        step: 1,
       },
       color: {
         label: "Outline color",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   interactionMix: interactionMixConfig,
   interaction: interactionFormConfiguration,
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

@@ -1,24 +1,14 @@
 "use client";
 
 import React from "react";
-import {
-  Popover, PopoverButton, PopoverPanel
-} from "@headlessui/react";
-import {
-  Plus
-} from "lucide-react";
+import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
+import { Plus } from "lucide-react";
 
 import ItemPalette from "./ItemPalette";
 import SketchPickerDialog from "../../../SketchLayerPicker/SketchPickerDialog";
-import {
-  ITEM_GROUPS
-} from "./constants/item-kinds";
-import {
-  AddItemHandler, ItemKind
-} from "./types/item-kinds";
-import {
-  loadSketchForm, sketchNameFromPath, type SketchChoice
-} from "@/lib/sketchLayerCatalogue";
+import { ITEM_GROUPS } from "./constants/item-kinds";
+import { AddItemHandler, ItemKind } from "./types/item-kinds";
+import { loadSketchForm, sketchNameFromPath, type SketchChoice } from "@/lib/sketchLayerCatalogue";
 
 type Props = {
   onAdd: AddItemHandler;
@@ -49,20 +39,15 @@ type PickingKind = "sketch" | "sequence";
  * it — the system is visible the moment the layer lands, instead of asking
  * for a scene list first.
  */
-export function sequenceSeedFor(
-  path: string, settings: Record<string, unknown>
-): Record<string, unknown> {
-  const name = sketchNameFromPath( path );
+export function sequenceSeedFor(path: string, settings: Record<string, unknown>): Record<string, unknown> {
+  const name = sketchNameFromPath(path);
 
   return {
     scenes: [
       {
         kind: "splash",
         weight: 0.6,
-        title: name.toUpperCase().replaceAll(
-          "-",
-          "\n"
-        ),
+        title: name.toUpperCase().replaceAll("-", "\n"),
         subtitle: "SKETCHBOOK",
         transition: {
           effect: {
@@ -70,11 +55,11 @@ export function sequenceSeedFor(
             shape: "circle",
             center: {
               x: 0.5,
-              y: 0.5
+              y: 0.5,
             },
-            softness: 0.05
-          }
-        }
+            softness: 0.05,
+          },
+        },
       },
       {
         kind: "sketch",
@@ -85,82 +70,67 @@ export function sequenceSeedFor(
           effect: {
             kind: "wipe",
             angle: 0,
-            softness: 0.08
-          }
-        }
-      }
-    ]
+            softness: 0.08,
+          },
+        },
+      },
+    ],
   };
 }
 
-export default function AddLayerPopover( {
-  onAdd,
-  ariaLabel,
-  onOpen
-}: Props ) {
-  const [
-    picking,
-    setPicking
-  ] = React.useState<PickingKind | null>( null );
+export default function AddLayerPopover({ onAdd, ariaLabel, onOpen }: Props) {
+  const [picking, setPicking] = React.useState<PickingKind | null>(null);
 
   const handlePick = React.useCallback(
-    ( choice: SketchChoice ) => {
+    (choice: SketchChoice) => {
       const kind = picking ?? "sketch";
 
-      setPicking( null );
+      setPicking(null);
 
       // The layer is added either way: a failed form fetch leaves it running
       // on the sketch's own code defaults, which is far better than swallowing
       // the press.
-      loadSketchForm( choice.path )
+      loadSketchForm(choice.path)
         .then(
-          ( form ) => form.formValues,
-          () => ( {} )
+          (form) => form.formValues,
+          () => ({}),
         )
-        .then( ( settings ) => onAdd(
-          kind,
-          kind === "sequence"
-            ? sequenceSeedFor(
-              choice.path,
-              settings
-            )
-            : {
-              sketch: choice.path,
-              settings
-            }
-        ) );
+        .then((settings) =>
+          onAdd(
+            kind,
+            kind === "sequence"
+              ? sequenceSeedFor(choice.path, settings)
+              : {
+                  sketch: choice.path,
+                  settings,
+                },
+          ),
+        );
     },
-    [
-      onAdd,
-      picking
-    ]
+    [onAdd, picking],
   );
 
   const handleAdd = React.useCallback(
-    (
-      kind: ItemKind, close: () => void
-    ) => {
+    (kind: ItemKind, close: () => void) => {
       close();
 
-      if ( kind === "sketch" || kind === "sequence" ) {
-        setPicking( kind );
+      if (kind === "sketch" || kind === "sequence") {
+        setPicking(kind);
         return;
       }
 
-      onAdd( kind );
+      onAdd(kind);
     },
-    [
-      onAdd
-    ]
+    [onAdd],
   );
 
   return (
     <>
       <Popover className="relative ml-auto shrink-0">
         <PopoverButton
-          onClick={ onOpen }
-          aria-label={ ariaLabel }
-          title={ ariaLabel }
+          onClick={onOpen}
+          aria-label={ariaLabel}
+          title={ariaLabel}
           className="rounded-md p-2 md:p-1 text-label transition-colors hover:bg-hover hover:text-foreground data-open:text-foreground"
         >
           <Plus className="h-4 w-4 md:h-3.5 md:w-3.5" />
@@ -170,26 +140,14 @@ export default function AddLayerPopover( {
           anchor="bottom end"
           className="z-60 w-64 max-w-[calc(100vw-1rem)] rounded-xl border border-theme bg-background p-2 text-xs shadow-xl [--anchor-gap:0.4rem] [--anchor-padding:0.5rem]"
         >
-          {( {
-            close
-          }: { close: () => void } ) => (
-            <ItemPalette
-              groups={ ITEM_GROUPS }
-              onAdd={ ( kind ) => handleAdd(
-                kind,
-                close
-              ) }
-            />
+          {({ close }: { close: () => void }) => (
+            <ItemPalette groups={ITEM_GROUPS} onAdd={(kind) => handleAdd(kind, close)} />
           )}
         </PopoverPanel>
       </Popover>
 
       {/* Portalled to the body, so it outlives the popover that opened it. */}
-      <SketchPickerDialog
-        open={ picking !== null }
-        onPick={ handlePick }
-        onClose={ () => setPicking( null ) }
-      />
+      <SketchPickerDialog open={picking !== null} onPick={handlePick} onClose={() => setPicking(null)} />
     </>
   );
 }

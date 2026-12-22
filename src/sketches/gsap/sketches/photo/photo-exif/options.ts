@@ -1,7 +1,4 @@
-import {
-  getCommonPhotoValues,
-  commonPhotoConfig
-} from "@/gsap/utils/photoOptions";
+import { getCommonPhotoValues, commonPhotoConfig } from "@/gsap/utils/photoOptions";
 
 /**
  * Photo EXIF — an editorial "spec sheet" that presents a single photograph
@@ -14,19 +11,15 @@ import {
  * drift on the photo — so it loops seamlessly like the other templates.
  */
 export const formValues = {
-  ...( await getCommonPhotoValues() ),
+  ...(await getCommonPhotoValues()),
 
   cornerRadius: 0,
-  backgroundColor: [
-    255,
-    255,
-    255
-  ],
+  backgroundColor: [255, 255, 255],
   shadow: {
     enabled: false,
     blur: 40,
     opacity: 0.35,
-    y: 24
+    y: 24,
   },
 
   maxImages: 24,
@@ -35,24 +28,9 @@ export const formValues = {
   marginY: 80,
   specSpread: "between",
 
-  textColor: [
-    0,
-    0,
-    0,
-    255
-  ],
-  labelColor: [
-    146,
-    146,
-    152,
-    255
-  ],
-  accentColor: [
-    216,
-    92,
-    58,
-    255
-  ],
+  textColor: [0, 0, 0, 255],
+  labelColor: [146, 146, 152, 255],
+  accentColor: [216, 92, 58, 255],
 
   typography: {
     displayFamily: "serif",
@@ -61,17 +39,13 @@ export const formValues = {
     showLabels: true,
     showLabelLine: true,
     letterSpacing: 0.14,
-    sizeScale: 1
+    sizeScale: 1,
   },
 
   frame: {
     showBorder: false,
-    borderColor: [
-      72,
-      72,
-      78
-    ],
-    borderWidth: 3
+    borderColor: [72, 72, 78],
+    borderWidth: 3,
   },
 
   show: {
@@ -83,7 +57,7 @@ export const formValues = {
     iso: true,
     lens: true,
     gps: false,
-    filename: false
+    filename: false,
   },
 
   caption: "",
@@ -96,22 +70,22 @@ export const formValues = {
     style: "fade",
     distance: 90,
     hold: 0.34,
-    stagger: 0.29
+    stagger: 0.29,
   },
 
   transition: {
     enabled: true,
     style: "fade",
     direction: "up",
-    portion: 0.3
+    portion: 0.3,
   },
 
   photoMotion: {
     enabled: false,
     zoom: 0.05,
     panX: 0.03,
-    panY: -0.02
-  }
+    panY: -0.02,
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -122,7 +96,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Max images",
     min: 1,
     max: 60,
-    step: 1
+    step: 1,
   },
   layout: {
     component: "select",
@@ -130,31 +104,31 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Editorial (paper)",
-        value: "editorial"
+        value: "editorial",
       },
       {
         label: "Overlay (on photo)",
-        value: "overlay"
+        value: "overlay",
       },
       {
         label: "Minimal (corner)",
-        value: "minimal"
-      }
-    ]
+        value: "minimal",
+      },
+    ],
   },
   marginX: {
     component: "slider",
     label: "Horizontal margin",
     min: 0,
     max: 320,
-    step: 1
+    step: 1,
   },
   marginY: {
     component: "slider",
     label: "Vertical margin",
     min: 0,
     max: 320,
-    step: 1
+    step: 1,
   },
   specSpread: {
     component: "select",
@@ -162,29 +136,29 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Space between",
-        value: "between"
+        value: "between",
       },
       {
         label: "Stretch (equal width)",
-        value: "stretch"
+        value: "stretch",
       },
       {
         label: "Packed (left)",
-        value: "packed"
-      }
-    ]
+        value: "packed",
+      },
+    ],
   },
   textColor: {
     component: "color",
-    label: "Text color"
+    label: "Text color",
   },
   labelColor: {
     component: "color",
-    label: "Label color"
+    label: "Label color",
   },
   accentColor: {
     component: "color",
-    label: "Accent color"
+    label: "Accent color",
   },
   typography: {
     component: "nested-object",
@@ -196,17 +170,17 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Serif",
-            value: "serif"
+            value: "serif",
           },
           {
             label: "Sans",
-            value: "sans"
+            value: "sans",
           },
           {
             label: "Mono",
-            value: "mono"
-          }
-        ]
+            value: "mono",
+          },
+        ],
       },
       valueFamily: {
         component: "select",
@@ -214,45 +188,45 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Mono",
-            value: "mono"
+            value: "mono",
           },
           {
             label: "Sans",
-            value: "sans"
+            value: "sans",
           },
           {
             label: "Serif",
-            value: "serif"
-          }
-        ]
+            value: "serif",
+          },
+        ],
       },
       uppercaseLabels: {
         component: "checkbox",
-        label: "Uppercase labels"
+        label: "Uppercase labels",
       },
       showLabels: {
         component: "checkbox",
-        label: "Show labels"
+        label: "Show labels",
       },
       showLabelLine: {
         component: "checkbox",
-        label: "Show label line"
+        label: "Show label line",
       },
       letterSpacing: {
         component: "slider",
         label: "Label tracking",
         min: 0,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       sizeScale: {
         component: "slider",
         label: "Text scale",
         min: 0.5,
         max: 2,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   frame: {
     component: "nested-object",
@@ -260,20 +234,20 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       showBorder: {
         component: "checkbox",
-        label: "Show border"
+        label: "Show border",
       },
       borderColor: {
         component: "color",
-        label: "Border color"
+        label: "Border color",
       },
       borderWidth: {
         component: "slider",
         label: "Border width",
         min: 0,
         max: 24,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   show: {
     component: "nested-object",
@@ -281,53 +255,53 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       camera: {
         component: "checkbox",
-        label: "Camera"
+        label: "Camera",
       },
       date: {
         component: "checkbox",
-        label: "Date"
+        label: "Date",
       },
       focal: {
         component: "checkbox",
-        label: "Focal length"
+        label: "Focal length",
       },
       aperture: {
         component: "checkbox",
-        label: "Aperture"
+        label: "Aperture",
       },
       shutter: {
         component: "checkbox",
-        label: "Shutter speed"
+        label: "Shutter speed",
       },
       iso: {
         component: "checkbox",
-        label: "ISO"
+        label: "ISO",
       },
       lens: {
         component: "checkbox",
-        label: "Lens"
+        label: "Lens",
       },
       gps: {
         component: "checkbox",
-        label: "Coordinates"
+        label: "Coordinates",
       },
       filename: {
         component: "checkbox",
-        label: "Filename"
-      }
-    }
+        label: "Filename",
+      },
+    },
   },
   caption: {
     component: "text",
-    label: "Caption"
+    label: "Caption",
   },
   credit: {
     component: "text",
-    label: "Credit"
+    label: "Credit",
   },
   cameraOverride: {
     component: "text",
-    label: "Camera name override"
+    label: "Camera name override",
   },
   cameraSource: {
     component: "select",
@@ -335,41 +309,41 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Camera",
-        value: "camera"
+        value: "camera",
       },
       {
         label: "Focal length",
-        value: "focal"
+        value: "focal",
       },
       {
         label: "Aperture",
-        value: "aperture"
+        value: "aperture",
       },
       {
         label: "Shutter speed",
-        value: "shutter"
+        value: "shutter",
       },
       {
         label: "ISO",
-        value: "iso"
+        value: "iso",
       },
       {
         label: "Lens",
-        value: "lens"
+        value: "lens",
       },
       {
         label: "Date",
-        value: "date"
+        value: "date",
       },
       {
         label: "Coordinates",
-        value: "gps"
+        value: "gps",
       },
       {
         label: "Filename",
-        value: "filename"
-      }
-    ]
+        value: "filename",
+      },
+    ],
   },
   reveal: {
     component: "nested-object",
@@ -377,7 +351,7 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         component: "checkbox",
-        label: "Enabled"
+        label: "Enabled",
       },
       style: {
         component: "select",
@@ -385,60 +359,60 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Rise",
-            value: "rise"
+            value: "rise",
           },
           {
             label: "Fall",
-            value: "fall"
+            value: "fall",
           },
           {
             label: "Slide left",
-            value: "left"
+            value: "left",
           },
           {
             label: "Slide right",
-            value: "right"
+            value: "right",
           },
           {
             label: "Fade",
-            value: "fade"
+            value: "fade",
           },
           {
             label: "Scale",
-            value: "scale"
+            value: "scale",
           },
           {
             label: "Wipe",
-            value: "wipe"
+            value: "wipe",
           },
           {
             label: "Blur",
-            value: "blur"
-          }
-        ]
+            value: "blur",
+          },
+        ],
       },
       distance: {
         component: "slider",
         label: "Distance",
         min: 0,
         max: 200,
-        step: 1
+        step: 1,
       },
       hold: {
         component: "slider",
         label: "Hold (per image)",
         min: 0,
         max: 0.9,
-        step: 0.01
+        step: 0.01,
       },
       stagger: {
         component: "slider",
         label: "Stagger",
         min: 0,
         max: 0.6,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   transition: {
     component: "nested-object",
@@ -446,7 +420,7 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         component: "checkbox",
-        label: "Animated (off = hard cut)"
+        label: "Animated (off = hard cut)",
       },
       style: {
         component: "select",
@@ -454,21 +428,21 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Fade",
-            value: "fade"
+            value: "fade",
           },
           {
             label: "Zoom",
-            value: "zoom"
+            value: "zoom",
           },
           {
             label: "Slide",
-            value: "slide"
+            value: "slide",
           },
           {
             label: "Wipe",
-            value: "wipe"
-          }
-        ]
+            value: "wipe",
+          },
+        ],
       },
       direction: {
         component: "select",
@@ -476,30 +450,30 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Left",
-            value: "left"
+            value: "left",
           },
           {
             label: "Right",
-            value: "right"
+            value: "right",
           },
           {
             label: "Up",
-            value: "up"
+            value: "up",
           },
           {
             label: "Down",
-            value: "down"
-          }
-        ]
+            value: "down",
+          },
+        ],
       },
       portion: {
         component: "slider",
         label: "Crossfade length",
         min: 0.1,
         max: 0.6,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   photoMotion: {
     component: "nested-object",
@@ -507,29 +481,29 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         component: "checkbox",
-        label: "Enabled"
+        label: "Enabled",
       },
       zoom: {
         component: "slider",
         label: "Zoom",
         min: 0,
         max: 0.6,
-        step: 0.01
+        step: 0.01,
       },
       panX: {
         component: "slider",
         label: "Pan X",
         min: -0.3,
         max: 0.3,
-        step: 0.01
+        step: 0.01,
       },
       panY: {
         component: "slider",
         label: "Pan Y",
         min: -0.3,
         max: 0.3,
-        step: 0.01
-      }
-    }
-  }
+        step: 0.01,
+      },
+    },
+  },
 };

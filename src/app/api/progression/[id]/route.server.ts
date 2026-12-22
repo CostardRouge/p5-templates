@@ -1,19 +1,7 @@
-import {
-  addRecordingStatus,
-  addRecordingSteps,
-  getRecordingStatusAndTotalPercentage,
-  updateRecordingStepPercentage
-} from "@/lib/progression";
+import { getRecordingStatusAndTotalPercentage } from "@/lib/progression";
 
-import {
-  NextResponse, NextRequest
-} from "next/server";
-import {
-  JobId
-} from "@/types/recording.types";
-import {
-  getRecordingSketchStepsByOptions
-} from "@/lib/progression/steps";
+import { NextResponse, NextRequest } from "next/server";
+import { JobId } from "@/types/recording.types";
 
 /**
  * GET /api/progression/[id]
@@ -21,14 +9,14 @@ import {
 export async function GET(
   _req: NextRequest,
   {
-    params
+    params,
   }: {
     params: Promise<{
       id: JobId;
     }>;
-  }
+  },
 ) {
-  const id = ( await params ).id;
+  const id = (await params).id;
 
   // await addRecordingStatus(
   //   id,
@@ -56,17 +44,13 @@ export async function GET(
   //   55
   // );
 
-  const recordingStatusAndTotalPercentage =
-    await getRecordingStatusAndTotalPercentage( id );
+  const recordingStatusAndTotalPercentage = await getRecordingStatusAndTotalPercentage(id);
 
-  if ( !recordingStatusAndTotalPercentage ) {
-    return new NextResponse(
-      `recordingStatusAndTotalPercentage not found for job ${ id }`,
-      {
-        status: 404
-      }
-    );
+  if (!recordingStatusAndTotalPercentage) {
+    return new NextResponse(`recordingStatusAndTotalPercentage not found for job ${id}`, {
+      status: 404,
+    });
   }
 
-  return Response.json( recordingStatusAndTotalPercentage );
+  return Response.json(recordingStatusAndTotalPercentage);
 }

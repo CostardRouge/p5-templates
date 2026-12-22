@@ -17,7 +17,7 @@ export type DockedPanelSizes = Record<DockedPanel, number>;
 export const DEFAULT_DOCKED_PANEL_SIZES: DockedPanelSizes = {
   left: 320,
   right: 288,
-  filmstrip: 128
+  filmstrip: 128,
 };
 
 /**
@@ -27,19 +27,10 @@ export const DEFAULT_DOCKED_PANEL_SIZES: DockedPanelSizes = {
  * smallest that still holds them (`studio-ui.md`, the thumbnail entry). The
  * filmstrip stops at its floor rather than folding away.
  */
-export const DOCKED_PANEL_LIMITS: Record<DockedPanel, readonly [ number, number ]> = {
-  left: [
-    240,
-    640
-  ],
-  right: [
-    220,
-    560
-  ],
-  filmstrip: [
-    96,
-    320
-  ]
+export const DOCKED_PANEL_LIMITS: Record<DockedPanel, readonly [number, number]> = {
+  left: [240, 640],
+  right: [220, 560],
+  filmstrip: [96, 320],
 };
 
 /** The strip's uniform padding, twice: the band is the tile plus 16px. */
@@ -57,25 +48,14 @@ export const MIN_VIEWPORT_HEIGHT = 240;
  */
 export const DOCKED_VERTICAL_CHROME = 96;
 
-export function clampPanel(
-  panel: DockedPanel, value: number
-): number {
-  const [
-    min,
-    max
-  ] = DOCKED_PANEL_LIMITS[ panel ];
+export function clampPanel(panel: DockedPanel, value: number): number {
+  const [min, max] = DOCKED_PANEL_LIMITS[panel];
 
-  if ( !Number.isFinite( value ) ) {
-    return DEFAULT_DOCKED_PANEL_SIZES[ panel ];
+  if (!Number.isFinite(value)) {
+    return DEFAULT_DOCKED_PANEL_SIZES[panel];
   }
 
-  return Math.round( Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  ) );
+  return Math.round(Math.min(max, Math.max(min, value)));
 }
 
 /**
@@ -83,23 +63,18 @@ export function clampPanel(
  * back to the defaults field by field, so one bad field never costs the
  * others.
  */
-export function parseDockedPanelSizes( raw: unknown ): DockedPanelSizes {
-  const source = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
-  const read = ( panel: DockedPanel ) => {
-    const value = source[ panel ];
+export function parseDockedPanelSizes(raw: unknown): DockedPanelSizes {
+  const source = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const read = (panel: DockedPanel) => {
+    const value = source[panel];
 
-    return typeof value === "number"
-      ? clampPanel(
-        panel,
-        value
-      )
-      : DEFAULT_DOCKED_PANEL_SIZES[ panel ];
+    return typeof value === "number" ? clampPanel(panel, value) : DEFAULT_DOCKED_PANEL_SIZES[panel];
   };
 
   return {
-    left: read( "left" ),
-    right: read( "right" ),
-    filmstrip: read( "filmstrip" )
+    left: read("left"),
+    right: read("right"),
+    filmstrip: read("filmstrip"),
   };
 }
 
@@ -111,50 +86,31 @@ export function parseDockedPanelSizes( raw: unknown ): DockedPanelSizes {
  * too small for even the floors simply gets the floors. The stored sizes are
  * left untouched — widen the window again and they come back.
  */
-export function fitDockedPanelSizes(
-  sizes: DockedPanelSizes,
-  width: number,
-  height: number
-): DockedPanelSizes {
-  let {
-    left,
-    right
-  } = sizes;
+export function fitDockedPanelSizes(sizes: DockedPanelSizes, width: number, height: number): DockedPanelSizes {
+  let { left, right } = sizes;
   const room = width - MIN_VIEWPORT_WIDTH;
 
-  if ( Number.isFinite( room ) && left + right > room ) {
+  if (Number.isFinite(room) && left + right > room) {
     const excess = left + right - room;
     const total = left + right;
 
-    left = clampPanel(
-      "left",
-      left - excess * ( left / total )
-    );
-    right = clampPanel(
-      "right",
-      right - excess * ( right / total )
-    );
+    left = clampPanel("left", left - excess * (left / total));
+    right = clampPanel("right", right - excess * (right / total));
   }
 
   const tallest = height - DOCKED_VERTICAL_CHROME - MIN_VIEWPORT_HEIGHT;
-  const filmstrip = Number.isFinite( tallest )
-    ? clampPanel(
-      "filmstrip",
-      Math.min(
-        sizes.filmstrip,
-        tallest
-      )
-    )
+  const filmstrip = Number.isFinite(tallest)
+    ? clampPanel("filmstrip", Math.min(sizes.filmstrip, tallest))
     : sizes.filmstrip;
 
   return {
     left,
     right,
-    filmstrip
+    filmstrip,
   };
 }
 
 /** The thumbnail height a band of `filmstrip` px holds. */
-export function filmstripThumbnailHeight( filmstrip: number ): number {
+export function filmstripThumbnailHeight(filmstrip: number): number {
   return filmstrip - FILMSTRIP_PADDING;
 }

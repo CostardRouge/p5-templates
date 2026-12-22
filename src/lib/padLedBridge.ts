@@ -19,7 +19,7 @@ export interface PadLedEntry {
 let wishes: PadLedEntry[] = [];
 
 /** Replace the wish list. An empty one switches every pad off. */
-export function publishPadLeds( next: PadLedEntry[] ): void {
+export function publishPadLeds(next: PadLedEntry[]): void {
   wishes = next;
 }
 

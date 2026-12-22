@@ -1,23 +1,12 @@
-import type {
-  Prisma
-} from "@/generated/prisma";
+import type { Prisma } from "@/generated/prisma";
 
-import type {
-  SlideOption
-} from "@/types/sketch.types";
+import type { SlideOption } from "@/types/sketch.types";
 
 export type JobId = string;
 
-export const validStatuses = [
-  "queued",
-  "active",
-  "completed",
-  "failed",
-  "cancelled",
-  "draft"
-] as const;
+export const validStatuses = ["queued", "active", "completed", "failed", "cancelled", "draft"] as const;
 
-export type JobStatusEnum = ( typeof validStatuses )[ number ];
+export type JobStatusEnum = (typeof validStatuses)[number];
 
 /**
  * TypeScript type matching the Prisma Job model.
@@ -43,9 +32,9 @@ export type JobModel = {
 export type RecordingProgressionSteps = Record<
   string,
   | {
-    percentage: number;
-    description?: string;
-  }
+      percentage: number;
+      description?: string;
+    }
   | RecordingProgressionNestedSteps
 >;
 
@@ -112,7 +101,7 @@ declare global {
     noLoop(): () => void;
     redraw(): () => void;
     loop(): () => void;
-    frameRate( fps: number ): void;
+    frameRate(fps: number): void;
 
     // Assets
     __blobAssetMap?: BlobMap;
@@ -121,8 +110,8 @@ declare global {
       index: number;
       current: SlideOption;
     };
-    setSlide: ( index: number ) => void;
-    getSlide: ( index: number ) => SlideOption;
+    setSlide: (index: number) => void;
+    getSlide: (index: number) => SlideOption;
     getCurrentSlide: () => {
       slide: SlideOption;
       index: number;
@@ -148,10 +137,10 @@ declare global {
     // P5 sketch controls
     toggleLoop: () => void;
     toggleFPS: () => void;
-    saveCanvas: ( name: string ) => void;
+    saveCanvas: (name: string) => void;
 
     // P5 animation progression controls
-    setAnimationProgression: ( progression: number ) => void;
+    setAnimationProgression: (progression: number) => void;
     getAnimationProgression: () => number;
 
     // Server-side / deterministic recording controls (time utility)
@@ -162,7 +151,7 @@ declare global {
     // every captured frame by both the client async-loop recorder and the
     // server capture controller, keeping the sketch clock in lock-step with
     // the encoder's frame timestamps regardless of wall-clock render speed.
-    setRecordingFrame?: ( frame: number ) => void;
+    setRecordingFrame?: (frame: number) => void;
 
     // Interaction vision readiness (set by the interaction layer). Returns true
     // once the vision source has loaded and produced a first result, or when no

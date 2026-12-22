@@ -1,18 +1,8 @@
-import {
-  useEffect
-} from "react";
-import type {
-  UseFormReturn
-} from "react-hook-form";
-import {
-  publishDeclaredBindings
-} from "@/lib/declaredBindings";
-import type {
-  FieldConfig
-} from "../components/ContentItems/constants/field-config";
-import {
-  collectDeclaredBindings
-} from "../utils/declaredBindingFields";
+import { useEffect } from "react";
+import type { UseFormReturn } from "react-hook-form";
+import { publishDeclaredBindings } from "@/lib/declaredBindings";
+import type { FieldConfig } from "../components/ContentItems/constants/field-config";
+import { collectDeclaredBindings } from "../utils/declaredBindingFields";
 
 /**
  * Publishes the controls a sketch declared on its own fields, so the engine can
@@ -31,50 +21,39 @@ import {
 export default function useDeclaredBindings(
   sketchFormConfiguration: Record<string, FieldConfig> | undefined,
   methods: UseFormReturn<Record<string, unknown>>,
-  basePath: string
+  basePath: string,
 ): void {
-  useEffect(
-    () => {
-      const readValue = ( path: string ) =>
-        methods.getValues( `${ basePath }.${ path }` );
+  useEffect(() => {
+    const readValue = (path: string) => methods.getValues(`${basePath}.${path}`);
 
-      let published = "";
+    let published = "";
 
-      const republish = () => {
-        const bindings = collectDeclaredBindings(
-          sketchFormConfiguration,
-          readValue
-        );
-        // Re-walking is cheap, re-publishing is not free for the engine's
-        // per-frame read, so only a real change crosses over. The list only
-        // moves when the sketch changes or a conditional branch is switched.
-        const signature = JSON.stringify( bindings );
+    const republish = () => {
+      const bindings = collectDeclaredBindings(sketchFormConfiguration, readValue);
+      // Re-walking is cheap, re-publishing is not free for the engine's
+      // per-frame read, so only a real change crosses over. The list only
+      // moves when the sketch changes or a conditional branch is switched.
+      const signature = JSON.stringify(bindings);
 
-        if ( signature === published ) {
-          return;
-        }
+      if (signature === published) {
+        return;
+      }
 
-        published = signature;
-        publishDeclaredBindings( {
-          bindings
-        } );
-      };
+      published = signature;
+      publishDeclaredBindings({
+        bindings,
+      });
+    };
 
-      republish();
+    republish();
 
-      // Conditional groups decide which fields exist from a value, so the set
-      // of declarations can move without the config changing.
-      const subscription = methods.watch( republish );
+    // Conditional groups decide which fields exist from a value, so the set
+    // of declarations can move without the config changing.
+    const subscription = methods.watch(republish);
 
-      return () => {
-        subscription.unsubscribe();
-        publishDeclaredBindings( null );
-      };
-    },
-    [
-      sketchFormConfiguration,
-      methods,
-      basePath
-    ]
-  );
+    return () => {
+      subscription.unsubscribe();
+      publishDeclaredBindings(null);
+    };
+  }, [sketchFormConfiguration, methods, basePath]);
 }

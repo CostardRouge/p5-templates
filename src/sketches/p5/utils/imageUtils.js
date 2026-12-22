@@ -2,12 +2,10 @@ import cache from "./cache.js";
 import shapes from "./shapes.js";
 import options from "./options.js";
 import * as common from "@/p5/utils/common.js";
-import {
-  getP5
-} from "./sketch.js";
+import { getP5 } from "./sketch.js";
 
 const imageUtils = {
-  marginImage: ( {
+  marginImage: ({
     img,
     graphics = getP5(),
     boundary = graphics,
@@ -18,146 +16,100 @@ const imageUtils = {
     center = false,
     clip = false,
     fill = false,
-    position = null
-  } ) => {
+    position = null,
+  }) => {
     const p = getP5();
 
-    if ( position === null ) {
-      position = p.createVector(
-        p.width / 2,
-        p.height / 2
-      );
+    if (position === null) {
+      position = p.createVector(p.width / 2, p.height / 2);
     }
-    const scaledBoundary = p.createVector(
-      boundary.width * scale,
-      boundary.height * scale
-    );
+    const scaledBoundary = p.createVector(boundary.width * scale, boundary.height * scale);
 
-    const availableWidth = fill
-      ? boundary.width - margin
-      : scaledBoundary.x - 2 * margin;
-    const availableHeight = fill
-      ? boundary.height - margin
-      : scaledBoundary.y - 2 * margin;
+    const availableWidth = fill ? boundary.width - margin : scaledBoundary.x - 2 * margin;
+    const availableHeight = fill ? boundary.height - margin : scaledBoundary.y - 2 * margin;
     const screenHeightScale = availableHeight / img.height;
     const screenWidthScale = availableWidth / img.width;
     const screenScale = fill
-      ? Math.max(
-        screenWidthScale,
-        screenHeightScale
-      )
-      : Math.min(
-        screenWidthScale,
-        screenHeightScale
-      );
+      ? Math.max(screenWidthScale, screenHeightScale)
+      : Math.min(screenWidthScale, screenHeightScale);
 
     const h = img.height * screenScale * scale;
     const w = img.width * screenScale * scale;
 
     graphics.push();
 
-    if ( clip ) {
+    if (clip) {
       graphics.clip(
         () => {
           graphics.rect(
             position.x - scaledBoundary.x / 2,
             position.y - scaledBoundary.y / 2,
             scaledBoundary.x,
-            scaledBoundary.y
+            scaledBoundary.y,
           );
         },
         {
-          invert: false
-        }
+          invert: false,
+        },
       );
     }
 
-    graphics.translate( position );
-    graphics.rotate( angle );
+    graphics.translate(position);
+    graphics.rotate(angle);
 
-    graphics.image(
-      img,
-      center ? -w / 2 : 0,
-      center ? -h / 2 : 0,
-      w,
-      h
-    );
+    graphics.image(img, center ? -w / 2 : 0, center ? -h / 2 : 0, w, h);
 
     graphics.pop();
 
-    callback?.(
-      position.x,
-      position.y,
-      w,
-      h
-    );
+    callback?.(position.x, position.y, w, h);
 
-    if ( options.lines ) {
-      p.stroke( options?.colors?.accent || p.color(
-        128,
-        128,
-        255
-      ) );
+    if (options.lines) {
+      p.stroke(options?.colors?.accent || p.color(128, 128, 255));
 
-      shapes.hl( clonedPosition.y );
-      shapes.hl( clonedPosition.y + h );
+      shapes.hl(clonedPosition.y);
+      shapes.hl(clonedPosition.y + h);
 
-      shapes.vl( clonedPosition.x );
-      shapes.vl( clonedPosition.x + w );
+      shapes.vl(clonedPosition.x);
+      shapes.vl(clonedPosition.x + w);
     }
   },
-  clearColor: (
-    img, clr = null
-  ) => {
+  clearColor: (img, clr = null) => {
     const p = getP5();
 
-    if ( clr === null ) {
-      clr = p.color(
-        255,
-        255,
-        255
-      );
+    if (clr === null) {
+      clr = p.color(255, 255, 255);
     }
     img.loadPixels();
 
     const {
-      levels: [
-        _r,
-        _g,
-        _b
-      ]
+      levels: [_r, _g, _b],
     } = clr;
 
-    for ( let i = 0; i < img.pixels.length; i += 4 ) {
-      let r = img.pixels[ i ];
-      let g = img.pixels[ i + 1 ];
-      let b = img.pixels[ i + 2 ];
+    for (let i = 0; i < img.pixels.length; i += 4) {
+      const r = img.pixels[i];
+      const g = img.pixels[i + 1];
+      const b = img.pixels[i + 2];
 
-      if ( r === _r && g === _g && b === _b ) {
-        img.pixels[ i + 3 ] = 0;
+      if (r === _r && g === _g && b === _b) {
+        img.pixels[i + 3] = 0;
       }
     }
 
     img.updatePixels();
   },
-  getImages( sourcePath = "sketch.images" ) {
+  getImages(sourcePath = "sketch.images") {
     const imagesFromOptions = sourcePath
-      .split( "." )
-      .reduce(
-        (
-          current, key
-        ) => ( current !== undefined && current !== null ? current[ key ] : undefined ),
-        options
-      );
+      .split(".")
+      .reduce((current, key) => (current !== undefined && current !== null ? current[key] : undefined), options);
 
-    if ( Array.isArray( imagesFromOptions ) && imagesFromOptions.length > 0 ) {
+    if (Array.isArray(imagesFromOptions) && imagesFromOptions.length > 0) {
       return imagesFromOptions
-        .map( ( imagePath ) => common.getAsset( imagePath ) )
-        .filter( ( asset ) => asset !== undefined && asset !== null );
+        .map((imagePath) => common.getAsset(imagePath))
+        .filter((asset) => asset !== undefined && asset !== null);
     }
 
-    return cache.get( "images" ) ?? [];
-  }
+    return cache.get("images") ?? [];
+  },
 };
 
 export default imageUtils;

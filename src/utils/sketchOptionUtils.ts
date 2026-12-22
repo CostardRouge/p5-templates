@@ -1,57 +1,51 @@
-import easing from "@/p5/utils/easing";
-
 import camelCaseToSpace from "@/utils/camelCaseToSpace";
 import capitalize from "@/utils/capitalize";
 
 type FixedOption = {
-  mode: "fixed",
-  value: number
+  mode: "fixed";
+  value: number;
 };
 
 type VariableOption<T> = {
-  mode: "variable",
-  start: T,
-  end: T,
-  count: number,
-  speedMultiplier: number,
-  progressionMultiplier: number,
-  easingFn: string
+  mode: "variable";
+  start: T;
+  end: T;
+  count: number;
+  speedMultiplier: number;
+  progressionMultiplier: number;
+  easingFn: string;
 };
 
-export function createFixedOrVariableOption(
-  optionName: string, optionConfiguration: Record<string, number>
-) {
-  const spacedOptionName = camelCaseToSpace( optionName );
-  const capitalizedOptionName = capitalize( spacedOptionName );
-  const {
-    min, max, step
-  } = optionConfiguration;
+export function createFixedOrVariableOption(optionName: string, optionConfiguration: Record<string, number>) {
+  const spacedOptionName = camelCaseToSpace(optionName);
+  const capitalizedOptionName = capitalize(spacedOptionName);
+  const { min, max, step } = optionConfiguration;
 
-  return ( {
+  return {
     label: capitalizedOptionName,
     component: "conditional-group",
     conditionalOn: "mode",
     typeSelector: {
       options: [
         {
-          label: `Fixed ${ spacedOptionName.toLowerCase() }`,
-          value: "fixed"
+          label: `Fixed ${spacedOptionName.toLowerCase()}`,
+          value: "fixed",
         },
         {
-          label: `Variable ${ spacedOptionName.toLowerCase() }`,
-          value: "variable"
-        }
-      ]
+          label: `Variable ${spacedOptionName.toLowerCase()}`,
+          value: "variable",
+        },
+      ],
     },
     configs: {
       fixed: {
         value: {
-          label: `Fixed ${ spacedOptionName.toLowerCase() }`,
+          label: `Fixed ${spacedOptionName.toLowerCase()}`,
           component: "slider",
           min,
           max,
-          step
-        }
+          step,
+        },
       },
       variable: {
         speedMultiplier: {
@@ -59,45 +53,45 @@ export function createFixedOrVariableOption(
           component: "slider",
           min: 0,
           max: 10,
-          step: 0.1
+          step: 0.1,
         },
         progressionMultiplier: {
           label: "Progression multiplier",
           component: "slider",
           min: 0,
           max: 100,
-          step: 0.1
+          step: 0.1,
         },
         start: {
-          label: `${ capitalizedOptionName } start`,
+          label: `${capitalizedOptionName} start`,
           component: "slider",
           min,
           max,
-          step
+          step,
         },
         end: {
-          label: `${ capitalizedOptionName } end`,
+          label: `${capitalizedOptionName} end`,
           component: "slider",
           min,
           max,
-          step
+          step,
         },
         easingFn: {
           component: "easing",
-          label: `${ capitalizedOptionName } easing`
-        }
-      }
-    }
+          label: `${capitalizedOptionName} easing`,
+        },
+      },
+    },
     // Schema is injected client-side in injectSketchSchemas.ts
     // See schemas.ts for WaveConfigSchema definition
-  } );
+  };
 }
 
-export function createSingleOrMultipleTextOption( optionName: string ) {
-  const spacedOptionName = camelCaseToSpace( optionName );
-  const capitalizedOptionName = capitalize( spacedOptionName );
+export function createSingleOrMultipleTextOption(optionName: string) {
+  const spacedOptionName = camelCaseToSpace(optionName);
+  const capitalizedOptionName = capitalize(spacedOptionName);
 
-  return ( {
+  return {
     label: capitalizedOptionName,
     component: "conditional-group",
     conditionalOn: "mode",
@@ -105,20 +99,20 @@ export function createSingleOrMultipleTextOption( optionName: string ) {
       options: [
         {
           label: "Single (letter by letter)",
-          value: "single"
+          value: "single",
         },
         {
           label: "Multiple (word by word)",
-          value: "multiple"
-        }
-      ]
+          value: "multiple",
+        },
+      ],
     },
     configs: {
       single: {
         value: {
           label: "single",
-          component: "text"
-        }
+          component: "text",
+        },
       },
       multiple: {
         value: {
@@ -126,28 +120,20 @@ export function createSingleOrMultipleTextOption( optionName: string ) {
           component: "item-list",
           itemConfig: {
             label: "Multiple",
-            defaultItems: [
-              "one",
-              "two",
-              "three"
-            ]
-          }
-        }
-      }
-    }
-  } );
+            defaultItems: ["one", "two", "three"],
+          },
+        },
+      },
+    },
+  };
 }
 
-export function createVariableOption(
-  optionName: string, optionConfiguration: Record<string, number>
-) {
-  const spacedOptionName = camelCaseToSpace( optionName );
-  const capitalizedOptionName = capitalize( spacedOptionName );
-  const {
-    min, max, step
-  } = optionConfiguration;
+export function createVariableOption(optionName: string, optionConfiguration: Record<string, number>) {
+  const spacedOptionName = camelCaseToSpace(optionName);
+  const capitalizedOptionName = capitalize(spacedOptionName);
+  const { min, max, step } = optionConfiguration;
 
-  return ( {
+  return {
     label: capitalizedOptionName,
     component: "nested-object",
     fields: {
@@ -156,47 +142,47 @@ export function createVariableOption(
         component: "slider",
         min: -9,
         max: 9,
-        step: 0.1
+        step: 0.1,
       },
       start: {
-        label: `${ capitalizedOptionName } start`,
+        label: `${capitalizedOptionName} start`,
         component: "slider",
         min: -9,
         max: 9,
-        step: 0.1
+        step: 0.1,
       },
       end: {
-        label: `${ capitalizedOptionName } end`,
+        label: `${capitalizedOptionName} end`,
         component: "slider",
         min: -9,
         max: 9,
-        step: 0.1
+        step: 0.1,
       },
       xMultiplier: {
-        label: `${ capitalizedOptionName } xMultiplier`,
+        label: `${capitalizedOptionName} xMultiplier`,
         component: "slider",
         min: -9,
         max: 9,
-        step: 0.1
+        step: 0.1,
       },
       yMultiplier: {
-        label: `${ capitalizedOptionName } yMultiplier`,
+        label: `${capitalizedOptionName} yMultiplier`,
         component: "slider",
         min: -9,
         max: 9,
-        step: 0.1
+        step: 0.1,
       },
       zMultiplier: {
-        label: `${ capitalizedOptionName } zMultiplier`,
+        label: `${capitalizedOptionName} zMultiplier`,
         component: "slider",
         min: -9,
         max: 9,
-        step: 0.1
+        step: 0.1,
       },
       easingFn: {
         component: "easing",
-        label: `${ capitalizedOptionName } easing`
-      }
-    }
-  } );
+        label: `${capitalizedOptionName} easing`,
+      },
+    },
+  };
 }

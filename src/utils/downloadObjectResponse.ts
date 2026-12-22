@@ -2,9 +2,7 @@ import path from "node:path";
 
 import mime from "mime-types";
 
-import {
-  getObjectStream
-} from "@/lib/connections/s3";
+import { getObjectStream } from "@/lib/connections/s3";
 
 /**
  * Answer a request with an S3 object as a file download, streamed through
@@ -19,45 +17,33 @@ import {
  */
 async function downloadObjectResponse(
   objectKey: string,
-  fileName = path.posix.basename( objectKey ) || "download"
+  fileName = path.posix.basename(objectKey) || "download",
 ): Promise<Response> {
   let object;
 
   try {
-    object = await getObjectStream( objectKey );
-  } catch( error ) {
-    console.error(
-      `[downloadObjectResponse] Could not read ${ objectKey }:`,
-      error
-    );
+    object = await getObjectStream(objectKey);
+  } catch (error) {
+    console.error(`[downloadObjectResponse] Could not read ${objectKey}:`, error);
 
-    return new Response(
-      "Failed to fetch file",
-      {
-        status: 502
-      }
-    );
+    return new Response("Failed to fetch file", {
+      status: 502,
+    });
   }
 
   const headers: Record<string, string> = {
-    "Content-Type": mime.lookup( fileName ) || "application/octet-stream",
-    "Content-Disposition": `attachment; filename="${ fileName.replace(
-      /["\\\r\n]/g,
-      "_"
-    ) }"`
+    "Content-Type": mime.lookup(fileName) || "application/octet-stream",
+    "Content-Disposition": `attachment; filename="${fileName.replace(/["\\\r\n]/g, "_")}"`,
   };
 
-  if ( object.headers[ "content-length" ] ) {
-    headers[ "Content-Length" ] = object.headers[ "content-length" ];
+  if (object.headers["content-length"]) {
+    headers["Content-Length"] = object.headers["content-length"];
   }
 
-  return new Response(
-    object.body,
-    {
-      status: 200,
-      headers
-    }
-  );
+  return new Response(object.body, {
+    status: 200,
+    headers,
+  });
 }
 
 export default downloadObjectResponse;

@@ -1,8 +1,6 @@
-import {
-  Page
-} from "playwright";
+import { Page } from "playwright";
 
-async function takeScreenshot( {
+async function takeScreenshot({
   page,
   url,
   outputPath,
@@ -12,8 +10,8 @@ async function takeScreenshot( {
   selectorWaitForTimeout = 10_000_000,
   viewportSize = {
     width: 1080,
-    height: 1350
-  }
+    height: 1350,
+  },
 }: {
   page: Page;
   url: string;
@@ -21,32 +19,26 @@ async function takeScreenshot( {
   selectorToWaitFor?: string;
   selectorToCapture?: string;
   selectorWaitForTimeout?: number;
-  callbefore?: ( page: Page ) => void;
+  callbefore?: (page: Page) => void;
   viewportSize?: {
     width: number;
     height: number;
   };
-} ) {
-  await page.setViewportSize( viewportSize );
-  await page.emulateMedia( {
-    reducedMotion: "reduce"
-  } );
-  await page.goto(
-    url,
-    {
-      waitUntil: "networkidle"
-    }
-  );
-  await page.waitForSelector(
-    selectorToWaitFor,
-    {
-      timeout: selectorWaitForTimeout
-    }
-  );
-  callbefore?.( page );
-  await page.locator( selectorToCapture ).screenshot( {
-    path: outputPath
-  } );
+}) {
+  await page.setViewportSize(viewportSize);
+  await page.emulateMedia({
+    reducedMotion: "reduce",
+  });
+  await page.goto(url, {
+    waitUntil: "networkidle",
+  });
+  await page.waitForSelector(selectorToWaitFor, {
+    timeout: selectorWaitForTimeout,
+  });
+  callbefore?.(page);
+  await page.locator(selectorToCapture).screenshot({
+    path: outputPath,
+  });
 }
 
 export default takeScreenshot;

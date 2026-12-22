@@ -1,9 +1,8 @@
-
 export const formValues = {
   layout: {
     xCount: 1,
     yCount: 1,
-    sizeDivisor: 3
+    sizeDivisor: 3,
   },
   rings: {
     shadowsCount: 30,
@@ -13,23 +12,19 @@ export const formValues = {
     radiusDivisorMax: 5,
     weightMin: 20,
     weightMax: 75,
-    shadowRotationRadians: 7
+    shadowRotationRadians: 7,
   },
   motion: {
     spinSpeed: 1,
-    jitterAmount: 0.33
+    jitterAmount: 0.33,
   },
   colors: {
     hueSpeed: 1,
     opacityCurveSpeed: 5,
     opacityMin: 1,
-    opacityMax: 15
+    opacityMax: 15,
   },
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -42,23 +37,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 10,
-        step: 1
+        step: 1,
       },
       yCount: {
         label: "Y count",
         component: "slider",
         min: 1,
         max: 10,
-        step: 1
+        step: 1,
       },
       sizeDivisor: {
         label: "Size divisor",
         component: "slider",
         min: 1,
         max: 12,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   rings: {
     component: "nested-object",
@@ -69,58 +64,58 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
+        step: 1,
       },
       shadowIndexStep: {
         label: "Shadow step",
         component: "slider",
         min: 0.01,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       angleSubdivisions: {
         label: "Angle subdivisions",
         component: "slider",
         min: 2,
         max: 64,
-        step: 1
+        step: 1,
       },
       radiusDivisorMin: {
         label: "Radius divisor min",
         component: "slider",
         min: 0.05,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       radiusDivisorMax: {
         label: "Radius divisor max",
         component: "slider",
         min: 0.5,
         max: 30,
-        step: 0.1
+        step: 0.1,
       },
       weightMin: {
         label: "Weight min",
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
+        step: 1,
       },
       weightMax: {
         label: "Weight max",
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
+        step: 1,
       },
       shadowRotationRadians: {
         label: "Shadow rotation radians",
         component: "slider",
         min: 0,
         max: 30,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   motion: {
     component: "nested-object",
@@ -131,16 +126,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       jitterAmount: {
         label: "Jitter amount",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -151,33 +146,33 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       opacityCurveSpeed: {
         label: "Opacity curve speed",
         component: "slider",
         min: 0,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       opacityMin: {
         label: "Opacity min",
         component: "slider",
         min: 1,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       opacityMax: {
         label: "Opacity max",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

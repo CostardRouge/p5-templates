@@ -19,105 +19,71 @@
 
 import fs from "fs";
 import path from "path";
-import {
-  fileURLToPath
-} from "url";
+import { fileURLToPath } from "url";
 
-const __dirname = path.dirname( fileURLToPath( import.meta.url ) );
-const ROOT_DIR = path.join(
-  __dirname,
-  ".."
-);
-const META_PATH = path.join(
-  ROOT_DIR,
-  "src/sketches/metadata.json"
-);
-const ASSETS_BASE = path.join(
-  ROOT_DIR,
-  "public/assets/images/templates"
-);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.join(__dirname, "..");
+const META_PATH = path.join(ROOT_DIR, "src/sketches/metadata.json");
+const ASSETS_BASE = path.join(ROOT_DIR, "public/assets/images/templates");
 
-const args = new Set( process.argv.slice( 2 ) );
-const shouldDelete = args.has( "--delete" ) || args.has( "-f" );
+const args = new Set(process.argv.slice(2));
+const shouldDelete = args.has("--delete") || args.has("-f");
 
 /** `<engine>/<name>` keys for every template that still exists. */
 function loadValidKeys() {
-  const meta = JSON.parse( fs.readFileSync(
-    META_PATH,
-    "utf8"
-  ) );
+  const meta = JSON.parse(fs.readFileSync(META_PATH, "utf8"));
 
-  return new Set( meta.map( ( t ) => `${ t.engine }/${ t.name }` ) );
+  return new Set(meta.map((t) => `${t.engine}/${t.name}`));
 }
 
 /** Recursively count files under a directory, for reporting. */
-function countFiles( dir ) {
+function countFiles(dir) {
   let count = 0;
 
-  for ( const entry of fs.readdirSync(
-    dir,
-    {
-      withFileTypes: true
-    }
-  ) ) {
-    count += entry.isDirectory()
-      ? countFiles( path.join(
-        dir,
-        entry.name
-      ) )
-      : 1;
+  for (const entry of fs.readdirSync(dir, {
+    withFileTypes: true,
+  })) {
+    count += entry.isDirectory() ? countFiles(path.join(dir, entry.name)) : 1;
   }
 
   return count;
 }
 
 /** Find every asset directory with no matching template in metadata.json. */
-function findOrphans( validKeys ) {
+function findOrphans(validKeys) {
   const orphans = [];
 
-  if ( !fs.existsSync( ASSETS_BASE ) ) {
+  if (!fs.existsSync(ASSETS_BASE)) {
     return orphans;
   }
 
-  for ( const engineDir of fs.readdirSync(
-    ASSETS_BASE,
-    {
-      withFileTypes: true
-    }
-  ) ) {
-    if ( !engineDir.isDirectory() ) {
+  for (const engineDir of fs.readdirSync(ASSETS_BASE, {
+    withFileTypes: true,
+  })) {
+    if (!engineDir.isDirectory()) {
       continue;
     }
 
     const engine = engineDir.name;
-    const enginePath = path.join(
-      ASSETS_BASE,
-      engine
-    );
+    const enginePath = path.join(ASSETS_BASE, engine);
 
-    for ( const nameDir of fs.readdirSync(
-      enginePath,
-      {
-        withFileTypes: true
-      }
-    ) ) {
-      if ( !nameDir.isDirectory() ) {
+    for (const nameDir of fs.readdirSync(enginePath, {
+      withFileTypes: true,
+    })) {
+      if (!nameDir.isDirectory()) {
         continue;
       }
 
-      const key = `${ engine }/${ nameDir.name }`;
+      const key = `${engine}/${nameDir.name}`;
 
-      if ( !validKeys.has( key ) ) {
-        const dirPath = path.join(
-          enginePath,
-          nameDir.name
-        );
+      if (!validKeys.has(key)) {
+        const dirPath = path.join(enginePath, nameDir.name);
 
-        orphans.push( {
+        orphans.push({
           key,
           dirPath,
-          fileCount: countFiles( dirPath )
-        } );
+          fileCount: countFiles(dirPath),
+        });
       }
     }
   }
@@ -127,41 +93,34 @@ function findOrphans( validKeys ) {
 
 function main() {
   const validKeys = loadValidKeys();
-  const orphans = findOrphans( validKeys );
+  const orphans = findOrphans(validKeys);
 
-  if ( orphans.length === 0 ) {
-    console.log( "No orphan thumbnail/preview directories found." );
+  if (orphans.length === 0) {
+    console.log("No orphan thumbnail/preview directories found.");
     return;
   }
 
-  console.log( `Found ${ orphans.length } orphan asset director${ orphans.length === 1 ? "y" : "ies" }:\n` );
+  console.log(`Found ${orphans.length} orphan asset director${orphans.length === 1 ? "y" : "ies"}:\n`);
 
-  for ( const {
-    key, fileCount
-  } of orphans ) {
-    console.log( `  ${ key } (${ fileCount } file${ fileCount === 1 ? "" : "s" })` );
+  for (const { key, fileCount } of orphans) {
+    console.log(`  ${key} (${fileCount} file${fileCount === 1 ? "" : "s"})`);
   }
 
-  console.log( "" );
+  console.log("");
 
-  if ( !shouldDelete ) {
-    console.log( "Dry run — nothing deleted. Re-run with --delete to remove them." );
+  if (!shouldDelete) {
+    console.log("Dry run — nothing deleted. Re-run with --delete to remove them.");
     return;
   }
 
-  for ( const {
-    dirPath
-  } of orphans ) {
-    fs.rmSync(
-      dirPath,
-      {
-        recursive: true,
-        force: true
-      }
-    );
+  for (const { dirPath } of orphans) {
+    fs.rmSync(dirPath, {
+      recursive: true,
+      force: true,
+    });
   }
 
-  console.log( `Removed ${ orphans.length } orphan asset director${ orphans.length === 1 ? "y" : "ies" }.` );
+  console.log(`Removed ${orphans.length} orphan asset director${orphans.length === 1 ? "y" : "ies"}.`);
 }
 
 main();

@@ -1,19 +1,11 @@
 import "./globals.css";
-import type {
-  Metadata, Viewport
-} from "next";
-import {
-  ThemeProvider
-} from "next-themes";
-import {
-  Suspense
-} from "react";
+import type { Metadata, Viewport } from "next";
+import { ThemeProvider } from "next-themes";
+import { Suspense } from "react";
 import MenuBarGate from "@/components/MenuBarGate";
 import UmamiAnalytics from "@/components/UmamiAnalytics";
 import UmamiTracker from "@/components/UmamiTracker";
-import {
-  MenuBarSlotProvider
-} from "@/components/MenuBarPortal";
+import { MenuBarSlotProvider } from "@/components/MenuBarPortal";
 import ServiceWorkerUpdateNotifier from "@/components/ServiceWorkerUpdateNotifier";
 import {
   getBaseUrl,
@@ -27,17 +19,11 @@ import {
   SITE_NAME,
   SITE_SHORT_NAME,
   THEME_COLOR_DARK,
-  THEME_COLOR_LIGHT
+  THEME_COLOR_LIGHT,
 } from "@/lib/seo";
-import {
-  getDevThumbnailStatus
-} from "@/utils/getDevThumbnailStatus";
-import {
-  getDevPreviewStatus
-} from "@/utils/getDevPreviewStatus";
-import {
-  isAnalyticsEnabled, UMAMI_SRC
-} from "@/lib/analytics/umami";
+import { getDevThumbnailStatus } from "@/utils/getDevThumbnailStatus";
+import { getDevPreviewStatus } from "@/utils/getDevPreviewStatus";
+import { isAnalyticsEnabled, UMAMI_SRC } from "@/lib/analytics/umami";
 
 const baseUrl = getBaseUrl();
 
@@ -47,40 +33,40 @@ const baseUrl = getBaseUrl();
  * preconnecting to the wrong host. A malformed override yields no hint instead
  * of failing the build.
  */
-const umamiOrigin = ( () => {
-  if ( !isAnalyticsEnabled ) {
+const umamiOrigin = (() => {
+  if (!isAnalyticsEnabled) {
     return null;
   }
 
   try {
-    return new URL( UMAMI_SRC ).origin;
+    return new URL(UMAMI_SRC).origin;
   } catch {
     return null;
   }
-} )();
+})();
 
 export const metadata: Metadata = {
-  metadataBase: new URL( baseUrl ),
+  metadataBase: new URL(baseUrl),
   title: {
     default: SITE_NAME,
-    template: `%s | ${ SITE_NAME }`
+    template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
   keywords: SITE_KEYWORDS,
   authors: [
     {
-      name: SITE_AUTHOR
-    }
+      name: SITE_AUTHOR,
+    },
   ],
   creator: SITE_AUTHOR,
   publisher: SITE_AUTHOR,
   formatDetection: {
     email: false,
     address: false,
-    telephone: false
+    telephone: false,
   },
   alternates: {
-    canonical: "/"
+    canonical: "/",
   },
   openGraph: {
     type: "website",
@@ -94,17 +80,15 @@ export const metadata: Metadata = {
         url: OG_IMAGE.path,
         width: OG_IMAGE.width,
         height: OG_IMAGE.height,
-        alt: OG_IMAGE.alt
-      }
-    ]
+        alt: OG_IMAGE.alt,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
-    images: [
-      OG_IMAGE.path
-    ]
+    images: [OG_IMAGE.path],
   },
   robots: {
     index: true,
@@ -114,8 +98,8 @@ export const metadata: Metadata = {
       follow: true,
       "max-video-preview": -1,
       "max-image-preview": "large",
-      "max-snippet": -1
-    }
+      "max-snippet": -1,
+    },
   },
   // The icon set of the portfolio standard (C11): the .ico and the two raster
   // favicons for the tab, the opaque 180 px touch icon iOS builds its
@@ -126,30 +110,30 @@ export const metadata: Metadata = {
     icon: [
       {
         url: "/favicon.ico",
-        sizes: "16x16 32x32 48x48"
+        sizes: "16x16 32x32 48x48",
       },
       {
         url: "/favicon-32.png",
         sizes: "32x32",
-        type: "image/png"
+        type: "image/png",
       },
       {
         url: "/favicon-16.png",
         sizes: "16x16",
-        type: "image/png"
-      }
+        type: "image/png",
+      },
     ],
     apple: {
       url: "/apple-touch-icon.png",
       sizes: "180x180",
-      type: "image/png"
-    }
+      type: "image/png",
+    },
   },
   // `apple-mobile-web-app-title`: the name under the home-screen icon.
   appleWebApp: {
-    title: SITE_SHORT_NAME
+    title: SITE_SHORT_NAME,
   },
-  category: SITE_CATEGORY
+  category: SITE_CATEGORY,
 };
 
 export const viewport: Viewport = {
@@ -158,47 +142,35 @@ export const viewport: Viewport = {
   themeColor: [
     {
       media: "(prefers-color-scheme: light)",
-      color: THEME_COLOR_LIGHT
+      color: THEME_COLOR_LIGHT,
     },
     {
       media: "(prefers-color-scheme: dark)",
-      color: THEME_COLOR_DARK
-    }
-  ]
+      color: THEME_COLOR_DARK,
+    },
+  ],
 };
 
-export default function RootLayout( {
-  children
-}: {
-  children: React.ReactNode;
-} ) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   const jsonLd = getWebApplicationJsonLd();
-  const {
-    hasMissingThumbnails
-  } = getDevThumbnailStatus();
-  const {
-    hasMissingPreviews
-  } = getDevPreviewStatus();
+  const { hasMissingThumbnails } = getDevThumbnailStatus();
+  const { hasMissingPreviews } = getDevPreviewStatus();
 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        { umamiOrigin && (
+        {umamiOrigin && (
           <>
-            <link rel="dns-prefetch" href={ umamiOrigin } />
-            <link
-              rel="preconnect"
-              href={ umamiOrigin }
-              crossOrigin="anonymous"
-            />
+            <link rel="dns-prefetch" href={umamiOrigin} />
+            <link rel="preconnect" href={umamiOrigin} crossOrigin="anonymous" />
           </>
-        ) }
+        )}
         <script
           type="application/ld+json"
           suppressHydrationWarning
-          dangerouslySetInnerHTML={ {
-            __html: JSON.stringify( jsonLd )
-          } }
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd),
+          }}
         />
       </head>
       <body>
@@ -206,21 +178,13 @@ export default function RootLayout( {
         <Suspense>
           <UmamiTracker />
         </Suspense>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <MenuBarSlotProvider>
             <div className="h-svh bg-hover/50">
               <main className="h-full overflow-auto overscroll-contain relative">{children}</main>
 
               <Suspense>
-                <MenuBarGate
-                  hasMissingThumbnails={ hasMissingThumbnails }
-                  hasMissingPreviews={ hasMissingPreviews }
-                />
+                <MenuBarGate hasMissingThumbnails={hasMissingThumbnails} hasMissingPreviews={hasMissingPreviews} />
               </Suspense>
             </div>
           </MenuBarSlotProvider>

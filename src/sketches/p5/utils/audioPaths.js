@@ -17,8 +17,8 @@
 const AUDIO_PATH_RE = /\.(mp3|wav|wave|ogg|oga|opus|weba|m4a|aac|flac|aiff?)(\?|#|$)/i;
 
 /** True when `value` is a non-empty string naming an audio file. */
-export function isAudioPath( value ) {
-  return typeof value === "string" && value !== "" && AUDIO_PATH_RE.test( value );
+export function isAudioPath(value) {
+  return typeof value === "string" && value !== "" && AUDIO_PATH_RE.test(value);
 }
 
 /**
@@ -26,53 +26,37 @@ export function isAudioPath( value ) {
  * Walks plain objects and arrays, so a whole options block can be handed over
  * (`collectAudioPaths( o.sound )`) without listing its fields.
  */
-export function collectAudioPaths(
-  node, acc = []
-) {
-  visit(
-    node,
-    acc,
-    new Set( acc )
-  );
+export function collectAudioPaths(node, acc = []) {
+  visit(node, acc, new Set(acc));
 
   return acc;
 }
 
-function visit(
-  node, acc, seen
-) {
-  if ( !node ) {
+function visit(node, acc, seen) {
+  if (!node) {
     return;
   }
 
-  if ( typeof node === "string" ) {
-    if ( isAudioPath( node ) && !seen.has( node ) ) {
-      seen.add( node );
-      acc.push( node );
+  if (typeof node === "string") {
+    if (isAudioPath(node) && !seen.has(node)) {
+      seen.add(node);
+      acc.push(node);
     }
 
     return;
   }
 
-  if ( Array.isArray( node ) ) {
-    for ( const value of node ) {
-      visit(
-        value,
-        acc,
-        seen
-      );
+  if (Array.isArray(node)) {
+    for (const value of node) {
+      visit(value, acc, seen);
     }
 
     return;
   }
 
-  if ( typeof node === "object" ) {
-    for ( const key of Object.keys( node ) ) {
-      visit(
-        node[ key ],
-        acc,
-        seen
-      );
+  if (typeof node === "object") {
+    for (const key of Object.keys(node)) {
+      visit(node[key], acc, seen);
     }
   }
 }

@@ -1,13 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // materials-v7-smoke
@@ -38,7 +34,7 @@ const PERIOD = 8;
 const MAX_STEPS = 96;
 
 const FRAGMENT = `
-  const float PERIOD = ${ PERIOD.toFixed( 1 ) };
+  const float PERIOD = ${PERIOD.toFixed(1)};
 
   // ── Frame: the plume's height and foot, in canvas heights (y up) ──
   uniform float uSize;
@@ -241,7 +237,7 @@ const FRAGMENT = `
       // more easily than it comes back.
       float through = 1.0 + uThrough * pow(max(dot(rd, uKeyDir), 0.0), 3.0);
 
-      for (int i = 0; i < ${ MAX_STEPS }; i++) {
+      for (int i = 0; i < ${MAX_STEPS}; i++) {
         if (float(i) >= uSteps || clear < 0.02) { break; }
 
         vec3 pl = (ro + rd * t - vec3(0.0, uBaseY, 0.0)) / uSize;
@@ -276,26 +272,16 @@ const FRAGMENT = `
   }
 `;
 
-const renderer = createNoiseFieldRenderer( FRAGMENT );
+const renderer = createNoiseFieldRenderer(FRAGMENT);
 
-const radians = ( degrees ) => degrees * Math.PI / 180;
+const radians = (degrees) => (degrees * Math.PI) / 180;
 
 // A screen colour as light.
-const linear = ( color ) => [
-  0,
-  1,
-  2
-].map( ( channel ) => Math.pow(
-  ( color?.[ channel ] ?? 0 ) / 255,
-  2.2
-) );
+const linear = (color) => [0, 1, 2].map((channel) => Math.pow((color?.[channel] ?? 0) / 255, 2.2));
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
@@ -303,23 +289,23 @@ sketch.draw( () => {
 
   const plume = {
     ...defaults.plume,
-    ...o.plume
+    ...o.plume,
   };
   const air = {
     ...defaults.air,
-    ...o.air
+    ...o.air,
   };
   const light = {
     ...defaults.light,
-    ...o.light
+    ...o.light,
   };
   const backdrop = {
     ...defaults.backdrop,
-    ...o.backdrop
+    ...o.backdrop,
   };
   const quality = {
     ...defaults.quality,
-    ...o.quality
+    ...o.quality,
   };
 
   const phase = animation.progression;
@@ -329,23 +315,18 @@ sketch.draw( () => {
   // How far from its axis the plume can reach: its own width at the ember,
   // then everything that widens it or pushes it sideways, per height.
   const reachFoot = plume.width * 0.3 + 0.012;
-  const reachSlope = plume.spread
-    + 0.5 * air.eddies
-    + plume.meander
-    + Math.abs( plume.lean )
-    + plume.width * 0.7 / Math.max(
-      plume.breakHeight,
-      0.01
-    ) * 0.5;
+  const reachSlope =
+    plume.spread +
+    0.5 * air.eddies +
+    plume.meander +
+    Math.abs(plume.lean) +
+    ((plume.width * 0.7) / Math.max(plume.breakHeight, 0.01)) * 0.5;
 
-  const keyAzimuth = radians( light.keyDirection );
-  const keyElevation = radians( light.keyHeight );
-  const flicker = 1 + light.emberFlicker * (
-    0.6 * Math.sin( angle * 7 )
-    + 0.4 * Math.sin( angle * 13 + 1.9 )
-  );
+  const keyAzimuth = radians(light.keyDirection);
+  const keyElevation = radians(light.keyHeight);
+  const flicker = 1 + light.emberFlicker * (0.6 * Math.sin(angle * 7) + 0.4 * Math.sin(angle * 13 + 1.9));
 
-  renderer.render( {
+  renderer.render({
     columns: 1,
     rows: 1,
     resolutionScale: quality.renderScale,
@@ -356,70 +337,49 @@ sketch.draw( () => {
       uReachFoot: reachFoot,
       uReachSlope: reachSlope,
       uTop: top,
-      uSteps: Math.max(
-        8,
-        Math.min(
-          MAX_STEPS,
-          Math.round( quality.steps )
-        )
-      ),
+      uSteps: Math.max(8, Math.min(MAX_STEPS, Math.round(quality.steps))),
       uWidth: plume.width,
       uSpread: plume.spread,
-      uRibbon: Math.max(
-        plume.ribbon,
-        0.02
-      ),
-      uBreak: Math.max(
-        plume.breakHeight,
-        0.01
-      ),
+      uRibbon: Math.max(plume.ribbon, 0.02),
+      uBreak: Math.max(plume.breakHeight, 0.01),
       uTwist: plume.twist,
-      uSpin: Math.round( plume.spinTurns ) * angle,
-      uLean: [
-        plume.lean,
-        0
-      ],
+      uSpin: Math.round(plume.spinTurns) * angle,
+      uLean: [plume.lean, 0],
       uMeander: plume.meander,
       uMeanderWaves: plume.meanderWaves,
-      uMeanderPhase: Math.round( plume.meanderSpeed ) * phase,
-      uFadeStart: Math.min(
-        plume.fadeStart,
-        top - 0.01
-      ),
+      uMeanderPhase: Math.round(plume.meanderSpeed) * phase,
+      uFadeStart: Math.min(plume.fadeStart, top - 0.01),
       uDilution: plume.dilution,
       uEddy: air.eddies,
       uEddyScale: air.eddyScale,
-      uEddyScroll: Math.round( air.eddySpeed ) * PERIOD * phase,
+      uEddyScroll: Math.round(air.eddySpeed) * PERIOD * phase,
       uGrain: air.grain,
       uStretch: air.stretch,
-      uDetail: Math.round( air.detail ),
+      uDetail: Math.round(air.detail),
       uGain: air.roughness,
-      uScroll: Math.round( air.speed ) * PERIOD * phase,
-      uShearPhase: Math.round( air.shear ) * phase,
+      uScroll: Math.round(air.speed) * PERIOD * phase,
+      uShearPhase: Math.round(air.shear) * phase,
       uErosion: air.erosion,
-      uSoftness: Math.max(
-        air.softness,
-        1e-3
-      ),
+      uSoftness: Math.max(air.softness, 1e-3),
       uDensity: light.density,
-      uSmoke: linear( light.smokeColor ),
+      uSmoke: linear(light.smokeColor),
       uKeyDir: [
-        Math.sin( keyAzimuth ) * Math.cos( keyElevation ),
-        Math.sin( keyElevation ),
-        Math.cos( keyAzimuth ) * Math.cos( keyElevation )
+        Math.sin(keyAzimuth) * Math.cos(keyElevation),
+        Math.sin(keyElevation),
+        Math.cos(keyAzimuth) * Math.cos(keyElevation),
       ],
-      uKeyColor: linear( light.keyColor ),
+      uKeyColor: linear(light.keyColor),
       uKeyPower: light.keyPower,
       uShadow: light.shadow,
       uThrough: light.through,
-      uAmbient: linear( light.ambient ),
-      uBackTop: linear( backdrop.top ),
-      uBackBottom: linear( backdrop.bottom ),
+      uAmbient: linear(light.ambient),
+      uBackTop: linear(backdrop.top),
+      uBackBottom: linear(backdrop.bottom),
       uBackGlow: backdrop.glow,
-      uEmber: linear( light.emberColor ),
+      uEmber: linear(light.emberColor),
       uEmberPower: light.ember * flicker,
       uEmberSize: light.emberSize,
-      uExposure: light.exposure
-    }
-  } );
-} );
+      uExposure: light.exposure,
+    },
+  });
+});

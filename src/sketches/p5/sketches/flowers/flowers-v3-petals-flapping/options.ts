@@ -1,16 +1,14 @@
-import {
-  housePaletteOptions
-} from "@/p5/utils/palettes.js";
+import { housePaletteOptions } from "@/p5/utils/palettes.js";
 
-const PALETTE_OPTIONS = housePaletteOptions( [
+const PALETTE_OPTIONS = housePaletteOptions([
   "rainbow",
   "rainbowCrazy",
   "purple",
   "purpleSimple",
   "darkBlueYellow",
   "green",
-  "black"
-] );
+  "black",
+]);
 
 export const formValues = {
   timeScale: 1,
@@ -22,13 +20,13 @@ export const formValues = {
     hueIndexMultiplier: 2,
     opacityFactor: 3.5,
     borderWidth: 3,
-    size: 10
+    size: 10,
   },
   path: {
     boundary: 250,
     step: 1 / 384,
     anchorSpeed: 0.33,
-    anchorLerpAmount: 0.1
+    anchorLerpAmount: 0.1,
   },
   foreground: {
     palette: "rainbow",
@@ -41,14 +39,9 @@ export const formValues = {
     flapAmplitude: 1,
     hueIndexMultiplier: 4,
     opacityMax: 5,
-    opacityMin: 1
+    opacityMin: 1,
   },
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ]
+  backgroundColor: [0, 0, 0, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -57,7 +50,7 @@ export const formConfiguration: Record<string, any> = {
     component: "slider",
     min: 0,
     max: 5,
-    step: 0.01
+    step: 0.01,
   },
   background: {
     component: "nested-object",
@@ -65,56 +58,56 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Enabled?",
-        component: "checkbox"
+        component: "checkbox",
       },
       columns: {
         label: "Columns",
         component: "slider",
         min: 1,
         max: 80,
-        step: 1
+        step: 1,
       },
       rows: {
         label: "Rows",
         component: "slider",
         min: 1,
         max: 100,
-        step: 1
+        step: 1,
       },
       palette: {
         label: "Palette",
         component: "palette-picker",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       hueIndexMultiplier: {
         label: "Hue index multiplier",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       opacityFactor: {
         label: "Opacity factor",
         component: "slider",
         min: 1,
         max: 15,
-        step: 0.1
+        step: 0.1,
       },
       borderWidth: {
         label: "Border width",
         component: "slider",
         min: 0.5,
         max: 20,
-        step: 0.5
+        step: 0.5,
       },
       size: {
         label: "Cross size",
         component: "slider",
         min: 1,
         max: 60,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   path: {
     component: "nested-object",
@@ -125,30 +118,30 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 600,
-        step: 1
+        step: 1,
       },
       step: {
         label: "Step (smaller = denser)",
         component: "slider",
         min: 0.0005,
         max: 0.05,
-        step: 0.0005
+        step: 0.0005,
       },
       anchorSpeed: {
         label: "Anchor switch speed",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       anchorLerpAmount: {
         label: "Anchor lerp smoothing",
         component: "slider",
         min: 0.01,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   foreground: {
     component: "nested-object",
@@ -157,82 +150,82 @@ export const formConfiguration: Record<string, any> = {
       palette: {
         label: "Palette",
         component: "palette-picker",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       sides: {
         label: "Sides",
         component: "slider",
         min: 1,
         max: 8,
-        step: 1
+        step: 1,
       },
       timesLerpAmount: {
         label: "Times-seq smoothing",
         component: "slider",
         min: 0.00001,
         max: 1,
-        step: 0.00001
+        step: 0.00001,
       },
       sizeMin: {
         label: "Size min",
         component: "slider",
         min: 0,
         max: 100,
-        step: 1
+        step: 1,
       },
       sizeMax: {
         label: "Size max",
         component: "slider",
         min: 10,
         max: 800,
-        step: 1
+        step: 1,
       },
       borderWidth: {
         label: "Border width",
         component: "slider",
         min: 1,
         max: 300,
-        step: 1
+        step: 1,
       },
       rotationSpeed: {
         label: "Rotation speed",
         component: "slider",
         min: -3,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       flapAmplitude: {
         label: "Flap amplitude (× 2π)",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       hueIndexMultiplier: {
         label: "Hue index multiplier",
         component: "slider",
         min: 0,
         max: 16,
-        step: 0.1
+        step: 0.1,
       },
       opacityMax: {
         label: "Opacity max",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       opacityMin: {
         label: "Opacity min",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

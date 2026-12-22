@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  Play
-} from "lucide-react";
+import { Play } from "lucide-react";
 
 type EmbedPosterProps = {
   thumbnailUrl: string;
@@ -18,27 +16,11 @@ type EmbedPosterProps = {
  * viewer starts it, so an idle embed costs only the thumbnail image. A sober,
  * centred play badge signals the click affordance without covering the art.
  */
-export default function EmbedPoster( {
-  thumbnailUrl,
-  hasThumbnail,
-  label,
-  onStart
-}: EmbedPosterProps ) {
+export default function EmbedPoster({ thumbnailUrl, hasThumbnail, label, onStart }: EmbedPosterProps) {
   return (
-    <button
-      type="button"
-      onClick={ onStart }
-      className="embed-poster"
-      aria-label={ `Play ${ label }` }
-    >
+    <button type="button" onClick={onStart} className="embed-poster" aria-label={`Play ${label}`}>
       {hasThumbnail && (
-        <img
-          data-pin-nopin="true"
-          src={ thumbnailUrl }
-          alt=""
-          draggable={ false }
-          className="embed-poster-image"
-        />
+        <img data-pin-nopin="true" src={thumbnailUrl} alt="" draggable={false} className="embed-poster-image" />
       )}
       <span className="embed-play-badge" aria-hidden="true">
         <Play className="h-6 w-6 translate-x-0.5" />

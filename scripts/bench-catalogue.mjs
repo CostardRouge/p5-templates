@@ -38,86 +38,56 @@
 
 import fs from "fs";
 import path from "path";
-import {
-  fileURLToPath
-} from "url";
-import {
-  chromium
-} from "playwright";
+import { fileURLToPath } from "url";
+import { chromium } from "playwright";
 
-const ROOT = path.join(
-  path.dirname( fileURLToPath( import.meta.url ) ),
-  ".."
-);
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function parseArgs( argv ) {
+function parseArgs(argv) {
   const args = {};
 
-  for ( let index = 0; index < argv.length; index += 2 ) {
-    args[ argv[ index ].replace(
-      /^--/,
-      ""
-    ) ] = argv[ index + 1 ];
+  for (let index = 0; index < argv.length; index += 2) {
+    args[argv[index].replace(/^--/, "")] = argv[index + 1];
   }
 
   return args;
 }
 
-const args = parseArgs( process.argv.slice( 2 ) );
+const args = parseArgs(process.argv.slice(2));
 const mode = args.mode ?? "pixels";
-const out = path.resolve( args.out ?? `tmp/bench/${ mode }` );
-const [
-  width,
-  height
-] = ( args.size ?? ( mode === "speed" ? "1080x1350" : "540x675" ) ).split( "x" ).map( Number );
-const startSize = args.resize?.split( "x" ).map( Number );
-const resultsFile = path.join(
-  out,
-  "results.jsonl"
-);
+const out = path.resolve(args.out ?? `tmp/bench/${mode}`);
+const [width, height] = (args.size ?? (mode === "speed" ? "1080x1350" : "540x675")).split("x").map(Number);
+const startSize = args.resize?.split("x").map(Number);
+const resultsFile = path.join(out, "results.jsonl");
 
 function sketchPaths() {
-  if ( args.list ) {
-    return fs.readFileSync(
-      args.list,
-      "utf8"
-    ).split( "\n" )
-      .filter( Boolean );
+  if (args.list) {
+    return fs.readFileSync(args.list, "utf8").split("\n").filter(Boolean);
   }
 
   const engine = args.engine ?? "p5";
-  const only = args.only?.split( "," );
+  const only = args.only?.split(",");
 
-  return JSON.parse( fs.readFileSync(
-    path.join(
-      ROOT,
-      "src/sketches/metadata.json"
-    ),
-    "utf8"
-  ) )
-    .filter( ( sketch ) => sketch.engine === engine )
-    .map( ( sketch ) => [
-      sketch.engine,
-      sketch.category,
-      sketch.name
-    ].filter( Boolean ).join( "/" ) )
-    .filter( ( sketch ) => !only || only.some( ( text ) => sketch.includes( text ) ) );
+  return JSON.parse(fs.readFileSync(path.join(ROOT, "src/sketches/metadata.json"), "utf8"))
+    .filter((sketch) => sketch.engine === engine)
+    .map((sketch) => [sketch.engine, sketch.category, sketch.name].filter(Boolean).join("/"))
+    .filter((sketch) => !only || only.some((text) => sketch.includes(text)));
 }
 
-const resizes = ( base ) => Boolean( startSize ) && base === args.b;
+const resizes = (base) => Boolean(startSize) && base === args.b;
 
-function pageUrl(
-  base, sketch
-) {
-  const options = Buffer.from( JSON.stringify( {
-    interaction: {
-      mouse: {
-        enabled: false
-      }
-    }
-  } ) ).toString( "base64url" );
+function pageUrl(base, sketch) {
+  const options = Buffer.from(
+    JSON.stringify({
+      interaction: {
+        mouse: {
+          enabled: false,
+        },
+      },
+    }),
+  ).toString("base64url");
 
-  return `${ base }/embed/${ sketch }#o=${ options }&s=${ resizes( base ) ? "fill" : `${ width }x${ height }` }`;
+  return `${base}/embed/${sketch}#o=${options}&s=${resizes(base) ? "fill" : `${width}x${height}`}`;
 }
 
 function seedRandom() {
@@ -125,228 +95,149 @@ function seedRandom() {
   let pending = false;
 
   Math.random = () => {
-    if ( !pending ) {
+    if (!pending) {
       pending = true;
       state = 1;
-      queueMicrotask( () => {
+      queueMicrotask(() => {
         pending = false;
-      } );
+      });
     }
 
-    state = ( state + 0x6D2B79F5 ) | 0;
+    state = (state + 0x6d2b79f5) | 0;
 
-    let mixed = Math.imul(
-      state ^ ( state >>> 15 ),
-      1 | state
-    );
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
 
-    mixed = ( mixed + Math.imul(
-      mixed ^ ( mixed >>> 7 ),
-      61 | mixed
-    ) ) ^ mixed;
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
 
-    return ( ( mixed ^ ( mixed >>> 14 ) ) >>> 0 ) / 4294967296;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
   };
 }
 
 /** A page that never answers fails its sketch, not the run. */
-function withDeadline( promise ) {
+function withDeadline(promise) {
   let timer;
 
-  return Promise.race( [
+  return Promise.race([
     promise,
-    new Promise( (
-      _, reject
-    ) => {
-      timer = setTimeout(
-        () => reject( new Error( "no answer in 60 s" ) ),
-        60000
-      );
-    } )
-  ] ).finally( () => clearTimeout( timer ) );
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("no answer in 60 s")), 60000);
+    }),
+  ]).finally(() => clearTimeout(timer));
 }
 
-async function openSketch(
-  browser, base, sketch, work
-) {
-  const context = await browser.newContext( {
+async function openSketch(browser, base, sketch, work) {
+  const context = await browser.newContext({
     viewport: {
-      width: resizes( base ) ? startSize[ 0 ] : width,
-      height: resizes( base ) ? startSize[ 1 ] : height
-    }
-  } );
+      width: resizes(base) ? startSize[0] : width,
+      height: resizes(base) ? startSize[1] : height,
+    },
+  });
   const page = await context.newPage();
   const problems = [];
 
-  page.on(
-    "console",
-    ( message ) => {
-      if ( [
-        "error",
-        "warning"
-      ].includes( message.type() ) && !/net::|GPU stall|GL Driver Message|umami|insight/.test( message.text() ) ) {
-        problems.push( `${ message.type() }: ${ message.text().slice(
-          0,
-          300
-        ) }` );
-      }
+  page.on("console", (message) => {
+    if (
+      ["error", "warning"].includes(message.type()) &&
+      !/net::|GPU stall|GL Driver Message|umami|insight/.test(message.text())
+    ) {
+      problems.push(`${message.type()}: ${message.text().slice(0, 300)}`);
     }
-  );
-  page.on(
-    "pageerror",
-    ( error ) => problems.push( `pageerror: ${ error.message.slice(
-      0,
-      300
-    ) }` )
-  );
-  await page.addInitScript( seedRandom );
+  });
+  page.on("pageerror", (error) => problems.push(`pageerror: ${error.message.slice(0, 300)}`));
+  await page.addInitScript(seedRandom);
 
   try {
-    await page.goto(
-      pageUrl(
-        base,
-        sketch
-      ),
-      {
-        waitUntil: "domcontentloaded",
-        timeout: 30000
-      }
-    );
-    await page.waitForFunction(
-      () => Boolean( window.__sketchCapture ),
-      null,
-      {
-        timeout: 20000
-      }
-    );
+    await page.goto(pageUrl(base, sketch), {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+    });
+    await page.waitForFunction(() => Boolean(window.__sketchCapture), null, {
+      timeout: 20000,
+    });
 
     return {
-      ...await withDeadline( work(
-        page,
-        context
-      ) ),
-      problems: summarize( problems )
+      ...(await withDeadline(work(page, context))),
+      problems: summarize(problems),
     };
-  } catch( error ) {
+  } catch (error) {
     return {
-      failed: error.message.split( "\n" )[ 0 ],
-      problems: summarize( problems )
+      failed: error.message.split("\n")[0],
+      problems: summarize(problems),
     };
   } finally {
     await context.close();
   }
 }
 
-function summarize( problems ) {
+function summarize(problems) {
   const counts = new Map();
 
-  problems.forEach( ( problem ) => counts.set(
-    problem,
-    ( counts.get( problem ) ?? 0 ) + 1
-  ) );
+  problems.forEach((problem) => counts.set(problem, (counts.get(problem) ?? 0) + 1));
 
-  return [
-    ...counts
-  ].slice(
-    0,
-    8
-  ).map( ( [
-    problem,
-    count
-  ] ) => count > 1 ? `${ problem } (×${ count })` : problem );
+  return [...counts].slice(0, 8).map(([problem, count]) => (count > 1 ? `${problem} (×${count})` : problem));
 }
 
 /* ---- pixels ------------------------------------------------------- */
 
-async function capturePixels( page ) {
-  if ( page.url().includes( "s=fill" ) ) {
+async function capturePixels(page) {
+  if (page.url().includes("s=fill")) {
     // `s=fill` keeps the canvas on the frame's box: the live resize an embed
     // goes through, which rebuilds every buffer of the sketch.
-    await page.waitForTimeout( 500 );
-    await page.setViewportSize( {
+    await page.waitForTimeout(500);
+    await page.setViewportSize({
       width,
-      height
-    } );
-    await page.waitForTimeout( 500 );
+      height,
+    });
+    await page.waitForTimeout(500);
   }
 
-  await page.evaluate( () => window.__sketchCapture.prepare() );
-  await page.waitForTimeout( 700 );
+  await page.evaluate(() => window.__sketchCapture.prepare());
+  await page.waitForTimeout(700);
 
-  const total = await page.evaluate( () => window.__sketchCapture.timing().totalFrames );
-  const indices = [
-    0,
-    Math.floor( total / 2 ),
-    total - 1
-  ];
+  const total = await page.evaluate(() => window.__sketchCapture.timing().totalFrames);
+  const indices = [0, Math.floor(total / 2), total - 1];
   const frames = [];
 
-  for ( const index of indices ) {
-    const frame = await page.evaluate(
-      async( frameIndex ) => {
-        const source = document.querySelector( "canvas.p5Canvas" ) ?? document.querySelector( "canvas" );
+  for (const index of indices) {
+    const frame = await page.evaluate(async (frameIndex) => {
+      const source = document.querySelector("canvas.p5Canvas") ?? document.querySelector("canvas");
 
-        await window.__sketchCapture.renderFrame( frameIndex );
+      await window.__sketchCapture.renderFrame(frameIndex);
 
-        const copy = new OffscreenCanvas(
-          source.width,
-          source.height
-        );
-        const context = copy.getContext( "2d" );
+      const copy = new OffscreenCanvas(source.width, source.height);
+      const context = copy.getContext("2d");
 
-        context.drawImage(
-          source,
-          0,
-          0
-        );
+      context.drawImage(source, 0, 0);
 
-        const bytes = context.getImageData(
-          0,
-          0,
-          copy.width,
-          copy.height
-        ).data;
-        let binary = "";
+      const bytes = context.getImageData(0, 0, copy.width, copy.height).data;
+      let binary = "";
 
-        for ( let offset = 0; offset < bytes.length; offset += 0x8000 ) {
-          binary += String.fromCharCode.apply(
-            null,
-            bytes.subarray(
-              offset,
-              offset + 0x8000
-            )
-          );
-        }
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + 0x8000));
+      }
 
-        return {
-          size: `${ copy.width }x${ copy.height }`,
-          data: btoa( binary )
-        };
-      },
-      index
-    );
+      return {
+        size: `${copy.width}x${copy.height}`,
+        data: btoa(binary),
+      };
+    }, index);
 
-    frames.push( {
+    frames.push({
       size: frame.size,
-      data: Buffer.from(
-        frame.data,
-        "base64"
-      )
-    } );
+      data: Buffer.from(frame.data, "base64"),
+    });
   }
 
   return {
     indices,
-    frames
+    frames,
   };
 }
 
-function compareFrames(
-  a, b
-) {
-  if ( a.size !== b.size ) {
+function compareFrames(a, b) {
+  if (a.size !== b.size) {
     return {
-      size: `${ a.size } / ${ b.size }`
+      size: `${a.size} / ${b.size}`,
     };
   }
 
@@ -355,38 +246,32 @@ function compareFrames(
   let max = 0;
   let sum = 0;
 
-  for ( let index = 0; index < a.data.length; index += 4 ) {
+  for (let index = 0; index < a.data.length; index += 4) {
     let delta = 0;
 
-    for ( let channel = 0; channel < 4; channel++ ) {
-      delta = Math.max(
-        delta,
-        Math.abs( a.data[ index + channel ] - b.data[ index + channel ] )
-      );
+    for (let channel = 0; channel < 4; channel++) {
+      delta = Math.max(delta, Math.abs(a.data[index + channel] - b.data[index + channel]));
     }
 
     over8 += delta > 8 ? 1 : 0;
     over40 += delta > 40 ? 1 : 0;
-    max = Math.max(
-      max,
-      delta
-    );
+    max = Math.max(max, delta);
     sum += delta;
   }
 
   const pixels = a.data.length / 4;
 
   return {
-    over8: round( 100 * over8 / pixels ),
-    over40: round( 100 * over40 / pixels ),
-    mean: round( sum / pixels ),
-    max
+    over8: round((100 * over8) / pixels),
+    over40: round((100 * over40) / pixels),
+    mean: round(sum / pixels),
+    max,
   };
 }
 
-function isUniform( frame ) {
-  for ( let index = 4; index < frame.data.length; index++ ) {
-    if ( frame.data[ index ] !== frame.data[ index % 4 ] ) {
+function isUniform(frame) {
+  for (let index = 4; index < frame.data.length; index++) {
+    if (frame.data[index] !== frame.data[index % 4]) {
       return false;
     }
   }
@@ -394,105 +279,57 @@ function isUniform( frame ) {
   return true;
 }
 
-const round = ( value ) => Math.round( value * 1000 ) / 1000;
+const round = (value) => Math.round(value * 1000) / 1000;
 
-async function savePng(
-  frame, name
-) {
-  const {
-    default: sharp
-  } = await import( "sharp" );
-  const [
-    w,
-    h
-  ] = frame.size.split( "x" ).map( Number );
+async function savePng(frame, name) {
+  const { default: sharp } = await import("sharp");
+  const [w, h] = frame.size.split("x").map(Number);
 
-  await sharp(
-    frame.data,
-    {
-      raw: {
-        width: w,
-        height: h,
-        channels: 4
-      }
-    }
-  ).png()
-    .toFile( path.join(
-      out,
-      `${ name }.png`
-    ) );
+  await sharp(frame.data, {
+    raw: {
+      width: w,
+      height: h,
+      channels: 4,
+    },
+  })
+    .png()
+    .toFile(path.join(out, `${name}.png`));
 }
 
-async function comparePixels(
-  browser, sketch
-) {
-  const open = ( base ) => openSketch(
-    browser,
-    base,
-    sketch,
-    capturePixels
-  );
-  const [
-    first,
-    other
-  ] = await Promise.all( [
-    open( args.a ),
-    open( args.b )
-  ] );
-  const isSame = first.frames && other.frames
-    && first.frames.every( (
-      frame, index
-    ) => frame.data.equals( other.frames[ index ].data ) );
+async function comparePixels(browser, sketch) {
+  const open = (base) => openSketch(browser, base, sketch, capturePixels);
+  const [first, other] = await Promise.all([open(args.a), open(args.b)]);
+  const isSame =
+    first.frames && other.frames && first.frames.every((frame, index) => frame.data.equals(other.frames[index].data));
   // Nothing to convict B of: no need to know how noisy A is.
-  const again = isSame ? first : await open( args.a );
+  const again = isSame ? first : await open(args.a);
   const result = {
     sketch,
     failedA: first.failed ?? again.failed,
     failedB: other.failed,
     problemsA: first.problems,
-    problemsB: other.problems
+    problemsB: other.problems,
   };
 
-  if ( first.frames && again.frames && other.frames ) {
+  if (first.frames && again.frames && other.frames) {
     result.frames = first.indices;
-    result.noise = first.frames.map( (
-      frame, index
-    ) => compareFrames(
-      frame,
-      again.frames[ index ]
-    ) );
-    result.diff = first.frames.map( (
-      frame, index
-    ) => compareFrames(
-      frame,
-      other.frames[ index ]
-    ) );
-    result.uniformA = first.frames.map( isUniform );
-    result.uniformB = other.frames.map( isUniform );
-    result.frozenB = other.frames.every( ( frame ) => frame.data.equals( other.frames[ 0 ].data ) );
-    result.frozenA = first.frames.every( ( frame ) => frame.data.equals( first.frames[ 0 ].data ) );
+    result.noise = first.frames.map((frame, index) => compareFrames(frame, again.frames[index]));
+    result.diff = first.frames.map((frame, index) => compareFrames(frame, other.frames[index]));
+    result.uniformA = first.frames.map(isUniform);
+    result.uniformB = other.frames.map(isUniform);
+    result.frozenB = other.frames.every((frame) => frame.data.equals(other.frames[0].data));
+    result.frozenA = first.frames.every((frame) => frame.data.equals(first.frames[0].data));
 
     const worst = result.diff.reduce(
-      (
-        best, value, index
-      ) => ( value.mean ?? 255 ) > ( result.diff[ best ].mean ?? 255 ) ? index : best,
-      0
+      (best, value, index) => ((value.mean ?? 255) > (result.diff[best].mean ?? 255) ? index : best),
+      0,
     );
 
-    if ( ( result.diff[ worst ].mean ?? 255 ) > 0.05 ) {
-      const name = sketch.replaceAll(
-        "/",
-        "__"
-      );
+    if ((result.diff[worst].mean ?? 255) > 0.05) {
+      const name = sketch.replaceAll("/", "__");
 
-      await savePng(
-        first.frames[ worst ],
-        `${ name }.a`
-      );
-      await savePng(
-        other.frames[ worst ],
-        `${ name }.b`
-      );
+      await savePng(first.frames[worst], `${name}.a`);
+      await savePng(other.frames[worst], `${name}.b`);
     }
   }
 
@@ -501,287 +338,230 @@ async function comparePixels(
 
 /* ---- speed -------------------------------------------------------- */
 
-async function captureSpeed(
-  page, context
-) {
-  const session = await context.newCDPSession( page );
+async function captureSpeed(page, context) {
+  const session = await context.newCDPSession(page);
 
-  await session.send( "Performance.enable" );
+  await session.send("Performance.enable");
 
-  const taskSeconds = async() => ( await session.send( "Performance.getMetrics" ) ).metrics
-    .find( ( metric ) => metric.name === "TaskDuration" ).value;
+  const taskSeconds = async () =>
+    (await session.send("Performance.getMetrics")).metrics.find((metric) => metric.name === "TaskDuration").value;
 
-  await page.waitForTimeout( 800 );
+  await page.waitForTimeout(800);
 
   const before = await taskSeconds();
-  const live = await page.evaluate( () => new Promise( ( resolve ) => {
-    const started = performance.now();
-    let shown = 0;
-    let last = null;
+  const live = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const started = performance.now();
+        let shown = 0;
+        let last = null;
 
-    const tick = () => {
-      const progression = window.getAnimationProgression?.();
+        const tick = () => {
+          const progression = window.getAnimationProgression?.();
 
-      shown += progression !== last ? 1 : 0;
-      last = progression;
+          shown += progression !== last ? 1 : 0;
+          last = progression;
 
-      if ( performance.now() - started > 1500 ) {
-        resolve( {
-          shown,
-          seconds: ( performance.now() - started ) / 1000
-        } );
-      } else {
-        requestAnimationFrame( tick );
-      }
-    };
+          if (performance.now() - started > 1500) {
+            resolve({
+              shown,
+              seconds: (performance.now() - started) / 1000,
+            });
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
 
-    requestAnimationFrame( tick );
-  } ) );
-  const busy = await taskSeconds() - before;
+        requestAnimationFrame(tick);
+      }),
+  );
+  const busy = (await taskSeconds()) - before;
 
-  await page.evaluate( () => window.__sketchCapture.prepare() );
+  await page.evaluate(() => window.__sketchCapture.prepare());
 
-  const times = await page.evaluate( async() => {
-    const source = document.querySelector( "canvas.p5Canvas" ) ?? document.querySelector( "canvas" );
-    const probe = document.createElement( "canvas" );
+  const times = await page.evaluate(async () => {
+    const source = document.querySelector("canvas.p5Canvas") ?? document.querySelector("canvas");
+    const probe = document.createElement("canvas");
 
     probe.width = 1;
     probe.height = 1;
 
-    const context = probe.getContext(
-      "2d",
-      {
-        willReadFrequently: true
-      }
-    );
+    const context = probe.getContext("2d", {
+      willReadFrequently: true,
+    });
     const channel = new MessageChannel();
-    const nextTask = () => new Promise( ( resolve ) => {
-      channel.port1.onmessage = resolve;
-      channel.port2.postMessage( 0 );
-    } );
+    const nextTask = () =>
+      new Promise((resolve) => {
+        channel.port1.onmessage = resolve;
+        channel.port2.postMessage(0);
+      });
     const measured = [];
     const started = performance.now();
 
-    for ( let index = 0; index < 64 && performance.now() - started < 2500; index++ ) {
+    for (let index = 0; index < 64 && performance.now() - started < 2500; index++) {
       const begin = performance.now();
 
-      await window.__sketchCapture.renderFrame( index );
+      await window.__sketchCapture.renderFrame(index);
 
       const drawn = performance.now();
 
       // Reading a pixel back is what waits for the GPU.
-      context.drawImage(
-        source,
-        0,
-        0,
-        1,
-        1
-      );
-      context.getImageData(
-        0,
-        0,
-        1,
-        1
-      );
+      context.drawImage(source, 0, 0, 1, 1);
+      context.getImageData(0, 0, 1, 1);
 
-      if ( index >= 4 || performance.now() - started > 2000 ) {
-        measured.push( [
-          performance.now() - begin,
-          drawn - begin
-        ] );
+      if (index >= 4 || performance.now() - started > 2000) {
+        measured.push([performance.now() - begin, drawn - begin]);
       }
 
       await nextTask();
     }
 
     return measured;
-  } );
+  });
 
   return {
     fps: live.shown / live.seconds,
-    busy: 1000 * busy / Math.max(
-      1,
-      live.shown
-    ),
-    times
+    busy: (1000 * busy) / Math.max(1, live.shown),
+    times,
   };
 }
 
-function quantile(
-  values, q
-) {
-  const sorted = [
-    ...values
-  ].sort( (
-    a, b
-  ) => a - b );
+function quantile(values, q) {
+  const sorted = [...values].sort((a, b) => a - b);
 
-  return sorted[ Math.min(
-    sorted.length - 1,
-    Math.floor( q * sorted.length )
-  ) ];
+  return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
 }
 
-function digest( runs ) {
-  const good = runs.filter( ( run ) => run.times?.length );
+function digest(runs) {
+  const good = runs.filter((run) => run.times?.length);
 
-  if ( !good.length ) {
+  if (!good.length) {
     return {
-      failed: runs[ 0 ]?.failed ?? "no frame"
+      failed: runs[0]?.failed ?? "no frame",
     };
   }
 
-  const totals = good.flatMap( ( run ) => run.times.map( ( [
-    total
-  ] ) => total ) );
+  const totals = good.flatMap((run) => run.times.map(([total]) => total));
 
   return {
-    median: round( quantile(
-      totals,
-      0.5
-    ) ),
-    p95: round( quantile(
-      totals,
-      0.95
-    ) ),
-    cpu: round( quantile(
-      good.flatMap( ( run ) => run.times.map( ( pair ) => pair[ 1 ] ) ),
-      0.5
-    ) ),
-    runs: good.map( ( run ) => round( quantile(
-      run.times.map( ( [
-        total
-      ] ) => total ),
-      0.5
-    ) ) ),
-    fps: round( quantile(
-      good.map( ( run ) => run.fps ),
-      0.5
-    ) ),
-    busy: round( quantile(
-      good.map( ( run ) => run.busy ),
-      0.5
-    ) ),
-    frames: totals.length
+    median: round(quantile(totals, 0.5)),
+    p95: round(quantile(totals, 0.95)),
+    cpu: round(
+      quantile(
+        good.flatMap((run) => run.times.map((pair) => pair[1])),
+        0.5,
+      ),
+    ),
+    runs: good.map((run) =>
+      round(
+        quantile(
+          run.times.map(([total]) => total),
+          0.5,
+        ),
+      ),
+    ),
+    fps: round(
+      quantile(
+        good.map((run) => run.fps),
+        0.5,
+      ),
+    ),
+    busy: round(
+      quantile(
+        good.map((run) => run.busy),
+        0.5,
+      ),
+    ),
+    frames: totals.length,
   };
 }
 
-async function compareSpeed(
-  browser, sketch, position
-) {
+async function compareSpeed(browser, sketch, position) {
   const runs = {
     a: [],
-    b: []
+    b: [],
   };
 
-  for ( let index = 0; index < Number( args.rounds ?? 1 ); index++ ) {
-    const order = ( index + position ) % 2 ? [
-      "b",
-      "a"
-    ] : [
-      "a",
-      "b"
-    ];
+  for (let index = 0; index < Number(args.rounds ?? 1); index++) {
+    const order = (index + position) % 2 ? ["b", "a"] : ["a", "b"];
 
-    for ( const side of order ) {
-      runs[ side ].push( await openSketch(
-        browser,
-        args[ side ],
-        sketch,
-        captureSpeed
-      ) );
+    for (const side of order) {
+      runs[side].push(await openSketch(browser, args[side], sketch, captureSpeed));
     }
   }
 
-  const a = digest( runs.a );
-  const b = digest( runs.b );
+  const a = digest(runs.a);
+  const b = digest(runs.b);
 
   return {
     sketch,
-    ratio: a.median && b.median ? round( b.median / a.median ) : null,
-    busyRatio: a.busy && b.busy ? round( b.busy / a.busy ) : null,
+    ratio: a.median && b.median ? round(b.median / a.median) : null,
+    busyRatio: a.busy && b.busy ? round(b.busy / a.busy) : null,
     a,
-    b
+    b,
   };
 }
 
 /* ---- run ---------------------------------------------------------- */
 
-fs.mkdirSync(
-  out,
-  {
-    recursive: true
-  }
-);
+fs.mkdirSync(out, {
+  recursive: true,
+});
 
-const done = new Set( fs.existsSync( resultsFile )
-  ? fs.readFileSync(
-    resultsFile,
-    "utf8"
-  ).split( "\n" )
-    .filter( Boolean )
-    .map( ( line ) => JSON.parse( line ).sketch )
-  : [] );
-const queue = sketchPaths().filter( ( sketch ) => !done.has( sketch ) );
+const done = new Set(
+  fs.existsSync(resultsFile)
+    ? fs
+        .readFileSync(resultsFile, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => JSON.parse(line).sketch)
+    : [],
+);
+const queue = sketchPaths().filter((sketch) => !done.has(sketch));
 const total = queue.length;
 let position = 0;
 
-console.log( `${ mode }: ${ total } sketches at ${ width }x${ height } (${ done.size } already done)` );
+console.log(`${mode}: ${total} sketches at ${width}x${height} (${done.size} already done)`);
 
-await Promise.all( Array.from(
-  {
-    length: mode === "speed" ? 1 : Number( args.workers ?? 4 )
-  },
-  async() => {
-    let browser = null;
+await Promise.all(
+  Array.from(
+    {
+      length: mode === "speed" ? 1 : Number(args.workers ?? 4),
+    },
+    async () => {
+      let browser = null;
 
-    for ( let count = 0; queue.length; count++ ) {
-      // A fresh browser now and then: no run inherits an hour of heap.
-      if ( count % 20 === 0 ) {
-        browser?.close().catch( () => {} );
-        browser = await chromium.launch( {
-          channel: "chromium",
-          args: [
-            "--ignore-gpu-blocklist",
-            "--use-fake-device-for-media-stream",
-            "--use-fake-ui-for-media-stream"
-          ]
-        } );
+      for (let count = 0; queue.length; count++) {
+        // A fresh browser now and then: no run inherits an hour of heap.
+        if (count % 20 === 0) {
+          browser?.close().catch(() => {});
+          browser = await chromium.launch({
+            channel: "chromium",
+            args: ["--ignore-gpu-blocklist", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+          });
+        }
+
+        const sketch = queue.shift();
+        const index = position++;
+        const result =
+          mode === "speed" ? await compareSpeed(browser, sketch, index) : await comparePixels(browser, sketch);
+
+        fs.appendFileSync(resultsFile, `${JSON.stringify(result)}\n`);
+        console.log(
+          `${index + 1}/${total} ${sketch} ${
+            mode === "speed"
+              ? `${result.a.median ?? result.a.failed} → ${result.b.median ?? result.b.failed} ms (×${result.ratio}), live ${result.a.fps} → ${result.b.fps} fps, busy ${result.a.busy} → ${result.b.busy}`
+              : result.diff
+                ? `diff ${result.diff.map((value) => value.mean ?? value.size).join(" ")} | noise ${result.noise.map((value) => value.mean ?? value.size).join(" ")}${result.problemsB.length ? ` | ${result.problemsB.length} problems` : ""}`
+                : `FAILED a: ${result.failedA} b: ${result.failedB}`
+          }`,
+        );
       }
 
-      const sketch = queue.shift();
-      const index = position++;
-      const result = mode === "speed"
-        ? await compareSpeed(
-          browser,
-          sketch,
-          index
-        )
-        : await comparePixels(
-          browser,
-          sketch
-        );
-
-      fs.appendFileSync(
-        resultsFile,
-        `${ JSON.stringify( result ) }\n`
-      );
-      console.log( `${ index + 1 }/${ total } ${ sketch } ${ mode === "speed"
-        ? `${ result.a.median ?? result.a.failed } → ${ result.b.median ?? result.b.failed } ms (×${ result.ratio }), live ${ result.a.fps } → ${ result.b.fps } fps, busy ${ result.a.busy } → ${ result.b.busy }`
-        : result.diff
-          ? `diff ${ result.diff.map( ( value ) => value.mean ?? value.size ).join( " " ) } | noise ${ result.noise.map( ( value ) => value.mean ?? value.size ).join( " " ) }${ result.problemsB.length ? ` | ${ result.problemsB.length } problems` : "" }`
-          : `FAILED a: ${ result.failedA } b: ${ result.failedB }` }` );
-    }
-
-    await Promise.race( [
-      browser?.close(),
-      new Promise( ( resolve ) => setTimeout(
-        resolve,
-        5000
-      ) )
-    ] );
-  }
-) );
+      await Promise.race([browser?.close(), new Promise((resolve) => setTimeout(resolve, 5000))]);
+    },
+  ),
+);
 
 // A browser that will not close must not hold a finished run.
-process.exit( 0 );
+process.exit(0);

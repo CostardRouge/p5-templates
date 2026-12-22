@@ -1,19 +1,9 @@
-import {
-  notePostizProblem, postizOffer, startPostizSignIn
-} from "@/lib/postiz/oauth";
-import {
-  getPostiz
-} from "@/lib/postiz/store";
-import {
-  type CarriedPostiz, pendingPostiz
-} from "@/lib/workspace/carry";
+import { notePostizProblem, postizOffer, startPostizSignIn } from "@/lib/postiz/oauth";
+import { getPostiz } from "@/lib/postiz/store";
+import { type CarriedPostiz, pendingPostiz } from "@/lib/workspace/carry";
 
-import type {
-  PullProgress
-} from "./sync";
-import {
-  runSync
-} from "./useStockage";
+import type { PullProgress } from "./sync";
+import { runSync } from "./useStockage";
 
 /**
  * What a Sésame sign-in brings before the person is back on their page: one
@@ -36,41 +26,38 @@ import {
 
 export type AfterSignIn =
   /** Leave for this Postiz's sign-in. */
-  | { kind: "postiz";
-    home: string;
-    host: string }
+  | { kind: "postiz"; home: string; host: string }
   /** Settings arrived: every store holds a copy in memory, so `back` is loaded afresh. */
   | { kind: "reload" }
   | { kind: "stay" };
 
 /** The step a sign-in takes next. Pure. */
-export function afterSignInStep( {
-  connected, pending, wroteSettings
+export function afterSignInStep({
+  connected,
+  pending,
+  wroteSettings,
 }: {
   /** A Postiz is already open in this browser. */
   connected: boolean;
   pending: Pick<CarriedPostiz, "apiBase"> | null;
   wroteSettings: boolean;
-} ): AfterSignIn {
-  const offer = postizOffer(
-    connected,
-    pending
-  );
+}): AfterSignIn {
+  const offer = postizOffer(connected, pending);
 
-  if ( offer ) {
+  if (offer) {
     return {
       kind: "postiz",
-      ...offer
+      ...offer,
     };
   }
 
   return wroteSettings
     ? {
-      kind: "reload"
-    }
+        kind: "reload",
+      }
     : {
-      kind: "stay"
-    };
+        kind: "stay",
+      };
 }
 
 function local(): Storage | null {
@@ -90,36 +77,27 @@ function local(): Storage | null {
 export async function finishSignIn(
   back: string,
   /** The step taken, and whether the sync before it went through. */
-  onStep: ( step: AfterSignIn, synced: boolean ) => void = () => {},
-  onPull?: ( progress: PullProgress ) => void
+  onStep: (step: AfterSignIn, synced: boolean) => void = () => {},
+  onPull?: (progress: PullProgress) => void,
 ): Promise<"left" | "reload" | "stay"> {
   // Its failure shows on the menu's Cloud line, like any sync's.
-  const result = await runSync(
-    false,
-    onPull
-  );
-  const wroteSettings = Boolean( result?.reload );
-  const step = afterSignInStep( {
-    connected: Boolean( getPostiz() ),
-    pending: pendingPostiz( local() ),
-    wroteSettings
-  } );
+  const result = await runSync(false, onPull);
+  const wroteSettings = Boolean(result?.reload);
+  const step = afterSignInStep({
+    connected: Boolean(getPostiz()),
+    pending: pendingPostiz(local()),
+    wroteSettings,
+  });
 
-  onStep(
-    step,
-    result !== null
-  );
-  if ( step.kind === "postiz" ) {
+  onStep(step, result !== null);
+  if (step.kind === "postiz") {
     try {
-      await startPostizSignIn(
-        step.home,
-        back
-      );
+      await startPostizSignIn(step.home, back);
 
       return "left";
-    } catch( error ) {
+    } catch (error) {
       // Publishing opens on `back` and says why (`MenuBar`).
-      notePostizProblem( error );
+      notePostizProblem(error);
     }
   }
 

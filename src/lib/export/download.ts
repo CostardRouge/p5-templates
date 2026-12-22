@@ -15,43 +15,34 @@ export const DOWNLOAD_URL_LIFETIME_MS = 60_000;
  * six-line dance, and they drifted (only two of the three put the export
  * dimensions in the filename).
  */
-export function triggerDownload(
-  blob: Blob, filename: string
-): void {
-  const url = URL.createObjectURL( blob );
-  const anchor = document.createElement( "a" );
+export function triggerDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
 
   anchor.style.display = "none";
   anchor.href = url;
   anchor.download = filename;
-  document.body.appendChild( anchor );
+  document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
 
-  setTimeout(
-    () => URL.revokeObjectURL( url ),
-    DOWNLOAD_URL_LIFETIME_MS
-  );
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS);
 }
 
 /** Human-readable byte count for the variant list's "done" state. */
-export function formatBytes( bytes: number ): string {
-  if ( bytes < 1024 ) {
-    return `${ bytes } B`;
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
   }
 
-  const units = [
-    "KB",
-    "MB",
-    "GB"
-  ];
+  const units = ["KB", "MB", "GB"];
   let value = bytes / 1024;
   let unit = 0;
 
-  while ( value >= 1024 && unit < units.length - 1 ) {
+  while (value >= 1024 && unit < units.length - 1) {
     value /= 1024;
     unit++;
   }
 
-  return `${ value.toFixed( value < 10 ? 1 : 0 ) } ${ units[ unit ] }`;
+  return `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`;
 }

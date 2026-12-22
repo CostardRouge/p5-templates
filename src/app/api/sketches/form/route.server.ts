@@ -1,13 +1,7 @@
-import {
-  NextResponse
-} from "next/server";
+import { NextResponse } from "next/server";
 
-import {
-  findSketchMeta
-} from "@/engines/metadata";
-import {
-  getSketchMeta
-} from "@/utils/getSketchOptions";
+import { findSketchMeta } from "@/engines/metadata";
+import { getSketchMeta } from "@/utils/getSketchOptions";
 
 /**
  * A sketch's parameter form — its `formValues` (defaults) and
@@ -37,75 +31,64 @@ import {
 /** Same headers on the GET and on its preflight. */
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS"
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
 } as const;
 
 export function OPTIONS() {
-  return new Response(
-    null,
-    {
-      status: 204,
-      headers: CORS_HEADERS
-    }
-  );
+  return new Response(null, {
+    status: 204,
+    headers: CORS_HEADERS,
+  });
 }
-export async function GET( request: Request ) {
-  const {
-    searchParams
-  } = new URL( request.url );
-  const sketchName = searchParams.get( "sketch" );
-  const engineId = searchParams.get( "engine" ) ?? "p5";
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const sketchName = searchParams.get("sketch");
+  const engineId = searchParams.get("engine") ?? "p5";
 
-  if ( !sketchName ) {
+  if (!sketchName) {
     return NextResponse.json(
       {
-        error: "Missing `sketch` parameter"
+        error: "Missing `sketch` parameter",
       },
       {
         status: 400,
-        headers: CORS_HEADERS
-      }
+        headers: CORS_HEADERS,
+      },
     );
   }
 
   // Resolving through the catalogue is also the authorisation check: only a
   // real, registered sketch can be asked for, so the parameter can never point
   // the loaders at an arbitrary module.
-  const meta = findSketchMeta(
-    sketchName,
-    engineId
-  );
+  const meta = findSketchMeta(sketchName, engineId);
 
-  if ( !meta ) {
+  if (!meta) {
     return NextResponse.json(
       {
-        error: `Unknown sketch "${ engineId }:${ sketchName }"`
+        error: `Unknown sketch "${engineId}:${sketchName}"`,
       },
       {
         status: 404,
-        headers: CORS_HEADERS
-      }
+        headers: CORS_HEADERS,
+      },
     );
   }
 
-  const form = await getSketchMeta(
-    sketchName,
-    engineId
-  );
+  const form = await getSketchMeta(sketchName, engineId);
 
   return NextResponse.json(
     {
       sketch: meta.sketchPath,
       formValues: form.formValues ?? {},
-      formConfiguration: form.formConfiguration ?? {}
+      formConfiguration: form.formConfiguration ?? {},
     },
     {
       headers: {
         ...CORS_HEADERS,
         // The form of a given sketch only changes when the sketch does, which
         // in a running deployment means never.
-        "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"
-      }
-    }
+        "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+      },
+    },
   );
 }

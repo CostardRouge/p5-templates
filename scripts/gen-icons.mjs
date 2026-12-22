@@ -26,70 +26,40 @@
  */
 
 import path from "path";
-import {
-  fileURLToPath
-} from "url";
+import { fileURLToPath } from "url";
 import sharp from "sharp";
-import {
-  THEME_COLOR_LIGHT
-} from "../src/config/site.ts";
+import { THEME_COLOR_LIGHT } from "../src/config/site.ts";
 
-const publicDir = path.join(
-  path.dirname( fileURLToPath( import.meta.url ) ),
-  "..",
-  "public"
-);
+const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
 
-const SOURCE = path.join(
-  publicDir,
-  "assets",
-  "images",
-  "icon-512x512.png"
-);
+const SOURCE = path.join(publicDir, "assets", "images", "icon-512x512.png");
 
 const FAVICONS = [
   {
     file: "favicon-16.png",
-    size: 16
+    size: 16,
   },
   {
     file: "favicon-32.png",
-    size: 32
-  }
+    size: 32,
+  },
 ];
 
-for ( const {
-  file, size
-} of FAVICONS ) {
-  await sharp( SOURCE )
-    .resize(
-      size,
-      size
-    )
-    .png()
-    .toFile( path.join(
-      publicDir,
-      file
-    ) );
+for (const { file, size } of FAVICONS) {
+  await sharp(SOURCE).resize(size, size).png().toFile(path.join(publicDir, file));
 
-  console.log( `✓ ${ file } (${ size } × ${ size }, transparent)` );
+  console.log(`✓ ${file} (${size} × ${size}, transparent)`);
 }
 
 // `flatten` composites the mark on the colour; `removeAlpha` then drops the
 // channel so the file itself says RGB — `file` and sharp's `hasAlpha` agree.
-await sharp( SOURCE )
-  .resize(
-    180,
-    180
-  )
-  .flatten( {
-    background: THEME_COLOR_LIGHT
-  } )
+await sharp(SOURCE)
+  .resize(180, 180)
+  .flatten({
+    background: THEME_COLOR_LIGHT,
+  })
   .removeAlpha()
   .png()
-  .toFile( path.join(
-    publicDir,
-    "apple-touch-icon.png"
-  ) );
+  .toFile(path.join(publicDir, "apple-touch-icon.png"));
 
-console.log( `✓ apple-touch-icon.png (180 × 180, opaque on ${ THEME_COLOR_LIGHT })` );
+console.log(`✓ apple-touch-icon.png (180 × 180, opaque on ${THEME_COLOR_LIGHT})`);

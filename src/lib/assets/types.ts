@@ -1,11 +1,7 @@
-import type {
-  ComponentType, ReactNode
-} from "react";
+import type { ComponentType, ReactNode } from "react";
 
 /** Whether the asset belongs to the sketch globally or to a specific slide. */
-export type AssetScope =
-  | "global"
-  | { slide: number };
+export type AssetScope = "global" | { slide: number };
 
 /**
  * A field-level reference to an asset. The `path` is the storage key (S3
@@ -44,14 +40,14 @@ export type AssetKind<P = unknown> = {
    * Must accept both the canonical shape AND legacy string-only paths so
    * existing data keeps working after a kind gains parameters.
    */
-  parseFieldEntry( raw: unknown, makeId: () => string ): AssetInstance<P>;
+  parseFieldEntry(raw: unknown, makeId: () => string): AssetInstance<P>;
 
   /**
    * Convert an `AssetInstance` to the shape persisted in form state.
    * Path-only kinds (images) should return the path string for backward
    * compatibility; kinds with params should return the full instance.
    */
-  serializeFieldEntry( instance: AssetInstance<P> ): unknown;
+  serializeFieldEntry(instance: AssetInstance<P>): unknown;
 
   /** Square thumbnail rendered in stacks and single-asset inputs. */
   PreviewComponent: ComponentType<AssetPreviewProps>;
@@ -88,10 +84,10 @@ export type AssetLayoutPreviewProps<P> = {
    * read-only. Mirrors {@link AssetParamsEditorProps.onChange}, so dragging and
    * the params editor stay in sync on the same instance params.
    */
-  onParamsChange?: ( params: P ) => void;
+  onParamsChange?: (params: P) => void;
 };
 
 export type AssetParamsEditorProps<P> = {
   value: P;
-  onChange: ( value: P ) => void;
+  onChange: (value: P) => void;
 };

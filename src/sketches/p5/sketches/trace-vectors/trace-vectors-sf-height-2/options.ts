@@ -6,52 +6,52 @@ import {
   colorsForm,
   loopForm,
   lettersForm,
-  baseDefaults
+  baseDefaults,
 } from "../_form";
 
 export const formValues = {
   ...baseDefaults,
   text: {
     mode: "single",
-    value: "abcdefghijklmnopqrstuvwxyz"
+    value: "abcdefghijklmnopqrstuvwxyz",
   },
   textStyle: {
     ...baseDefaults.textStyle,
     size: 0.66,
     sampleFactor: 0.1,
-    sampleFactorMin: 0.025
+    sampleFactorMin: 0.025,
   },
   grid: {
     show: true,
     columns: 2,
     rows: 4,
-    weight: 0.5
+    weight: 0.5,
   },
   hud: {
     show: true,
     letterRange: 1,
     letterSize: 36,
-    margin: 50
+    margin: 50,
   },
   traced: {
     steps: 26,
     weight: 4,
-    endpointWeight: 7
+    endpointWeight: 7,
   },
   wave: {
-    amplitude: 0.5
+    amplitude: 0.5,
   },
   colors: {
     palette: "rainbow",
     hueIndexMultiplier: 6,
     hueOffset: 0,
     opacityMin: 1.5,
-    opacityMax: 4
+    opacityMax: 4,
   },
   loop: {
     timeScale: 2,
-    timeOffset: 0
-  }
+    timeOffset: 0,
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -66,9 +66,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.005,
         max: 1,
-        step: 0.005
-      }
-    }
+        step: 0.005,
+      },
+    },
   },
   grid: gridForm,
   hud: {
@@ -77,30 +77,30 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show?",
-        component: "checkbox"
+        component: "checkbox",
       },
       letterRange: {
         label: "Letter range",
         component: "slider",
         min: 1,
         max: 9,
-        step: 1
+        step: 1,
       },
       letterSize: {
         label: "Letter size",
         component: "slider",
         min: 10,
         max: 200,
-        step: 1
+        step: 1,
       },
       margin: {
         label: "HUD margin",
         component: "slider",
         min: 0,
         max: 200,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   traced: {
     ...tracedForm,
@@ -111,9 +111,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 30,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   wave: {
     component: "nested-object",
@@ -124,15 +124,15 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   colors: colorsForm,
   loop: loopForm,
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

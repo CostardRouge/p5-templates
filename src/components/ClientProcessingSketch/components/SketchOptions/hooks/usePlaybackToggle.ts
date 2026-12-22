@@ -1,6 +1,4 @@
-import {
-  useCallback
-} from "react";
+import { useCallback } from "react";
 
 import useSketch from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketch";
 
@@ -14,36 +12,24 @@ export default function usePlaybackToggle(): {
   locked: boolean;
   toggle: () => void;
 } {
-  const [
-    {
-      engine, looping, browserRecording
-    },
-    dispatch
-  ] = useSketch();
+  const [{ engine, looping, browserRecording }, dispatch] = useSketch();
 
-  const toggle = useCallback(
-    () => {
-      if ( looping ) {
-        engine?.pause();
-      } else {
-        engine?.play();
-      }
+  const toggle = useCallback(() => {
+    if (looping) {
+      engine?.pause();
+    } else {
+      engine?.play();
+    }
 
-      dispatch( {
-        type: "SET_LOOPING",
-        payload: !looping
-      } );
-    },
-    [
-      engine,
-      looping,
-      dispatch
-    ]
-  );
+    dispatch({
+      type: "SET_LOOPING",
+      payload: !looping,
+    });
+  }, [engine, looping, dispatch]);
 
   return {
     looping,
     locked: browserRecording,
-    toggle
+    toggle,
   };
 }

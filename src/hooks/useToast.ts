@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  useState, useCallback
-} from "react";
+import { useState, useCallback } from "react";
 
 type ToastType = "success" | "error" | "info" | "warning";
 
@@ -15,39 +13,28 @@ type ToastMessage = {
 let toastId = 0;
 
 export function useToast() {
-  const [
-    toasts,
-    setToasts
-  ] = useState<ToastMessage[]>( [] );
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  const showToast = useCallback(
-    (
-      message: string, type: ToastType = "info"
-    ) => {
-      const id = toastId++;
+  const showToast = useCallback((message: string, type: ToastType = "info") => {
+    const id = toastId++;
 
-      setToasts( ( prev ) => [
-        ...prev,
-        {
-          id,
-          message,
-          type
-        }
-      ] );
-    },
-    []
-  );
+    setToasts((prev) => [
+      ...prev,
+      {
+        id,
+        message,
+        type,
+      },
+    ]);
+  }, []);
 
-  const removeToast = useCallback(
-    ( id: number ) => {
-      setToasts( ( prev ) => prev.filter( ( toast ) => toast.id !== id ) );
-    },
-    []
-  );
+  const removeToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
+  }, []);
 
   return {
     toasts,
     showToast,
-    removeToast
+    removeToast,
   };
 }

@@ -1,25 +1,9 @@
-import {
-  RealtimeRecorder
-} from "./strategies/RealtimeRecorder";
-import {
-  AsyncLoopRecorder
-} from "./strategies/AsyncLoopRecorder";
-import {
-  createGifEncoderFactory
-} from "./encoders/GifEncoder";
-import {
-  createMediabunnyEncoderFactory
-} from "./encoders/MediabunnyEncoder";
-import {
-  getAudioBridge
-} from "@/lib/audioBridge";
-import type {
-  Recorder,
-  RecorderHost,
-  RecordingSoundtrack,
-  RecordingFormat,
-  RecordingMode
-} from "./types";
+import { RealtimeRecorder } from "./strategies/RealtimeRecorder";
+import { AsyncLoopRecorder } from "./strategies/AsyncLoopRecorder";
+import { createGifEncoderFactory } from "./encoders/GifEncoder";
+import { createMediabunnyEncoderFactory } from "./encoders/MediabunnyEncoder";
+import { getAudioBridge } from "@/lib/audioBridge";
+import type { Recorder, RecorderHost, RecordingSoundtrack, RecordingFormat, RecordingMode } from "./types";
 
 const DEFAULT_AUDIO_SAMPLE_RATE = 48_000;
 const DEFAULT_AUDIO_CHANNELS = 1;
@@ -57,20 +41,15 @@ export type CreateRecorderOptions = {
  *   - `mp4` works in both modes too; realtime relies on browser MP4
  *     support (Safari + recent Chromium), async-loop uses WebCodecs.
  */
-export function createRecorder( opts: CreateRecorderOptions ): Recorder {
-  const {
-    host, format, mode, audio = true, soundtrack
-  } = opts;
+export function createRecorder(opts: CreateRecorderOptions): Recorder {
+  const { host, format, mode, audio = true, soundtrack } = opts;
 
-  if ( format === "gif" && mode !== "async-loop" ) {
-    throw new Error( "createRecorder: gif format requires async-loop mode." );
+  if (format === "gif" && mode !== "async-loop") {
+    throw new Error("createRecorder: gif format requires async-loop mode.");
   }
 
-  if ( mode === "realtime" ) {
-    return new RealtimeRecorder(
-      host,
-      format
-    );
+  if (mode === "realtime") {
+    return new RealtimeRecorder(host, format);
   }
 
   // gif reads the image source handed to `addFrame` each tick, so it needs
@@ -79,13 +58,13 @@ export function createRecorder( opts: CreateRecorderOptions ): Recorder {
   // the mirror canvas that `source.readFrame()` repaints before each add.
   let factory;
 
-  if ( format === "gif" ) {
+  if (format === "gif") {
     factory = createGifEncoderFactory();
   } else {
     const canvas = host.getCaptureSource().getStreamCanvas();
 
-    if ( !canvas ) {
-      throw new Error( "createRecorder: capture source has no stream canvas." );
+    if (!canvas) {
+      throw new Error("createRecorder: capture source has no stream canvas.");
     }
 
     // If a sketch audio engine has registered a bridge, wire an audio
@@ -93,30 +72,22 @@ export function createRecorder( opts: CreateRecorderOptions ): Recorder {
     // buffer once the frame loop ends. Video-only sketches register no
     // bridge — no audio track is added and the output is identical to
     // before.
-    const audioOpts = audio && soundtrack
-      ? {
-        sampleRate: DEFAULT_AUDIO_SAMPLE_RATE,
-        numberOfChannels: soundtrack.numberOfChannels,
-        wasmAacFallback: true
-      }
-      : audio && getAudioBridge()
+    const audioOpts =
+      audio && soundtrack
         ? {
-          sampleRate: DEFAULT_AUDIO_SAMPLE_RATE,
-          numberOfChannels: DEFAULT_AUDIO_CHANNELS
-        }
-        : undefined;
+            sampleRate: DEFAULT_AUDIO_SAMPLE_RATE,
+            numberOfChannels: soundtrack.numberOfChannels,
+            wasmAacFallback: true,
+          }
+        : audio && getAudioBridge()
+          ? {
+              sampleRate: DEFAULT_AUDIO_SAMPLE_RATE,
+              numberOfChannels: DEFAULT_AUDIO_CHANNELS,
+            }
+          : undefined;
 
-    factory = createMediabunnyEncoderFactory(
-      format,
-      canvas,
-      audioOpts
-    );
+    factory = createMediabunnyEncoderFactory(format, canvas, audioOpts);
   }
 
-  return new AsyncLoopRecorder(
-    host,
-    format,
-    factory,
-    audio ? soundtrack : undefined
-  );
+  return new AsyncLoopRecorder(host, format, factory, audio ? soundtrack : undefined);
 }

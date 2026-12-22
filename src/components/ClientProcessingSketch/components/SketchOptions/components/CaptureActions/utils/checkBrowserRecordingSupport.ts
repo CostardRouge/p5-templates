@@ -9,7 +9,7 @@
  * are surfaced when the user actually clicks Record.
  */
 export function checkBrowserRecordingSupport(): boolean {
-  if ( typeof window === "undefined" ) {
+  if (typeof window === "undefined") {
     return false;
   }
 
@@ -18,8 +18,7 @@ export function checkBrowserRecordingSupport(): boolean {
     typeof HTMLCanvasElement !== "undefined" &&
     "captureStream" in HTMLCanvasElement.prototype;
 
-  const hasWebCodecs =
-    typeof ( window as any ).VideoEncoder === "function";
+  const hasWebCodecs = typeof (window as any).VideoEncoder === "function";
 
   const hasWorker = typeof Worker !== "undefined";
 

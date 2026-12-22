@@ -20,237 +20,173 @@ export const VECTOR3D_VIEWS = [
   {
     id: "box",
     label: "Box",
-    camera: true
+    camera: true,
   },
   {
     id: "planes",
     label: "Three planes",
-    camera: false
+    camera: false,
   },
   {
     id: "map-depth",
     label: "Map + depth",
-    camera: false
+    camera: false,
   },
   {
     id: "bars",
     label: "Axis bars",
-    camera: false
+    camera: false,
   },
   {
     id: "gizmo",
     label: "Gizmo",
-    camera: true
-  }
+    camera: true,
+  },
 ];
 
-export const VECTOR3D_VIEW_IDS = VECTOR3D_VIEWS.map( ( view ) => view.id );
+export const VECTOR3D_VIEW_IDS = VECTOR3D_VIEWS.map((view) => view.id);
 
 /** The view a new element starts in: a direction reads best as an arrow in a sphere. */
-export function defaultVector3dView( kind ) {
+export function defaultVector3dView(kind) {
   return kind === "direction" ? "gizmo" : "box";
 }
 
-export function vector3dViewLabel( id ) {
-  return VECTOR3D_VIEWS.find( ( view ) => view.id === id )?.label ?? "Box";
+export function vector3dViewLabel(id) {
+  return VECTOR3D_VIEWS.find((view) => view.id === id)?.label ?? "Box";
 }
 
 /** The control's default orbit (DEFAULT_VIEW in vector3dMath.ts). */
 export const DEFAULT_YAW = -Math.PI / 6;
 export const DEFAULT_PITCH = Math.PI / 7;
 
-const AXES = [
-  "x",
-  "y",
-  "z"
-];
+const AXES = ["x", "y", "z"];
 
 /**
  * A triple from whatever the source holds: `{ x, y, z }` or an array of three
  * numbers. Null for anything else, so the widget draws nothing rather than a
  * wrong point.
  */
-export function toTriple( value ) {
-  if ( !value ) {
+export function toTriple(value) {
+  if (!value) {
     return null;
   }
 
   if (
     typeof value === "object" &&
-    !Array.isArray( value ) &&
-    Number.isFinite( value.x ) &&
-    Number.isFinite( value.y ) &&
-    Number.isFinite( value.z )
+    !Array.isArray(value) &&
+    Number.isFinite(value.x) &&
+    Number.isFinite(value.y) &&
+    Number.isFinite(value.z)
   ) {
     return {
       x: value.x,
       y: value.y,
-      z: value.z
+      z: value.z,
     };
   }
 
-  if (
-    Array.isArray( value ) &&
-    value.length >= 3 &&
-    value.slice(
-      0,
-      3
-    ).every( Number.isFinite )
-  ) {
+  if (Array.isArray(value) && value.length >= 3 && value.slice(0, 3).every(Number.isFinite)) {
     return {
-      x: value[ 0 ],
-      y: value[ 1 ],
-      z: value[ 2 ]
+      x: value[0],
+      y: value[1],
+      z: value[2],
     };
   }
 
   return null;
 }
 
-function axisRange(
-  domain, axis
-) {
-  const min = domain?.[ `${ axis }Min` ] ?? -1;
-  const max = domain?.[ `${ axis }Max` ] ?? 1;
+function axisRange(domain, axis) {
+  const min = domain?.[`${axis}Min`] ?? -1;
+  const max = domain?.[`${axis}Max`] ?? 1;
 
-  return [
-    min,
-    max
-  ];
+  return [min, max];
 }
 
 /**
  * Each component as a 0..1 fraction of its own axis, unclamped: a value driven
  * outside its domain still reads truthfully, and only the drawing clamps.
  */
-export function vector3dFractions(
-  value, domain
-) {
+export function vector3dFractions(value, domain) {
   const out = {};
 
-  for ( const axis of AXES ) {
-    const [
-      min,
-      max
-    ] = axisRange(
-      domain,
-      axis
-    );
+  for (const axis of AXES) {
+    const [min, max] = axisRange(domain, axis);
 
-    out[ axis ] = ( value[ axis ] - min ) / ( max - min || 1 );
+    out[axis] = (value[axis] - min) / (max - min || 1);
   }
 
   return out;
 }
 
 /** Cube space ([-1, 1] per axis, y up on screen), as the control's toCube. */
-export function vector3dCube(
-  value, domain, yDown
-) {
-  const f = vector3dFractions(
-    value,
-    domain
-  );
+export function vector3dCube(value, domain, yDown) {
+  const f = vector3dFractions(value, domain);
   const cube = {
     x: f.x * 2 - 1,
     y: f.y * 2 - 1,
-    z: f.z * 2 - 1
+    z: f.z * 2 - 1,
   };
 
-  if ( yDown ) {
+  if (yDown) {
     cube.y = -cube.y;
   }
 
   return cube;
 }
 
-function normalize( c ) {
-  const length = Math.hypot(
-    c.x,
-    c.y,
-    c.z
-  ) || 1;
+function normalize(c) {
+  const length = Math.hypot(c.x, c.y, c.z) || 1;
 
   return {
     x: c.x / length,
     y: c.y / length,
-    z: c.z / length
+    z: c.z / length,
   };
 }
 
 /** World → view rotation, Rx( pitch ) · Ry( yaw ) — viewMatrix in vector3dMath.ts. */
-export function rotate(
-  c, yaw, pitch = DEFAULT_PITCH
-) {
-  const cy = Math.cos( yaw );
-  const sy = Math.sin( yaw );
-  const cp = Math.cos( pitch );
-  const sp = Math.sin( pitch );
+export function rotate(c, yaw, pitch = DEFAULT_PITCH) {
+  const cy = Math.cos(yaw);
+  const sy = Math.sin(yaw);
+  const cp = Math.cos(pitch);
+  const sp = Math.sin(pitch);
 
   return {
     x: cy * c.x + sy * c.z,
     y: sp * sy * c.x + cp * c.y - sp * cy * c.z,
-    z: -cp * sy * c.x + sp * c.y + cp * cy * c.z
+    z: -cp * sy * c.x + sp * c.y + cp * cy * c.z,
   };
 }
 
-function formatNumber(
-  value, decimals
-) {
-  if ( !Number.isFinite( value ) ) {
+function formatNumber(value, decimals) {
+  if (!Number.isFinite(value)) {
     return "—";
   }
 
-  const digits = Math.max(
-    0,
-    Math.min(
-      4,
-      decimals ?? 2
-    )
-  );
-  const text = value.toFixed( digits );
+  const digits = Math.max(0, Math.min(4, decimals ?? 2));
+  const text = value.toFixed(digits);
 
   // "-0.00" reads as a sign error; a value that rounds to zero prints as zero.
-  return Number( text ) === 0 ? ( 0 ).toFixed( digits ) : text;
+  return Number(text) === 0 ? (0).toFixed(digits) : text;
 }
 
 /** The printed line: the triple in its own units, or null when none is printed. */
-export function vector3dCoordinatesText(
-  value, cfg
-) {
-  if ( ( cfg?.coordinates ?? "relative" ) === "none" ) {
+export function vector3dCoordinatesText(value, cfg) {
+  if ((cfg?.coordinates ?? "relative") === "none") {
     return null;
   }
 
-  return AXES.map( ( axis ) => formatNumber(
-    value[ axis ],
-    cfg?.decimals
-  ) ).join( ", " );
+  return AXES.map((axis) => formatNumber(value[axis], cfg?.decimals)).join(", ");
 }
 
-const clamp = (
-  v, a, b
-) => Math.min(
-  b,
-  Math.max(
-    a,
-    v
-  )
-);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /** Where an axis' zero sits as a fraction, or its minimum when zero is outside. */
-function zeroFraction(
-  domain, axis
-) {
-  const [
-    min,
-    max
-  ] = axisRange(
-    domain,
-    axis
-  );
+function zeroFraction(domain, axis) {
+  const [min, max] = axisRange(domain, axis);
 
-  return min < 0 && max > 0 ? -min / ( max - min ) : 0;
+  return min < 0 && max > 0 ? -min / (max - min) : 0;
 }
 
 /**
@@ -262,10 +198,8 @@ function createList() {
 
   return {
     ops,
-    line(
-      x1, y1, x2, y2, a, extra
-    ) {
-      ops.push( {
+    line(x1, y1, x2, y2, a, extra) {
+      ops.push({
         op: "line",
         x1,
         y1,
@@ -273,140 +207,101 @@ function createList() {
         y2,
         a,
         weight: extra?.weight ?? 1,
-        dash: extra?.dash ?? false
-      } );
+        dash: extra?.dash ?? false,
+      });
     },
-    rect(
-      x, y, w, h, a, fill = false
-    ) {
-      ops.push( {
+    rect(x, y, w, h, a, fill = false) {
+      ops.push({
         op: "rect",
         x,
         y,
         w,
         h,
         a,
-        fill
-      } );
+        fill,
+      });
     },
-    disc(
-      x, y, r, a
-    ) {
-      ops.push( {
+    disc(x, y, r, a) {
+      ops.push({
         op: "disc",
         x,
         y,
         r,
-        a
-      } );
+        a,
+      });
     },
-    ring(
-      x, y, r, a
-    ) {
-      ops.push( {
+    ring(x, y, r, a) {
+      ops.push({
         op: "ring",
         x,
         y,
         r,
-        a
-      } );
+        a,
+      });
     },
-    ellipse(
-      x, y, rx, ry, a
-    ) {
-      ops.push( {
+    ellipse(x, y, rx, ry, a) {
+      ops.push({
         op: "ellipse",
         x,
         y,
         rx,
         ry,
-        a
-      } );
+        a,
+      });
     },
-    tri(
-      points, a
-    ) {
-      ops.push( {
+    tri(points, a) {
+      ops.push({
         op: "tri",
         points,
-        a
-      } );
+        a,
+      });
     },
-    text(
-      text, x, y, size, a
-    ) {
-      ops.push( {
+    text(text, x, y, size, a) {
+      ops.push({
         op: "text",
         text,
         x,
         y,
         size,
-        a
-      } );
-    }
+        a,
+      });
+    },
   };
 }
 
 /** A fading polyline: older segments fainter, the newest at `maxAlpha`. */
-function trailLines(
-  list, points, weight, maxAlpha = 150
-) {
-  for ( let i = 1; i < points.length; i++ ) {
-    list.line(
-      points[ i - 1 ].x,
-      points[ i - 1 ].y,
-      points[ i ].x,
-      points[ i ].y,
-      ( i / points.length ) * maxAlpha,
-      {
-        weight
-      }
-    );
+function trailLines(list, points, weight, maxAlpha = 150) {
+  for (let i = 1; i < points.length; i++) {
+    list.line(points[i - 1].x, points[i - 1].y, points[i].x, points[i].y, (i / points.length) * maxAlpha, {
+      weight,
+    });
   }
 }
 
-function arrow(
-  list, from, to, s, behind
-) {
-  const weight = Math.max(
-    1,
-    s * 0.08
-  );
+function arrow(list, from, to, s, behind) {
+  const weight = Math.max(1, s * 0.08);
 
-  list.line(
-    from.x,
-    from.y,
-    to.x,
-    to.y,
-    230,
-    {
-      weight,
-      dash: behind
-    }
-  );
+  list.line(from.x, from.y, to.x, to.y, 230, {
+    weight,
+    dash: behind,
+  });
 
-  const angle = Math.atan2(
-    to.y - from.y,
-    to.x - from.x
-  );
-  const length = Math.hypot(
-    to.x - from.x,
-    to.y - from.y
-  );
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
 
-  if ( length > s * 0.6 ) {
+  if (length > s * 0.6) {
     const head = s * 0.55;
 
     list.tri(
       [
         to.x,
         to.y,
-        to.x - Math.cos( angle - 0.45 ) * head,
-        to.y - Math.sin( angle - 0.45 ) * head,
-        to.x - Math.cos( angle + 0.45 ) * head,
-        to.y - Math.sin( angle + 0.45 ) * head
+        to.x - Math.cos(angle - 0.45) * head,
+        to.y - Math.sin(angle - 0.45) * head,
+        to.x - Math.cos(angle + 0.45) * head,
+        to.y - Math.sin(angle + 0.45) * head,
       ],
-      230
+      230,
     );
   }
 }
@@ -415,168 +310,53 @@ function arrow(
  * One square map in the 2D vector widget's vocabulary: centre cross, frame,
  * the point's guides, the point. `fa` / `fb` are fractions across / down.
  */
-function squareMap(
-  list, x, y, size, fa, fb, trail, s, caption
-) {
-  list.line(
-    x,
-    y + size / 2,
-    x + size,
-    y + size / 2,
-    55
-  );
-  list.line(
-    x + size / 2,
-    y,
-    x + size / 2,
-    y + size,
-    55
-  );
-  list.rect(
-    x,
-    y,
-    size,
-    size,
-    110
-  );
+function squareMap(list, x, y, size, fa, fb, trail, s, caption) {
+  list.line(x, y + size / 2, x + size, y + size / 2, 55);
+  list.line(x + size / 2, y, x + size / 2, y + size, 55);
+  list.rect(x, y, size, size, 110);
 
-  if ( trail && trail.length > 1 ) {
+  if (trail && trail.length > 1) {
     trailLines(
       list,
-      trail.map( ( [
-        a,
-        b
-      ] ) => ( {
-        x: x + clamp(
-          a,
-          0,
-          1
-        ) * size,
-        y: y + clamp(
-          b,
-          0,
-          1
-        ) * size
-      } ) ),
-      Math.max(
-        1,
-        s * 0.07
-      )
+      trail.map(([a, b]) => ({
+        x: x + clamp(a, 0, 1) * size,
+        y: y + clamp(b, 0, 1) * size,
+      })),
+      Math.max(1, s * 0.07),
     );
   }
 
-  const px = x + clamp(
-    fa,
-    0,
-    1
-  ) * size;
-  const py = y + clamp(
-    fb,
-    0,
-    1
-  ) * size;
+  const px = x + clamp(fa, 0, 1) * size;
+  const py = y + clamp(fb, 0, 1) * size;
 
-  list.line(
-    x,
-    py,
-    x + size,
-    py,
-    110
-  );
-  list.line(
-    px,
-    y,
-    px,
-    y + size,
-    110
-  );
-  list.disc(
-    px,
-    py,
-    s * 0.22,
-    255
-  );
+  list.line(x, py, x + size, py, 110);
+  list.line(px, y, px, y + size, 110);
+  list.disc(px, py, s * 0.22, 255);
 
-  if ( caption ) {
-    list.text(
-      caption,
-      x + s * 0.2,
-      y + s * 0.15,
-      s * 0.5,
-      120
-    );
+  if (caption) {
+    list.text(caption, x + s * 0.2, y + s * 0.15, s * 0.5, 120);
   }
 }
 
 /** A gauge filled from the axis' zero (or minimum), with its trail as ticks. */
-function gauge(
-  list, x, y, w, h, frac, zero, vertical, s, trail
-) {
-  list.rect(
-    x,
-    y,
-    w,
-    h,
-    110
-  );
+function gauge(list, x, y, w, h, frac, zero, vertical, s, trail) {
+  list.rect(x, y, w, h, 110);
 
-  const f = clamp(
-    frac,
-    0,
-    1
-  );
-  const z0 = clamp(
-    zero,
-    0,
-    1
-  );
+  const f = clamp(frac, 0, 1);
+  const z0 = clamp(zero, 0, 1);
 
-  if ( vertical ) {
-    const a = y + ( 1 - f ) * h;
-    const b = y + ( 1 - z0 ) * h;
+  if (vertical) {
+    const a = y + (1 - f) * h;
+    const b = y + (1 - z0) * h;
 
-    list.rect(
-      x + 2,
-      Math.min(
-        a,
-        b
-      ),
-      w - 4,
-      Math.abs( b - a ),
-      150,
-      true
-    );
-    list.line(
-      x - s * 0.2,
-      b,
-      x + w + s * 0.2,
-      b,
-      110
-    );
-    trail?.forEach( (
-      t, i
-    ) => {
-      const ty = y + ( 1 - clamp(
-        t,
-        0,
-        1
-      ) ) * h;
+    list.rect(x + 2, Math.min(a, b), w - 4, Math.abs(b - a), 150, true);
+    list.line(x - s * 0.2, b, x + w + s * 0.2, b, 110);
+    trail?.forEach((t, i) => {
+      const ty = y + (1 - clamp(t, 0, 1)) * h;
 
-      list.line(
-        x + w + s * 0.15,
-        ty,
-        x + w + s * 0.45,
-        ty,
-        ( i / trail.length ) * 90
-      );
-    } );
-    list.line(
-      x - s * 0.2,
-      a,
-      x + w + s * 0.2,
-      a,
-      255
-    );
+      list.line(x + w + s * 0.15, ty, x + w + s * 0.45, ty, (i / trail.length) * 90);
+    });
+    list.line(x - s * 0.2, a, x + w + s * 0.2, a, 255);
 
     return;
   }
@@ -584,106 +364,53 @@ function gauge(
   const a = x + f * w;
   const b = x + z0 * w;
 
-  list.rect(
-    Math.min(
-      a,
-      b
-    ),
-    y + 2,
-    Math.abs( b - a ),
-    h - 4,
-    150,
-    true
-  );
-  list.line(
-    b,
-    y - s * 0.15,
-    b,
-    y + h + s * 0.15,
-    110
-  );
-  trail?.forEach( (
-    t, i
-  ) => {
-    const tx = x + clamp(
-      t,
-      0,
-      1
-    ) * w;
+  list.rect(Math.min(a, b), y + 2, Math.abs(b - a), h - 4, 150, true);
+  list.line(b, y - s * 0.15, b, y + h + s * 0.15, 110);
+  trail?.forEach((t, i) => {
+    const tx = x + clamp(t, 0, 1) * w;
 
-    list.line(
-      tx,
-      y + h + s * 0.1,
-      tx,
-      y + h + s * 0.35,
-      ( i / trail.length ) * 90
-    );
-  } );
-  list.line(
-    a,
-    y - s * 0.15,
-    a,
-    y + h + s * 0.15,
-    255
-  );
+    list.line(tx, y + h + s * 0.1, tx, y + h + s * 0.35, (i / trail.length) * 90);
+  });
+  list.line(a, y - s * 0.15, a, y + h + s * 0.15, 255);
 }
 
 /** Map fractions: down = canvas down for y (with yDown), up = far for z. */
-function mapFractions(
-  value, domain, yDown
-) {
-  const f = vector3dFractions(
-    value,
-    domain
-  );
+function mapFractions(value, domain, yDown) {
+  const f = vector3dFractions(value, domain);
 
   return {
     x: f.x,
     y: yDown ? f.y : 1 - f.y,
-    z: f.z
+    z: f.z,
   };
 }
 
 function cubeEdges() {
   const corners = [];
 
-  for ( const x of [
-    -1,
-    1
-  ] ) {
-    for ( const y of [
-      -1,
-      1
-    ] ) {
-      for ( const z of [
-        -1,
-        1
-      ] ) {
-        corners.push( {
+  for (const x of [-1, 1]) {
+    for (const y of [-1, 1]) {
+      for (const z of [-1, 1]) {
+        corners.push({
           x,
           y,
-          z
-        } );
+          z,
+        });
       }
     }
   }
 
   const edges = [];
 
-  corners.forEach( (
-    a, i
-  ) => corners.forEach( (
-    b, j
-  ) => {
-    const differing = ( a.x !== b.x ) + ( a.y !== b.y ) + ( a.z !== b.z );
+  corners.forEach((a, i) =>
+    corners.forEach((b, j) => {
+      const differing = (a.x !== b.x) + (a.y !== b.y) + (a.z !== b.z);
 
-    if ( j > i && differing === 1 ) {
-      edges.push( [
-        a,
-        b
-      ] );
-    }
-  } ) );
+      if (j > i && differing === 1) {
+        edges.push([a, b]);
+      }
+    }),
+  );
 
   return edges;
 }
@@ -694,217 +421,146 @@ const CUBE_EDGES = cubeEdges();
 // returns the body's size; the label above and the readout below are added
 // by buildVector3dView. ─────────────────────────────────────────────────────
 
-function boxView(
-  list, ctx, x, y, measureOnly
-) {
-  const {
-    s
-  } = ctx;
+function boxView(list, ctx, x, y, measureOnly) {
+  const { s } = ctx;
   const box = s * 6;
 
-  if ( measureOnly ) {
+  if (measureOnly) {
     return {
       w: box,
-      h: box
+      h: box,
     };
   }
 
   const cx = x + box / 2;
   const cy = y + box / 2;
   const scale = box * 0.27;
-  const project = ( c ) => {
-    const q = rotate(
-      c,
-      ctx.yaw
-    );
+  const project = (c) => {
+    const q = rotate(c, ctx.yaw);
 
     return {
       x: cx + q.x * scale,
       y: cy - q.y * scale,
-      z: q.z
+      z: q.z,
     };
   };
 
   // Back edges faint, front edges at frame opacity — depth from the midpoint.
-  for ( const [
-    a,
-    b
-  ] of CUBE_EDGES ) {
+  for (const [a, b] of CUBE_EDGES) {
     const mid = rotate(
       {
-        x: ( a.x + b.x ) / 2,
-        y: ( a.y + b.y ) / 2,
-        z: ( a.z + b.z ) / 2
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2,
+        z: (a.z + b.z) / 2,
       },
-      ctx.yaw
+      ctx.yaw,
     );
-    const pa = project( a );
-    const pb = project( b );
+    const pa = project(a);
+    const pb = project(b);
 
-    list.line(
-      pa.x,
-      pa.y,
-      pb.x,
-      pb.y,
-      mid.z < -0.2 ? 45 : 110
-    );
+    list.line(pa.x, pa.y, pb.x, pb.y, mid.z < -0.2 ? 45 : 110);
   }
 
   const c = ctx.cube;
 
-  if ( ctx.trailCubes.length > 1 ) {
-    trailLines(
-      list,
-      ctx.trailCubes.map( project ),
-      Math.max(
-        1,
-        s * 0.07
-      )
-    );
+  if (ctx.trailCubes.length > 1) {
+    trailLines(list, ctx.trailCubes.map(project), Math.max(1, s * 0.07));
   }
 
-  const tip = project( c );
+  const tip = project(c);
 
-  if ( ctx.kind === "direction" ) {
-    const origin = project( {
+  if (ctx.kind === "direction") {
+    const origin = project({
       x: 0,
       y: 0,
-      z: 0
-    } );
+      z: 0,
+    });
 
-    arrow(
-      list,
-      origin,
-      tip,
-      s,
-      tip.z < 0
-    );
+    arrow(list, origin, tip, s, tip.z < 0);
   } else {
     // The floor is the canvas's bottom face (cube y = −1 once yDown mirrored y):
     // the point's guides run across it, a stem drops to it, a shadow sits on it.
-    const floor = project( {
+    const floor = project({
       x: c.x,
       y: -1,
-      z: c.z
-    } );
-    const acrossA = project( {
+      z: c.z,
+    });
+    const acrossA = project({
       x: -1,
       y: -1,
-      z: c.z
-    } );
-    const acrossB = project( {
+      z: c.z,
+    });
+    const acrossB = project({
       x: 1,
       y: -1,
-      z: c.z
-    } );
-    const deepA = project( {
+      z: c.z,
+    });
+    const deepA = project({
       x: c.x,
       y: -1,
-      z: -1
-    } );
-    const deepB = project( {
+      z: -1,
+    });
+    const deepB = project({
       x: c.x,
       y: -1,
-      z: 1
-    } );
+      z: 1,
+    });
 
-    list.line(
-      acrossA.x,
-      acrossA.y,
-      acrossB.x,
-      acrossB.y,
-      55
-    );
-    list.line(
-      deepA.x,
-      deepA.y,
-      deepB.x,
-      deepB.y,
-      55
-    );
-    list.line(
-      floor.x,
-      floor.y,
-      tip.x,
-      tip.y,
-      140
-    );
-    list.ellipse(
-      floor.x,
-      floor.y,
-      s * 0.42,
-      s * 0.16,
-      70
-    );
+    list.line(acrossA.x, acrossA.y, acrossB.x, acrossB.y, 55);
+    list.line(deepA.x, deepA.y, deepB.x, deepB.y, 55);
+    list.line(floor.x, floor.y, tip.x, tip.y, 140);
+    list.ellipse(floor.x, floor.y, s * 0.42, s * 0.16, 70);
   }
 
-  list.disc(
-    tip.x,
-    tip.y,
-    s * 0.25 * ( 1 + tip.z * 0.18 ),
-    255
-  );
+  list.disc(tip.x, tip.y, s * 0.25 * (1 + tip.z * 0.18), 255);
 
-  for ( const [
-    letter,
-    end
-  ] of [
-      [
-        "X",
-        {
-          x: 1.22,
-          y: -1,
-          z: -1
-        }
-      ],
-      [
-        "Y",
-        {
-          x: -1,
-          y: 1.22,
-          z: -1
-        }
-      ],
-      [
-        "Z",
-        {
-          x: -1,
-          y: -1,
-          z: 1.25
-        }
-      ]
-    ] ) {
-    const p = project( end );
+  for (const [letter, end] of [
+    [
+      "X",
+      {
+        x: 1.22,
+        y: -1,
+        z: -1,
+      },
+    ],
+    [
+      "Y",
+      {
+        x: -1,
+        y: 1.22,
+        z: -1,
+      },
+    ],
+    [
+      "Z",
+      {
+        x: -1,
+        y: -1,
+        z: 1.25,
+      },
+    ],
+  ]) {
+    const p = project(end);
 
-    list.text(
-      letter,
-      p.x - s * 0.2,
-      p.y - s * 0.35,
-      s * 0.55,
-      90
-    );
+    list.text(letter, p.x - s * 0.2, p.y - s * 0.35, s * 0.55, 90);
   }
 
   return {
     w: box,
-    h: box
+    h: box,
   };
 }
 
-function planesView(
-  list, ctx, x, y, measureOnly
-) {
-  const {
-    s
-  } = ctx;
+function planesView(list, ctx, x, y, measureOnly) {
+  const { s } = ctx;
   const map = s * 3.4;
   const gap = s * 0.45;
   const size = {
     w: map * 3 + gap * 2,
-    h: map
+    h: map,
   };
 
-  if ( measureOnly ) {
+  if (measureOnly) {
     return size;
   }
 
@@ -918,12 +574,9 @@ function planesView(
     map,
     f.x,
     f.y,
-    trail?.map( ( q ) => [
-      q.x,
-      q.y
-    ] ),
+    trail?.map((q) => [q.x, q.y]),
     s,
-    "XY"
+    "XY",
   );
   squareMap(
     list,
@@ -932,46 +585,36 @@ function planesView(
     map,
     f.x,
     1 - f.z,
-    trail?.map( ( q ) => [
-      q.x,
-      1 - q.z
-    ] ),
+    trail?.map((q) => [q.x, 1 - q.z]),
     s,
-    "XZ"
+    "XZ",
   );
   squareMap(
     list,
-    x + ( map + gap ) * 2,
+    x + (map + gap) * 2,
     y,
     map,
     f.z,
     f.y,
-    trail?.map( ( q ) => [
-      q.z,
-      q.y
-    ] ),
+    trail?.map((q) => [q.z, q.y]),
     s,
-    "ZY"
+    "ZY",
   );
 
   return size;
 }
 
-function mapDepthView(
-  list, ctx, x, y, measureOnly
-) {
-  const {
-    s
-  } = ctx;
+function mapDepthView(list, ctx, x, y, measureOnly) {
+  const { s } = ctx;
   const box = s * 6;
   const barWidth = s * 0.6;
   const gap = s * 0.55;
   const size = {
     w: box + gap + barWidth + s * 0.8,
-    h: box
+    h: box,
   };
 
-  if ( measureOnly ) {
+  if (measureOnly) {
     return size;
   }
 
@@ -985,12 +628,9 @@ function mapDepthView(
     box,
     f.x,
     f.y,
-    trail?.map( ( q ) => [
-      q.x,
-      q.y
-    ] ),
+    trail?.map((q) => [q.x, q.y]),
     s,
-    null
+    null,
   );
   gauge(
     list,
@@ -999,31 +639,18 @@ function mapDepthView(
     barWidth,
     box,
     f.z,
-    zeroFraction(
-      ctx.domain,
-      "z"
-    ),
+    zeroFraction(ctx.domain, "z"),
     true,
     s,
-    trail?.map( ( q ) => q.z )
+    trail?.map((q) => q.z),
   );
-  list.text(
-    "Z",
-    x + box + gap + barWidth + s * 0.2,
-    y,
-    s * 0.55,
-    120
-  );
+  list.text("Z", x + box + gap + barWidth + s * 0.2, y, s * 0.55, 120);
 
   return size;
 }
 
-function barsView(
-  list, ctx, x, y, measureOnly
-) {
-  const {
-    s
-  } = ctx;
+function barsView(list, ctx, x, y, measureOnly) {
+  const { s } = ctx;
   const labelWidth = s * 0.9;
   const barWidth = s * 6;
   const barHeight = s * 0.5;
@@ -1031,232 +658,165 @@ function barsView(
   const valueWidth = ctx.printValues ? s * 3.2 : 0;
   const size = {
     w: labelWidth + barWidth + s * 0.5 + valueWidth,
-    h: row * 3
+    h: row * 3,
   };
 
-  if ( measureOnly ) {
+  if (measureOnly) {
     return size;
   }
 
-  const fractions = vector3dFractions(
-    ctx.value,
-    ctx.domain
-  );
+  const fractions = vector3dFractions(ctx.value, ctx.domain);
   const trail = ctx.trailValues.length > 1 ? ctx.trailValues : null;
 
-  AXES.forEach( (
-    axis, i
-  ) => {
-    const ry = y + i * row + ( row - barHeight ) / 2 - s * 0.1;
+  AXES.forEach((axis, i) => {
+    const ry = y + i * row + (row - barHeight) / 2 - s * 0.1;
 
-    list.text(
-      axis.toUpperCase(),
-      x,
-      ry - s * 0.12,
-      s * 0.75,
-      200
-    );
+    list.text(axis.toUpperCase(), x, ry - s * 0.12, s * 0.75, 200);
     gauge(
       list,
       x + labelWidth,
       ry,
       barWidth,
       barHeight,
-      fractions[ axis ],
-      zeroFraction(
-        ctx.domain,
-        axis
-      ),
+      fractions[axis],
+      zeroFraction(ctx.domain, axis),
       false,
       s,
-      trail?.map( ( t ) => vector3dFractions(
-        t,
-        ctx.domain
-      )[ axis ] )
+      trail?.map((t) => vector3dFractions(t, ctx.domain)[axis]),
     );
 
-    if ( ctx.printValues ) {
-      const value = ctx.value[ axis ];
+    if (ctx.printValues) {
+      const value = ctx.value[axis];
 
       list.text(
-        `${ value >= 0 ? " " : "" }${ formatNumber(
-          value,
-          ctx.decimals
-        ) }`,
+        `${value >= 0 ? " " : ""}${formatNumber(value, ctx.decimals)}`,
         x + labelWidth + barWidth + s * 0.5,
         ry - s * 0.06,
         s * 0.75,
-        255
+        255,
       );
     }
-  } );
+  });
 
   return size;
 }
 
-function gizmoView(
-  list, ctx, x, y, measureOnly
-) {
-  const {
-    s
-  } = ctx;
+function gizmoView(list, ctx, x, y, measureOnly) {
+  const { s } = ctx;
   const box = s * 6;
 
-  if ( measureOnly ) {
+  if (measureOnly) {
     return {
       w: box,
-      h: box
+      h: box,
     };
   }
 
   const cx = x + box / 2;
   const cy = y + box / 2;
   const radius = box * 0.42;
-  const project = ( c ) => {
-    const q = rotate(
-      c,
-      ctx.yaw
-    );
+  const project = (c) => {
+    const q = rotate(c, ctx.yaw);
 
     return {
       x: cx + q.x * radius,
       y: cy - q.y * radius,
-      z: q.z
+      z: q.z,
     };
   };
 
-  list.ring(
-    cx,
-    cy,
-    radius,
-    110
-  );
+  list.ring(cx, cy, radius, 110);
 
   // Equator and one meridian, front halves stronger than back halves.
   const rings = [
-    ( a ) => ( {
-      x: Math.cos( a ),
+    (a) => ({
+      x: Math.cos(a),
       y: 0,
-      z: Math.sin( a )
-    } ),
-    ( a ) => ( {
+      z: Math.sin(a),
+    }),
+    (a) => ({
       x: 0,
-      y: Math.cos( a ),
-      z: Math.sin( a )
-    } )
+      y: Math.cos(a),
+      z: Math.sin(a),
+    }),
   ];
 
-  for ( const ring of rings ) {
-    for ( let i = 0; i < 48; i++ ) {
-      const a = project( ring( ( i / 48 ) * Math.PI * 2 ) );
-      const b = project( ring( ( ( i + 1 ) / 48 ) * Math.PI * 2 ) );
+  for (const ring of rings) {
+    for (let i = 0; i < 48; i++) {
+      const a = project(ring((i / 48) * Math.PI * 2));
+      const b = project(ring(((i + 1) / 48) * Math.PI * 2));
 
-      list.line(
-        a.x,
-        a.y,
-        b.x,
-        b.y,
-        ( a.z + b.z ) / 2 < 0 ? 35 : 75
-      );
+      list.line(a.x, a.y, b.x, b.y, (a.z + b.z) / 2 < 0 ? 35 : 75);
     }
   }
 
-  const origin = project( {
+  const origin = project({
     x: 0,
     y: 0,
-    z: 0
-  } );
+    z: 0,
+  });
 
-  for ( const [
-    letter,
-    axis
-  ] of [
-      [
-        "X",
-        {
-          x: 1,
-          y: 0,
-          z: 0
-        }
-      ],
-      [
-        "Y",
-        {
-          x: 0,
-          y: 1,
-          z: 0
-        }
-      ],
-      [
-        "Z",
-        {
-          x: 0,
-          y: 0,
-          z: 1
-        }
-      ]
-    ] ) {
-    const end = project( {
+  for (const [letter, axis] of [
+    [
+      "X",
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    ],
+    [
+      "Y",
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    ],
+    [
+      "Z",
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    ],
+  ]) {
+    const end = project({
       x: axis.x * 0.3,
       y: axis.y * 0.3,
-      z: axis.z * 0.3
-    } );
-    const labelAt = project( {
+      z: axis.z * 0.3,
+    });
+    const labelAt = project({
       x: axis.x * 1.12,
       y: axis.y * 1.12,
-      z: axis.z * 1.12
-    } );
+      z: axis.z * 1.12,
+    });
 
-    list.line(
-      origin.x,
-      origin.y,
-      end.x,
-      end.y,
-      110
-    );
-    list.text(
-      letter,
-      labelAt.x - s * 0.17,
-      labelAt.y - s * 0.3,
-      s * 0.55,
-      90
-    );
+    list.line(origin.x, origin.y, end.x, end.y, 110);
+    list.text(letter, labelAt.x - s * 0.17, labelAt.y - s * 0.3, s * 0.55, 90);
   }
 
   // A direction is drawn on the unit sphere; a position at its place in the
   // ball, so the arrow still says how far from the centre it is.
-  const place = ( c ) => ctx.kind === "direction" ? normalize( c ) : c;
+  const place = (c) => (ctx.kind === "direction" ? normalize(c) : c);
 
-  if ( ctx.trailCubes.length > 1 ) {
+  if (ctx.trailCubes.length > 1) {
     trailLines(
       list,
-      ctx.trailCubes.map( ( c ) => project( place( c ) ) ),
-      Math.max(
-        1,
-        s * 0.07
-      )
+      ctx.trailCubes.map((c) => project(place(c))),
+      Math.max(1, s * 0.07),
     );
   }
 
-  const tip = project( place( ctx.cube ) );
+  const tip = project(place(ctx.cube));
 
-  arrow(
-    list,
-    origin,
-    tip,
-    s,
-    tip.z < 0
-  );
-  list.disc(
-    tip.x,
-    tip.y,
-    s * 0.2,
-    255
-  );
+  arrow(list, origin, tip, s, tip.z < 0);
+  list.disc(tip.x, tip.y, s * 0.2, 255);
 
   return {
     w: box,
-    h: box
+    h: box,
   };
 }
 
@@ -1265,13 +825,11 @@ const VIEW_BUILDERS = {
   planes: planesView,
   "map-depth": mapDepthView,
   bars: barsView,
-  gizmo: gizmoView
+  gizmo: gizmoView,
 };
 
 /** Monospace fallback: Space Mono advances 0.612 em. */
-const DEFAULT_MEASURE = (
-  text, size
-) => String( text ).length * size * 0.612;
+const DEFAULT_MEASURE = (text, size) => String(text).length * size * 0.612;
 
 /**
  * Build one view as a display list.
@@ -1288,7 +846,7 @@ const DEFAULT_MEASURE = (
  * @param {(text:string, size:number) => number} [args.measure]
  * @returns {{ w: number, h: number, ops: object[] }}
  */
-export function buildVector3dView( {
+export function buildVector3dView({
   view,
   value,
   trail = [],
@@ -1297,18 +855,15 @@ export function buildVector3dView( {
   yaw = DEFAULT_YAW,
   label = "",
   bare = false,
-  measure = DEFAULT_MEASURE
-} ) {
+  measure = DEFAULT_MEASURE,
+}) {
   const s = size;
   const domain = cfg?.domain;
   const yDown = cfg?.yDown ?? true;
-  const coordinates = bare ? null : vector3dCoordinatesText(
-    value,
-    cfg
-  );
-  const build = VIEW_BUILDERS[ view ] ?? VIEW_BUILDERS.box;
+  const coordinates = bare ? null : vector3dCoordinatesText(value, cfg);
+  const build = VIEW_BUILDERS[view] ?? VIEW_BUILDERS.box;
   // The bars print their values on each row, so their readout line is dropped.
-  const printValues = !bare && ( cfg?.coordinates ?? "relative" ) !== "none";
+  const printValues = !bare && (cfg?.coordinates ?? "relative") !== "none";
   const readout = view === "bars" ? null : coordinates;
 
   const ctx = {
@@ -1319,77 +874,33 @@ export function buildVector3dView( {
     decimals: cfg?.decimals ?? 2,
     printValues,
     value,
-    cube: vector3dCube(
-      value,
-      domain,
-      yDown
-    ),
-    mapFrac: mapFractions(
-      value,
-      domain,
-      yDown
-    ),
+    cube: vector3dCube(value, domain, yDown),
+    mapFrac: mapFractions(value, domain, yDown),
     trailValues: trail,
-    trailCubes: trail.map( ( t ) => vector3dCube(
-      t,
-      domain,
-      yDown
-    ) ),
-    trailMapFracs: trail.map( ( t ) => mapFractions(
-      t,
-      domain,
-      yDown
-    ) )
+    trailCubes: trail.map((t) => vector3dCube(t, domain, yDown)),
+    trailMapFracs: trail.map((t) => mapFractions(t, domain, yDown)),
   };
 
   const list = createList();
-  const text = bare ? "" : String( label ?? "" );
+  const text = bare ? "" : String(label ?? "");
   const labelHeight = text ? s * 1.35 : 0;
-  const body = build(
-    list,
-    ctx,
-    0,
-    labelHeight,
-    false
-  );
+  const body = build(list, ctx, 0, labelHeight, false);
   const readoutSize = s * 0.8;
   const readoutHeight = readout === null ? 0 : readoutSize * 1.5;
 
-  if ( text ) {
-    list.text(
-      text,
-      0,
-      0,
-      s,
-      255
-    );
+  if (text) {
+    list.text(text, 0, 0, s, 255);
   }
 
-  if ( readout !== null ) {
-    list.text(
-      readout,
-      0,
-      labelHeight + body.h + readoutSize * 0.4,
-      readoutSize,
-      255
-    );
+  if (readout !== null) {
+    list.text(readout, 0, labelHeight + body.h + readoutSize * 0.4, readoutSize, 255);
   }
 
-  const width = Math.max(
-    body.w,
-    text ? measure(
-      text,
-      s
-    ) : 0,
-    readout !== null ? measure(
-      readout,
-      readoutSize
-    ) : 0
-  );
+  const width = Math.max(body.w, text ? measure(text, s) : 0, readout !== null ? measure(readout, readoutSize) : 0);
 
   return {
     w: width,
     h: labelHeight + body.h + readoutHeight,
-    ops: list.ops
+    ops: list.ops,
   };
 }

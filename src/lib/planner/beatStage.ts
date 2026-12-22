@@ -14,21 +14,11 @@
  * Pure but for the two sessionStorage accessors at the end.
  */
 
-import type {
-  GalleryEntry
-} from "../gallery/types";
-import {
-  variationsDocument, variationsOf
-} from "../variations/kept";
-import type {
-  BeatTag
-} from "./campaign";
-import {
-  REEL_HOST, type Proposal
-} from "./planner";
-import {
-  reelCaption, reelDocument
-} from "./reel";
+import type { GalleryEntry } from "../gallery/types";
+import { variationsDocument, variationsOf } from "../variations/kept";
+import type { BeatTag } from "./campaign";
+import { REEL_HOST, type Proposal } from "./planner";
+import { reelCaption, reelDocument } from "./reel";
 
 /** What the sketch page does by itself once it has mounted. */
 export interface Stage {
@@ -54,11 +44,11 @@ export interface StagedBeat {
  */
 export const PROCESS_ITEM_SEED = {
   build: {
-    selection: "all"
+    selection: "all",
   },
   placement: "roaming",
   // The schema's 16 px is a caption in the studio; a post is read on a phone.
-  size: 24
+  size: 24,
 } as const;
 
 /**
@@ -66,38 +56,36 @@ export const PROCESS_ITEM_SEED = {
  * One switched off by its layer's eye does not play, so it does not count.
  */
 export function withBreakdown(
-  content: unknown, make: ( seed: Record<string, unknown> ) => Record<string, unknown>
+  content: unknown,
+  make: (seed: Record<string, unknown>) => Record<string, unknown>,
 ): unknown[] | null {
-  const list = Array.isArray( content ) ? content : [];
+  const list = Array.isArray(content) ? content : [];
 
-  const plays = list.some( ( item ) => {
+  const plays = list.some((item) => {
     const entry = item as {
       type?: unknown;
       enabled?: unknown;
     } | null;
 
     return entry?.type === "breakdown" && entry.enabled !== false;
-  } );
+  });
 
-  if ( plays ) {
+  if (plays) {
     return null;
   }
 
-  return [
-    ...list,
-    make( JSON.parse( JSON.stringify( PROCESS_ITEM_SEED ) ) as Record<string, unknown> )
-  ];
+  return [...list, make(JSON.parse(JSON.stringify(PROCESS_ITEM_SEED)) as Record<string, unknown>)];
 }
 
 /** What stands on the words card until the person types theirs: plainly a placeholder. */
 export const WORDS_PLACEHOLDER = "YOUR WORDS HERE";
 
 /** The words beat's document: one card on the empty host, the series' name over a line that is the person's to write. */
-export function wordsDocument( title: string ): Record<string, unknown> {
+export function wordsDocument(title: string): Record<string, unknown> {
   return {
     name: REEL_HOST.name,
     animation: {
-      duration: 6
+      duration: 6,
     },
     content: [
       {
@@ -107,11 +95,11 @@ export function wordsDocument( title: string ): Record<string, unknown> {
             kind: "splash",
             weight: 1,
             title: title.toUpperCase(),
-            subtitle: WORDS_PLACEHOLDER
-          }
-        ]
-      }
-    ]
+            subtitle: WORDS_PLACEHOLDER,
+          },
+        ],
+      },
+    ],
   };
 }
 
@@ -121,22 +109,22 @@ export function wordsDocument( title: string ): Record<string, unknown> {
  * variations of the beat's own sketch are read.
  */
 export function stageBeat(
-  proposal: Proposal, tag: BeatTag, pieces: readonly GalleryEntry[]
-): { ok: true;
-  staged: StagedBeat; } | { ok: false;
-    reason: string; } {
+  proposal: Proposal,
+  tag: BeatTag,
+  pieces: readonly GalleryEntry[],
+): { ok: true; staged: StagedBeat } | { ok: false; reason: string } {
   const base: StagedBeat = {
     document: null,
     stage: null,
     caption: null,
-    trial: tag.trial
+    trial: tag.trial,
   };
 
-  switch ( tag.kind ) {
+  switch (tag.kind) {
     case "sketch":
       return {
         ok: true,
-        staged: base
+        staged: base,
       };
     case "process":
       return {
@@ -144,57 +132,54 @@ export function stageBeat(
         staged: {
           ...base,
           stage: {
-            kind: "process"
-          }
-        }
+            kind: "process",
+          },
+        },
       };
     case "variations": {
       const document = variationsDocument(
-        variationsOf(
-          pieces,
-          proposal.sketchKey
-        ),
+        variationsOf(pieces, proposal.sketchKey),
         tag.pieces?.min ?? 1,
-        tag.pieces?.max ?? 5
+        tag.pieces?.max ?? 5,
       );
 
       return document
         ? {
-          ok: true,
-          staged: {
-            ...base,
-            document
+            ok: true,
+            staged: {
+              ...base,
+              document,
+            },
           }
-        }
         : {
-          ok: false,
-          reason: `It waits for ${ tag.needs ?? "accepted variations" }: keep other looks of the sketch as variations, then accept the good ones`
-        };
+            ok: false,
+            reason: `It waits for ${tag.needs ?? "accepted variations"}: keep other looks of the sketch as variations, then accept the good ones`,
+          };
     }
     case "series": {
-      const document = reelDocument( proposal );
+      const document = reelDocument(proposal);
 
       return document
         ? {
-          ok: true,
-          staged: {
-            ...base,
-            document,
-            caption: reelCaption( proposal )
+            ok: true,
+            staged: {
+              ...base,
+              document,
+              caption: reelCaption(proposal),
+            },
           }
-        }
         : {
-          ok: false,
-          reason: "Its series can no longer play as a reel"
-        };
+            ok: false,
+            reason: "Its series can no longer play as a reel",
+          };
     }
     case "words":
       return {
         ok: true,
         staged: {
           ...base,
-          document: wordsDocument( tag.series )
-        }
+          document: wordsDocument(tag.series),
+        },
       };
   }
 }
@@ -212,17 +197,15 @@ function session(): Storage | null {
 }
 
 /** Ask the sketch `<engine>/<name>` to stage this once it has mounted. */
-export function askStage(
-  sketchKey: string, stage: Stage
-): boolean {
+export function askStage(sketchKey: string, stage: Stage): boolean {
   try {
     session()?.setItem(
       KEY,
-      JSON.stringify( {
+      JSON.stringify({
         sketchKey,
         stage,
-        at: Date.now()
-      } )
+        at: Date.now(),
+      }),
     );
 
     return true;
@@ -232,20 +215,22 @@ export function askStage(
 }
 
 /** A stored ask read back, whatever it holds. Pure. */
-export function readStage(
-  raw: string | null, sketchKey: string, now: number
-): Stage | null {
+export function readStage(raw: string | null, sketchKey: string, now: number): Stage | null {
   try {
-    const ask = JSON.parse( raw ?? "null" ) as { sketchKey?: unknown;
-      at?: unknown;
-      stage?: { kind?: unknown }; } | null;
+    const ask = JSON.parse(raw ?? "null") as { sketchKey?: unknown; at?: unknown; stage?: { kind?: unknown } } | null;
 
-    if ( !ask || ask.sketchKey !== sketchKey || typeof ask.at !== "number" || now - ask.at > FRESH_MS || ask.stage?.kind !== "process" ) {
+    if (
+      !ask ||
+      ask.sketchKey !== sketchKey ||
+      typeof ask.at !== "number" ||
+      now - ask.at > FRESH_MS ||
+      ask.stage?.kind !== "process"
+    ) {
       return null;
     }
 
     return {
-      kind: "process"
+      kind: "process",
     };
   } catch {
     return null;
@@ -253,16 +238,12 @@ export function readStage(
 }
 
 /** What the Plan asked THIS sketch to stage — taken once. */
-export function takeStage( sketchKey: string ): Stage | null {
+export function takeStage(sketchKey: string): Stage | null {
   const store = session();
-  const stage = readStage(
-    store?.getItem( KEY ) ?? null,
-    sketchKey,
-    Date.now()
-  );
+  const stage = readStage(store?.getItem(KEY) ?? null, sketchKey, Date.now());
 
-  if ( stage ) {
-    store?.removeItem( KEY );
+  if (stage) {
+    store?.removeItem(KEY);
   }
 
   return stage;

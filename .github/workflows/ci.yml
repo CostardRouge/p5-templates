@@ -60,20 +60,12 @@ jobs:
         if: steps.modules.outputs.cache-hit == 'true'
         run: npx prisma generate
 
-      # ESLint's own cache (`--cache-location .next/cache/eslint`): only the
-      # files a commit changed are linted again.
-      - name: Restore the lint cache
-        uses: actions/cache@v6
-        with:
-          path: .next/cache/eslint
-          key: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs') }}-${{ github.sha }}
-          restore-keys: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs') }}-
-
+      # Biome, linter and formatter: about two seconds, so nothing to cache.
       - name: Lint
         run: npm run lint
 
       # TypeScript 7 (the native compiler), installed alongside the JS-based
-      # `typescript` that ts-jest and typescript-eslint still need. `next build`
+      # `typescript` that ts-jest and `next build` still need. `next build`
       # type-checks too, but only what the app graph reaches — this covers
       # everything in tsconfig, tests included, and takes ~8s.
       - name: Typecheck

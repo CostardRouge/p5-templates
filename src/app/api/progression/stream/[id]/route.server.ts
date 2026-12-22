@@ -1,14 +1,7 @@
-import {
-  getRecordingStatus,
-  getRecordingStatusAndTotalPercentage
-} from "@/lib/progression";
+import { getRecordingStatus, getRecordingStatusAndTotalPercentage } from "@/lib/progression";
 
-import {
-  NextResponse, NextRequest
-} from "next/server";
-import {
-  JobId
-} from "@/types/recording.types";
+import { NextResponse, NextRequest } from "next/server";
+import { JobId } from "@/types/recording.types";
 
 /**
  * GET /api/progression/stream/[id]
@@ -16,23 +9,20 @@ import {
 export async function GET(
   req: NextRequest,
   {
-    params
+    params,
   }: {
     params: Promise<{
       id: JobId;
     }>;
-  }
+  },
 ) {
-  const id = ( await params ).id;
-  const recordingStatus = await getRecordingStatus( id );
+  const id = (await params).id;
+  const recordingStatus = await getRecordingStatus(id);
 
-  if ( !recordingStatus ) {
-    return new NextResponse(
-      `recordingStatus not found for job ${ id }`,
-      {
-        status: 404
-      }
-    );
+  if (!recordingStatus) {
+    return new NextResponse(`recordingStatus not found for job ${id}`, {
+      status: 404,
+    });
   }
 
   let intervalId: NodeJS.Timeout | undefined = undefined;
@@ -46,20 +36,17 @@ export async function GET(
   const stop = () => {
     closed = true;
 
-    if ( intervalId ) {
-      clearInterval( intervalId );
+    if (intervalId) {
+      clearInterval(intervalId);
       intervalId = undefined;
     }
   };
 
-  const stream = new ReadableStream( {
-    async start( controller ) {
-      controller.enqueue( "retry: 250\n\n" );
+  const stream = new ReadableStream({
+    async start(controller) {
+      controller.enqueue("retry: 250\n\n");
 
-      req.signal.addEventListener(
-        "abort",
-        stop
-      );
+      req.signal.addEventListener("abort", stop);
 
       const finish = () => {
         stop();
@@ -71,35 +58,30 @@ export async function GET(
         }
       };
 
-      const sendUpdate = async() => {
-        if ( closed || polling ) {
+      const sendUpdate = async () => {
+        if (closed || polling) {
           return;
         }
 
         polling = true;
 
         try {
-          const jobCurrentStepAndPercentage =
-            await getRecordingStatusAndTotalPercentage( id );
+          const jobCurrentStepAndPercentage = await getRecordingStatusAndTotalPercentage(id);
 
-          if ( closed ) {
+          if (closed) {
             return;
           }
 
-          if ( !jobCurrentStepAndPercentage ) {
+          if (!jobCurrentStepAndPercentage) {
             finish();
             return;
           }
 
-          controller.enqueue( `data: ${ JSON.stringify( jobCurrentStepAndPercentage ) }\n\n` );
+          controller.enqueue(`data: ${JSON.stringify(jobCurrentStepAndPercentage)}\n\n`);
 
           if (
             jobCurrentStepAndPercentage.percentage === 100 ||
-            [
-              "completed",
-              "failed",
-              "cancelled"
-            ].includes( jobCurrentStepAndPercentage.status )
+            ["completed", "failed", "cancelled"].includes(jobCurrentStepAndPercentage.status)
           ) {
             finish();
           }
@@ -111,26 +93,20 @@ export async function GET(
         }
       };
 
-      intervalId = setInterval(
-        sendUpdate,
-        250
-      );
+      intervalId = setInterval(sendUpdate, 250);
 
       await sendUpdate();
     },
     cancel() {
       stop();
-    }
-  } );
+    },
+  });
 
-  return new Response(
-    stream,
-    {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive"
-      }
-    }
-  );
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+    },
+  });
 }

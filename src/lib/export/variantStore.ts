@@ -4,7 +4,7 @@ import {
   sharedSlideScope,
   VARIANT_PRESETS,
   type ExportVariant,
-  type ExportVariantPreset
+  type ExportVariantPreset,
 } from "./variants";
 
 /**
@@ -29,46 +29,41 @@ type Snapshot = {
 };
 
 const EMPTY: Snapshot = {
-  variants: []
+  variants: [],
 };
 
 const snapshots = new Map<string, Snapshot>();
 const listeners = new Set<() => void>();
 
-function storageKey( sketchKey: string ): string {
-  return `${ STORAGE_PREFIX }:${ sketchKey }`;
+function storageKey(sketchKey: string): string {
+  return `${STORAGE_PREFIX}:${sketchKey}`;
 }
 
 function notify(): void {
-  for ( const listener of listeners ) {
+  for (const listener of listeners) {
     listener();
   }
 }
 
-function persist(
-  sketchKey: string, snapshot: Snapshot
-): void {
+function persist(sketchKey: string, snapshot: Snapshot): void {
   try {
-    window.localStorage.setItem(
-      storageKey( sketchKey ),
-      JSON.stringify( snapshot.variants )
-    );
+    window.localStorage.setItem(storageKey(sketchKey), JSON.stringify(snapshot.variants));
   } catch {
     // Private mode / quota — the list just won't outlive the session.
   }
 }
 
-function load( sketchKey: string ): ExportVariant[] {
+function load(sketchKey: string): ExportVariant[] {
   try {
-    const raw = window.localStorage.getItem( storageKey( sketchKey ) );
+    const raw = window.localStorage.getItem(storageKey(sketchKey));
 
-    if ( !raw ) {
+    if (!raw) {
       return [];
     }
 
-    const parsed: unknown = JSON.parse( raw );
+    const parsed: unknown = JSON.parse(raw);
 
-    return Array.isArray( parsed ) ? parsed as ExportVariant[] : [];
+    return Array.isArray(parsed) ? (parsed as ExportVariant[]) : [];
   } catch {
     return [];
   }
@@ -82,142 +77,98 @@ function load( sketchKey: string ): ExportVariant[] {
  * reproduces exactly what the old single-shot recorder did — and keeps
  * reproducing it after the canvas or the framerate is changed.
  */
-export function ensureVariants( sketchKey: string ): Snapshot {
-  const existing = snapshots.get( sketchKey );
+export function ensureVariants(sketchKey: string): Snapshot {
+  const existing = snapshots.get(sketchKey);
 
-  if ( existing ) {
+  if (existing) {
     return existing;
   }
 
-  const stored = load( sketchKey );
-  const variants = stored.length > 0
-    ? stored
-    : [
-      makeVariant( VARIANT_PRESETS.find( ( preset ) => preset.key === "current" )! )
-    ];
+  const stored = load(sketchKey);
+  const variants =
+    stored.length > 0 ? stored : [makeVariant(VARIANT_PRESETS.find((preset) => preset.key === "current")!)];
 
   const snapshot: Snapshot = {
-    variants
+    variants,
   };
 
-  snapshots.set(
-    sketchKey,
-    snapshot
-  );
+  snapshots.set(sketchKey, snapshot);
 
   return snapshot;
 }
 
-export function getVariantSnapshot( sketchKey: string ): Snapshot {
-  return snapshots.get( sketchKey ) ?? EMPTY;
+export function getVariantSnapshot(sketchKey: string): Snapshot {
+  return snapshots.get(sketchKey) ?? EMPTY;
 }
 
-export function subscribeVariants( listener: () => void ): () => void {
-  listeners.add( listener );
+export function subscribeVariants(listener: () => void): () => void {
+  listeners.add(listener);
 
   return () => {
-    listeners.delete( listener );
+    listeners.delete(listener);
   };
 }
 
-function update(
-  sketchKey: string,
-  mutate: ( snapshot: Snapshot ) => Snapshot
-): void {
-  const next = mutate( getVariantSnapshot( sketchKey ) );
+function update(sketchKey: string, mutate: (snapshot: Snapshot) => Snapshot): void {
+  const next = mutate(getVariantSnapshot(sketchKey));
 
-  snapshots.set(
-    sketchKey,
-    next
-  );
-  persist(
-    sketchKey,
-    next
-  );
+  snapshots.set(sketchKey, next);
+  persist(sketchKey, next);
   notify();
 }
 
-export function addVariant(
-  sketchKey: string,
-  preset: ExportVariantPreset
-): void {
-  update(
-    sketchKey,
-    ( snapshot ) => ( {
-      variants: [
-        ...snapshot.variants,
-        {
-          ...makeVariant( preset ),
-          // A list set to export every slide stays one that does.
-          slides: sharedSlideScope( snapshot.variants ) ?? "current"
-        }
-      ]
-    } )
-  );
+export function addVariant(sketchKey: string, preset: ExportVariantPreset): void {
+  update(sketchKey, (snapshot) => ({
+    variants: [
+      ...snapshot.variants,
+      {
+        ...makeVariant(preset),
+        // A list set to export every slide stays one that does.
+        slides: sharedSlideScope(snapshot.variants) ?? "current",
+      },
+    ],
+  }));
 }
 
-export function duplicateVariantById(
-  sketchKey: string, id: string
-): void {
-  update(
-    sketchKey,
-    ( snapshot ) => {
-      const source = snapshot.variants.find( ( variant ) => variant.id === id );
+export function duplicateVariantById(sketchKey: string, id: string): void {
+  update(sketchKey, (snapshot) => {
+    const source = snapshot.variants.find((variant) => variant.id === id);
 
-      if ( !source ) {
-        return snapshot;
-      }
-
-      return {
-        variants: [
-          ...snapshot.variants,
-          duplicateVariant( source )
-        ]
-      };
+    if (!source) {
+      return snapshot;
     }
-  );
+
+    return {
+      variants: [...snapshot.variants, duplicateVariant(source)],
+    };
+  });
 }
 
-export function patchVariant(
-  sketchKey: string,
-  id: string,
-  patch: Partial<ExportVariant>
-): void {
-  update(
-    sketchKey,
-    ( snapshot ) => ( {
-      variants: snapshot.variants.map( ( variant ) => variant.id === id
+export function patchVariant(sketchKey: string, id: string, patch: Partial<ExportVariant>): void {
+  update(sketchKey, (snapshot) => ({
+    variants: snapshot.variants.map((variant) =>
+      variant.id === id
         ? {
-          ...variant,
-          ...patch
-        }
-        : variant )
-    } )
-  );
+            ...variant,
+            ...patch,
+          }
+        : variant,
+    ),
+  }));
 }
 
 /** Give every variant the same slides: the whole deck in each format, or the active slide alone. */
-export function setEveryVariantSlides(
-  sketchKey: string, slides: "current" | "all"
-): void {
-  update(
-    sketchKey,
-    ( snapshot ) => ( {
-      variants: snapshot.variants.map( ( variant ) => ( {
-        ...variant,
-        slides
-      } ) )
-    } )
-  );
+export function setEveryVariantSlides(sketchKey: string, slides: "current" | "all"): void {
+  update(sketchKey, (snapshot) => ({
+    variants: snapshot.variants.map((variant) => ({
+      ...variant,
+      slides,
+    })),
+  }));
 }
 
-export function removeVariant(
-  sketchKey: string, id: string
-): void {
-  update(
-    sketchKey,
-    ( snapshot ) => ( {
-      variants: snapshot.variants.filter( ( variant ) => variant.id !== id )
-    } )
-  );
+export function removeVariant(sketchKey: string, id: string): void {
+  update(sketchKey, (snapshot) => ({
+    variants: snapshot.variants.filter((variant) => variant.id !== id),
+  }));
 }

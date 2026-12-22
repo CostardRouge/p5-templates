@@ -1,103 +1,71 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
 
 // The eight voice treatments of the title splash, one per pad of the top row.
 // The order IS the pad order: option i is driven by pad 1+i.
 const EFFECT_OPTIONS = [
   {
     label: "Muffled",
-    value: "muffled"
+    value: "muffled",
   },
   {
     label: "8-bit",
-    value: "8bit"
+    value: "8bit",
   },
   {
     label: "VBR",
-    value: "vbr"
+    value: "vbr",
   },
   {
     label: "Laggy",
-    value: "laggy"
+    value: "laggy",
   },
   {
     label: "Reversed",
-    value: "reversed"
+    value: "reversed",
   },
   {
     label: "Mute",
-    value: "mute"
+    value: "mute",
   },
   {
     label: "Talkbox",
-    value: "talkbox"
+    value: "talkbox",
   },
   {
     label: "Formant",
-    value: "formant"
-  }
+    value: "formant",
+  },
 ];
 
 // The eight layers of the bottom row, each a toggle on its own pad.
 export const LAYERS = [
-  [
-    "noiseFloor",
-    "Noise floor"
-  ],
-  [
-    "wowFlutter",
-    "Wow & flutter"
-  ],
-  [
-    "bitcrushEdge",
-    "Bitcrush edge"
-  ],
-  [
-    "reverbTail",
-    "Reverb tail"
-  ],
-  [
-    "sidechainDuck",
-    "Sidechain duck"
-  ],
-  [
-    "tapeHiss",
-    "Tape hiss"
-  ],
-  [
-    "doubler",
-    "Doubler"
-  ],
-  [
-    "subRumble",
-    "Sub rumble"
-  ]
+  ["noiseFloor", "Noise floor"],
+  ["wowFlutter", "Wow & flutter"],
+  ["bitcrushEdge", "Bitcrush edge"],
+  ["reverbTail", "Reverb tail"],
+  ["sidechainDuck", "Sidechain duck"],
+  ["tapeHiss", "Tape hiss"],
+  ["doubler", "Doubler"],
+  ["subRumble", "Sub rumble"],
 ] as const;
 
 function layerFields() {
   const fields: Record<string, unknown> = {};
 
-  LAYERS.forEach( (
-    [
-      key,
-      label
-    ], index
-  ) => {
-    fields[ key ] = {
+  LAYERS.forEach(([key, label], index) => {
+    fields[key] = {
       component: "checkbox",
       label,
       // A declared BOOLEAN binding, nothing more: the existing resolver's
       // toggle mode counts the pad's rising edges. Pads 9–16 are the bottom row.
       binding: {
-        control: `pad.${ index + 9 }`,
+        control: `pad.${index + 9}`,
         mapping: {
-          mode: "toggle"
-        }
-      }
+          mode: "toggle",
+        },
+      },
     };
-  } );
+  });
 
   return fields;
 }
@@ -112,8 +80,8 @@ export const formValues = {
     enabled: true,
     midi: {
       ...interactionFormValues.midi,
-      enabled: true
-    }
+      enabled: true,
+    },
   },
 
   rack: {
@@ -126,14 +94,14 @@ export const formValues = {
       sidechainDuck: true,
       tapeHiss: false,
       doubler: false,
-      subRumble: false
-    }
+      subRumble: false,
+    },
   },
 
   look: {
     seed: 3,
-    glow: 0.6
-  }
+    glow: 0.6,
+  },
 };
 
 // UI configuration only.
@@ -151,14 +119,14 @@ export const formConfiguration: Record<string, any> = {
         display: "buttons",
         options: EFFECT_OPTIONS,
         binding: {
-          control: "pad.1"
-        }
+          control: "pad.1",
+        },
       },
       layers: {
         component: "nested-object",
         label: "Layers",
         initialExpanded: true,
-        fields: layerFields()
+        fields: layerFields(),
       },
       // A button: no value, one write. Reset puts the effect back on the
       // sketch's default.
@@ -168,10 +136,10 @@ export const formConfiguration: Record<string, any> = {
         variant: "danger",
         effect: {
           kind: "reset",
-          target: "rack.effect"
-        }
-      }
-    }
+          target: "rack.effect",
+        },
+      },
+    },
   },
 
   look: {
@@ -185,7 +153,7 @@ export const formConfiguration: Record<string, any> = {
         min: 1,
         max: 99,
         step: 1,
-        default: 3
+        default: 3,
       },
       // Randomize draws from the seed slider's own range — the button carries
       // no range of its own.
@@ -194,8 +162,8 @@ export const formConfiguration: Record<string, any> = {
         label: "Seed",
         effect: {
           kind: "randomize",
-          target: "look.seed"
-        }
+          target: "look.seed",
+        },
       },
       glow: {
         component: "slider",
@@ -204,11 +172,11 @@ export const formConfiguration: Record<string, any> = {
         max: 1,
         step: 0.01,
         binding: {
-          control: "knob.1"
-        }
-      }
-    }
+          control: "knob.1",
+        },
+      },
+    },
   },
 
-  interaction: interactionFormConfiguration
+  interaction: interactionFormConfiguration,
 };

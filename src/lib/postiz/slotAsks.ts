@@ -10,15 +10,9 @@
  * Pure and DOM-free.
  */
 
-import {
-  FORMAT_LABEL, seedAccounts, weekSends, type AccountRhythms, type WeekSend
-} from "./accountRhythm";
-import {
-  PROVIDER_LABEL, providerOf, type PostizChannel
-} from "./client";
-import {
-  wallClock, type Rhythm
-} from "./rhythm";
+import { FORMAT_LABEL, seedAccounts, weekSends, type AccountRhythms, type WeekSend } from "./accountRhythm";
+import { PROVIDER_LABEL, providerOf, type PostizChannel } from "./client";
+import { wallClock, type Rhythm } from "./rhythm";
 
 /** The connection's fields this module reads. */
 export interface RhythmSource {
@@ -29,54 +23,43 @@ export interface RhythmSource {
 }
 
 /** Every live account's week, as the matrix draws it. */
-export function connAccounts( conn: RhythmSource ): AccountRhythms {
+export function connAccounts(conn: RhythmSource): AccountRhythms {
   return seedAccounts(
     conn.rhythm,
-    conn.channels.filter( ( c ) => !c.disabled ).map( ( c ) => ( {
-      id: c.id,
-      provider: providerOf( c.identifier )
-    } ) ),
+    conn.channels
+      .filter((c) => !c.disabled)
+      .map((c) => ({
+        id: c.id,
+        provider: providerOf(c.identifier),
+      })),
     conn.defaultChannelIds,
-    conn.usual
+    conn.usual,
   );
 }
 
 /** The send of the week whose weekday and wall-clock time are `at`'s in `tz`, or null when `at` is not on the rhythm. */
-export function sendAt(
-  accounts: AccountRhythms, at: Date, tz: string
-): WeekSend | null {
-  const w = wallClock(
-    at,
-    tz
-  );
-  const time = `${ String( w.h ).padStart(
-    2,
-    "0"
-  ) }:${ String( w.mi ).padStart(
-    2,
-    "0"
-  ) }`;
+export function sendAt(accounts: AccountRhythms, at: Date, tz: string): WeekSend | null {
+  const w = wallClock(at, tz);
+  const time = `${String(w.h).padStart(2, "0")}:${String(w.mi).padStart(2, "0")}`;
 
-  return weekSends( accounts ).find( ( s ) => s.day === w.wd && s.time === time ) ?? null;
+  return weekSends(accounts).find((s) => s.day === w.wd && s.time === time) ?? null;
 }
 
 /** How an account reads in a route: by its network when it is the only one of it, else by its name. */
-export function shortNamer( channels: readonly PostizChannel[] ): ( id: string ) => string {
-  return ( id ) => {
-    const c = channels.find( ( x ) => x.id === id );
+export function shortNamer(channels: readonly PostizChannel[]): (id: string) => string {
+  return (id) => {
+    const c = channels.find((x) => x.id === id);
 
-    if ( !c ) {
+    if (!c) {
       return id;
     }
-    const provider = providerOf( c.identifier );
+    const provider = providerOf(c.identifier);
 
-    return channels.filter( ( x ) => providerOf( x.identifier ) === provider ).length > 1 ? c.name : PROVIDER_LABEL[ provider ];
+    return channels.filter((x) => providerOf(x.identifier) === provider).length > 1 ? c.name : PROVIDER_LABEL[provider];
   };
 }
 
 /** `Reel + Story → Steeve Pommier`, `Picture → X, Threads`. */
-export function routeWords(
-  route: WeekSend[ "routes" ][ number ], nameOf: ( id: string ) => string
-): string {
-  return `${ route.formats.map( ( f ) => FORMAT_LABEL[ f ] ).join( " + " ) } → ${ route.ids.map( nameOf ).join( ", " ) }`;
+export function routeWords(route: WeekSend["routes"][number], nameOf: (id: string) => string): string {
+  return `${route.formats.map((f) => FORMAT_LABEL[f]).join(" + ")} → ${route.ids.map(nameOf).join(", ")}`;
 }

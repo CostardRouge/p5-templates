@@ -1,6 +1,4 @@
-import {
-  getP5
-} from "../../sketch.js";
+import { getP5 } from "../../sketch.js";
 
 // ── Per-frame registry of where each content item was ACTUALLY drawn ───────
 // The on-canvas drag (slides/contentDrag.js) originally hit-tested a small
@@ -24,20 +22,13 @@ const registry = new Map(); // "scope:index" → { x, y, w, h, frame, order }
 let currentKey = null;
 let drawOrder = 0;
 
-export function itemBoundsKey(
-  scope, index
-) {
-  return `${ scope }:${ index }`;
+export function itemBoundsKey(scope, index) {
+  return `${scope}:${index}`;
 }
 
 /** Called by slides.render() before dispatching one item's renderer. */
-export function beginItemBounds(
-  scope, index
-) {
-  currentKey = scope == null ? null : itemBoundsKey(
-    scope,
-    index
-  );
+export function beginItemBounds(scope, index) {
+  currentKey = scope == null ? null : itemBoundsKey(scope, index);
 }
 
 /** Called by slides.render() after the renderer returns. */
@@ -50,29 +41,19 @@ export function endItemBounds() {
  * No-op outside a beginItemBounds/endItemBounds bracket, so renderers can
  * report unconditionally (they are also used outside content-item rendering).
  */
-export function reportItemBounds(
-  x, y, w, h
-) {
-  if ( !currentKey || ![
-    x,
-    y,
-    w,
-    h
-  ].every( Number.isFinite ) ) {
+export function reportItemBounds(x, y, w, h) {
+  if (!currentKey || ![x, y, w, h].every(Number.isFinite)) {
     return;
   }
 
-  registry.set(
-    currentKey,
-    {
-      x,
-      y,
-      w,
-      h,
-      frame: getP5()?.frameCount ?? 0,
-      order: drawOrder++
-    }
-  );
+  registry.set(currentKey, {
+    x,
+    y,
+    w,
+    h,
+    frame: getP5()?.frameCount ?? 0,
+    order: drawOrder++,
+  });
 }
 
 /**
@@ -81,21 +62,16 @@ export function reportItemBounds(
  * is in frames; a noLoop sketch doesn't advance frameCount, so its last
  * report stays valid.
  */
-export function getItemBounds(
-  scope, index, maxAge = 3
-) {
-  const entry = registry.get( itemBoundsKey(
-    scope,
-    index
-  ) );
+export function getItemBounds(scope, index, maxAge = 3) {
+  const entry = registry.get(itemBoundsKey(scope, index));
 
-  if ( !entry ) {
+  if (!entry) {
     return null;
   }
 
   const frame = getP5()?.frameCount ?? 0;
 
-  if ( frame - entry.frame > maxAge ) {
+  if (frame - entry.frame > maxAge) {
     return null;
   }
 

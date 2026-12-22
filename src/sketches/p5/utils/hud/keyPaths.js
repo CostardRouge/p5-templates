@@ -14,135 +14,126 @@
 export const BUILTIN_SOURCES = [
   {
     value: "frame",
-    label: "frame (live)"
+    label: "frame (live)",
   },
   {
     value: "progress%",
-    label: "progress % (live)"
+    label: "progress % (live)",
   },
   {
     value: "progression",
-    label: "progression 0–1 (live)"
+    label: "progression 0–1 (live)",
   },
   {
     value: "seconds",
-    label: "seconds (live)"
+    label: "seconds (live)",
   },
   {
     value: "fps",
-    label: "fps"
+    label: "fps",
   },
   {
     value: "framerate",
-    label: "framerate"
+    label: "framerate",
   },
   {
     value: "resolution",
-    label: "resolution"
+    label: "resolution",
   },
   {
     value: "width",
-    label: "width"
+    label: "width",
   },
   {
     value: "height",
-    label: "height"
+    label: "height",
   },
   {
     value: "duration",
-    label: "duration"
+    label: "duration",
   },
   {
     value: "frames",
-    label: "frames"
+    label: "frames",
   },
   {
     value: "center",
-    label: "center (x, y)"
+    label: "center (x, y)",
   },
   {
     value: "mouse",
-    label: "mouse (x, y)"
+    label: "mouse (x, y)",
   },
   {
     value: "fill",
-    label: "fill (colour)"
+    label: "fill (colour)",
   },
   {
     value: "stroke",
-    label: "stroke (colour)"
+    label: "stroke (colour)",
   },
   {
     value: "background",
-    label: "background (colour)"
+    label: "background (colour)",
   },
   {
     value: "engine",
-    label: "engine label"
+    label: "engine label",
   },
   {
     value: "category",
-    label: "sketch category"
+    label: "sketch category",
   },
   {
     value: "name",
-    label: "sketch name"
-  }
+    label: "sketch name",
+  },
 ];
 
-export const BUILTIN_SOURCE_KEYS = BUILTIN_SOURCES.map( ( source ) => source.value );
+export const BUILTIN_SOURCE_KEYS = BUILTIN_SOURCES.map((source) => source.value);
 
 // The subset of the built-ins that resolve to a point ({ x, y }) — the only
 // ones a point-consuming widget (crosshairs, vector map) can use. Both are in
 // canvas pixels, which is why those widgets carry a `space` setting.
-export const POINT_BUILTIN_SOURCES = BUILTIN_SOURCES.filter( ( source ) =>
-  source.value === "center" || source.value === "mouse" );
+export const POINT_BUILTIN_SOURCES = BUILTIN_SOURCES.filter(
+  (source) => source.value === "center" || source.value === "mouse",
+);
 
-export const POINT_BUILTIN_SOURCE_KEYS = POINT_BUILTIN_SOURCES.map( ( source ) => source.value );
+export const POINT_BUILTIN_SOURCE_KEYS = POINT_BUILTIN_SOURCES.map((source) => source.value);
 
 // A probe — a value the sketch exposes from inside draw() (see ../probe.js) —
 // is addressed as "probe:<name>". The prefix keeps the three source families
 // apart in one string: a built-in key, a settings key-path, a probe.
 export const PROBE_SOURCE_PREFIX = "probe:";
 
-export function isProbeSource( source ) {
-  return typeof source === "string" && source.startsWith( PROBE_SOURCE_PREFIX );
+export function isProbeSource(source) {
+  return typeof source === "string" && source.startsWith(PROBE_SOURCE_PREFIX);
 }
 
 /** "probe:arc.t" → "arc.t". */
-export function probeSourceName( source ) {
-  return String( source ?? "" ).slice( PROBE_SOURCE_PREFIX.length );
+export function probeSourceName(source) {
+  return String(source ?? "").slice(PROBE_SOURCE_PREFIX.length);
 }
 
 /** "arc.t" → "probe:arc.t". */
-export function probeSourceId( name ) {
-  return `${ PROBE_SOURCE_PREFIX }${ name }`;
+export function probeSourceId(name) {
+  return `${PROBE_SOURCE_PREFIX}${name}`;
 }
 
 // Overlay-config keys that live alongside sketch params but are not data.
-const SKIP_TOP_LEVEL = new Set( [
-  "hud",
-  "title"
-] );
+const SKIP_TOP_LEVEL = new Set(["hud", "title"]);
 
 /**
  * Read a value out of `obj` by a dotted key-path ("magnitude.start").
  */
-export function getByPath(
-  obj, path
-) {
-  if ( !obj || !path ) {
+export function getByPath(obj, path) {
+  if (!obj || !path) {
     return undefined;
   }
 
-  return String( path )
-    .split( "." )
-    .reduce(
-      (
-        accumulator, key
-      ) => ( accumulator == null ? accumulator : accumulator[ key ] ),
-      obj
-    );
+  return String(path)
+    .split(".")
+    .reduce((accumulator, key) => (accumulator == null ? accumulator : accumulator[key]), obj);
 }
 
 /**
@@ -161,52 +152,44 @@ export function getByPath(
  * @param { string[] } keys
  * @returns { { rootOptions: KeyPathOption[], groups: KeyPathGroup[] } }
  */
-export function groupKeyPaths( keys ) {
+export function groupKeyPaths(keys) {
   /** @type { KeyPathOption[] } */
   const rootOptions = [];
   /** @type { Map< string, KeyPathGroup > } */
   const groupsByLabel = new Map();
 
-  for ( const key of keys ) {
-    const separatorIndex = String( key ).lastIndexOf( "." );
+  for (const key of keys) {
+    const separatorIndex = String(key).lastIndexOf(".");
 
-    if ( separatorIndex === -1 ) {
-      rootOptions.push( {
+    if (separatorIndex === -1) {
+      rootOptions.push({
         value: key,
-        label: key
-      } );
+        label: key,
+      });
       continue;
     }
 
-    const groupLabel = key.slice(
-      0,
-      separatorIndex
-    );
+    const groupLabel = key.slice(0, separatorIndex);
     const option = {
       value: key,
-      label: key.slice( separatorIndex + 1 )
+      label: key.slice(separatorIndex + 1),
     };
 
-    const existing = groupsByLabel.get( groupLabel );
+    const existing = groupsByLabel.get(groupLabel);
 
-    if ( existing ) {
-      existing.options.push( option );
+    if (existing) {
+      existing.options.push(option);
     } else {
-      groupsByLabel.set(
-        groupLabel,
-        {
-          label: groupLabel,
-          options: [
-            option
-          ]
-        }
-      );
+      groupsByLabel.set(groupLabel, {
+        label: groupLabel,
+        options: [option],
+      });
     }
   }
 
   return {
     rootOptions,
-    groups: Array.from( groupsByLabel.values() )
+    groups: Array.from(groupsByLabel.values()),
   };
 }
 
@@ -220,23 +203,20 @@ export function groupKeyPaths( keys ) {
  * @param { string[] } keys
  * @returns { string[] }
  */
-export function collectBranchPaths( keys ) {
+export function collectBranchPaths(keys) {
   /** @type { string[] } */
   const branches = [];
   const seen = new Set();
 
-  for ( const key of keys ) {
-    const segments = String( key ).split( "." );
+  for (const key of keys) {
+    const segments = String(key).split(".");
 
-    for ( let i = 1; i < segments.length; i++ ) {
-      const branch = segments.slice(
-        0,
-        i
-      ).join( "." );
+    for (let i = 1; i < segments.length; i++) {
+      const branch = segments.slice(0, i).join(".");
 
-      if ( !seen.has( branch ) ) {
-        seen.add( branch );
-        branches.push( branch );
+      if (!seen.has(branch)) {
+        seen.add(branch);
+        branches.push(branch);
       }
     }
   }
@@ -248,33 +228,23 @@ export function collectBranchPaths( keys ) {
  * Flatten a sketch-settings object into the list of leaf key-paths whose values
  * are scalars (number/string/boolean) — the bindable sources for HUD widgets.
  */
-export function flattenKeys(
-  obj, prefix = "", out = []
-) {
-  if ( !obj || typeof obj !== "object" ) {
+export function flattenKeys(obj, prefix = "", out = []) {
+  if (!obj || typeof obj !== "object") {
     return out;
   }
 
-  for ( const key of Object.keys( obj ) ) {
-    if ( !prefix && SKIP_TOP_LEVEL.has( key ) ) {
+  for (const key of Object.keys(obj)) {
+    if (!prefix && SKIP_TOP_LEVEL.has(key)) {
       continue;
     }
 
-    const value = obj[ key ];
-    const path = prefix ? `${ prefix }.${ key }` : key;
+    const value = obj[key];
+    const path = prefix ? `${prefix}.${key}` : key;
 
-    if ( value && typeof value === "object" && !Array.isArray( value ) ) {
-      flattenKeys(
-        value,
-        path,
-        out
-      );
-    } else if (
-      typeof value === "number" ||
-      typeof value === "string" ||
-      typeof value === "boolean"
-    ) {
-      out.push( path );
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      flattenKeys(value, path, out);
+    } else if (typeof value === "number" || typeof value === "string" || typeof value === "boolean") {
+      out.push(path);
     }
   }
 
@@ -287,12 +257,14 @@ export function flattenKeys(
  * are deliberately not accepted here — a two-number array in the settings tree
  * is far more likely a colour or a size pair than a point.
  */
-export function isPointValue( value ) {
-  return Boolean( value ) &&
+export function isPointValue(value) {
+  return (
+    Boolean(value) &&
     typeof value === "object" &&
-    !Array.isArray( value ) &&
-    Number.isFinite( value.x ) &&
-    Number.isFinite( value.y );
+    !Array.isArray(value) &&
+    Number.isFinite(value.x) &&
+    Number.isFinite(value.y)
+  );
 }
 
 /**
@@ -301,29 +273,23 @@ export function isPointValue( value ) {
  * map). A point is a leaf: the walk stops there instead of descending into its
  * `x` / `y`, which is exactly what `flattenKeys` does the opposite of.
  */
-export function flattenPointKeys(
-  obj, prefix = "", out = []
-) {
-  if ( !obj || typeof obj !== "object" ) {
+export function flattenPointKeys(obj, prefix = "", out = []) {
+  if (!obj || typeof obj !== "object") {
     return out;
   }
 
-  for ( const key of Object.keys( obj ) ) {
-    if ( !prefix && SKIP_TOP_LEVEL.has( key ) ) {
+  for (const key of Object.keys(obj)) {
+    if (!prefix && SKIP_TOP_LEVEL.has(key)) {
       continue;
     }
 
-    const value = obj[ key ];
-    const path = prefix ? `${ prefix }.${ key }` : key;
+    const value = obj[key];
+    const path = prefix ? `${prefix}.${key}` : key;
 
-    if ( isPointValue( value ) ) {
-      out.push( path );
-    } else if ( value && typeof value === "object" && !Array.isArray( value ) ) {
-      flattenPointKeys(
-        value,
-        path,
-        out
-      );
+    if (isPointValue(value)) {
+      out.push(path);
+    } else if (value && typeof value === "object" && !Array.isArray(value)) {
+      flattenPointKeys(value, path, out);
     }
   }
 
@@ -331,8 +297,8 @@ export function flattenPointKeys(
 }
 
 /** A `{ x, y, z }` value — what a vector3d control stores. */
-export function isTripleValue( value ) {
-  return isPointValue( value ) && Number.isFinite( value.z );
+export function isTripleValue(value) {
+  return isPointValue(value) && Number.isFinite(value.z);
 }
 
 /**
@@ -340,29 +306,23 @@ export function isTripleValue( value ) {
  * the sources the Vector 3D element can read. Same walk as flattenPointKeys,
  * one dimension up: a triple is a leaf.
  */
-export function flattenTripleKeys(
-  obj, prefix = "", out = []
-) {
-  if ( !obj || typeof obj !== "object" ) {
+export function flattenTripleKeys(obj, prefix = "", out = []) {
+  if (!obj || typeof obj !== "object") {
     return out;
   }
 
-  for ( const key of Object.keys( obj ) ) {
-    if ( !prefix && SKIP_TOP_LEVEL.has( key ) ) {
+  for (const key of Object.keys(obj)) {
+    if (!prefix && SKIP_TOP_LEVEL.has(key)) {
       continue;
     }
 
-    const value = obj[ key ];
-    const path = prefix ? `${ prefix }.${ key }` : key;
+    const value = obj[key];
+    const path = prefix ? `${prefix}.${key}` : key;
 
-    if ( isTripleValue( value ) ) {
-      out.push( path );
-    } else if ( value && typeof value === "object" && !Array.isArray( value ) ) {
-      flattenTripleKeys(
-        value,
-        path,
-        out
-      );
+    if (isTripleValue(value)) {
+      out.push(path);
+    } else if (value && typeof value === "object" && !Array.isArray(value)) {
+      flattenTripleKeys(value, path, out);
     }
   }
 

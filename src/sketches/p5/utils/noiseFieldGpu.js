@@ -1,20 +1,12 @@
 import cache from "./cache.js";
 import graphics from "./graphics.js";
-import {
-  getP5
-} from "./sketch.js";
-import {
-  createKeyedStore
-} from "./instanceState.js";
-import {
-  EASINGS_GLSL, easingId
-} from "./easingGlsl.js";
+import { getP5 } from "./sketch.js";
+import { createKeyedStore } from "./instanceState.js";
+import { EASINGS_GLSL, easingId } from "./easingGlsl.js";
 
 // Re-exported so sketches can grab the renderer and the easing-uniform helper
 // from one place.
-export {
-  easingId
-};
+export { easingId };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared GPU engine for the noise-grid family.
@@ -59,7 +51,7 @@ const COMMON_GLSL = `
   precision highp float;
   precision highp int;
 
-  #define MAX_OCT ${ MAX_OCTAVES }
+  #define MAX_OCT ${MAX_OCTAVES}
 
   varying vec2 vUv;
 
@@ -352,7 +344,7 @@ const SHAPES_GLSL = `
 // ─── Perlin permutation table ─────────────────────────────────────────────────
 // p5's noiseSeed() fills a 4096-entry table with a fixed LCG. We reproduce it
 // exactly so the GPU noise matches p5's noise() to the bit.
-function buildPerlinBytes( seed ) {
+function buildPerlinBytes(seed) {
   const SIZE = 4096;
   const m = 4294967296; // 2^32
   const a = 1664525;
@@ -360,18 +352,18 @@ function buildPerlinBytes( seed ) {
 
   let z = seed >>> 0;
 
-  const bytes = new Uint8Array( SIZE * 4 );
+  const bytes = new Uint8Array(SIZE * 4);
 
-  for ( let i = 0; i < SIZE; i++ ) {
-    z = ( a * z + c ) % m;
+  for (let i = 0; i < SIZE; i++) {
+    z = (a * z + c) % m;
 
     const value = z / m; // [0, 1)
 
     // Pack the float across RGBA8 (standard GLSL pack/unpack pair).
     let e0 = value % 1;
-    let e1 = ( value * 255 ) % 1;
-    let e2 = ( value * 65025 ) % 1;
-    let e3 = ( value * 16581375 ) % 1;
+    let e1 = (value * 255) % 1;
+    let e2 = (value * 65025) % 1;
+    const e3 = (value * 16581375) % 1;
 
     e0 -= e1 / 255;
     e1 -= e2 / 255;
@@ -379,124 +371,62 @@ function buildPerlinBytes( seed ) {
 
     const base = i * 4;
 
-    bytes[ base ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e0 * 255 )
-      )
-    );
-    bytes[ base + 1 ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e1 * 255 )
-      )
-    );
-    bytes[ base + 2 ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e2 * 255 )
-      )
-    );
-    bytes[ base + 3 ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e3 * 255 )
-      )
-    );
+    bytes[base] = Math.max(0, Math.min(255, Math.round(e0 * 255)));
+    bytes[base + 1] = Math.max(0, Math.min(255, Math.round(e1 * 255)));
+    bytes[base + 2] = Math.max(0, Math.min(255, Math.round(e2 * 255)));
+    bytes[base + 3] = Math.max(0, Math.min(255, Math.round(e3 * 255)));
   }
 
   return bytes;
 }
 
 // ─── WebGL helpers ────────────────────────────────────────────────────────────
-function compileShader(
-  gl, type, src
-) {
-  const shader = gl.createShader( type );
+function compileShader(gl, type, src) {
+  const shader = gl.createShader(type);
 
-  gl.shaderSource(
-    shader,
-    src
-  );
-  gl.compileShader( shader );
+  gl.shaderSource(shader, src);
+  gl.compileShader(shader);
 
-  if ( !gl.getShaderParameter(
-    shader,
-    gl.COMPILE_STATUS
-  ) ) {
-    console.error(
-      "Shader compile error:",
-      gl.getShaderInfoLog( shader )
-    );
-    gl.deleteShader( shader );
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.error("Shader compile error:", gl.getShaderInfoLog(shader));
+    gl.deleteShader(shader);
     return null;
   }
 
   return shader;
 }
 
-function buildProgram(
-  gl, vertSrc, fragSrc
-) {
-  const vert = compileShader(
-    gl,
-    gl.VERTEX_SHADER,
-    vertSrc
-  );
-  const frag = compileShader(
-    gl,
-    gl.FRAGMENT_SHADER,
-    fragSrc
-  );
+function buildProgram(gl, vertSrc, fragSrc) {
+  const vert = compileShader(gl, gl.VERTEX_SHADER, vertSrc);
+  const frag = compileShader(gl, gl.FRAGMENT_SHADER, fragSrc);
 
-  if ( !vert || !frag ) {
+  if (!vert || !frag) {
     return null;
   }
 
   const program = gl.createProgram();
 
-  gl.attachShader(
-    program,
-    vert
-  );
-  gl.attachShader(
-    program,
-    frag
-  );
-  gl.linkProgram( program );
+  gl.attachShader(program, vert);
+  gl.attachShader(program, frag);
+  gl.linkProgram(program);
 
-  if ( !gl.getProgramParameter(
-    program,
-    gl.LINK_STATUS
-  ) ) {
-    console.error(
-      "Program link error:",
-      gl.getProgramInfoLog( program )
-    );
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.error("Program link error:", gl.getProgramInfoLog(program));
     return null;
   }
 
-  gl.deleteShader( vert );
-  gl.deleteShader( frag );
+  gl.deleteShader(vert);
+  gl.deleteShader(frag);
   return program;
 }
 
 // Cache + fetch a uniform location on the given program.
-function getLocationOn(
-  gl, program, locs, name
-) {
-  if ( !( name in locs ) ) {
-    locs[ name ] = gl.getUniformLocation(
-      program,
-      name
-    );
+function getLocationOn(gl, program, locs, name) {
+  if (!(name in locs)) {
+    locs[name] = gl.getUniformLocation(program, name);
   }
 
-  return locs[ name ];
+  return locs[name];
 }
 
 // Set a uniform, inferring its kind from the JS value:
@@ -509,187 +439,93 @@ function getLocationOn(
 //   { intv:   [...] }   -> int[]    uniform1iv
 // The *v forms upload a whole GLSL uniform array in one call; query the array's
 // base name (e.g. "uPoints", not "uPoints[0]") for its location.
-function setUniformOn(
-  gl, program, locs, name, value
-) {
-  const loc = getLocationOn(
-    gl,
-    program,
-    locs,
-    name
-  );
+function setUniformOn(gl, program, locs, name, value) {
+  const loc = getLocationOn(gl, program, locs, name);
 
-  if ( loc === null ) {
+  if (loc === null) {
     return;
   }
 
-  if ( value !== null && typeof value === "object" && !Array.isArray( value ) ) {
-    if ( "floatv" in value ) {
-      gl.uniform1fv(
-        loc,
-        value.floatv
-      );
+  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    if ("floatv" in value) {
+      gl.uniform1fv(loc, value.floatv);
 
       return;
     }
 
-    if ( "vec2v" in value ) {
-      gl.uniform2fv(
-        loc,
-        value.vec2v
-      );
+    if ("vec2v" in value) {
+      gl.uniform2fv(loc, value.vec2v);
 
       return;
     }
 
-    if ( "vec4v" in value ) {
-      gl.uniform4fv(
-        loc,
-        value.vec4v
-      );
+    if ("vec4v" in value) {
+      gl.uniform4fv(loc, value.vec4v);
 
       return;
     }
 
-    if ( "intv" in value ) {
-      gl.uniform1iv(
-        loc,
-        value.intv
-      );
+    if ("intv" in value) {
+      gl.uniform1iv(loc, value.intv);
 
       return;
     }
   }
 
-  if ( Array.isArray( value ) ) {
-    if ( value.length === 2 ) {
-      gl.uniform2f(
-        loc,
-        value[ 0 ],
-        value[ 1 ]
-      );
-    } else if ( value.length === 3 ) {
-      gl.uniform3f(
-        loc,
-        value[ 0 ],
-        value[ 1 ],
-        value[ 2 ]
-      );
-    } else if ( value.length === 4 ) {
-      gl.uniform4f(
-        loc,
-        value[ 0 ],
-        value[ 1 ],
-        value[ 2 ],
-        value[ 3 ]
-      );
+  if (Array.isArray(value)) {
+    if (value.length === 2) {
+      gl.uniform2f(loc, value[0], value[1]);
+    } else if (value.length === 3) {
+      gl.uniform3f(loc, value[0], value[1], value[2]);
+    } else if (value.length === 4) {
+      gl.uniform4f(loc, value[0], value[1], value[2], value[3]);
     }
 
     return;
   }
 
-  if ( value !== null && typeof value === "object" && "int" in value ) {
-    gl.uniform1i(
-      loc,
-      value.int
-    );
+  if (value !== null && typeof value === "object" && "int" in value) {
+    gl.uniform1i(loc, value.int);
 
     return;
   }
 
-  gl.uniform1f(
-    loc,
-    value
-  );
+  gl.uniform1f(loc, value);
 }
 
 // (Re)upload the packed permutation table into an existing texture, with
 // NEAREST + CLAMP so each entry is read exactly, never blended.
-function writePerlinTexture(
-  gl, texture, seed
-) {
-  gl.bindTexture(
-    gl.TEXTURE_2D,
-    texture
-  );
-  gl.texImage2D(
-    gl.TEXTURE_2D,
-    0,
-    gl.RGBA,
-    64,
-    64,
-    0,
-    gl.RGBA,
-    gl.UNSIGNED_BYTE,
-    buildPerlinBytes( seed )
-  );
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_MIN_FILTER,
-    gl.NEAREST
-  );
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_MAG_FILTER,
-    gl.NEAREST
-  );
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_WRAP_S,
-    gl.CLAMP_TO_EDGE
-  );
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_WRAP_T,
-    gl.CLAMP_TO_EDGE
-  );
+function writePerlinTexture(gl, texture, seed) {
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 64, 0, gl.RGBA, gl.UNSIGNED_BYTE, buildPerlinBytes(seed));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
 
 // Instancing works natively in WebGL2 and via ANGLE_instanced_arrays in WebGL1.
-function isWebGL2( gl ) {
-  return typeof WebGL2RenderingContext !== "undefined"
-    && gl instanceof WebGL2RenderingContext;
+function isWebGL2(gl) {
+  return typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
 }
 
-function getInstancingExt( gl ) {
-  return isWebGL2( gl )
-    ? null
-    : gl.getExtension( "ANGLE_instanced_arrays" );
+function getInstancingExt(gl) {
+  return isWebGL2(gl) ? null : gl.getExtension("ANGLE_instanced_arrays");
 }
 
-function setDivisor(
-  gl, ext, loc, divisor
-) {
-  if ( ext ) {
-    ext.vertexAttribDivisorANGLE(
-      loc,
-      divisor
-    );
+function setDivisor(gl, ext, loc, divisor) {
+  if (ext) {
+    ext.vertexAttribDivisorANGLE(loc, divisor);
   } else {
-    gl.vertexAttribDivisor(
-      loc,
-      divisor
-    );
+    gl.vertexAttribDivisor(loc, divisor);
   }
 }
 
-function drawArraysInstanced(
-  gl, ext, mode, first, count, primCount
-) {
-  if ( ext ) {
-    ext.drawArraysInstancedANGLE(
-      mode,
-      first,
-      count,
-      primCount
-    );
+function drawArraysInstanced(gl, ext, mode, first, count, primCount) {
+  if (ext) {
+    ext.drawArraysInstancedANGLE(mode, first, count, primCount);
   } else {
-    gl.drawArraysInstanced(
-      mode,
-      first,
-      count,
-      primCount
-    );
+    gl.drawArraysInstanced(mode, first, count, primCount);
   }
 }
 
@@ -703,57 +539,50 @@ function drawArraysInstanced(
  *   are injected automatically before it.
  * @returns {{ render: Function }}
  */
-export default function createNoiseFieldRenderer( fragmentSource ) {
+export default function createNoiseFieldRenderer(fragmentSource) {
   // GL resources belong to one context, and one of this renderer serves every
   // surface its module ever draws on — the page across re-navigations, and
   // every layer embedding the sketch — so they are kept per surface. See
   // instanceState.js; glowBatchGpu.js has the full story.
-  const store = createKeyedStore(
-    getP5,
-    () => ( {
-      graphics: null,
-      program: null,
-      quadVBO: null,
-      aPosLoc: -1,
-      perlinTexture: null,
-      perlinSeed: null,
-      // Sketch-supplied data textures (render()'s `textures`), by uniform name.
-      textures: {},
-      locs: {},
-      ctxRef: null
-    } )
-  );
+  const store = createKeyedStore(getP5, () => ({
+    graphics: null,
+    program: null,
+    quadVBO: null,
+    aPosLoc: -1,
+    perlinTexture: null,
+    perlinSeed: null,
+    // Sketch-supplied data textures (render()'s `textures`), by uniform name.
+    textures: {},
+    locs: {},
+    ctxRef: null,
+  }));
 
   // Rebound on entry to render(), the one public call.
   let state = null;
 
   function ensureGraphics() {
-    if ( !state.graphics ) {
+    if (!state.graphics) {
       const p = getP5();
 
-      state.graphics = graphics.createAutoResizableGraphics(
-        p.width,
-        p.height,
-        "webgl"
-      );
+      state.graphics = graphics.createAutoResizableGraphics(p.width, p.height, "webgl");
     }
 
     return state.graphics;
   }
 
-  function ensureProgram( gl ) {
-    if ( state.ctxRef === gl && state.program ) {
+  function ensureProgram(gl) {
+    if (state.ctxRef === gl && state.program) {
       return true;
     }
 
-    if ( state.program ) {
-      gl.deleteProgram( state.program );
+    if (state.program) {
+      gl.deleteProgram(state.program);
     }
 
     state.program = buildProgram(
       gl,
       VERT_SRC,
-      COMMON_GLSL + MAPPERS_GLSL + EASINGS_GLSL + PALETTES_GLSL + SHAPES_GLSL + fragmentSource
+      COMMON_GLSL + MAPPERS_GLSL + EASINGS_GLSL + PALETTES_GLSL + SHAPES_GLSL + fragmentSource,
     );
 
     state.locs = {};
@@ -764,176 +593,85 @@ export default function createNoiseFieldRenderer( fragmentSource ) {
     state.textures = {};
     state.ctxRef = gl;
 
-    if ( !state.program ) {
+    if (!state.program) {
       return false;
     }
 
-    state.aPosLoc = gl.getAttribLocation(
-      state.program,
-      "aPos"
-    );
+    state.aPosLoc = gl.getAttribLocation(state.program, "aPos");
 
-    if ( !state.quadVBO ) {
+    if (!state.quadVBO) {
       state.quadVBO = gl.createBuffer();
 
       // Two triangles covering clip space.
-      const quad = new Float32Array( [
-        -1,
-        -1,
-        1,
-        -1,
-        -1,
-        1,
-        -1,
-        1,
-        1,
-        -1,
-        1,
-        1
-      ] );
+      const quad = new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]);
 
-      gl.bindBuffer(
-        gl.ARRAY_BUFFER,
-        state.quadVBO
-      );
-      gl.bufferData(
-        gl.ARRAY_BUFFER,
-        quad,
-        gl.STATIC_DRAW
-      );
+      gl.bindBuffer(gl.ARRAY_BUFFER, state.quadVBO);
+      gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
     }
 
     return true;
   }
 
-  function uploadPerlinTexture(
-    gl, seed
-  ) {
-    if ( !state.perlinTexture ) {
+  function uploadPerlinTexture(gl, seed) {
+    if (!state.perlinTexture) {
       state.perlinTexture = gl.createTexture();
     }
 
-    writePerlinTexture(
-      gl,
-      state.perlinTexture,
-      seed
-    );
+    writePerlinTexture(gl, state.perlinTexture, seed);
 
     state.perlinSeed = seed;
   }
 
-  function setUniform(
-    gl, name, value
-  ) {
-    setUniformOn(
-      gl,
-      state.program,
-      state.locs,
-      name,
-      value
-    );
+  function setUniform(gl, name, value) {
+    setUniformOn(gl, state.program, state.locs, name, value);
   }
 
   // (Re)upload one sketch-supplied data texture on `unit` and point the
   // sampler `name` at it. Allocated on first use or when its size or format
   // changes, sub-updated otherwise; NEAREST + CLAMP so a texel is read exactly
   // (these carry packed numbers, not pictures).
-  function uploadDataTexture(
-    gl, name, spec, unit
-  ) {
+  function uploadDataTexture(gl, name, spec, unit) {
     const format = spec.format === "luminance" ? gl.LUMINANCE : gl.RGBA;
-    let entry = state.textures[ name ];
+    let entry = state.textures[name];
 
-    if ( !entry ) {
-      entry = state.textures[ name ] = {
+    if (!entry) {
+      entry = state.textures[name] = {
         texture: gl.createTexture(),
         width: 0,
         height: 0,
-        format: null
+        format: null,
       };
     }
 
-    gl.activeTexture( gl.TEXTURE0 + unit );
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      entry.texture
-    );
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, entry.texture);
     // Rows are byte-tight (odd widths, LUMINANCE): alignment 1 is always right.
-    gl.pixelStorei(
-      gl.UNPACK_ALIGNMENT,
-      1
-    );
-    gl.pixelStorei(
-      gl.UNPACK_FLIP_Y_WEBGL,
-      false
-    );
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     // p5 turns premultiplied alpha ON for its own image uploads, and it is GL
     // state that persists. Left on, every RGB byte is multiplied by the alpha
     // byte on upload — which silently corrupts any texture whose alpha channel
     // carries data rather than opacity (a 16-bit value split across two
     // channels, a packed flag). These carry numbers, so it stays off.
-    gl.pixelStorei(
-      gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,
-      false
-    );
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 
-    if ( entry.width !== spec.width || entry.height !== spec.height || entry.format !== format ) {
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        format,
-        spec.width,
-        spec.height,
-        0,
-        format,
-        gl.UNSIGNED_BYTE,
-        spec.data
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_MIN_FILTER,
-        gl.NEAREST
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_MAG_FILTER,
-        gl.NEAREST
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_WRAP_S,
-        gl.CLAMP_TO_EDGE
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_WRAP_T,
-        gl.CLAMP_TO_EDGE
-      );
+    if (entry.width !== spec.width || entry.height !== spec.height || entry.format !== format) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, format, spec.width, spec.height, 0, format, gl.UNSIGNED_BYTE, spec.data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
       entry.width = spec.width;
       entry.height = spec.height;
       entry.format = format;
     } else {
-      gl.texSubImage2D(
-        gl.TEXTURE_2D,
-        0,
-        0,
-        0,
-        spec.width,
-        spec.height,
-        format,
-        gl.UNSIGNED_BYTE,
-        spec.data
-      );
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, spec.width, spec.height, format, gl.UNSIGNED_BYTE, spec.data);
     }
 
-    setUniform(
-      gl,
-      name,
-      {
-        int: unit
-      }
-    );
+    setUniform(gl, name, {
+      int: unit,
+    });
   }
 
   /**
@@ -970,7 +708,7 @@ export default function createNoiseFieldRenderer( fragmentSource ) {
    *   packed numbers, `texture2D( u, ( cell + 0.5 ) / size )`.
    * @returns {p5.Graphics|undefined} the buffer, in offscreen mode only.
    */
-  function render( params ) {
+  function render(params) {
     state = store.current();
 
     const {
@@ -983,7 +721,7 @@ export default function createNoiseFieldRenderer( fragmentSource ) {
       resolutionScale = 1,
       offscreen = null,
       uniforms = {},
-      textures = {}
+      textures = {},
     } = params;
 
     const p = getP5();
@@ -993,215 +731,93 @@ export default function createNoiseFieldRenderer( fragmentSource ) {
     // like landmark coordinates need no rescaling); only the buffer it rasterises
     // into shrinks. Resizing here overrides the auto-resize size for this frame;
     // a canvas-resize event just costs one full-res frame before this re-applies.
-    const width = offscreen ? Math.max(
-      1,
-      Math.round( offscreen.width )
-    ) : p.width;
-    const height = offscreen ? Math.max(
-      1,
-      Math.round( offscreen.height )
-    ) : p.height;
-    const scale = Math.min(
-      1,
-      Math.max(
-        0.1,
-        resolutionScale
-      )
-    );
-    const bufferWidth = Math.max(
-      1,
-      Math.round( width * scale )
-    );
-    const bufferHeight = Math.max(
-      1,
-      Math.round( height * scale )
-    );
+    const width = offscreen ? Math.max(1, Math.round(offscreen.width)) : p.width;
+    const height = offscreen ? Math.max(1, Math.round(offscreen.height)) : p.height;
+    const scale = Math.min(1, Math.max(0.1, resolutionScale));
+    const bufferWidth = Math.max(1, Math.round(width * scale));
+    const bufferHeight = Math.max(1, Math.round(height * scale));
 
-    if ( g.width !== bufferWidth || g.height !== bufferHeight ) {
+    if (g.width !== bufferWidth || g.height !== bufferHeight) {
       // p5 v2: width/height are getters backed by the renderer, which
       // resizeCanvas already updates — assigning them now throws.
-      g.resizeCanvas(
-        bufferWidth,
-        bufferHeight
-      );
+      g.resizeCanvas(bufferWidth, bufferHeight);
     }
 
     const gl = g.drawingContext;
 
-    if ( !ensureProgram( gl ) ) {
+    if (!ensureProgram(gl)) {
       return;
     }
 
-    if ( state.perlinSeed !== seed ) {
-      uploadPerlinTexture(
-        gl,
-        seed
-      );
+    if (state.perlinSeed !== seed) {
+      uploadPerlinTexture(gl, seed);
     }
 
-    gl.viewport(
-      0,
-      0,
-      gl.drawingBufferWidth,
-      gl.drawingBufferHeight
-    );
-    gl.disable( gl.DEPTH_TEST );
-    gl.disable( gl.BLEND );
-    gl.clearColor(
-      0,
-      0,
-      0,
-      0
-    );
-    gl.clear( gl.COLOR_BUFFER_BIT );
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
 
-    gl.useProgram( state.program );
+    gl.useProgram(state.program);
 
-    setUniform(
-      gl,
-      "uResolution",
-      [
-        width,
-        height
-      ]
-    );
-    setUniform(
-      gl,
-      "uCenter",
-      center ?? [
-        width / 2,
-        height / 2
-      ]
-    );
-    setUniform(
-      gl,
-      "uColumns",
-      columns
-    );
-    setUniform(
-      gl,
-      "uRows",
-      rows
-    );
-    setUniform(
-      gl,
-      "uCellWidth",
-      width / columns
-    );
-    setUniform(
-      gl,
-      "uCellHeight",
-      height / rows
-    );
-    setUniform(
-      gl,
-      "uOctaves",
-      {
-        int: Math.min(
-          octaves,
-          MAX_OCTAVES
-        )
+    setUniform(gl, "uResolution", [width, height]);
+    setUniform(gl, "uCenter", center ?? [width / 2, height / 2]);
+    setUniform(gl, "uColumns", columns);
+    setUniform(gl, "uRows", rows);
+    setUniform(gl, "uCellWidth", width / columns);
+    setUniform(gl, "uCellHeight", height / rows);
+    setUniform(gl, "uOctaves", {
+      int: Math.min(octaves, MAX_OCTAVES),
+    });
+    setUniform(gl, "uFalloff", falloff);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, state.perlinTexture);
+    setUniform(gl, "uPerlin", {
+      int: 0,
+    });
+
+    Object.entries(textures).forEach(([name, spec], index) => {
+      if (spec?.data && spec.width > 0 && spec.height > 0) {
+        uploadDataTexture(gl, name, spec, index + 1);
       }
-    );
-    setUniform(
-      gl,
-      "uFalloff",
-      falloff
-    );
+    });
 
-    gl.activeTexture( gl.TEXTURE0 );
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      state.perlinTexture
-    );
-    setUniform(
-      gl,
-      "uPerlin",
-      {
-        int: 0
-      }
-    );
-
-    Object.entries( textures ).forEach( (
-      [
-        name,
-        spec
-      ], index
-    ) => {
-      if ( spec?.data && spec.width > 0 && spec.height > 0 ) {
-        uploadDataTexture(
-          gl,
-          name,
-          spec,
-          index + 1
-        );
-      }
-    } );
-
-    for ( const [
-      name,
-      value
-    ] of Object.entries( uniforms ) ) {
-      setUniform(
-        gl,
-        name,
-        value
-      );
+    for (const [name, value] of Object.entries(uniforms)) {
+      setUniform(gl, name, value);
     }
 
     // A data texture leaves its own unit active; p5 assumes unit 0 when it
     // binds the buffer to composite it.
-    gl.activeTexture( gl.TEXTURE0 );
+    gl.activeTexture(gl.TEXTURE0);
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.quadVBO
-    );
-    gl.enableVertexAttribArray( state.aPosLoc );
-    gl.vertexAttribPointer(
-      state.aPosLoc,
-      2,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.quadVBO);
+    gl.enableVertexAttribArray(state.aPosLoc);
+    gl.vertexAttribPointer(state.aPosLoc, 2, gl.FLOAT, false, 0, 0);
 
-    gl.drawArrays(
-      gl.TRIANGLES,
-      0,
-      6
-    );
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     // Restore GL state so p5 can keep using the buffer cleanly.
-    gl.disableVertexAttribArray( state.aPosLoc );
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      null
-    );
+    gl.disableVertexAttribArray(state.aPosLoc);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
     g.resetShader();
 
     // Offscreen: the caller wanted pixels, not a composite. Hand the buffer
     // over — it is reused by the next render(), so it is theirs only until then.
-    if ( offscreen ) {
+    if (offscreen) {
       return g;
     }
 
     // Stretch the (possibly reduced-resolution) buffer back to the full canvas.
     // When resolutionScale is 1 the buffer already matches, so this is a 1:1 blit.
-    p.image(
-      g,
-      0,
-      0,
-      width,
-      height
-    );
+    p.image(g, 0, 0, width, height);
 
     return undefined;
   }
 
   return {
-    render
+    render,
   };
 }
 
@@ -1228,7 +844,7 @@ export default function createNoiseFieldRenderer( fragmentSource ) {
  * @param {Function} args.sampleAt     (col, row, u) => number
  * @returns {{ min: number, max: number }}
  */
-export function computeFieldRange( {
+export function computeFieldRange({
   key,
   columns,
   rows,
@@ -1236,53 +852,40 @@ export function computeFieldRange( {
   maxCols = 64,
   maxRows = 64,
   prepareFrame,
-  sampleAt
-} ) {
-  return cache.store(
-    `noise-field-range-${ key }`,
-    () => {
-      const colStep = Math.max(
-        1,
-        Math.ceil( columns / maxCols )
-      );
-      const rowStep = Math.max(
-        1,
-        Math.ceil( rows / maxRows )
-      );
+  sampleAt,
+}) {
+  return cache.store(`noise-field-range-${key}`, () => {
+    const colStep = Math.max(1, Math.ceil(columns / maxCols));
+    const rowStep = Math.max(1, Math.ceil(rows / maxRows));
 
-      let min = Infinity;
-      let max = -Infinity;
+    let min = Infinity;
+    let max = -Infinity;
 
-      for ( let f = 0; f < frames; f++ ) {
-        const u = f / frames;
+    for (let f = 0; f < frames; f++) {
+      const u = f / frames;
 
-        prepareFrame?.( u );
+      prepareFrame?.(u);
 
-        for ( let row = 0; row < rows; row += rowStep ) {
-          for ( let col = 0; col < columns; col += colStep ) {
-            const value = sampleAt(
-              col,
-              row,
-              u
-            );
+      for (let row = 0; row < rows; row += rowStep) {
+        for (let col = 0; col < columns; col += colStep) {
+          const value = sampleAt(col, row, u);
 
-            if ( value < min ) {
-              min = value;
-            }
+          if (value < min) {
+            min = value;
+          }
 
-            if ( value > max ) {
-              max = value;
-            }
+          if (value > max) {
+            max = value;
           }
         }
       }
-
-      return {
-        min,
-        max
-      };
     }
-  );
+
+    return {
+      min,
+      max,
+    };
+  });
 }
 
 // ─── Instanced renderer ───────────────────────────────────────────────────────
@@ -1351,52 +954,43 @@ const INSTANCED_FRAG_MAIN = `
  * @param {string} sources.fragmentBody GLSL defining coverage() (+ uniforms)
  * @returns {{ render: Function }}
  */
-export function createInstancedFieldRenderer( {
-  vertexBody, fragmentBody
-} ) {
+export function createInstancedFieldRenderer({ vertexBody, fragmentBody }) {
   // Per surface, for the same reason as createNoiseFieldRenderer above.
-  const store = createKeyedStore(
-    getP5,
-    () => ( {
-      graphics: null,
-      program: null,
-      quadVBO: null,
-      cellVBO: null,
-      cellCount: 0,
-      gridKey: null,
-      perlinTexture: null,
-      perlinSeed: null,
-      locs: {},
-      ctxRef: null,
-      ext: null,
-      aCornerLoc: -1,
-      aCellLoc: -1
-    } )
-  );
+  const store = createKeyedStore(getP5, () => ({
+    graphics: null,
+    program: null,
+    quadVBO: null,
+    cellVBO: null,
+    cellCount: 0,
+    gridKey: null,
+    perlinTexture: null,
+    perlinSeed: null,
+    locs: {},
+    ctxRef: null,
+    ext: null,
+    aCornerLoc: -1,
+    aCellLoc: -1,
+  }));
 
   let state = null;
 
   function ensureGraphics() {
-    if ( !state.graphics ) {
+    if (!state.graphics) {
       const p = getP5();
 
-      state.graphics = graphics.createAutoResizableGraphics(
-        p.width,
-        p.height,
-        "webgl"
-      );
+      state.graphics = graphics.createAutoResizableGraphics(p.width, p.height, "webgl");
     }
 
     return state.graphics;
   }
 
-  function ensureProgram( gl ) {
-    if ( state.ctxRef === gl && state.program ) {
+  function ensureProgram(gl) {
+    if (state.ctxRef === gl && state.program) {
       return true;
     }
 
-    if ( state.program ) {
-      gl.deleteProgram( state.program );
+    if (state.program) {
+      gl.deleteProgram(state.program);
     }
 
     const stdlib = COMMON_GLSL + MAPPERS_GLSL + EASINGS_GLSL + PALETTES_GLSL + SHAPES_GLSL;
@@ -1404,7 +998,7 @@ export function createInstancedFieldRenderer( {
     state.program = buildProgram(
       gl,
       stdlib + INSTANCED_VARYINGS + INSTANCED_VERT_HEADER + vertexBody + INSTANCED_VERT_MAIN,
-      stdlib + INSTANCED_VARYINGS + fragmentBody + INSTANCED_FRAG_MAIN
+      stdlib + INSTANCED_VARYINGS + fragmentBody + INSTANCED_FRAG_MAIN,
     );
 
     state.locs = {};
@@ -1414,120 +1008,71 @@ export function createInstancedFieldRenderer( {
     state.gridKey = null;
     state.quadVBO = null;
     state.ctxRef = gl;
-    state.ext = getInstancingExt( gl );
+    state.ext = getInstancingExt(gl);
 
-    if ( !state.program ) {
+    if (!state.program) {
       return false;
     }
 
-    if ( !isWebGL2( gl ) && !state.ext ) {
-      console.error( "Instanced rendering needs WebGL2 or ANGLE_instanced_arrays." );
+    if (!isWebGL2(gl) && !state.ext) {
+      console.error("Instanced rendering needs WebGL2 or ANGLE_instanced_arrays.");
       return false;
     }
 
-    state.aCornerLoc = gl.getAttribLocation(
-      state.program,
-      "aCorner"
-    );
-    state.aCellLoc = gl.getAttribLocation(
-      state.program,
-      "aCell"
-    );
+    state.aCornerLoc = gl.getAttribLocation(state.program, "aCorner");
+    state.aCellLoc = gl.getAttribLocation(state.program, "aCell");
 
     state.quadVBO = gl.createBuffer();
 
-    const quad = new Float32Array( [
-      -1,
-      -1,
-      1,
-      -1,
-      -1,
-      1,
-      -1,
-      1,
-      1,
-      -1,
-      1,
-      1
-    ] );
+    const quad = new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]);
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.quadVBO
-    );
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      quad,
-      gl.STATIC_DRAW
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.quadVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
 
     return true;
   }
 
-  function ensureCells(
-    gl, columns, rows
-  ) {
-    const key = `${ columns }x${ rows }`;
+  function ensureCells(gl, columns, rows) {
+    const key = `${columns}x${rows}`;
 
-    if ( state.gridKey === key && state.cellVBO ) {
+    if (state.gridKey === key && state.cellVBO) {
       return;
     }
 
     const count = columns * rows;
-    const data = new Float32Array( count * 2 );
+    const data = new Float32Array(count * 2);
     let i = 0;
 
-    for ( let row = 0; row < rows; row++ ) {
-      for ( let col = 0; col < columns; col++ ) {
-        data[ i++ ] = col;
-        data[ i++ ] = row;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        data[i++] = col;
+        data[i++] = row;
       }
     }
 
-    if ( !state.cellVBO ) {
+    if (!state.cellVBO) {
       state.cellVBO = gl.createBuffer();
     }
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.cellVBO
-    );
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      data,
-      gl.STATIC_DRAW
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.cellVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
 
     state.cellCount = count;
     state.gridKey = key;
   }
 
-  function uploadPerlinTexture(
-    gl, seed
-  ) {
-    if ( !state.perlinTexture ) {
+  function uploadPerlinTexture(gl, seed) {
+    if (!state.perlinTexture) {
       state.perlinTexture = gl.createTexture();
     }
 
-    writePerlinTexture(
-      gl,
-      state.perlinTexture,
-      seed
-    );
+    writePerlinTexture(gl, state.perlinTexture, seed);
 
     state.perlinSeed = seed;
   }
 
-  function setUniform(
-    gl, name, value
-  ) {
-    setUniformOn(
-      gl,
-      state.program,
-      state.locs,
-      name,
-      value
-    );
+  function setUniform(gl, name, value) {
+    setUniformOn(gl, state.program, state.locs, name, value);
   }
 
   /**
@@ -1544,7 +1089,7 @@ export function createInstancedFieldRenderer( {
    *   premultiplied pixels. Overrides `clearAlpha`. Without it, a cleared colour
    *   under alpha 0 or a squared dot alpha brightens the canvas toward white.
    */
-  function render( params ) {
+  function render(params) {
     state = store.current();
 
     const {
@@ -1554,61 +1099,37 @@ export function createInstancedFieldRenderer( {
       columns,
       rows,
       center,
-      background = [
-        0,
-        0,
-        0
-      ],
+      background = [0, 0, 0],
       clearAlpha = 1,
       alphaOver = false,
-      uniforms = {}
+      uniforms = {},
     } = params;
 
     const p = getP5();
     const g = ensureGraphics();
     const gl = g.drawingContext;
 
-    if ( !ensureProgram( gl ) ) {
+    if (!ensureProgram(gl)) {
       return;
     }
 
-    ensureCells(
-      gl,
-      columns,
-      rows
-    );
+    ensureCells(gl, columns, rows);
 
-    if ( state.perlinSeed !== seed ) {
-      uploadPerlinTexture(
-        gl,
-        seed
-      );
+    if (state.perlinSeed !== seed) {
+      uploadPerlinTexture(gl, seed);
     }
 
     const width = g.width;
     const height = g.height;
 
-    gl.viewport(
-      0,
-      0,
-      gl.drawingBufferWidth,
-      gl.drawingBufferHeight
-    );
-    gl.disable( gl.DEPTH_TEST );
-    gl.enable( gl.BLEND );
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
 
-    if ( alphaOver ) {
-      gl.blendFuncSeparate(
-        gl.SRC_ALPHA,
-        gl.ONE_MINUS_SRC_ALPHA,
-        gl.ONE,
-        gl.ONE_MINUS_SRC_ALPHA
-      );
+    if (alphaOver) {
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     } else {
-      gl.blendFunc(
-        gl.SRC_ALPHA,
-        gl.ONE_MINUS_SRC_ALPHA
-      );
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     }
 
     // Clear to the opaque background so blended dots composite correctly
@@ -1620,163 +1141,59 @@ export function createInstancedFieldRenderer( {
     // premultiplied, and a colour left under alpha 0 is added to what lies
     // beneath (a cream background clipped a gradient to white).
     gl.clearColor(
-      alphaOver ? 0 : ( background[ 0 ] ?? 0 ) / 255,
-      alphaOver ? 0 : ( background[ 1 ] ?? 0 ) / 255,
-      alphaOver ? 0 : ( background[ 2 ] ?? 0 ) / 255,
-      alphaOver ? 0 : clearAlpha
+      alphaOver ? 0 : (background[0] ?? 0) / 255,
+      alphaOver ? 0 : (background[1] ?? 0) / 255,
+      alphaOver ? 0 : (background[2] ?? 0) / 255,
+      alphaOver ? 0 : clearAlpha,
     );
-    gl.clear( gl.COLOR_BUFFER_BIT );
+    gl.clear(gl.COLOR_BUFFER_BIT);
 
-    gl.useProgram( state.program );
+    gl.useProgram(state.program);
 
-    setUniform(
-      gl,
-      "uResolution",
-      [
-        width,
-        height
-      ]
-    );
-    setUniform(
-      gl,
-      "uCenter",
-      center ?? [
-        width / 2,
-        height / 2
-      ]
-    );
-    setUniform(
-      gl,
-      "uColumns",
-      columns
-    );
-    setUniform(
-      gl,
-      "uRows",
-      rows
-    );
-    setUniform(
-      gl,
-      "uCellWidth",
-      width / columns
-    );
-    setUniform(
-      gl,
-      "uCellHeight",
-      height / rows
-    );
-    setUniform(
-      gl,
-      "uOctaves",
-      {
-        int: Math.min(
-          octaves,
-          MAX_OCTAVES
-        )
-      }
-    );
-    setUniform(
-      gl,
-      "uFalloff",
-      falloff
-    );
+    setUniform(gl, "uResolution", [width, height]);
+    setUniform(gl, "uCenter", center ?? [width / 2, height / 2]);
+    setUniform(gl, "uColumns", columns);
+    setUniform(gl, "uRows", rows);
+    setUniform(gl, "uCellWidth", width / columns);
+    setUniform(gl, "uCellHeight", height / rows);
+    setUniform(gl, "uOctaves", {
+      int: Math.min(octaves, MAX_OCTAVES),
+    });
+    setUniform(gl, "uFalloff", falloff);
 
-    gl.activeTexture( gl.TEXTURE0 );
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      state.perlinTexture
-    );
-    setUniform(
-      gl,
-      "uPerlin",
-      {
-        int: 0
-      }
-    );
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, state.perlinTexture);
+    setUniform(gl, "uPerlin", {
+      int: 0,
+    });
 
-    for ( const [
-      name,
-      value
-    ] of Object.entries( uniforms ) ) {
-      setUniform(
-        gl,
-        name,
-        value
-      );
+    for (const [name, value] of Object.entries(uniforms)) {
+      setUniform(gl, name, value);
     }
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.quadVBO
-    );
-    gl.enableVertexAttribArray( state.aCornerLoc );
-    gl.vertexAttribPointer(
-      state.aCornerLoc,
-      2,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-    setDivisor(
-      gl,
-      state.ext,
-      state.aCornerLoc,
-      0
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.quadVBO);
+    gl.enableVertexAttribArray(state.aCornerLoc);
+    gl.vertexAttribPointer(state.aCornerLoc, 2, gl.FLOAT, false, 0, 0);
+    setDivisor(gl, state.ext, state.aCornerLoc, 0);
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.cellVBO
-    );
-    gl.enableVertexAttribArray( state.aCellLoc );
-    gl.vertexAttribPointer(
-      state.aCellLoc,
-      2,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-    setDivisor(
-      gl,
-      state.ext,
-      state.aCellLoc,
-      1
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.cellVBO);
+    gl.enableVertexAttribArray(state.aCellLoc);
+    gl.vertexAttribPointer(state.aCellLoc, 2, gl.FLOAT, false, 0, 0);
+    setDivisor(gl, state.ext, state.aCellLoc, 1);
 
-    drawArraysInstanced(
-      gl,
-      state.ext,
-      gl.TRIANGLES,
-      0,
-      6,
-      state.cellCount
-    );
+    drawArraysInstanced(gl, state.ext, gl.TRIANGLES, 0, 6, state.cellCount);
 
     // Restore GL state so p5 keeps working with the buffer.
-    gl.disableVertexAttribArray( state.aCornerLoc );
-    gl.disableVertexAttribArray( state.aCellLoc );
-    setDivisor(
-      gl,
-      state.ext,
-      state.aCellLoc,
-      0
-    );
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      null
-    );
+    gl.disableVertexAttribArray(state.aCornerLoc);
+    gl.disableVertexAttribArray(state.aCellLoc);
+    setDivisor(gl, state.ext, state.aCellLoc, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
     g.resetShader();
 
-    p.image(
-      g,
-      0,
-      0
-    );
+    p.image(g, 0, 0);
   }
 
   return {
-    render
+    render,
   };
 }

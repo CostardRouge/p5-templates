@@ -20,31 +20,26 @@
 
 const cache = new Map();
 
-export function hasSketchFns( sketchPath ) {
-  return cache.has( sketchPath );
+export function hasSketchFns(sketchPath) {
+  return cache.has(sketchPath);
 }
 
-export function getSketchFns( sketchPath ) {
-  return cache.get( sketchPath ) ?? null;
+export function getSketchFns(sketchPath) {
+  return cache.get(sketchPath) ?? null;
 }
 
 /**
  * Remember one sketch's registration. Ignores an entry with no draw function:
  * a failed or no-op import must not poison the cache for the real one.
  */
-export function rememberSketchFns(
-  sketchPath, fns
-) {
-  if ( !sketchPath || !fns?.drawFn ) {
+export function rememberSketchFns(sketchPath, fns) {
+  if (!sketchPath || !fns?.drawFn) {
     return;
   }
 
-  cache.set(
-    sketchPath,
-    {
-      setupFn: fns.setupFn ?? null,
-      drawFn: fns.drawFn,
-      sketchOptions: fns.sketchOptions
-    }
-  );
+  cache.set(sketchPath, {
+    setupFn: fns.setupFn ?? null,
+    drawFn: fns.drawFn,
+    sketchOptions: fns.sketchOptions,
+  });
 }

@@ -22,51 +22,39 @@
 
 import fs from "node:fs";
 
-const [
-  oursPath,
-  basePath,
-  theirsPath
-] = process.argv.slice( 2 );
+const [oursPath, basePath, theirsPath] = process.argv.slice(2);
 
-function readEntries( filePath ) {
+function readEntries(filePath) {
   try {
-    const parsed = JSON.parse( fs.readFileSync(
-      filePath,
-      "utf8"
-    ) );
+    const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
 
-    return Array.isArray( parsed ) ? parsed : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
 }
 
 // A sketch is uniquely identified by engine + category + name.
-const keyOf = ( entry ) => `${ entry.engine }:${ entry.category ?? "" }:${ entry.name }`;
+const keyOf = (entry) => `${entry.engine}:${entry.category ?? ""}:${entry.name}`;
 
-const byKey = ( entries ) => new Map( entries.map( ( entry ) => [
-  keyOf( entry ),
-  entry
-] ) );
+const byKey = (entries) => new Map(entries.map((entry) => [keyOf(entry), entry]));
 
 // Values are JSON (strings, booleans, arrays of tags), so their serialisation
 // is a faithful equality; `undefined` stands for "field absent".
-const same = (
-  a, b
-) => JSON.stringify( a ) === JSON.stringify( b );
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // Flags that describe assets on disk. When both sides changed one differently,
 // the assets themselves were unioned into the tree, so the flag that says
 // "present" is the one consistent with it.
-const PRESENCE_FLAGS = new Set( [
+const PRESENCE_FLAGS = new Set([
   "hasSketchForm",
   "hasThumbnail",
   "hasPreview",
   "hasPreviewMd",
   "hiddenFromHome",
   "hiddenFromGallery",
-  "favorite"
-] );
+  "favorite",
+]);
 
 const warnings = [];
 
@@ -76,82 +64,55 @@ const warnings = [];
  * the later timestamp, and otherwise keeps ours with a warning — the only case
  * where regenerating can still disagree with the result.
  */
-function mergeEntry(
-  key, base, ours, theirs
-) {
+function mergeEntry(key, base, ours, theirs) {
   // Key order follows the side that has the extra fields, so a field one side
   // added lands where the generator writes it.
-  const leading = Object.keys( theirs ).length > Object.keys( ours ).length
-    ? theirs
-    : ours;
-  const keys = [
-    ...new Set( [
-      ...Object.keys( leading ),
-      ...Object.keys( ours ),
-      ...Object.keys( theirs )
-    ] )
-  ];
+  const leading = Object.keys(theirs).length > Object.keys(ours).length ? theirs : ours;
+  const keys = [...new Set([...Object.keys(leading), ...Object.keys(ours), ...Object.keys(theirs)])];
   const merged = {};
 
-  for ( const field of keys ) {
-    const before = base?.[ field ];
-    const mine = ours[ field ];
-    const other = theirs[ field ];
+  for (const field of keys) {
+    const before = base?.[field];
+    const mine = ours[field];
+    const other = theirs[field];
     let value;
 
-    if ( same(
-      mine,
-      other
-    ) || same(
-      other,
-      before
-    ) ) {
+    if (same(mine, other) || same(other, before)) {
       value = mine;
-    } else if ( same(
-      mine,
-      before
-    ) ) {
+    } else if (same(mine, before)) {
       value = other;
-    } else if ( PRESENCE_FLAGS.has( field ) ) {
-      value = Boolean( mine ) || Boolean( other );
-    } else if ( field === "mtime" || field === "ctime" ) {
-      value = new Date( mine ).getTime() >= new Date( other ).getTime() ? mine : other;
-    } else if ( field === "createdAt" ) {
+    } else if (PRESENCE_FLAGS.has(field)) {
+      value = Boolean(mine) || Boolean(other);
+    } else if (field === "mtime" || field === "ctime") {
+      value = new Date(mine).getTime() >= new Date(other).getTime() ? mine : other;
+    } else if (field === "createdAt") {
       // Two branches that each added the sketch: it was born on the earlier day.
       value = mine <= other ? mine : other;
     } else {
       value = mine;
-      warnings.push( `${ key }: "${ field }" changed on both sides, kept ours` );
+      warnings.push(`${key}: "${field}" changed on both sides, kept ours`);
     }
 
-    if ( value !== undefined ) {
-      merged[ field ] = value;
+    if (value !== undefined) {
+      merged[field] = value;
     }
   }
 
   return merged;
 }
 
-const base = byKey( readEntries( basePath ) );
-const ours = byKey( readEntries( oursPath ) );
-const theirs = byKey( readEntries( theirsPath ) );
+const base = byKey(readEntries(basePath));
+const ours = byKey(readEntries(oursPath));
+const theirs = byKey(readEntries(theirsPath));
 const out = [];
 
-for ( const key of new Set( [
-  ...ours.keys(),
-  ...theirs.keys()
-] ) ) {
-  const before = base.get( key );
-  const mine = ours.get( key );
-  const other = theirs.get( key );
+for (const key of new Set([...ours.keys(), ...theirs.keys()])) {
+  const before = base.get(key);
+  const mine = ours.get(key);
+  const other = theirs.get(key);
 
-  if ( mine && other ) {
-    out.push( mergeEntry(
-      key,
-      before,
-      mine,
-      other
-    ) );
+  if (mine && other) {
+    out.push(mergeEntry(key, before, mine, other));
     continue;
   }
 
@@ -161,33 +122,23 @@ for ( const key of new Set( [
   // has it left it untouched, the other side deleted the sketch: honour that
   // rather than resurrect it. A sketch deleted on one side and edited on the
   // other is kept — its files' fate is git's call, and the drift test will say.
-  if ( before && same(
-    present,
-    before
-  ) ) {
+  if (before && same(present, before)) {
     continue;
   }
 
-  out.push( {
-    ...present
-  } );
+  out.push({
+    ...present,
+  });
 }
 
 // Match watch-sketches.mjs ordering (ascending mtime) so the file stays stable
 // and the next regeneration produces no diff.
-out.sort( (
-  a, b
-) => new Date( a.mtime ).getTime() - new Date( b.mtime ).getTime() );
+out.sort((a, b) => new Date(a.mtime).getTime() - new Date(b.mtime).getTime());
 
-fs.writeFileSync(
-  oursPath,
-  `${ JSON.stringify(
-    out,
-    null,
-    2
-  ) }\n`
-);
+fs.writeFileSync(oursPath, `${JSON.stringify(out, null, 2)}\n`);
 
-if ( warnings.length ) {
-  process.stderr.write( `git-merge-metadata: ${ warnings.join( "; " ) }. Run \`npm run sketch:meta:write\` and commit what it changes.\n` );
+if (warnings.length) {
+  process.stderr.write(
+    `git-merge-metadata: ${warnings.join("; ")}. Run \`npm run sketch:meta:write\` and commit what it changes.\n`,
+  );
 }

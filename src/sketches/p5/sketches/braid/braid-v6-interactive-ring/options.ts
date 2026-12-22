@@ -1,10 +1,5 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
-import {
-  shaderPaletteFormFields, shaderPaletteFormValues
-} from "@/p5/utils/palettes.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
+import { shaderPaletteFormFields, shaderPaletteFormValues } from "@/p5/utils/palettes.js";
 
 // The v5 Turk's-head weave woven around a DEFORMABLE ring: the centerline is a
 // periodic spline through control points that are dragged on the canvas — with
@@ -24,38 +19,37 @@ export const formValues = {
     items: [
       {
         x: 0.5093134555590859,
-        y: 0.2157030790665661
+        y: 0.2157030790665661,
       },
       {
         x: 0.712,
-        y: 0.288
+        y: 0.288,
       },
       {
         x: 0.8,
-        y: 0.5
+        y: 0.5,
       },
       {
         x: 0.712,
-        y: 0.712
+        y: 0.712,
       },
       {
         x: 0.5,
-        y: 0.8
+        y: 0.8,
       },
       {
         x: 0.288,
-        y: 0.712
+        y: 0.712,
       },
       {
         x: 0.2,
-        y: 0.5
+        y: 0.5,
       },
       {
         x: 0.288,
-        y: 0.288
-      }
-    ] as Array<{ x: number;
-      y: number }>
+        y: 0.288,
+      },
+    ] as Array<{ x: number; y: number }>,
   },
 
   grab: {
@@ -66,7 +60,7 @@ export const formValues = {
     pinch: 70,
     // EMA lag on the pinch midpoint to calm jittery hand landmarks (0 = none,
     // higher = smoother but laggier). Mouse / touch stay unsmoothed.
-    cameraSmoothing: 0.4
+    cameraSmoothing: 0.4,
   },
 
   // Mouse + touch + camera hands drive the dragging. Touch MUST stay enabled
@@ -78,11 +72,11 @@ export const formValues = {
     ...interactionFormValues,
     mouse: {
       ...interactionFormValues.mouse,
-      enabled: true
+      enabled: true,
     },
     touch: {
       ...interactionFormValues.touch,
-      enabled: true
+      enabled: true,
     },
     vision: {
       ...interactionFormValues.vision,
@@ -92,18 +86,18 @@ export const formValues = {
         maxHands: 2,
         landmarks: {
           fingertips: true,
-          palm: false
-        }
-      }
+          palm: false,
+        },
+      },
     },
     orbit: {
       ...interactionFormValues.orbit,
-      enabled: false
+      enabled: false,
     },
     visualization: {
       ...interactionFormValues.visualization,
-      enabled: false
-    }
+      enabled: false,
+    },
   },
 
   // The usual hand-capture look for detected hands: a glowing spline through
@@ -114,7 +108,7 @@ export const formValues = {
     glow: 2,
     iterations: 5,
     hueSpeed: 1.5,
-    hueSpread: 2
+    hueSpread: 2,
   },
 
   weave: {
@@ -123,13 +117,13 @@ export const formValues = {
     wireRadius: 0.11,
     depth: 0.05,
     minorRadius: 0.39,
-    spin: -2.3
+    spin: -2.3,
   },
 
   camera: {
     distance: 15.7,
     fov: 45,
-    fogDensity: 0.175
+    fogDensity: 0.175,
   },
 
   colors: {
@@ -141,7 +135,7 @@ export const formValues = {
     pipeHueShift: 0.5,
     shimmer: 1.86,
     saturation: 0.75,
-    brightness: 1.3
+    brightness: 1.3,
   },
 
   light: {
@@ -153,16 +147,16 @@ export const formValues = {
     specPower: 48,
     fresnelPower: 2.56,
     rimStrength: 0,
-    shadowSoftness: 64
+    shadowSoftness: 64,
   },
 
   aberration: {
     amount: 0,
-    mode: "radial" as "radial" | "horizontal"
+    mode: "radial" as "radial" | "horizontal",
   },
 
   rendering: {
-    resolutionScale: 0.7
+    resolutionScale: 0.7,
   },
 
   overlay: {
@@ -170,26 +164,12 @@ export const formValues = {
       show: true,
       size: 18,
       coreRatio: 0.5,
-      color: [
-        255,
-        255,
-        255,
-        255
-      ] as number[],
-      coreColor: [
-        10,
-        10,
-        14,
-        255
-      ] as number[]
-    }
+      color: [255, 255, 255, 255] as number[],
+      coreColor: [10, 10, 14, 255] as number[],
+    },
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ] as number[]
+  backgroundColor: [0, 0, 0] as number[],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -198,7 +178,7 @@ export const formConfiguration: Record<string, any> = {
     component: "slider",
     min: 0,
     max: 5,
-    step: 0.01
+    step: 0.01,
   },
 
   points: {
@@ -210,14 +190,14 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 3,
         max: 12,
-        step: 1
+        step: 1,
       },
       seed: {
         label: "Random seed (regenerates the layout)",
         component: "slider",
         min: 0,
         max: 100,
-        step: 1
+        step: 1,
       },
       items: {
         label: "Points (normalized 0..1)",
@@ -230,10 +210,10 @@ export const formConfiguration: Record<string, any> = {
           min: 0,
           max: 1,
           step: 0.001,
-          yDown: true
-        }
-      }
-    }
+          yDown: true,
+        },
+      },
+    },
   },
 
   grab: {
@@ -245,23 +225,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 10,
         max: 120,
-        step: 1
+        step: 1,
       },
       pinch: {
         label: "Camera pinch distance (px)",
         component: "slider",
         min: 20,
         max: 200,
-        step: 1
+        step: 1,
       },
       cameraSmoothing: {
         label: "Camera smoothing",
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   // Focused subset of the shared interaction form: only the modalities this
@@ -287,13 +267,13 @@ export const formConfiguration: Record<string, any> = {
                 label: "Max hands",
                 min: 1,
                 max: 10,
-                step: 1
-              }
-            }
-          }
-        }
-      }
-    }
+                step: 1,
+              },
+            },
+          },
+        },
+      },
+    },
   },
 
   hands: {
@@ -302,44 +282,44 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show hand ribbons",
-        component: "checkbox"
+        component: "checkbox",
       },
       weight: {
         label: "Ribbon weight",
         component: "slider",
         min: 2,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       glow: {
         label: "Glow layers",
         component: "slider",
         min: 0,
         max: 8,
-        step: 1
+        step: 1,
       },
       iterations: {
         label: "Chaikin iterations",
         component: "slider",
         min: 0,
         max: 6,
-        step: 1
+        step: 1,
       },
       hueSpeed: {
         label: "Hue speed",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       hueSpread: {
         label: "Hue spread",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   weave: {
@@ -351,44 +331,44 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 8,
-        step: 1
+        step: 1,
       },
       leads: {
         label: "Leads (poloidal wraps, snaps to whole)",
         component: "slider",
         min: 2,
         max: 20,
-        step: 1
+        step: 1,
       },
       wireRadius: {
         label: "Strand thickness",
         component: "slider",
         min: 0.03,
         max: 0.2,
-        step: 0.005
+        step: 0.005,
       },
       depth: {
         label: "Weave depth (auto-floored for clearance)",
         component: "slider",
         min: 0.05,
         max: 0.4,
-        step: 0.01
+        step: 0.01,
       },
       minorRadius: {
         label: "Lay radius (auto-floored for clearance)",
         component: "slider",
         min: 0.2,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       spin: {
         label: "Weave roll (snaps to whole turns/loop)",
         component: "slider",
         min: -6,
         max: 6,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
 
   camera: {
@@ -400,23 +380,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 6,
         max: 20,
-        step: 0.05
+        step: 0.05,
       },
       fov: {
         label: "Field of view °",
         component: "slider",
         min: 20,
         max: 90,
-        step: 1
+        step: 1,
       },
       fogDensity: {
         label: "Fog density",
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.005
-      }
-    }
+        step: 0.005,
+      },
+    },
   },
 
   colors: {
@@ -429,58 +409,58 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       hueSpread: {
         label: "Hue spread",
         component: "slider",
         min: 0.1,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       huePhase: {
         label: "Hue phase",
         component: "slider",
         min: 0,
         max: 6.2832,
-        step: 0.01
+        step: 0.01,
       },
       lengthHueShift: {
         label: "Length hue shift",
         component: "slider",
         min: -2,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       pipeHueShift: {
         label: "Strand hue shift",
         component: "slider",
         min: -2,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       shimmer: {
         label: "Shimmer (oil-slick)",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       saturation: {
         label: "Saturation",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       brightness: {
         label: "Brightness",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   light: {
@@ -492,65 +472,65 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -3.1416,
         max: 3.1416,
-        step: 0.01
+        step: 0.01,
       },
       elevation: {
         label: "Light elevation",
         component: "slider",
         min: -1.5708,
         max: 1.5708,
-        step: 0.01
+        step: 0.01,
       },
       ambient: {
         label: "Ambient",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       diffuse: {
         label: "Diffuse",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       specular: {
         label: "Specular",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       specPower: {
         label: "Specular sharpness",
         component: "slider",
         min: 1,
         max: 128,
-        step: 1
+        step: 1,
       },
       fresnelPower: {
         label: "Fresnel power",
         component: "slider",
         min: 0.5,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       rimStrength: {
         label: "Rim glow",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       shadowSoftness: {
         label: "Strand shadows (0 = off, higher = harder)",
         component: "slider",
         min: 0,
         max: 64,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
 
   aberration: {
@@ -562,7 +542,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       mode: {
         label: "Direction",
@@ -570,15 +550,15 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Radial",
-            value: "radial"
+            value: "radial",
           },
           {
             label: "Horizontal",
-            value: "horizontal"
-          }
-        ]
-      }
-    }
+            value: "horizontal",
+          },
+        ],
+      },
+    },
   },
 
   rendering: {
@@ -590,9 +570,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.25,
         max: 1,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   overlay: {
@@ -605,38 +585,38 @@ export const formConfiguration: Record<string, any> = {
         fields: {
           show: {
             label: "Show points",
-            component: "checkbox"
+            component: "checkbox",
           },
           size: {
             label: "Size (diameter)",
             component: "slider",
             min: 0,
             max: 60,
-            step: 0.5
+            step: 0.5,
           },
           coreRatio: {
             label: "Inner core ratio",
             component: "slider",
             min: 0,
             max: 1,
-            step: 0.02
+            step: 0.02,
           },
           color: {
             label: "Color",
-            component: "color"
+            component: "color",
           },
           coreColor: {
             label: "Inner core color",
-            component: "color"
-          }
-        }
-      }
-    }
+            component: "color",
+          },
+        },
+      },
+    },
   },
 
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

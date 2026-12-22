@@ -1,13 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // materials-v6-lava
@@ -40,7 +36,7 @@ const PERIOD = 12;
 const MAX_SPARKS = 64;
 
 const FRAGMENT = `
-  const float PERIOD = ${ PERIOD.toFixed( 1 ) };
+  const float PERIOD = ${PERIOD.toFixed(1)};
 
   uniform float uPhase;
 
@@ -206,7 +202,7 @@ const FRAGMENT = `
   vec3 sparks(vec2 uv) {
     vec3 acc = vec3(0.0);
 
-    for (int i = 0; i < ${ MAX_SPARKS }; i++) {
+    for (int i = 0; i < ${MAX_SPARKS}; i++) {
       if (float(i) >= uSparkCount) { break; }
 
       float fi = float(i);
@@ -329,26 +325,16 @@ const FRAGMENT = `
   }
 `;
 
-const renderer = createNoiseFieldRenderer( FRAGMENT );
+const renderer = createNoiseFieldRenderer(FRAGMENT);
 
-const radians = ( degrees ) => degrees * Math.PI / 180;
+const radians = (degrees) => (degrees * Math.PI) / 180;
 
 // A screen colour as light.
-const linear = ( color ) => [
-  0,
-  1,
-  2
-].map( ( channel ) => Math.pow(
-  ( color?.[ channel ] ?? 0 ) / 255,
-  2.2
-) );
+const linear = (color) => [0, 1, 2].map((channel) => Math.pow((color?.[channel] ?? 0) / 255, 2.2));
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
@@ -356,122 +342,95 @@ sketch.draw( () => {
 
   const plates = {
     ...defaults.plates,
-    ...o.plates
+    ...o.plates,
   };
   const heat = {
     ...defaults.heat,
-    ...o.heat
+    ...o.heat,
   };
   const melt = {
     ...defaults.melt,
-    ...o.melt
+    ...o.melt,
   };
   const crust = {
     ...defaults.crust,
-    ...o.crust
+    ...o.crust,
   };
   const air = {
     ...defaults.air,
-    ...o.air
+    ...o.air,
   };
   const camera = {
     ...defaults.camera,
-    ...o.camera
+    ...o.camera,
   };
 
   const phase = animation.progression;
   const angle = animation.angle;
 
-  const swayCycles = Math.round( camera.swayCycles );
-  const yaw = radians( camera.sway ) * Math.sin( angle * swayCycles );
-  const pitch = radians( camera.pitch ) + radians( camera.sway ) * 0.4 * Math.sin( angle * swayCycles + 1.2 );
+  const swayCycles = Math.round(camera.swayCycles);
+  const yaw = radians(camera.sway) * Math.sin(angle * swayCycles);
+  const pitch = radians(camera.pitch) + radians(camera.sway) * 0.4 * Math.sin(angle * swayCycles + 1.2);
 
   // The camera looks along -z; the lava flows towards it.
-  const cp = Math.cos( pitch );
-  const sp = Math.sin( pitch );
-  const forward = [
-    Math.sin( yaw ) * cp,
-    sp,
-    -Math.cos( yaw ) * cp
-  ];
-  const right = [
-    Math.cos( yaw ),
-    0,
-    Math.sin( yaw )
-  ];
-  const up = [
-    -Math.sin( yaw ) * sp,
-    cp,
-    Math.cos( yaw ) * sp
-  ];
+  const cp = Math.cos(pitch);
+  const sp = Math.sin(pitch);
+  const forward = [Math.sin(yaw) * cp, sp, -Math.cos(yaw) * cp];
+  const right = [Math.cos(yaw), 0, Math.sin(yaw)];
+  const up = [-Math.sin(yaw) * sp, cp, Math.cos(yaw) * sp];
 
-  const rimAzimuth = radians( crust.rimDirection );
-  const rimElevation = radians( crust.rimHeight );
+  const rimAzimuth = radians(crust.rimDirection);
+  const rimElevation = radians(crust.rimHeight);
 
-  renderer.render( {
+  renderer.render({
     columns: 1,
     rows: 1,
     resolutionScale: camera.renderScale,
     uniforms: {
       uPhase: phase,
       uPlateScale: plates.size > 0 ? 1 / plates.size : 1,
-      uFlow: Math.round( plates.flow ) * PERIOD * phase,
+      uFlow: Math.round(plates.flow) * PERIOD * phase,
       uWander: plates.wander,
       uCrack: plates.crack,
-      uCrackSoft: Math.max(
-        plates.softness,
-        1e-3
-      ),
+      uCrackSoft: Math.max(plates.softness, 1e-3),
       uBreath: plates.breath,
       uFine: plates.fineCracks,
       uBevel: plates.bevel,
       uWarp: plates.warp,
       uHeatScale: heat.size > 0 ? 1 / heat.size : 1,
-      uHeatFlow: Math.round( heat.flow ) * PERIOD * phase,
+      uHeatFlow: Math.round(heat.flow) * PERIOD * phase,
       uHeatContrast: heat.contrast,
       uPlateGlow: heat.plateGlow,
       uHalo: heat.halo,
-      uCool: linear( melt.cool ),
-      uHot: linear( melt.hot ),
-      uCore: linear( melt.core ),
+      uCool: linear(melt.cool),
+      uHot: linear(melt.hot),
+      uCore: linear(melt.core),
       uGlow: melt.glow,
       uGlowContrast: melt.contrast,
-      uRock: linear( crust.color ),
+      uRock: linear(crust.color),
       uRoughness: crust.roughness,
       uRimDir: [
-        Math.sin( rimAzimuth ) * Math.cos( rimElevation ),
-        Math.sin( rimElevation ),
-        -Math.cos( rimAzimuth ) * Math.cos( rimElevation )
+        Math.sin(rimAzimuth) * Math.cos(rimElevation),
+        Math.sin(rimElevation),
+        -Math.cos(rimAzimuth) * Math.cos(rimElevation),
       ],
-      uRimColor: linear( crust.rimColor ),
+      uRimColor: linear(crust.rimColor),
       uRim: crust.rim,
-      uHaze: linear( air.haze ),
+      uHaze: linear(air.haze),
       uHazeDensity: air.hazeDensity,
-      uSky: linear( air.sky ),
+      uSky: linear(air.sky),
       uShimmer: air.shimmer,
-      uShimmerRise: Math.round( air.shimmerSpeed ) * PERIOD * phase,
-      uSparkCount: Math.min(
-        MAX_SPARKS,
-        Math.round( air.sparks )
-      ),
-      uSparkSize: Math.max(
-        air.sparkSize,
-        1e-4
-      ),
+      uShimmerRise: Math.round(air.shimmerSpeed) * PERIOD * phase,
+      uSparkCount: Math.min(MAX_SPARKS, Math.round(air.sparks)),
+      uSparkSize: Math.max(air.sparkSize, 1e-4),
       uSparkBright: air.sparkBrightness,
-      uSparkSpeed: Math.max(
-        1,
-        Math.round( air.sparkSpeed )
-      ),
-      uEyeHeight: Math.max(
-        camera.height,
-        0.05
-      ),
+      uSparkSpeed: Math.max(1, Math.round(air.sparkSpeed)),
+      uEyeHeight: Math.max(camera.height, 0.05),
       uRight: right,
       uUp: up,
       uForward: forward,
-      uFocal: 0.5 / Math.tan( radians( camera.fieldOfView ) / 2 ),
-      uExposure: camera.exposure
-    }
-  } );
-} );
+      uFocal: 0.5 / Math.tan(radians(camera.fieldOfView) / 2),
+      uExposure: camera.exposure,
+    },
+  });
+});

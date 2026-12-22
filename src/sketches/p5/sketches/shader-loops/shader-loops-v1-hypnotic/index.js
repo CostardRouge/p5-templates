@@ -1,23 +1,11 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_RAMP_GLSL
-} from "@/p5/utils/paletteGlsl.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  backgroundUniforms,
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
-import {
-  BACKGROUND_GLSL
-} from "@/p5/utils/backgroundGlsl.js";
+import { PALETTE_RAMP_GLSL } from "@/p5/utils/paletteGlsl.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { backgroundUniforms, paintBackground, resolveBackground } from "@/p5/utils/background.js";
+import { BACKGROUND_GLSL } from "@/p5/utils/backgroundGlsl.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // shader-loops v1 — hypnotic.
@@ -50,19 +38,19 @@ import {
 const PATTERN_IDS = {
   tunnel: 0,
   kaleido: 1,
-  moire: 2
+  moire: 2,
 };
 
 const PALETTE_IDS = {
   rainbow: 0,
   purple: 1,
   darkBlueYellow: 2,
-  iridescent: 3
+  iridescent: 3,
 };
 
 // Drawn on this sketch's own path; any other id is a shared preset read
 // through the palette ramp.
-const OWN_PALETTE_IDS = Object.keys( PALETTE_IDS );
+const OWN_PALETTE_IDS = Object.keys(PALETTE_IDS);
 
 const FRAGMENT = `
   uniform float uPhase;         // loop phase φ ∈ [0,1)
@@ -88,7 +76,7 @@ const FRAGMENT = `
   // Scene
   uniform float uVignette;
   uniform float uBreath;        // gentle brightness pulse, one breath per loop
-  ${ BACKGROUND_GLSL }
+  ${BACKGROUND_GLSL}
 
   // Oil-slick / thin-film iridescence: a cosine spectrum (IQ palette) with the
   // RGB channels phase-shifted so the hue sweeps cleanly through the rainbow.
@@ -101,7 +89,7 @@ const FRAGMENT = `
   // Map a 0..1 pattern value to a colour. The hue offset is bound to the loop
   // (φ · hueCycles) so the whole spectrum scrolls an integer number of times and
   // returns exactly to its starting hue — a seamless colour cycle.
-  ${ PALETTE_RAMP_GLSL }
+  ${PALETTE_RAMP_GLSL}
 
   vec3 palette(float value) {
     float loopHue = uPhase * uHueCycles + uHuePhase;
@@ -209,46 +197,33 @@ const FRAGMENT = `
   }
 `;
 
-const loops = createNoiseFieldRenderer( FRAGMENT );
+const loops = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const geometry = o.geometry ?? {};
   const colors = o.colors ?? {};
   const scene = o.scene ?? {};
-  const background = resolveBackground(
-    scene.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: colors.palette,
-      own: OWN_PALETTE_IDS
-    }
-  );
+  const background = resolveBackground(scene.backgroundColor, {
+    fallback: [0, 0, 0],
+    palette: colors.palette,
+    own: OWN_PALETTE_IDS,
+  });
 
   p.clear();
-  paintBackground( background );
+  paintBackground(background);
 
-  const patternId = PATTERN_IDS[ o.pattern ] ?? PATTERN_IDS.tunnel;
-  const paletteId = PALETTE_IDS[ colors.palette ] ?? PALETTE_IDS.iridescent;
+  const patternId = PATTERN_IDS[o.pattern] ?? PATTERN_IDS.tunnel;
+  const paletteId = PALETTE_IDS[colors.palette] ?? PALETTE_IDS.iridescent;
 
-  const palette = shaderPalette(
-    colors,
-    {
-      own: OWN_PALETTE_IDS
-    }
-  );
+  const palette = shaderPalette(colors, {
+    own: OWN_PALETTE_IDS,
+  });
 
-  loops.render( {
+  loops.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -256,7 +231,7 @@ sketch.draw( () => {
     uniforms: {
       uPhase: animation.progression,
       uPattern: {
-        int: patternId
+        int: patternId,
       },
       uSymmetry: geometry.symmetry ?? 6,
       uArms: geometry.arms ?? 3,
@@ -265,7 +240,7 @@ sketch.draw( () => {
       uSpin: geometry.spin ?? 1,
       uWarp: geometry.warp ?? 1.5,
       uPaletteId: {
-        int: paletteId
+        int: paletteId,
       },
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueCycles: colors.hueCycles ?? 1,
@@ -276,13 +251,10 @@ sketch.draw( () => {
       uContrast: colors.contrast ?? 1.3,
       uVignette: scene.vignette ?? 0.6,
       uBreath: scene.breath ?? 0.08,
-      ...backgroundUniforms(
-        background,
-        {
-          width: p.width,
-          height: p.height
-        }
-      )
-    }
-  } );
-} );
+      ...backgroundUniforms(background, {
+        width: p.width,
+        height: p.height,
+      }),
+    },
+  });
+});

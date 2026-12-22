@@ -22,21 +22,14 @@ import lerpParams from "../morph/lerpParams.js";
 import staggeredProgress from "../morph/staggeredProgress.js";
 import easing from "../../easing.js";
 import animation from "../../animation.js";
-import {
-  getSketchOptions
-} from "../../../shared/syncSketchOptions.js";
-import deriveBreakdownSteps, {
-  getByPath
-} from "./deriveSteps.js";
+import { getSketchOptions } from "../../../shared/syncSketchOptions.js";
+import deriveBreakdownSteps, { getByPath } from "./deriveSteps.js";
 import buildStartValues from "./startValues.js";
 import getFormMeta from "./formMeta.js";
-import {
-  buildBreakdownSchedule,
-  resolveBreakdownProgress
-} from "./schedule.js";
+import { buildBreakdownSchedule, resolveBreakdownProgress } from "./schedule.js";
 
-function isPlainObject( value ) {
-  return value != null && typeof value === "object" && !Array.isArray( value );
+function isPlainObject(value) {
+  return value != null && typeof value === "object" && !Array.isArray(value);
 }
 
 /**
@@ -46,34 +39,28 @@ function isPlainObject( value ) {
  * breakdown item per list wins. An item switched off (`enabled: false`, the
  * layer's eye) counts as absent, so a hidden slide item lets a global one play.
  */
-export function findActiveBreakdownItem(
-  optionsTarget, slideIndex, slideCount
-) {
-  const pick = ( list ) =>
-    ( Array.isArray( list )
-      ? list.find( ( item ) => item?.type === "breakdown" && item.enabled !== false )
-      : undefined );
+export function findActiveBreakdownItem(optionsTarget, slideIndex, slideCount) {
+  const pick = (list) =>
+    Array.isArray(list) ? list.find((item) => item?.type === "breakdown" && item.enabled !== false) : undefined;
 
-  if ( slideCount > 0 && slideIndex != null ) {
+  if (slideCount > 0 && slideIndex != null) {
     const n = slideCount;
-    const idx = ( ( ( Math.trunc( Number( slideIndex ) || 0 ) ) % n ) + n ) % n;
-    const slideItem = pick( optionsTarget?.slides?.[ idx ]?.content );
+    const idx = ((Math.trunc(Number(slideIndex) || 0) % n) + n) % n;
+    const slideItem = pick(optionsTarget?.slides?.[idx]?.content);
 
-    if ( slideItem ) {
+    if (slideItem) {
       return slideItem;
     }
   }
 
-  return pick( optionsTarget?.content );
+  return pick(optionsTarget?.content);
 }
 
 /* ---- derived cache (steps / start values / schedule) -------------- */
 
 let derivedCache = null;
 
-function getDerived(
-  globalSketch, slideSketch, item
-) {
+function getDerived(globalSketch, slideSketch, item) {
   // Key on the item's `build` object, not the item itself: only `build`
   // affects derivation, and the drag layer wraps the item in a fresh
   // { ...item, position } object every frame mid-drag — keying on the item
@@ -94,50 +81,39 @@ function getDerived(
   }
 
   const finalSketch = {
-    ...( globalSketch || {} ),
-    ...( slideSketch || {} )
+    ...(globalSketch || {}),
+    ...(slideSketch || {}),
   };
   const build = item?.build ?? {};
-  const steps = deriveBreakdownSteps(
-    finalSketch,
-    build,
-    formMeta
-  );
-  const animSteps = steps.filter( ( step ) => !step.overflow );
-  const startValues = buildStartValues(
-    finalSketch,
-    build,
-    formMeta
-  );
+  const steps = deriveBreakdownSteps(finalSketch, build, formMeta);
+  const animSteps = steps.filter((step) => !step.overflow);
+  const startValues = buildStartValues(finalSketch, build, formMeta);
 
   // Flat start slice per animated step (mirrors each step's finalSlice), so
   // the per-frame work is a handful of leaf lerps — no deep walks.
-  const startSlices = animSteps.map( ( step ) => {
+  const startSlices = animSteps.map((step) => {
     const slice = {};
 
-    for ( const path of step.paths ) {
-      slice[ path ] = getByPath(
-        startValues,
-        path
-      );
+    for (const path of step.paths) {
+      slice[path] = getByPath(startValues, path);
     }
 
     return slice;
-  } );
+  });
 
   // Every ancestor prefix of an animated path: the reifier rebuilds only
   // these subtrees and reuses the final object's references elsewhere.
   const animatedPrefixes = new Set();
 
-  for ( const step of animSteps ) {
-    for ( const path of step.paths ) {
-      const segments = path.split( "." );
+  for (const step of animSteps) {
+    for (const path of step.paths) {
+      const segments = path.split(".");
 
       let prefix = "";
 
-      for ( let i = 0; i < segments.length - 1; i++ ) {
-        prefix = prefix ? `${ prefix }.${ segments[ i ] }` : segments[ i ];
-        animatedPrefixes.add( prefix );
+      for (let i = 0; i < segments.length - 1; i++) {
+        prefix = prefix ? `${prefix}.${segments[i]}` : segments[i];
+        animatedPrefixes.add(prefix);
       }
     }
   }
@@ -155,11 +131,8 @@ function getDerived(
     startValues,
     startSlices,
     animatedPrefixes,
-    schedule: buildBreakdownSchedule(
-      animSteps.length,
-      build
-    ),
-    easingFn: easing[ build.easing ] ?? easing.linear
+    schedule: buildBreakdownSchedule(animSteps.length, build),
+    easingFn: easing[build.easing] ?? easing.linear,
   };
 
   return derivedCache;
@@ -169,22 +142,12 @@ function getDerived(
 
 let frameCache = null;
 
-function getFrame(
-  derived, progression
-) {
-  if (
-    frameCache &&
-    frameCache.derived === derived &&
-    frameCache.progression === progression
-  ) {
+function getFrame(derived, progression) {
+  if (frameCache && frameCache.derived === derived && frameCache.progression === progression) {
     return frameCache;
   }
 
-  const progress = resolveBreakdownProgress(
-    derived.schedule,
-    progression,
-    derived.easingFn
-  );
+  const progress = resolveBreakdownProgress(derived.schedule, progression, derived.easingFn);
 
   // Flat path → in-progress value for every animated leaf, plus the eased
   // per-leaf progress the overlay renders (bars, crossfades). With
@@ -199,29 +162,17 @@ function getFrame(
 
   let allLocked = true;
 
-  derived.animSteps.forEach( (
-    step, index
-  ) => {
-    const raw = progress.rawStepT[ index ];
+  derived.animSteps.forEach((step, index) => {
+    const raw = progress.rawStepT[index];
     const denom = step.paths.length - 1;
 
-    step.paths.forEach( (
-      path, leafIndex
-    ) => {
-      const leafRaw = staggeredProgress(
-        raw,
-        denom > 0 ? leafIndex / denom : 0,
-        spread
-      );
-      const eased =
-        leafRaw <= 0 ? 0 : leafRaw >= 1 ? 1 : derived.easingFn( leafRaw );
+    step.paths.forEach((path, leafIndex) => {
+      const leafRaw = staggeredProgress(raw, denom > 0 ? leafIndex / denom : 0, spread);
+      const eased = leafRaw <= 0 ? 0 : leafRaw >= 1 ? 1 : derived.easingFn(leafRaw);
 
-      leafT.set(
-        path,
-        eased
-      );
+      leafT.set(path, eased);
 
-      if ( leafRaw >= 1 ) {
+      if (leafRaw >= 1) {
         return;
       }
 
@@ -229,21 +180,18 @@ function getFrame(
 
       const slice = lerpParams(
         {
-          [ path ]: derived.startSlices[ index ][ path ]
+          [path]: derived.startSlices[index][path],
         },
         {
-          [ path ]: step.finalSlice[ path ]
+          [path]: step.finalSlice[path],
         },
         eased,
-        snapKeys
+        snapKeys,
       );
 
-      currentFlat.set(
-        path,
-        slice[ path ]
-      );
-    } );
-  } );
+      currentFlat.set(path, slice[path]);
+    });
+  });
 
   frameCache = {
     derived,
@@ -252,7 +200,7 @@ function getFrame(
     currentFlat,
     leafT,
     allLocked,
-    nested: null
+    nested: null,
   };
 
   return frameCache;
@@ -260,37 +208,28 @@ function getFrame(
 
 // Rebuild the sketch object with in-progress leaves substituted, reusing the
 // final object's references for every untouched subtree.
-function reify(
-  node, prefix, currentFlat, animatedPrefixes
-) {
-  if ( !isPlainObject( node ) ) {
+function reify(node, prefix, currentFlat, animatedPrefixes) {
+  if (!isPlainObject(node)) {
     return node;
   }
 
-  if ( prefix && !animatedPrefixes.has( prefix ) ) {
+  if (prefix && !animatedPrefixes.has(prefix)) {
     return node;
   }
 
   const out = {};
 
-  for ( const key of Object.keys( node ) ) {
-    const path = prefix ? `${ prefix }.${ key }` : key;
+  for (const key of Object.keys(node)) {
+    const path = prefix ? `${prefix}.${key}` : key;
 
-    if ( currentFlat.has( path ) ) {
-      out[ key ] = currentFlat.get( path );
+    if (currentFlat.has(path)) {
+      out[key] = currentFlat.get(path);
       continue;
     }
 
-    const value = node[ key ];
+    const value = node[key];
 
-    out[ key ] = isPlainObject( value )
-      ? reify(
-        value,
-        path,
-        currentFlat,
-        animatedPrefixes
-      )
-      : value;
+    out[key] = isPlainObject(value) ? reify(value, path, currentFlat, animatedPrefixes) : value;
   }
 
   return out;
@@ -302,40 +241,26 @@ function reify(
  * nothing changed / nothing animatable) — the caller then falls back to the
  * normal effective settings.
  */
-export default function getBreakdownSketch(
-  globalSketch, slideSketch, item, progression
-) {
-  if ( !item ) {
+export default function getBreakdownSketch(globalSketch, slideSketch, item, progression) {
+  if (!item) {
     return null;
   }
 
-  const derived = getDerived(
-    globalSketch,
-    slideSketch,
-    item
-  );
+  const derived = getDerived(globalSketch, slideSketch, item);
 
-  if ( !derived.animSteps.length ) {
+  if (!derived.animSteps.length) {
     return null;
   }
 
-  const frame = getFrame(
-    derived,
-    progression
-  );
+  const frame = getFrame(derived, progression);
 
   // Everything settled (outro, or all windows locked) → the final object.
-  if ( frame.allLocked ) {
+  if (frame.allLocked) {
     return derived.finalSketch;
   }
 
-  if ( !frame.nested ) {
-    frame.nested = reify(
-      derived.finalSketch,
-      "",
-      frame.currentFlat,
-      derived.animatedPrefixes
-    );
+  if (!frame.nested) {
+    frame.nested = reify(derived.finalSketch, "", frame.currentFlat, derived.animatedPrefixes);
   }
 
   return frame.nested;
@@ -345,18 +270,9 @@ export default function getBreakdownSketch(
  * The overlay entry: narration state for the same frame, served from the
  * same caches so the overlay can never drift from what the sketch renders.
  */
-export function getBreakdownState(
-  globalSketch, slideSketch, item, progression
-) {
-  const derived = getDerived(
-    globalSketch,
-    slideSketch,
-    item
-  );
-  const frame = getFrame(
-    derived,
-    progression
-  );
+export function getBreakdownState(globalSketch, slideSketch, item, progression) {
+  const derived = getDerived(globalSketch, slideSketch, item);
+  const frame = getFrame(derived, progression);
 
   return {
     steps: derived.steps,
@@ -366,7 +282,7 @@ export function getBreakdownState(
     finalSketch: derived.finalSketch,
     progress: frame.progress,
     currentFlat: frame.currentFlat,
-    leafT: frame.leafT
+    leafT: frame.leafT,
   };
 }
 
@@ -378,27 +294,21 @@ export function getBreakdownState(
  * caches for the same frame. The slide index comes from the slides module's
  * window bridge to avoid a circular import (slides/index.js imports us).
  */
-export function getBreakdownRuntimeState( item ) {
+export function getBreakdownRuntimeState(item) {
   const store = getSketchOptions() ?? {};
-  const slideCount = Array.isArray( store.slides ) ? store.slides.length : 0;
-  const slideIndex =
-    typeof window !== "undefined" ? window.slides?.index : null;
+  const slideCount = Array.isArray(store.slides) ? store.slides.length : 0;
+  const slideIndex = typeof window !== "undefined" ? window.slides?.index : null;
 
   let slideSketch;
 
-  if ( slideCount > 0 && slideIndex != null ) {
+  if (slideCount > 0 && slideIndex != null) {
     const n = slideCount;
-    const idx = ( ( Math.trunc( Number( slideIndex ) || 0 ) % n ) + n ) % n;
+    const idx = ((Math.trunc(Number(slideIndex) || 0) % n) + n) % n;
 
-    slideSketch = store.slides[ idx ]?.sketch;
+    slideSketch = store.slides[idx]?.sketch;
   }
 
-  return getBreakdownState(
-    store.sketch || {},
-    slideSketch,
-    item,
-    animation.progression
-  );
+  return getBreakdownState(store.sketch || {}, slideSketch, item, animation.progression);
 }
 
 // Test hook: caches are module state; tests reset them between cases.

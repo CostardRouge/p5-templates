@@ -64,23 +64,13 @@ import sketch, {
   pushSurfaceOverride,
   popSurfaceOverride,
   beginSketchCapture,
-  endSketchCapture
+  endSketchCapture,
 } from "./sketch.js";
-import {
-  pushOptionsOverride, popOptionsOverride
-} from "./options.js";
-import {
-  isPlain, withDefaults
-} from "./layerDefaults.js";
-import {
-  getSketchFns, hasSketchFns, rememberSketchFns
-} from "./sketchFnCache.js";
-import {
-  removeGraphics
-} from "./glContext.js";
-import time, {
-  pushPhaseOverride, popPhaseOverride
-} from "./time.js";
+import { pushOptionsOverride, popOptionsOverride } from "./options.js";
+import { isPlain, withDefaults } from "./layerDefaults.js";
+import { getSketchFns, hasSketchFns, rememberSketchFns } from "./sketchFnCache.js";
+import { removeGraphics } from "./glContext.js";
+import time, { pushPhaseOverride, popPhaseOverride } from "./time.js";
 
 // A buffer bigger than this in either axis is refused: an embedded sketch is a
 // layer, and a slider slip on "resolution" should not allocate a 16k texture.
@@ -124,46 +114,37 @@ const defaults = new Map();
 /** sketchPath → the fetch in flight. */
 const defaultsLoading = new Map();
 
-function ensureDefaults( sketchPath ) {
-  if ( defaults.has( sketchPath ) ) {
+function ensureDefaults(sketchPath) {
+  if (defaults.has(sketchPath)) {
     return Promise.resolve();
   }
 
-  let pending = defaultsLoading.get( sketchPath );
+  let pending = defaultsLoading.get(sketchPath);
 
-  if ( !pending ) {
-    const name = sketchPath.split( "/" ).pop();
+  if (!pending) {
+    const name = sketchPath.split("/").pop();
 
     pending = Promise.resolve()
-      .then( () => fetch( `/api/sketches/form/p5/${ encodeURIComponent( name ) }.json` ) )
-      .then( ( response ) => {
-        if ( !response.ok ) {
-          throw new Error( `${ response.status }` );
+      .then(() => fetch(`/api/sketches/form/p5/${encodeURIComponent(name)}.json`))
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`${response.status}`);
         }
 
         return response.json();
-      } )
-      .then( ( body ) => body?.formValues ?? {} )
-      .catch( ( error ) => {
+      })
+      .then((body) => body?.formValues ?? {})
+      .catch((error) => {
         // No defaults is what every layer had before: it runs on its settings alone.
-        console.warn(
-          `[nested-sketch] no defaults for "${ sketchPath }" — the layer runs on its own settings`,
-          error
-        );
+        console.warn(`[nested-sketch] no defaults for "${sketchPath}" — the layer runs on its own settings`, error);
 
         return {};
-      } )
-      .then( ( values ) => {
-        defaults.set(
-          sketchPath,
-          values && typeof values === "object" ? values : {}
-        );
-        defaultsLoading.delete( sketchPath );
-      } );
-    defaultsLoading.set(
-      sketchPath,
-      pending
-    );
+      })
+      .then((values) => {
+        defaults.set(sketchPath, values && typeof values === "object" ? values : {});
+        defaultsLoading.delete(sketchPath);
+      });
+    defaultsLoading.set(sketchPath, pending);
   }
 
   return pending;
@@ -172,32 +153,24 @@ function ensureDefaults( sketchPath ) {
 /** settings object → what the layer reads; rebuilt only when the settings change. */
 const merged = new WeakMap();
 
-function layerSettings(
-  sketchPath, settings
-) {
-  const base = defaults.get( sketchPath );
+function layerSettings(sketchPath, settings) {
+  const base = defaults.get(sketchPath);
 
-  if ( !base || !Object.keys( base ).length ) {
+  if (!base || !Object.keys(base).length) {
     return settings ?? {};
   }
-  if ( !isPlain( settings ) ) {
+  if (!isPlain(settings)) {
     return base;
   }
 
-  let known = merged.get( settings );
+  let known = merged.get(settings);
 
-  if ( !known || known.base !== base ) {
+  if (!known || known.base !== base) {
     known = {
       base,
-      value: withDefaults(
-        base,
-        settings
-      )
+      value: withDefaults(base, settings),
     };
-    merged.set(
-      settings,
-      known
-    );
+    merged.set(settings, known);
   }
 
   return known.value;
@@ -218,63 +191,51 @@ function layerSettings(
  * build ever downlevels async functions to generators, which is what the
  * thenable backstop at the call site is for.
  */
-function isAsyncDraw( drawFn ) {
+function isAsyncDraw(drawFn) {
   return drawFn?.constructor?.name === "AsyncFunction";
 }
 
-const ASYNC_DRAW_REASON =
-  "draws asynchronously (sketch.draw( async … )), which cannot run as a layer";
+const ASYNC_DRAW_REASON = "draws asynchronously (sketch.draw( async … )), which cannot run as a layer";
 
 /**
  * Park a sketch in the failed set so no layer retries it, and say why once.
  * Shares `failed` with a genuine load error: from the renderer's side both mean
  * "this path never produces a buffer".
  */
-function markUnsupported( sketchPath ) {
-  if ( failed.has( sketchPath ) ) {
+function markUnsupported(sketchPath) {
+  if (failed.has(sketchPath)) {
     return;
   }
 
-  failed.set(
-    sketchPath,
-    new Error( ASYNC_DRAW_REASON )
-  );
-  console.warn( `[nested-sketch] "${ sketchPath }" ${ ASYNC_DRAW_REASON }` );
+  failed.set(sketchPath, new Error(ASYNC_DRAW_REASON));
+  console.warn(`[nested-sketch] "${sketchPath}" ${ASYNC_DRAW_REASON}`);
 }
 
 /**
  * Import one sketch module with the registration capture open around it, and
  * remember what it registered.
  */
-async function importCaptured( sketchPath ) {
-  const {
-    loadSketchModule
-  } = await import( "@/generated/sketchModuleRegistry" );
+async function importCaptured(sketchPath) {
+  const { loadSketchModule } = await import("@/generated/sketchModuleRegistry");
 
   // The capture is opened around the import ONLY. It is what keeps the host's
   // own _setupFn/_drawFn intact while the embedded module runs its top level.
   const capture = beginSketchCapture();
 
   try {
-    await loadSketchModule(
-      "p5",
-      sketchPath
-    );
+    await loadSketchModule("p5", sketchPath);
   } finally {
     endSketchCapture();
   }
 
-  rememberSketchFns(
-    sketchPath,
-    capture
-  );
+  rememberSketchFns(sketchPath, capture);
 
-  if ( !hasSketchFns( sketchPath ) ) {
+  if (!hasSketchFns(sketchPath)) {
     // The module resolved but registered nothing. Either it is not a sketch,
     // or it was already imported earlier in this session AND never cached —
     // which the shared cache is there to prevent, so treat it as a real
     // failure rather than silently drawing nothing.
-    throw new Error( `"${ sketchPath }" registered no draw function` );
+    throw new Error(`"${sketchPath}" registered no draw function`);
   }
 }
 
@@ -288,28 +249,22 @@ async function importCaptured( sketchPath ) {
 // the layer that lost the race reported "registered no draw function".
 let loadQueue = Promise.resolve();
 
-function ensureSketchLoaded( sketchPath ) {
-  if ( hasSketchFns( sketchPath ) || loading.has( sketchPath ) || failed.has( sketchPath ) ) {
+function ensureSketchLoaded(sketchPath) {
+  if (hasSketchFns(sketchPath) || loading.has(sketchPath) || failed.has(sketchPath)) {
     return;
   }
 
-  loading.add( sketchPath );
+  loading.add(sketchPath);
 
   loadQueue = loadQueue
-    .then( () => importCaptured( sketchPath ) )
-    .catch( ( error ) => {
-      failed.set(
-        sketchPath,
-        error
-      );
-      console.warn(
-        `[nested-sketch] failed to load "${ sketchPath }"`,
-        error
-      );
-    } )
-    .finally( () => {
-      loading.delete( sketchPath );
-    } );
+    .then(() => importCaptured(sketchPath))
+    .catch((error) => {
+      failed.set(sketchPath, error);
+      console.warn(`[nested-sketch] failed to load "${sketchPath}"`, error);
+    })
+    .finally(() => {
+      loading.delete(sketchPath);
+    });
 }
 
 /**
@@ -319,18 +274,13 @@ function ensureSketchLoaded( sketchPath ) {
  * without this, each scene's first frames are drawn while its module is still
  * on its way, and the capture keeps them blank.
  */
-export function preloadSketches( sketchPaths ) {
-  for ( const sketchPath of sketchPaths ) {
-    ensureSketchLoaded( sketchPath );
+export function preloadSketches(sketchPaths) {
+  for (const sketchPath of sketchPaths) {
+    ensureSketchLoaded(sketchPath);
   }
 
   // …and their defaults, which a scene written by a program does not carry.
-  return Promise.all( [
-    loadQueue,
-    ...[
-      ...sketchPaths
-    ].map( ensureDefaults )
-  ] );
+  return Promise.all([loadQueue, ...[...sketchPaths].map(ensureDefaults)]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -355,7 +305,7 @@ const NOOP = () => {};
 // `createCamera`, which must belong to the buffer's own GL context, and
 // `createCanvas`, which no sketch calls (the runtime does) and which on the
 // host would replace the page's canvas.
-const HOST_METHODS = new Set( [
+const HOST_METHODS = new Set([
   "createGraphics",
   "loadImage",
   "loadFont",
@@ -384,8 +334,8 @@ const HOST_METHODS = new Set( [
   "createColorPicker",
   "select",
   "selectAll",
-  "removeElements"
-] );
+  "removeElements",
+]);
 
 /**
  * What the embedded sketch sees as `p`.
@@ -403,9 +353,7 @@ const HOST_METHODS = new Set( [
  * from a `backgroundColor` option, a hard-coded colour or a palette lookup, and
  * the call is the one place all three meet.
  */
-function makeSurfaceProxy(
-  buffer, host, state
-) {
+function makeSurfaceProxy(buffer, host, state) {
   // Host methods are bound once per proxy, not once per access: a sketch that
   // calls `p.createGraphics` in setup pays nothing either way, but the trap is
   // also on the path of every `p.map()` / `p.sin()` in a hot loop, and a fresh
@@ -416,113 +364,94 @@ function makeSurfaceProxy(
   // goes into the host's element registry (`_elements`) and stays there until
   // removed. A layer rebuilt on every resize would otherwise leave one buffer
   // behind per rebuild; disposeInstance removes what is recorded here.
-  const trackGraphics = ( created ) => {
-    if ( created && typeof created.remove === "function" ) {
-      state.ownedGraphics.push( created );
+  const trackGraphics = (created) => {
+    if (created && typeof created.remove === "function") {
+      state.ownedGraphics.push(created);
     }
 
     return created;
   };
 
-  return new Proxy(
-    buffer,
-    {
-      get(
-        target, prop, receiver
-      ) {
-        if ( prop === "background" && state.suppressBackground ) {
-          return NOOP;
-        }
-
-        if ( prop === "createGraphics" && host ) {
-          let tracked = boundHostMethods.get( prop );
-
-          if ( !tracked ) {
-            tracked = ( ...args ) => trackGraphics( host.createGraphics( ...args ) );
-            boundHostMethods.set(
-              prop,
-              tracked
-            );
-          }
-
-          return tracked;
-        }
-
-        // The size the sketch lays itself out for, which is NOT the buffer's
-        // pixel size: `resolution` renders the same layout into fewer (or more)
-        // pixels, and the draw is pre-scaled by that ratio. Everything a sketch
-        // sizes from — p.width/p.height, sketch.getCanvasCenter(), and
-        // `options.size` through the options override — reads this pair, so a
-        // layer at half resolution is the same composition, not a crop of it.
-        if ( prop === "width" ) {
-          return state.width;
-        }
-
-        if ( prop === "height" ) {
-          return state.height;
-        }
-
-        if ( host && HOST_METHODS.has( prop ) && typeof host[ prop ] === "function" ) {
-          let bound = boundHostMethods.get( prop );
-
-          if ( !bound ) {
-            bound = host[ prop ].bind( host );
-            boundHostMethods.set(
-              prop,
-              bound
-            );
-          }
-
-          return bound;
-        }
-
-        const value = Reflect.get(
-          target,
-          prop,
-          receiver
-        );
-
-        if ( value !== undefined ) {
-          return value;
-        }
-
-        const fallback = host?.[ prop ];
-
-        return typeof fallback === "function"
-          ? fallback.bind( host )
-          : fallback;
-      },
-
-      has(
-        target, prop
-      ) {
-        return prop in target || Boolean( host && prop in host );
+  return new Proxy(buffer, {
+    get(target, prop, receiver) {
+      if (prop === "background" && state.suppressBackground) {
+        return NOOP;
       }
-    }
-  );
+
+      if (prop === "createGraphics" && host) {
+        let tracked = boundHostMethods.get(prop);
+
+        if (!tracked) {
+          tracked = (...args) => trackGraphics(host.createGraphics(...args));
+          boundHostMethods.set(prop, tracked);
+        }
+
+        return tracked;
+      }
+
+      // The size the sketch lays itself out for, which is NOT the buffer's
+      // pixel size: `resolution` renders the same layout into fewer (or more)
+      // pixels, and the draw is pre-scaled by that ratio. Everything a sketch
+      // sizes from — p.width/p.height, sketch.getCanvasCenter(), and
+      // `options.size` through the options override — reads this pair, so a
+      // layer at half resolution is the same composition, not a crop of it.
+      if (prop === "width") {
+        return state.width;
+      }
+
+      if (prop === "height") {
+        return state.height;
+      }
+
+      if (host && HOST_METHODS.has(prop) && typeof host[prop] === "function") {
+        let bound = boundHostMethods.get(prop);
+
+        if (!bound) {
+          bound = host[prop].bind(host);
+          boundHostMethods.set(prop, bound);
+        }
+
+        return bound;
+      }
+
+      const value = Reflect.get(target, prop, receiver);
+
+      if (value !== undefined) {
+        return value;
+      }
+
+      const fallback = host?.[prop];
+
+      return typeof fallback === "function" ? fallback.bind(host) : fallback;
+    },
+
+    has(target, prop) {
+      return prop in target || Boolean(host && prop in host);
+    },
+  });
 }
 
 /* ------------------------------------------------------------------ */
 /*  Instances                                                          */
 /* ------------------------------------------------------------------ */
 
-function disposeInstance( instance ) {
+function disposeInstance(instance) {
   // Everything the embedded sketch allocated through the host, then the layer's
   // own buffer. Both are the host's `_elements` entries and hidden canvases.
-  for ( const owned of instance.state?.ownedGraphics ?? [] ) {
+  for (const owned of instance.state?.ownedGraphics ?? []) {
     try {
-      removeGraphics( owned );
+      removeGraphics(owned);
     } catch {
       // Already gone; nothing to free.
     }
   }
 
-  if ( instance.state ) {
+  if (instance.state) {
     instance.state.ownedGraphics = [];
   }
 
   try {
-    removeGraphics( instance.buffer );
+    removeGraphics(instance.buffer);
   } catch {
     // A buffer whose canvas is already gone is not worth a broken frame.
   }
@@ -533,16 +462,10 @@ function disposeInstance( instance ) {
   instance.frozenItem = null;
 }
 
-function createBuffer(
-  instance, host, width, height, pixelWidth, pixelHeight, type
-) {
-  disposeInstance( instance );
+function createBuffer(instance, host, width, height, pixelWidth, pixelHeight, type) {
+  disposeInstance(instance);
 
-  const buffer = host.createGraphics(
-    pixelWidth,
-    pixelHeight,
-    type === "webgl" ? host.WEBGL : host.P2D
-  );
+  const buffer = host.createGraphics(pixelWidth, pixelHeight, type === "webgl" ? host.WEBGL : host.P2D);
 
   instance.buffer = buffer;
   instance.state = {
@@ -551,13 +474,9 @@ function createBuffer(
     width,
     height,
     // Graphics the sketch created through the proxy, freed with the instance.
-    ownedGraphics: []
+    ownedGraphics: [],
   };
-  instance.proxy = makeSurfaceProxy(
-    buffer,
-    host,
-    instance.state
-  );
+  instance.proxy = makeSurfaceProxy(buffer, host, instance.state);
   instance.width = width;
   instance.height = height;
   instance.pixelWidth = pixelWidth;
@@ -578,25 +497,15 @@ function createBuffer(
  * defaults installs no override at all and reads the host's clock verbatim,
  * including during capture where `time.phase()` climbs past 1 without wrapping.
  */
-export function layerPhase(
-  hostPhase, item
-) {
+export function layerPhase(hostPhase, item) {
   const raw = item?.progression;
-  const offset = Number.isFinite( raw )
-    ? Math.min(
-      1,
-      Math.max(
-        0,
-        raw
-      )
-    )
-    : 0;
+  const offset = Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0;
 
-  if ( item?.play === false ) {
+  if (item?.play === false) {
     return offset;
   }
 
-  if ( offset === 0 || !Number.isFinite( hostPhase ) ) {
+  if (offset === 0 || !Number.isFinite(hostPhase)) {
     return null;
   }
 
@@ -604,7 +513,7 @@ export function layerPhase(
 
   // Wrapped, because an offset layer is a layer running ahead of the page in
   // the SAME loop — `animation.progression` is a 0..1 value everywhere.
-  return phase - Math.floor( phase );
+  return phase - Math.floor(phase);
 }
 
 /**
@@ -613,60 +522,46 @@ export function layerPhase(
  * a leaked override would send the HOST's remaining draw into the buffer, which
  * reads as the page silently going blank.
  */
-function runEmbedded(
-  instance, item, fn
-) {
-  const previousPhase = pushPhaseOverride( layerPhase(
-    time.phase(),
-    item
-  ) );
-  const previousSurface = pushSurfaceOverride( instance.proxy );
-  const previousOptions = pushOptionsOverride( {
-    sketch: layerSettings(
-      instance.sketchPath,
-      item.settings
-    ),
+function runEmbedded(instance, item, fn) {
+  const previousPhase = pushPhaseOverride(layerPhase(time.phase(), item));
+  const previousSurface = pushSurfaceOverride(instance.proxy);
+  const previousOptions = pushOptionsOverride({
+    sketch: layerSettings(instance.sketchPath, item.settings),
     size: {
       width: instance.width,
-      height: instance.height
-    }
-  } );
+      height: instance.height,
+    },
+  });
 
   try {
     return fn();
   } finally {
-    popOptionsOverride( previousOptions );
-    popSurfaceOverride( previousSurface );
-    popPhaseOverride( previousPhase );
+    popOptionsOverride(previousOptions);
+    popSurfaceOverride(previousSurface);
+    popPhaseOverride(previousPhase);
   }
 }
 
-function runSetup(
-  instance, item, fns
-) {
+function runSetup(instance, item, fns) {
   instance.settingUp = true;
 
-  const startSetup = () => Promise.resolve( fns.setupFn?.( {
-    center: sketch.getCanvasCenter(),
-    canvas: instance.buffer,
-    p: instance.proxy
-  } ) );
+  const startSetup = () =>
+    Promise.resolve(
+      fns.setupFn?.({
+        center: sketch.getCanvasCenter(),
+        canvas: instance.buffer,
+        p: instance.proxy,
+      }),
+    );
 
   let pending;
 
   try {
-    pending = runEmbedded(
-      instance,
-      item,
-      startSetup
-    );
-  } catch( error ) {
+    pending = runEmbedded(instance, item, startSetup);
+  } catch (error) {
     instance.settingUp = false;
     instance.error = error;
-    console.warn(
-      `[nested-sketch] setup failed for "${ instance.sketchPath }"`,
-      error
-    );
+    console.warn(`[nested-sketch] setup failed for "${instance.sketchPath}"`, error);
     return;
   }
 
@@ -684,14 +579,11 @@ function runSetup(
       instance.settingUp = false;
       instance.ready = true;
     },
-    ( error ) => {
+    (error) => {
       instance.settingUp = false;
       instance.error = error;
-      console.warn(
-        `[nested-sketch] setup failed for "${ instance.sketchPath }"`,
-        error
-      );
-    }
+      console.warn(`[nested-sketch] setup failed for "${instance.sketchPath}"`, error);
+    },
   );
 }
 
@@ -706,29 +598,22 @@ function runSetup(
  * happened to be managing at the time — which is what keeps a slow layer a
  * design decision rather than a rendering artefact.
  */
-export function redrawStep(
-  loopSeconds, framerate
-) {
-  if ( !( framerate > 0 ) || !Number.isFinite( loopSeconds ) ) {
+export function redrawStep(loopSeconds, framerate) {
+  if (!(framerate > 0) || !Number.isFinite(loopSeconds)) {
     return null;
   }
 
-  return Math.floor( loopSeconds * framerate );
+  return Math.floor(loopSeconds * framerate);
 }
 
-function isRedrawDue(
-  instance, framerate
-) {
-  const step = redrawStep(
-    time.drawSeconds(),
-    framerate
-  );
+function isRedrawDue(instance, framerate) {
+  const step = redrawStep(time.drawSeconds(), framerate);
 
-  if ( step === null ) {
+  if (step === null) {
     return true;
   }
 
-  if ( step === instance.lastStep ) {
+  if (step === instance.lastStep) {
     return false;
   }
 
@@ -750,20 +635,12 @@ function isRedrawDue(
  * rather than handing the sketch a smaller canvas and cropping the ones that
  * draw at absolute sizes.
  */
-export function bufferPixels(
-  width, height, resolution
-) {
-  const density = Number.isFinite( resolution ) && resolution > 0 ? resolution : 1;
+export function bufferPixels(width, height, resolution) {
+  const density = Number.isFinite(resolution) && resolution > 0 ? resolution : 1;
 
   return {
-    pixelWidth: Math.max(
-      1,
-      Math.round( width * density )
-    ),
-    pixelHeight: Math.max(
-      1,
-      Math.round( height * density )
-    )
+    pixelWidth: Math.max(1, Math.round(width * density)),
+    pixelHeight: Math.max(1, Math.round(height * density)),
   };
 }
 
@@ -779,41 +656,33 @@ export function bufferPixels(
  * `key` addresses the layer the way the item-bounds registry does
  * ("<scope>:<index>"), so each layer keeps its own buffer and its own setup.
  */
-export function renderNestedSketchLayer(
-  key, item, width, height, resolution = 1
-) {
+export function renderNestedSketchLayer(key, item, width, height, resolution = 1) {
   const host = getHostP5();
   const sketchPath = item?.sketch;
 
-  if ( !host || !sketchPath || width < 1 || height < 1 ) {
+  if (!host || !sketchPath || width < 1 || height < 1) {
     return null;
   }
 
-  const {
-    pixelWidth, pixelHeight
-  } = bufferPixels(
-    width,
-    height,
-    resolution
-  );
+  const { pixelWidth, pixelHeight } = bufferPixels(width, height, resolution);
 
   // The cap is on what is actually allocated, so a supersampled layer is
   // refused on its texture size rather than on its layout.
-  if ( pixelWidth > MAX_BUFFER_SIDE || pixelHeight > MAX_BUFFER_SIDE ) {
+  if (pixelWidth > MAX_BUFFER_SIDE || pixelHeight > MAX_BUFFER_SIDE) {
     return null;
   }
 
   // Embedding an embedded sketch would recurse forever on a self-referencing
   // layer, and there is no composition worth that risk.
-  if ( getSurfaceOverride() ) {
+  if (getSurfaceOverride()) {
     return null;
   }
 
   registerDisposer();
 
-  let instance = instances.get( key );
+  let instance = instances.get(key);
 
-  if ( !instance ) {
+  if (!instance) {
     instance = {
       key,
       sketchPath: null,
@@ -829,45 +698,42 @@ export function renderNestedSketchLayer(
       settingUp: false,
       lastStep: null,
       frozenItem: null,
-      error: null
+      error: null,
     };
-    instances.set(
-      key,
-      instance
-    );
+    instances.set(key, instance);
   }
 
   const frame = host.frameCount ?? 0;
 
   instance.lastSeenFrame = frame;
 
-  if ( frame !== lastSweepFrame ) {
+  if (frame !== lastSweepFrame) {
     lastSweepFrame = frame;
-    sweepNestedSketches( frame );
+    sweepNestedSketches(frame);
   }
 
-  if ( failed.has( sketchPath ) ) {
+  if (failed.has(sketchPath)) {
     return null;
   }
 
-  if ( !hasSketchFns( sketchPath ) ) {
-    ensureSketchLoaded( sketchPath );
-    void ensureDefaults( sketchPath );
+  if (!hasSketchFns(sketchPath)) {
+    ensureSketchLoaded(sketchPath);
+    void ensureDefaults(sketchPath);
     return null;
   }
   // Its defaults first: a layer set up without them lays itself out on nothing.
-  if ( !defaults.has( sketchPath ) ) {
-    void ensureDefaults( sketchPath );
+  if (!defaults.has(sketchPath)) {
+    void ensureDefaults(sketchPath);
     return null;
   }
 
-  const fns = getSketchFns( sketchPath );
+  const fns = getSketchFns(sketchPath);
 
   // Refused before the buffer is even allocated, and remembered as a load
   // failure so the layer is inert rather than half-drawn — see the header on
   // async draws.
-  if ( isAsyncDraw( fns.drawFn ) ) {
-    markUnsupported( sketchPath );
+  if (isAsyncDraw(fns.drawFn)) {
+    markUnsupported(sketchPath);
     return null;
   }
 
@@ -886,32 +752,20 @@ export function renderNestedSketchLayer(
   ) {
     instance.sketchPath = sketchPath;
     instance.error = null;
-    createBuffer(
-      instance,
-      host,
-      width,
-      height,
-      pixelWidth,
-      pixelHeight,
-      type
-    );
+    createBuffer(instance, host, width, height, pixelWidth, pixelHeight, type);
   }
 
-  if ( !instance.buffer ) {
+  if (!instance.buffer) {
     return null;
   }
 
-  if ( instance.error ) {
+  if (instance.error) {
     return null;
   }
 
-  if ( !instance.ready ) {
-    if ( !instance.settingUp ) {
-      runSetup(
-        instance,
-        item,
-        fns
-      );
+  if (!instance.ready) {
+    if (!instance.settingUp) {
+      runSetup(instance, item, fns);
     }
 
     return null;
@@ -919,7 +773,7 @@ export function renderNestedSketchLayer(
 
   const frozen = item.play === false;
 
-  if ( frozen ) {
+  if (frozen) {
     // A frozen layer is redrawn only when what it should be holding changes.
     // Identity is the whole test: the option store merges in place but treats
     // arrays as leaf values (`mergeChangedInPlace` / `valuesEqual` in
@@ -929,13 +783,10 @@ export function renderNestedSketchLayer(
     // A cheaper signal than a per-frame deep compare, and a stricter one than a
     // frozen clock: not redrawing is what also stops a sketch that animates
     // from random() or frameCount rather than from the loop phase.
-    if ( instance.frozenItem === item ) {
+    if (instance.frozenItem === item) {
       return instance.buffer;
     }
-  } else if ( !isRedrawDue(
-    instance,
-    item.framerate
-  ) ) {
+  } else if (!isRedrawDue(instance, item.framerate)) {
     // Not due: hand back what the last redraw left. That stale buffer IS the
     // effect — it is what makes a low layer frame rate read as stop-motion
     // rather than as a stutter.
@@ -952,7 +803,7 @@ export function renderNestedSketchLayer(
     // frame would walk off its own buffer within seconds.
     buffer.reset();
 
-    if ( item.clearEachFrame !== false ) {
+    if (item.clearEachFrame !== false) {
       buffer.clear();
     }
 
@@ -964,22 +815,12 @@ export function renderNestedSketchLayer(
     // — has to know the two differ. (WEBGL scales about the buffer's centre,
     // P2D about its top-left; both are that renderer's own origin, so the
     // mapping is the same either way.)
-    if ( instance.pixelWidth !== instance.width || instance.pixelHeight !== instance.height ) {
-      buffer.scale(
-        instance.pixelWidth / instance.width,
-        instance.pixelHeight / instance.height
-      );
+    if (instance.pixelWidth !== instance.width || instance.pixelHeight !== instance.height) {
+      buffer.scale(instance.pixelWidth / instance.width, instance.pixelHeight / instance.height);
     }
 
-    const result = runEmbedded(
-      instance,
-      item,
-      () => fns.drawFn?.(
-        time.drawSeconds(),
-        sketch.getCanvasCenter(),
-        sketch.favoriteColors.purple,
-        instance.proxy
-      )
+    const result = runEmbedded(instance, item, () =>
+      fns.drawFn?.(time.drawSeconds(), sketch.getCanvasCenter(), sketch.favoriteColors.purple, instance.proxy),
     );
 
     buffer.pop();
@@ -990,21 +831,18 @@ export function renderNestedSketchLayer(
     // rejection is caught here rather than surfacing as an unhandled error
     // (which is how this arrives: a runtime overlay pointing at a line deep
     // inside the embedded sketch, with no hint that a layer is involved).
-    if ( typeof result?.then === "function" ) {
-      result.catch( () => {} );
-      markUnsupported( instance.sketchPath );
+    if (typeof result?.then === "function") {
+      result.catch(() => {});
+      markUnsupported(instance.sketchPath);
       return null;
     }
 
     // Remembered only on a frame that actually completed, so a layer frozen
     // while its draw threw is retried rather than holding a half-frame forever.
     instance.frozenItem = frozen ? item : null;
-  } catch( error ) {
+  } catch (error) {
     instance.error = error;
-    console.warn(
-      `[nested-sketch] draw failed for "${ instance.sketchPath }"`,
-      error
-    );
+    console.warn(`[nested-sketch] draw failed for "${instance.sketchPath}"`, error);
     return null;
   }
 
@@ -1017,20 +855,18 @@ export function renderNestedSketchLayer(
  * removed layer is not something to leave to the GC, and every buffer also
  * holds a (hidden) canvas element in the document.
  */
-export function sweepNestedSketches( frame = getHostP5()?.frameCount ?? 0 ) {
-  instances.forEach( (
-    instance, key
-  ) => {
-    if ( frame - ( instance.lastSeenFrame ?? 0 ) > IDLE_FRAMES_BEFORE_DISPOSE ) {
-      disposeInstance( instance );
-      instances.delete( key );
+export function sweepNestedSketches(frame = getHostP5()?.frameCount ?? 0) {
+  instances.forEach((instance, key) => {
+    if (frame - (instance.lastSeenFrame ?? 0) > IDLE_FRAMES_BEFORE_DISPOSE) {
+      disposeInstance(instance);
+      instances.delete(key);
     }
-  } );
+  });
 }
 
 /** Drop every embedded sketch. Called from sketch.reset(), between sketches. */
 export function disposeNestedSketches() {
-  instances.forEach( disposeInstance );
+  instances.forEach(disposeInstance);
   instances.clear();
   failed.clear();
   lastSweepFrame = -1;
@@ -1045,7 +881,7 @@ export function disposeNestedSketches() {
 // here), so `sketch` is still undefined while this module body runs. There is
 // nothing to dispose before the first layer renders anyway.
 function registerDisposer() {
-  if ( sketch && !sketch.disposeNestedSketches ) {
+  if (sketch && !sketch.disposeNestedSketches) {
     sketch.disposeNestedSketches = disposeNestedSketches;
   }
 }

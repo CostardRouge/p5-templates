@@ -1,6 +1,4 @@
-import type {
-  CaptureSource
-} from "./types";
+import type { CaptureSource } from "./types";
 
 /**
  * Default `CaptureSource` for engines that render straight into a live
@@ -11,12 +9,12 @@ import type {
  * Dimensions are read lazily from the canvas so a mid-init resize is
  * reflected the first time the recorder asks.
  */
-export function createCanvasCaptureSource( getCanvas: () => HTMLCanvasElement | null ): CaptureSource {
+export function createCanvasCaptureSource(getCanvas: () => HTMLCanvasElement | null): CaptureSource {
   const requireCanvas = (): HTMLCanvasElement => {
     const canvas = getCanvas();
 
-    if ( !canvas ) {
-      throw new Error( "CaptureSource: no canvas available." );
+    if (!canvas) {
+      throw new Error("CaptureSource: no canvas available.");
     }
 
     return canvas;
@@ -30,8 +28,8 @@ export function createCanvasCaptureSource( getCanvas: () => HTMLCanvasElement | 
       return getCanvas()?.height ?? 0;
     },
     getStreamCanvas: () => getCanvas(),
-    readFrame: async() => requireCanvas(),
+    readFrame: async () => requireCanvas(),
     beginRealtime: () => undefined,
-    endRealtime: () => undefined
+    endRealtime: () => undefined,
   };
 }

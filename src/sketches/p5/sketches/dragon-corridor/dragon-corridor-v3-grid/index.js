@@ -1,25 +1,13 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import audio from "@/p5/utils/audio.js";
 import probe from "@/p5/utils/probe.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  backgroundUniforms,
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
-import {
-  BACKGROUND_GLSL
-} from "@/p5/utils/backgroundGlsl.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { backgroundUniforms, paintBackground, resolveBackground } from "@/p5/utils/background.js";
+import { BACKGROUND_GLSL } from "@/p5/utils/backgroundGlsl.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // dragon-corridor v3 — "whack-a-dragon". The corridor is gone: the same
@@ -82,17 +70,17 @@ const MAX_DIST = 40.0; // ray cutoff / far plane
 const SP = 1.0; // hole grid spacing (world units)
 
 const FRAGMENT = `
-  const float SURF_EPS = ${ SURF_EPS.toFixed( 4 ) };
-  const float MAX_DIST = ${ MAX_DIST.toFixed( 4 ) };
-  const float SP       = ${ SP.toFixed( 4 ) };
+  const float SURF_EPS = ${SURF_EPS.toFixed(4)};
+  const float MAX_DIST = ${MAX_DIST.toFixed(4)};
+  const float SP       = ${SP.toFixed(4)};
 
   // ── Path / sequence ──
   uniform float uSeqLen;      // K = crossings per loop (even)
   uniform float uHead;        // head parameter, in crossings
   uniform float uBodyLen;     // body length, in crossings (< K − 1)
-  uniform vec4  uArcP[${ MAX_SEQ }]; // xy = start hole, zw = end hole (plate xz)
-  uniform vec4  uArcM[${ MAX_SEQ }]; // xy / zw = Hermite tangents (pre-scaled by flow)
-  uniform vec4  uArcE[${ MAX_SEQ }]; // x = signed arc height, y = hole hue tag
+  uniform vec4  uArcP[${MAX_SEQ}]; // xy = start hole, zw = end hole (plate xz)
+  uniform vec4  uArcM[${MAX_SEQ}]; // xy / zw = Hermite tangents (pre-scaled by flow)
+  uniform vec4  uArcE[${MAX_SEQ}]; // x = signed arc height, y = hole hue tag
 
   // ── Path shaping ──
   uniform float uHes;         // apex dwell on airborne arcs (0 = uniform glide)
@@ -168,7 +156,7 @@ const FRAGMENT = `
   uniform float uRimStrength;
 
   uniform float uFogDensity;
-  ${ BACKGROUND_GLSL }
+  ${BACKGROUND_GLSL}
 
   // The background behind this pixel, set at the top of main(): a ray that
   // misses and the fog both fade into it, so a gradient reaches them too.
@@ -177,7 +165,7 @@ const FRAGMENT = `
   uniform vec3  uBoundMax;
 
   // Oil-slick / thin-film iridescence — identical palette to v1/v2.
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Arc clock warp: monotone cubic that is FAST at both crossings and SLOW at
   // the apex — the head pops out, hangs there, then dives. k = 0 is linear.
@@ -257,7 +245,7 @@ const FRAGMENT = `
     float kLast = floor(uHead) + 0.5;
     float best = 1e9;
 
-    for (int i = 0; i < ${ MAX_SEQ }; i++) {
+    for (int i = 0; i < ${MAX_SEQ}; i++) {
       if (float(i) >= uSeqLen) { break; }
 
       float k = float(i) + uSeqLen * ceil((kStart - float(i)) / uSeqLen);
@@ -284,8 +272,8 @@ const FRAGMENT = `
       vec3 prev = arcPoint(k, u0, P, M, E);
       float rPrev = bodyRadiusAt(uHead - (k + u0));
 
-      for (int m = 1; m <= ${ ARC_SAMPLES }; m++) {
-        float un = mix(u0, u1, float(m) / ${ ARC_SAMPLES.toFixed( 1 ) });
+      for (int m = 1; m <= ${ARC_SAMPLES}; m++) {
+        float un = mix(u0, u1, float(m) / ${ARC_SAMPLES.toFixed(1)});
         vec3 cur = arcPoint(k, un, P, M, E);
         float rCur = bodyRadiusAt(uHead - (k + un));
 
@@ -307,7 +295,7 @@ const FRAGMENT = `
     float best = 1e9;
     float sBest = uHead;
 
-    for (int i = 0; i < ${ MAX_SEQ }; i++) {
+    for (int i = 0; i < ${MAX_SEQ}; i++) {
       if (float(i) >= uSeqLen) { break; }
 
       float k = float(i) + uSeqLen * ceil((kStart - float(i)) / uSeqLen);
@@ -335,8 +323,8 @@ const FRAGMENT = `
       vec3 prev = arcPoint(k, u0, P, M, E);
       float rPrev = bodyRadiusAt(uHead - (k + u0));
 
-      for (int m = 1; m <= ${ ARC_SAMPLES }; m++) {
-        float un = mix(u0, u1, float(m) / ${ ARC_SAMPLES.toFixed( 1 ) });
+      for (int m = 1; m <= ${ARC_SAMPLES}; m++) {
+        float un = mix(u0, u1, float(m) / ${ARC_SAMPLES.toFixed(1)});
         vec3 cur = arcPoint(k, un, P, M, E);
         float rCur = bodyRadiusAt(uHead - (k + un));
 
@@ -369,7 +357,7 @@ const FRAGMENT = `
     vec4 M = vec4(0.0);
     vec4 E = vec4(0.0);
 
-    for (int i = 0; i < ${ MAX_SEQ }; i++) {
+    for (int i = 0; i < ${MAX_SEQ}; i++) {
       if (abs(float(i) - ki) < 0.5) {
         P = uArcP[i];
         M = uArcM[i];
@@ -486,7 +474,7 @@ const FRAGMENT = `
     float tEnd = min(tExit + 0.05, MAX_DIST);
     bool hit = false;
 
-    for (int i = 0; i < ${ MAX_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_STEPS}; i++) {
       vec3 pos = ro + rd * t;
       float d = mapDragon(pos);
 
@@ -621,7 +609,7 @@ const FRAGMENT = `
   }
 `;
 
-const scene = createNoiseFieldRenderer( FRAGMENT );
+const scene = createNoiseFieldRenderer(FRAGMENT);
 
 // ── CPU side ─────────────────────────────────────────────────────────────────
 // The cameras and the sound need the exact path the shader renders, so the
@@ -630,13 +618,10 @@ const scene = createNoiseFieldRenderer( FRAGMENT );
 
 // Deterministic xorshift32 — identical sequences on every platform, so the
 // recorded video always matches the preview.
-function makeRng( seed ) {
-  let s = ( Math.imul(
-    seed + 1,
-    2654435761
-  ) ^ 0x9e3779b9 ) >>> 0;
+function makeRng(seed) {
+  let s = (Math.imul(seed + 1, 2654435761) ^ 0x9e3779b9) >>> 0;
 
-  if ( s === 0 ) {
+  if (s === 0) {
     s = 1;
   }
 
@@ -655,75 +640,54 @@ function makeRng( seed ) {
 // loop's visiting order. All K holes are DISTINCT, which is the whole
 // self-collision guarantee: the body (shorter than the loop) can never occupy
 // the same hole twice at once.
-function buildArcs( {
-  cols,
-  rows,
-  crossings,
-  seed,
-  flow,
-  apexHeight,
-  diveDepth,
-  arcJitter
-} ) {
+function buildArcs({ cols, rows, crossings, seed, flow, apexHeight, diveDepth, arcJitter }) {
   const total = cols * rows;
   const order = [];
-  const rng = makeRng( seed );
+  const rng = makeRng(seed);
 
-  for ( let i = 0; i < total; i++ ) {
-    order.push( i );
+  for (let i = 0; i < total; i++) {
+    order.push(i);
   }
 
-  for ( let i = total - 1; i > 0; i-- ) {
-    const j = Math.floor( rng() * ( i + 1 ) );
-    const tmp = order[ i ];
+  for (let i = total - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = order[i];
 
-    order[ i ] = order[ j ];
-    order[ j ] = tmp;
+    order[i] = order[j];
+    order[j] = tmp;
   }
 
   const holes = [];
 
-  for ( let k = 0; k < crossings; k++ ) {
-    const idx = order[ k ];
+  for (let k = 0; k < crossings; k++) {
+    const idx = order[k];
 
-    holes.push( {
+    holes.push({
       idx,
-      x: ( ( idx % cols ) - ( cols - 1 ) / 2 ) * SP,
-      z: ( Math.floor( idx / cols ) - ( rows - 1 ) / 2 ) * SP
-    } );
+      x: ((idx % cols) - (cols - 1) / 2) * SP,
+      z: (Math.floor(idx / cols) - (rows - 1) / 2) * SP,
+    });
   }
 
   const arcs = [];
 
-  for ( let k = 0; k < crossings; k++ ) {
-    const prev = holes[ ( k - 1 + crossings ) % crossings ];
-    const a = holes[ k ];
-    const b = holes[ ( k + 1 ) % crossings ];
-    const next = holes[ ( k + 2 ) % crossings ];
+  for (let k = 0; k < crossings; k++) {
+    const prev = holes[(k - 1 + crossings) % crossings];
+    const a = holes[k];
+    const b = holes[(k + 1) % crossings];
+    const next = holes[(k + 2) % crossings];
     const above = k % 2 === 0;
-    const jitter = 1 + arcJitter * ( rng() - 0.5 );
+    const jitter = 1 + arcJitter * (rng() - 0.5);
 
-    arcs.push( {
-      p0: [
-        a.x,
-        a.z
-      ],
-      p1: [
-        b.x,
-        b.z
-      ],
-      m0: [
-        0.5 * flow * ( b.x - prev.x ),
-        0.5 * flow * ( b.z - prev.z )
-      ],
-      m1: [
-        0.5 * flow * ( next.x - a.x ),
-        0.5 * flow * ( next.z - a.z )
-      ],
+    arcs.push({
+      p0: [a.x, a.z],
+      p1: [b.x, b.z],
+      m0: [0.5 * flow * (b.x - prev.x), 0.5 * flow * (b.z - prev.z)],
+      m1: [0.5 * flow * (next.x - a.x), 0.5 * flow * (next.z - a.z)],
       amp: above ? apexHeight * jitter : -diveDepth * jitter,
       tag: a.idx / total,
-      hole: a
-    } );
+      hole: a,
+    });
   }
 
   return arcs;
@@ -735,12 +699,9 @@ let lastCrossU = null;
 // Index of the last fired hum grain (see v2 — a seamless drone bed).
 let lastGrainIndex = null;
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const grid = o.grid ?? {};
@@ -753,19 +714,12 @@ sketch.draw( () => {
   const sound = o.sound ?? {};
 
   p.clear();
-  const background = resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        6,
-        8,
-        16
-      ],
-      palette: o.colors?.palette
-    }
-  );
+  const background = resolveBackground(o.backgroundColor, {
+    fallback: [6, 8, 16],
+    palette: o.colors?.palette,
+  });
 
-  paintBackground( background );
+  paintBackground(background);
 
   const timeScale = o.timeScale ?? 1;
   const t = animation.angle;
@@ -773,100 +727,47 @@ sketch.draw( () => {
   // ── Grid & loop-exact clock ────────────────────────────────────────────────
   // K crossings per loop, forced even so the up/down parity closes, and capped
   // by the number of holes so every crossing in a loop uses a distinct hole.
-  const cols = Math.min(
-    6,
-    Math.max(
-      2,
-      Math.round( grid.cols ?? 4 )
-    )
-  );
-  const rows = Math.min(
-    6,
-    Math.max(
-      2,
-      Math.round( grid.rows ?? 4 )
-    )
-  );
+  const cols = Math.min(6, Math.max(2, Math.round(grid.cols ?? 4)));
+  const rows = Math.min(6, Math.max(2, Math.round(grid.rows ?? 4)));
   const total = cols * rows;
 
-  let crossings = Math.min(
-    Math.round( grid.divesPerLoop ?? 12 ),
-    total,
-    MAX_SEQ
-  );
+  let crossings = Math.min(Math.round(grid.divesPerLoop ?? 12), total, MAX_SEQ);
 
   crossings -= crossings % 2;
-  crossings = Math.max(
-    crossings,
-    2
-  );
+  crossings = Math.max(crossings, 2);
 
   // The head parameter, in crossings: the one number the whole loop hangs on.
   // Exposed as probes — the HUD can read them, the inspector lists them.
-  const f = probe(
-    "head",
-    animation.progression * crossings,
-    {
-      label: "Head",
-      min: 0,
-      max: crossings,
-      decimals: 2
-    }
-  );
+  const f = probe("head", animation.progression * crossings, {
+    label: "Head",
+    min: 0,
+    max: crossings,
+    decimals: 2,
+  });
 
-  probe(
-    "crossings",
-    crossings,
-    {
-      label: "Crossings / loop"
-    }
-  );
-  probe(
-    "arc.t",
-    f - Math.floor( f ),
-    {
-      label: "Arc phase",
-      min: 0,
-      max: 1,
-      decimals: 3
-    }
-  );
+  probe("crossings", crossings, {
+    label: "Crossings / loop",
+  });
+  probe("arc.t", f - Math.floor(f), {
+    label: "Arc phase",
+    min: 0,
+    max: 1,
+    decimals: 3,
+  });
   // Even crossings arc through the air, odd ones swim under the plate.
-  probe(
-    "submerged",
-    Math.floor( f ) % 2 === 1,
-    {
-      label: "Submerged"
-    }
-  );
+  probe("submerged", Math.floor(f) % 2 === 1, {
+    label: "Submerged",
+  });
 
   // ── Behaviour ──────────────────────────────────────────────────────────────
-  const flow = Math.min(
-    Math.max(
-      motion.flow ?? 0.35,
-      0
-    ),
-    1
-  );
-  const hesitation = Math.min(
-    Math.max(
-      motion.hesitation ?? 0.55,
-      0
-    ),
-    1
-  );
+  const flow = Math.min(Math.max(motion.flow ?? 0.35, 0), 1);
+  const hesitation = Math.min(Math.max(motion.hesitation ?? 0.55, 0), 1);
   const apexHeight = motion.apexHeight ?? 0.85;
   const diveDepth = motion.diveDepth ?? 0.75;
-  const arcJitter = Math.min(
-    Math.max(
-      motion.arcJitter ?? 0.5,
-      0
-    ),
-    1
-  );
+  const arcJitter = Math.min(Math.max(motion.arcJitter ?? 0.5, 0), 1);
 
-  const seed = Math.round( grid.seed ?? 7 );
-  const arcs = buildArcs( {
+  const seed = Math.round(grid.seed ?? 7);
+  const arcs = buildArcs({
     cols,
     rows,
     crossings,
@@ -874,133 +775,76 @@ sketch.draw( () => {
     flow,
     apexHeight,
     diveDepth,
-    arcJitter
-  } );
+    arcJitter,
+  });
 
   // ── Body ───────────────────────────────────────────────────────────────────
   // The body must stay shorter than the loop (self-collision guarantee) and
   // thinner than the passages it threads.
   const holeRadius = grid.holeRadius ?? 0.34;
-  const bodyLen = Math.min(
-    Math.max(
-      dragon.bodyLength ?? 4,
-      0.5
-    ),
-    crossings - 1.2
-  );
-  const bodyRadius = Math.max(
-    Math.min(
-      dragon.bodyRadius ?? 0.14,
-      holeRadius * 0.9 - 0.02
-    ),
-    0.03
-  );
+  const bodyLen = Math.min(Math.max(dragon.bodyLength ?? 4, 0.5), crossings - 1.2);
+  const bodyRadius = Math.max(Math.min(dragon.bodyRadius ?? 0.14, holeRadius * 0.9 - 0.02), 0.03);
   const headBulge = dragon.headBulge ?? 0.35;
   const headLen = dragon.headLength ?? 0.6;
-  const tailLen = Math.min(
-    dragon.tailLength ?? 1.6,
-    bodyLen
-  );
+  const tailLen = Math.min(dragon.tailLength ?? 1.6, bodyLen);
   const radiusPulse = dragon.radiusPulse ?? 0.18;
 
-  const pulseWavesInt = Math.max(
-    1,
-    Math.round( dragon.pulseWaves ?? 5 )
-  );
-  const pulseFreq = ( p.TAU * pulseWavesInt ) / bodyLen;
-  const pulseTravelInt = Math.round( ( dragon.pulseTravel ?? -4 ) * timeScale );
+  const pulseWavesInt = Math.max(1, Math.round(dragon.pulseWaves ?? 5));
+  const pulseFreq = (p.TAU * pulseWavesInt) / bodyLen;
+  const pulseTravelInt = Math.round((dragon.pulseTravel ?? -4) * timeScale);
 
-  const swimWavesInt = Math.max(
-    1,
-    Math.round( motion.swimWaves ?? 3 )
-  );
-  const swimFreq = ( p.TAU * swimWavesInt ) / bodyLen;
-  const swimCycles = Math.round( ( motion.swimSpeed ?? 2 ) * timeScale );
+  const swimWavesInt = Math.max(1, Math.round(motion.swimWaves ?? 3));
+  const swimFreq = (p.TAU * swimWavesInt) / bodyLen;
+  const swimCycles = Math.round((motion.swimSpeed ?? 2) * timeScale);
   const swimT = t * swimCycles;
   const swimAmpX = motion.swimX ?? 0.05;
   const swimAmpZ = motion.swimZ ?? 0.05;
   const swimPhase = motion.swimPhase ?? 1.6;
-  const swimDip = Math.min(
-    Math.max(
-      motion.swimDip ?? 0.85,
-      0
-    ),
-    1
-  );
+  const swimDip = Math.min(Math.max(motion.swimDip ?? 0.85, 0), 1);
 
-  const stripes = Math.round( dragon.stripes ?? 5 );
+  const stripes = Math.round(dragon.stripes ?? 5);
   const stripeDepth = dragon.stripeDepth ?? 0.35;
-  const twist = ( p.TAU * ( dragon.twist ?? 3 ) ) / bodyLen;
-  const spinTurns = Math.round( ( dragon.spin ?? -2 ) * timeScale );
+  const twist = (p.TAU * (dragon.twist ?? 3)) / bodyLen;
+  const spinTurns = Math.round((dragon.spin ?? -2) * timeScale);
 
   // ── March safety ───────────────────────────────────────────────────────────
   // Bound inflation: the Hermite can overshoot the hole-to-hole chord by at
   // most (4/27)·(|m0|+|m1|), plus the swim sway and the fattest body radius.
   let maxTangent = 0;
 
-  for ( const arc of arcs ) {
-    maxTangent = Math.max(
-      maxTangent,
-      Math.hypot(
-        arc.m0[ 0 ],
-        arc.m0[ 1 ]
-      ),
-      Math.hypot(
-        arc.m1[ 0 ],
-        arc.m1[ 1 ]
-      )
-    );
+  for (const arc of arcs) {
+    maxTangent = Math.max(maxTangent, Math.hypot(arc.m0[0], arc.m0[1]), Math.hypot(arc.m1[0], arc.m1[1]));
   }
 
-  const swimLen = Math.hypot(
-    swimAmpX,
-    swimAmpZ
-  );
-  const maxR = bodyRadius * ( 1 + headBulge ) * ( 1 + radiusPulse );
-  const overshoot = ( 8 / 27 ) * maxTangent;
+  const swimLen = Math.hypot(swimAmpX, swimAmpZ);
+  const maxR = bodyRadius * (1 + headBulge) * (1 + radiusPulse);
+  const overshoot = (8 / 27) * maxTangent;
   const boundPad = maxR + overshoot + swimLen + 0.05;
 
   // Lipschitz divisor: the tapered-capsule approximation plus the pulse, head
   // swell and tail taper slopes along the body.
-  const lipschitz = 1.3 + bodyRadius * (
-    radiusPulse * pulseFreq
-    + headBulge / Math.max(
-      headLen,
-      0.1
-    )
-    + 1 / Math.max(
-      tailLen,
-      0.3
-    )
-  );
+  const lipschitz =
+    1.3 + bodyRadius * (radiusPulse * pulseFreq + headBulge / Math.max(headLen, 0.1) + 1 / Math.max(tailLen, 0.3));
 
   // Dragon bounding box for the march early-out.
-  const holeReachX = ( ( cols - 1 ) / 2 ) * SP;
-  const holeReachZ = ( ( rows - 1 ) / 2 ) * SP;
+  const holeReachX = ((cols - 1) / 2) * SP;
+  const holeReachZ = ((rows - 1) / 2) * SP;
   const reachPad = overshoot + swimLen + maxR + 0.1;
-  const maxAmp = Math.max(
-    apexHeight,
-    diveDepth
-  ) * ( 1 + arcJitter * 0.55 );
+  const maxAmp = Math.max(apexHeight, diveDepth) * (1 + arcJitter * 0.55);
 
   // ── CPU path mirror (drives the cameras and the sound) ────────────────────
-  const warpApex = (
-    u, k
-  ) => {
+  const warpApex = (u, k) => {
     const x = 2 * u - 1;
     const a = 1 - k;
 
-    return 0.5 + 0.5 * ( a * x + ( 1 - a ) * x * x * x );
+    return 0.5 + 0.5 * (a * x + (1 - a) * x * x * x);
   };
 
-  const pathAt = ( s ) => {
-    const kf = Math.floor( s );
+  const pathAt = (s) => {
+    const kf = Math.floor(s);
     const u = s - kf;
-    const arc = arcs[ ( ( kf % crossings ) + crossings ) % crossings ];
-    const w = warpApex(
-      u,
-      arc.amp > 0 ? hesitation : 0
-    );
+    const arc = arcs[((kf % crossings) + crossings) % crossings];
+    const w = warpApex(u, arc.amp > 0 ? hesitation : 0);
     const w2 = w * w;
     const w3 = w2 * w;
     const b00 = 2 * w3 - 3 * w2 + 1;
@@ -1008,361 +852,218 @@ sketch.draw( () => {
     const b01 = -2 * w3 + 3 * w2;
     const b11 = w3 - w2;
     const behind = f - s;
-    const win = Math.sin( Math.PI * u );
-    const dip = 1 + swimDip * ( win * win - 1 );
+    const win = Math.sin(Math.PI * u);
+    const dip = 1 + swimDip * (win * win - 1);
 
     return [
-      arc.p0[ 0 ] * b00 + arc.m0[ 0 ] * b10 + arc.p1[ 0 ] * b01 + arc.m1[ 0 ] * b11
-        + dip * swimAmpX * Math.sin( behind * swimFreq - swimT ),
-      arc.amp * Math.sin( Math.PI * w ),
-      arc.p0[ 1 ] * b00 + arc.m0[ 1 ] * b10 + arc.p1[ 1 ] * b01 + arc.m1[ 1 ] * b11
-        + dip * swimAmpZ * Math.sin( behind * swimFreq - swimT + swimPhase )
+      arc.p0[0] * b00 +
+        arc.m0[0] * b10 +
+        arc.p1[0] * b01 +
+        arc.m1[0] * b11 +
+        dip * swimAmpX * Math.sin(behind * swimFreq - swimT),
+      arc.amp * Math.sin(Math.PI * w),
+      arc.p0[1] * b00 +
+        arc.m0[1] * b10 +
+        arc.p1[1] * b01 +
+        arc.m1[1] * b11 +
+        dip * swimAmpZ * Math.sin(behind * swimFreq - swimT + swimPhase),
     ];
   };
 
   // ── Camera ─────────────────────────────────────────────────────────────────
   const view = camera.view ?? "orbit";
-  const planeHalfX = ( cols * SP ) / 2 + 0.45;
-  const planeHalfZ = ( rows * SP ) / 2 + 0.45;
-  const gridRadius = Math.hypot(
-    planeHalfX,
-    planeHalfZ
-  );
+  const planeHalfX = (cols * SP) / 2 + 0.45;
+  const planeHalfZ = (rows * SP) / 2 + 0.45;
+  const gridRadius = Math.hypot(planeHalfX, planeHalfZ);
 
-  const smoothWin = ( camera.smoothing ?? 0.5 ) * 0.7 + 0.02;
-  const smoothAt = ( s ) => {
-    const a = pathAt( s - smoothWin );
-    const b = pathAt( s );
-    const c = pathAt( s + smoothWin );
+  const smoothWin = (camera.smoothing ?? 0.5) * 0.7 + 0.02;
+  const smoothAt = (s) => {
+    const a = pathAt(s - smoothWin);
+    const b = pathAt(s);
+    const c = pathAt(s + smoothWin);
 
-    return [
-      ( a[ 0 ] + b[ 0 ] + c[ 0 ] ) / 3,
-      ( a[ 1 ] + b[ 1 ] + c[ 1 ] ) / 3,
-      ( a[ 2 ] + b[ 2 ] + c[ 2 ] ) / 3
-    ];
+    return [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
   };
 
-  const norm3 = (
-    v, fallback
-  ) => {
-    const len = Math.hypot(
-      v[ 0 ],
-      v[ 1 ],
-      v[ 2 ]
-    );
+  const norm3 = (v, fallback) => {
+    const len = Math.hypot(v[0], v[1], v[2]);
 
-    if ( len < 1e-5 ) {
+    if (len < 1e-5) {
       return fallback;
     }
 
-    return [
-      v[ 0 ] / len,
-      v[ 1 ] / len,
-      v[ 2 ] / len
-    ];
+    return [v[0] / len, v[1] / len, v[2] / len];
   };
 
   const aimAhead = camera.aimAhead ?? 0.5;
   const bank = camera.bank ?? 0.6;
-  const headSmooth = smoothAt( f );
+  const headSmooth = smoothAt(f);
 
   // Where the head actually is — the Hermite arc plus swim sway, after the
   // hesitation warp — and how high above (or deep below) the plate.
-  const headNow = pathAt( f );
+  const headNow = pathAt(f);
 
   probe(
     "head.xz",
     {
-      x: headNow[ 0 ],
-      y: headNow[ 2 ]
+      x: headNow[0],
+      y: headNow[2],
     },
     {
       label: "Head (plate)",
       min: -holeReachX - reachPad,
-      max: holeReachX + reachPad
-    }
+      max: holeReachX + reachPad,
+    },
   );
-  probe(
-    "head.height",
-    headNow[ 1 ],
-    {
-      label: "Head height",
-      min: -maxAmp,
-      max: maxAmp,
-      decimals: 3
-    }
-  );
-  probe(
-    "camera.view",
-    view,
-    {
-      label: "Camera"
-    }
-  );
+  probe("head.height", headNow[1], {
+    label: "Head height",
+    min: -maxAmp,
+    max: maxAmp,
+    decimals: 3,
+  });
+  probe("camera.view", view, {
+    label: "Camera",
+  });
 
   let camPos;
   let camTarget;
   let roll = 0;
 
-  if ( view === "follow" || view === "pov" ) {
-    if ( view === "follow" ) {
-      const back = smoothAt( f - 0.6 );
-      const dir = norm3(
-        [
-          headSmooth[ 0 ] - back[ 0 ],
-          0,
-          headSmooth[ 2 ] - back[ 2 ]
-        ],
-        [
-          0,
-          0,
-          1
-        ]
-      );
+  if (view === "follow" || view === "pov") {
+    if (view === "follow") {
+      const back = smoothAt(f - 0.6);
+      const dir = norm3([headSmooth[0] - back[0], 0, headSmooth[2] - back[2]], [0, 0, 1]);
       const dist = camera.followDistance ?? 2.2;
 
       camPos = [
-        headSmooth[ 0 ] - dir[ 0 ] * dist,
-        headSmooth[ 1 ] + ( camera.followHeight ?? 0.8 ),
-        headSmooth[ 2 ] - dir[ 2 ] * dist
+        headSmooth[0] - dir[0] * dist,
+        headSmooth[1] + (camera.followHeight ?? 0.8),
+        headSmooth[2] - dir[2] * dist,
       ];
-      camTarget = smoothAt( f + aimAhead );
+      camTarget = smoothAt(f + aimAhead);
     } else {
-      const seat = smoothAt( f - 0.35 );
+      const seat = smoothAt(f - 0.35);
 
-      camPos = [
-        seat[ 0 ],
-        seat[ 1 ] + ( camera.povLift ?? 0.12 ),
-        seat[ 2 ]
-      ];
-      camTarget = smoothAt( f + Math.max(
-        aimAhead,
-        0.25
-      ) );
+      camPos = [seat[0], seat[1] + (camera.povLift ?? 0.12), seat[2]];
+      camTarget = smoothAt(f + Math.max(aimAhead, 0.25));
     }
 
     // Banking: lateral acceleration of the path, measured in the camera frame.
     const e = 0.3;
-    const pa = pathAt( f + e );
-    const pb = pathAt( f - e );
-    const pc = pathAt( f );
-    const acc = [
-      pa[ 0 ] + pb[ 0 ] - 2 * pc[ 0 ],
-      0,
-      pa[ 2 ] + pb[ 2 ] - 2 * pc[ 2 ]
-    ];
-    const fwd0 = norm3(
-      [
-        camTarget[ 0 ] - camPos[ 0 ],
-        camTarget[ 1 ] - camPos[ 1 ],
-        camTarget[ 2 ] - camPos[ 2 ]
-      ],
-      [
-        0,
-        0,
-        -1
-      ]
-    );
-    const right0 = norm3(
-      [
-        fwd0[ 2 ],
-        0,
-        -fwd0[ 0 ]
-      ],
-      [
-        1,
-        0,
-        0
-      ]
-    );
-    const lat = acc[ 0 ] * right0[ 0 ] + acc[ 2 ] * right0[ 2 ];
+    const pa = pathAt(f + e);
+    const pb = pathAt(f - e);
+    const pc = pathAt(f);
+    const acc = [pa[0] + pb[0] - 2 * pc[0], 0, pa[2] + pb[2] - 2 * pc[2]];
+    const fwd0 = norm3([camTarget[0] - camPos[0], camTarget[1] - camPos[1], camTarget[2] - camPos[2]], [0, 0, -1]);
+    const right0 = norm3([fwd0[2], 0, -fwd0[0]], [1, 0, 0]);
+    const lat = acc[0] * right0[0] + acc[2] * right0[2];
 
-    roll = Math.min(
-      Math.max(
-        -bank * lat * 6,
-        -0.9
-      ),
-      0.9
-    );
+    roll = Math.min(Math.max(-bank * lat * 6, -0.9), 0.9);
   } else {
     // Orbit / top: circle the plate centre, optionally tracking the head.
-    const elevation = view === "top"
-      ? 1.5
-      : Math.min(
-        Math.max(
-          camera.elevation ?? 0.72,
-          0.12
-        ),
-        1.5
-      );
-    const orbitTurnsInt = Math.round( camera.orbitTurns ?? 0 );
-    const az = ( camera.orbitPhase ?? 0.6 )
-      + p.TAU * orbitTurnsInt * animation.progression;
-    const dist = ( camera.distance ?? 1.45 ) * ( gridRadius + 1.4 );
-    const trackHead = Math.min(
-      Math.max(
-        camera.trackHead ?? 0,
-        0
-      ),
-      1
-    );
+    const elevation = view === "top" ? 1.5 : Math.min(Math.max(camera.elevation ?? 0.72, 0.12), 1.5);
+    const orbitTurnsInt = Math.round(camera.orbitTurns ?? 0);
+    const az = (camera.orbitPhase ?? 0.6) + p.TAU * orbitTurnsInt * animation.progression;
+    const dist = (camera.distance ?? 1.45) * (gridRadius + 1.4);
+    const trackHead = Math.min(Math.max(camera.trackHead ?? 0, 0), 1);
 
     camPos = [
-      Math.cos( elevation ) * Math.cos( az ) * dist,
-      Math.sin( elevation ) * dist,
-      Math.cos( elevation ) * Math.sin( az ) * dist
+      Math.cos(elevation) * Math.cos(az) * dist,
+      Math.sin(elevation) * dist,
+      Math.cos(elevation) * Math.sin(az) * dist,
     ];
-    camTarget = [
-      headSmooth[ 0 ] * trackHead,
-      0.1 + ( headSmooth[ 1 ] - 0.1 ) * trackHead,
-      headSmooth[ 2 ] * trackHead
-    ];
+    camTarget = [headSmooth[0] * trackHead, 0.1 + (headSmooth[1] - 0.1) * trackHead, headSmooth[2] * trackHead];
   }
 
   // Look-at basis (+ roll), uploaded whole so the shader stays trivial.
-  const fwd = norm3(
-    [
-      camTarget[ 0 ] - camPos[ 0 ],
-      camTarget[ 1 ] - camPos[ 1 ],
-      camTarget[ 2 ] - camPos[ 2 ]
-    ],
-    [
-      0,
-      0,
-      -1
-    ]
-  );
-  const rightRaw = norm3(
-    [
-      fwd[ 2 ],
-      0,
-      -fwd[ 0 ]
-    ],
-    [
-      1,
-      0,
-      0
-    ]
-  );
+  const fwd = norm3([camTarget[0] - camPos[0], camTarget[1] - camPos[1], camTarget[2] - camPos[2]], [0, 0, -1]);
+  const rightRaw = norm3([fwd[2], 0, -fwd[0]], [1, 0, 0]);
   const upRaw = [
-    rightRaw[ 1 ] * fwd[ 2 ] - rightRaw[ 2 ] * fwd[ 1 ],
-    rightRaw[ 2 ] * fwd[ 0 ] - rightRaw[ 0 ] * fwd[ 2 ],
-    rightRaw[ 0 ] * fwd[ 1 ] - rightRaw[ 1 ] * fwd[ 0 ]
+    rightRaw[1] * fwd[2] - rightRaw[2] * fwd[1],
+    rightRaw[2] * fwd[0] - rightRaw[0] * fwd[2],
+    rightRaw[0] * fwd[1] - rightRaw[1] * fwd[0],
   ];
-  const cr = Math.cos( roll );
-  const sr = Math.sin( roll );
-  const right = [
-    rightRaw[ 0 ] * cr + upRaw[ 0 ] * sr,
-    rightRaw[ 1 ] * cr + upRaw[ 1 ] * sr,
-    rightRaw[ 2 ] * cr + upRaw[ 2 ] * sr
-  ];
-  const up = [
-    upRaw[ 0 ] * cr - rightRaw[ 0 ] * sr,
-    upRaw[ 1 ] * cr - rightRaw[ 1 ] * sr,
-    upRaw[ 2 ] * cr - rightRaw[ 2 ] * sr
-  ];
+  const cr = Math.cos(roll);
+  const sr = Math.sin(roll);
+  const right = [rightRaw[0] * cr + upRaw[0] * sr, rightRaw[1] * cr + upRaw[1] * sr, rightRaw[2] * cr + upRaw[2] * sr];
+  const up = [upRaw[0] * cr - rightRaw[0] * sr, upRaw[1] * cr - rightRaw[1] * sr, upRaw[2] * cr - rightRaw[2] * sr];
 
   const fov = camera.fov ?? 55;
-  const focal = 1 / Math.tan( ( fov * Math.PI ) / 180 / 2 );
+  const focal = 1 / Math.tan((fov * Math.PI) / 180 / 2);
 
   // ── Target-hole telegraph ──────────────────────────────────────────────────
   // The ring around the head's next hole brightens as the crossing approaches.
-  const nextIdx = ( ( Math.ceil( f ) % crossings ) + crossings ) % crossings;
-  const targetArc = arcs[ nextIdx ];
-  const ft = f - Math.floor( f );
-  const anticipation = probe(
-    "hole.anticipation",
-    ft * ft * ( 3 - 2 * ft ),
-    {
-      label: "Next hole",
-      min: 0,
-      max: 1,
-      decimals: 3
-    }
-  );
+  const nextIdx = ((Math.ceil(f) % crossings) + crossings) % crossings;
+  const targetArc = arcs[nextIdx];
+  const ft = f - Math.floor(f);
+  const anticipation = probe("hole.anticipation", ft * ft * (3 - 2 * ft), {
+    label: "Next hole",
+    min: 0,
+    max: 1,
+    decimals: 3,
+  });
 
-  probe(
-    "hole.next",
-    nextIdx,
-    {
-      label: "Next hole #"
-    }
-  );
+  probe("hole.next", nextIdx, {
+    label: "Next hole #",
+  });
 
   // ── Splash on every crossing ───────────────────────────────────────────────
   // The head crosses the plate each time f passes an integer. Wrap-aware (the
   // loop seam jumps f by exactly `crossings`), silent on big scrubs, and the
   // hole's position places the splash in the stereo field. Emerging crossings
   // whoosh brighter than dives.
-  if ( lastCrossU === null ) {
+  if (lastCrossU === null) {
     lastCrossU = f;
-  } else if ( f !== lastCrossU ) {
+  } else if (f !== lastCrossU) {
     let delta = f - lastCrossU;
 
-    if ( delta > crossings / 2 ) {
+    if (delta > crossings / 2) {
       delta -= crossings;
-    } else if ( delta < -crossings / 2 ) {
+    } else if (delta < -crossings / 2) {
       delta += crossings;
     }
 
-    const crossed = Math.floor( f ) - Math.floor( f - delta );
+    const crossed = Math.floor(f) - Math.floor(f - delta);
 
-    if ( ( sound.splashEnabled ?? true )
-      && crossed !== 0
-      && Math.abs( crossed ) <= 2 ) {
-      const c = delta > 0 ? Math.floor( f ) : Math.ceil( f );
-      const ci = ( ( c % crossings ) + crossings ) % crossings;
-      const arc = arcs[ ci ];
+    if ((sound.splashEnabled ?? true) && crossed !== 0 && Math.abs(crossed) <= 2) {
+      const c = delta > 0 ? Math.floor(f) : Math.ceil(f);
+      const ci = ((c % crossings) + crossings) % crossings;
+      const arc = arcs[ci];
       const emerging = arc.amp > 0;
       const panNorm = holeReachX > 1e-4 ? arc.hole.x / holeReachX : 0;
 
-      audio.trigger(
-        "whoosh",
-        {
-          duration: sound.splashLength ?? 0.5,
-          freq: 520 * ( sound.splashPitch ?? 1 ) * ( emerging ? 1.2 : 0.82 ),
-          gain: 0.55 * ( sound.splashVolume ?? 0.6 ),
-          pan: panNorm * ( sound.splashPan ?? 0.7 )
-        }
-      );
+      audio.trigger("whoosh", {
+        duration: sound.splashLength ?? 0.5,
+        freq: 520 * (sound.splashPitch ?? 1) * (emerging ? 1.2 : 0.82),
+        gain: 0.55 * (sound.splashVolume ?? 0.6),
+        pan: panNorm * (sound.splashPan ?? 0.7),
+      });
     }
 
     lastCrossU = f;
   }
 
   // ── Constant dragon hum (same seamless grain bed as v2) ────────────────────
-  if ( sound.humEnabled ?? true ) {
+  if (sound.humEnabled ?? true) {
     const loopDuration = sketch.sketchOptions?.animation?.duration ?? 12;
-    const grainsPerLoop = Math.max(
-      4,
-      Math.round( loopDuration / 0.35 )
-    );
-    const grainIndex = Math.floor( animation.progression * grainsPerLoop ) % grainsPerLoop;
+    const grainsPerLoop = Math.max(4, Math.round(loopDuration / 0.35));
+    const grainIndex = Math.floor(animation.progression * grainsPerLoop) % grainsPerLoop;
 
-    if ( grainIndex !== lastGrainIndex ) {
+    if (grainIndex !== lastGrainIndex) {
       lastGrainIndex = grainIndex;
 
       const grainSpacing = loopDuration / grainsPerLoop;
       const humPitch = sound.humPitch ?? 1;
-      const wobble = 1 + 0.1 * Math.sin( swimT );
-      const head = pathAt( f );
+      const wobble = 1 + 0.1 * Math.sin(swimT);
+      const head = pathAt(f);
 
-      audio.trigger(
-        "drone",
-        {
-          duration: grainSpacing * 2.2,
-          freq: 175 * humPitch * wobble,
-          gain: 0.4 * ( sound.humVolume ?? 0.45 ),
-          sub: 0.4,
-          pan: Math.min(
-            Math.max(
-              ( holeReachX > 1e-4 ? head[ 0 ] / holeReachX : 0 ) * 0.8,
-              -1
-            ),
-            1
-          )
-        }
-      );
+      audio.trigger("drone", {
+        duration: grainSpacing * 2.2,
+        freq: 175 * humPitch * wobble,
+        gain: 0.4 * (sound.humVolume ?? 0.45),
+        sub: 0.4,
+        pan: Math.min(Math.max((holeReachX > 1e-4 ? head[0] / holeReachX : 0) * 0.8, -1), 1),
+      });
     }
   } else {
     lastGrainIndex = null;
@@ -1370,43 +1071,32 @@ sketch.draw( () => {
 
   const az = light.azimuth ?? -0.9;
   const el = light.elevation ?? 0.85;
-  const lightDir = [
-    Math.cos( el ) * Math.sin( az ),
-    Math.sin( el ),
-    -Math.cos( el ) * Math.cos( az )
-  ];
+  const lightDir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
 
   // ── Seamless hues ──────────────────────────────────────────────────────────
   // Time scroll: whole palette periods per loop (v2's bookkeeping). The hue
   // shift ALONG the body is anchored to the head, so it needs no quantising —
   // it is converted so the slider counts whole hue waves over the body.
   const hueSpread = colors.hueSpread ?? 1.55;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 1 ) * timeScale * p.TAU * hueSpread );
-  const hueSpeedPhase = hueSpread ? ( t * hueCycles ) / ( p.TAU * hueSpread ) : 0;
-  const lengthHueShift = hueSpread
-    ? ( colors.bodyHueWaves ?? 1.5 ) / ( bodyLen * hueSpread )
-    : 0;
+  const hueCycles = Math.round((colors.hueSpeed ?? 1) * timeScale * p.TAU * hueSpread);
+  const hueSpeedPhase = hueSpread ? (t * hueCycles) / (p.TAU * hueSpread) : 0;
+  const lengthHueShift = hueSpread ? (colors.bodyHueWaves ?? 1.5) / (bodyLen * hueSpread) : 0;
 
-  const flatten = (
-    key, size
-  ) => {
+  const flatten = (key, size) => {
     const out = [];
 
-    for ( let i = 0; i < MAX_SEQ; i++ ) {
-      const arc = arcs[ i % crossings ];
+    for (let i = 0; i < MAX_SEQ; i++) {
+      const arc = arcs[i % crossings];
 
-      out.push( ...key( arc ) );
+      out.push(...key(arc));
     }
 
-    return out.slice(
-      0,
-      MAX_SEQ * size
-    );
+    return out.slice(0, MAX_SEQ * size);
   };
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  scene.render( {
+  scene.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -1416,43 +1106,16 @@ sketch.draw( () => {
       uHead: f,
       uBodyLen: bodyLen,
       uArcP: {
-        vec4v: flatten(
-          ( arc ) => [
-            arc.p0[ 0 ],
-            arc.p0[ 1 ],
-            arc.p1[ 0 ],
-            arc.p1[ 1 ]
-          ],
-          4
-        )
+        vec4v: flatten((arc) => [arc.p0[0], arc.p0[1], arc.p1[0], arc.p1[1]], 4),
       },
       uArcM: {
-        vec4v: flatten(
-          ( arc ) => [
-            arc.m0[ 0 ],
-            arc.m0[ 1 ],
-            arc.m1[ 0 ],
-            arc.m1[ 1 ]
-          ],
-          4
-        )
+        vec4v: flatten((arc) => [arc.m0[0], arc.m0[1], arc.m1[0], arc.m1[1]], 4),
       },
       uArcE: {
-        vec4v: flatten(
-          ( arc ) => [
-            arc.amp,
-            arc.tag,
-            0,
-            0
-          ],
-          4
-        )
+        vec4v: flatten((arc) => [arc.amp, arc.tag, 0, 0], 4),
       },
       uHes: hesitation,
-      uSwimAmp: [
-        swimAmpX,
-        swimAmpZ
-      ],
+      uSwimAmp: [swimAmpX, swimAmpZ],
       uSwimFreq: swimFreq,
       uSwimT: swimT,
       uSwimPhase: swimPhase,
@@ -1471,19 +1134,12 @@ sketch.draw( () => {
       uTwist: twist,
       uSpin: t * spinTurns,
       uStripeHueShift: colors.stripeHueShift ?? 0.35,
-      uPlaneHalf: [
-        planeHalfX,
-        planeHalfZ
-      ],
+      uPlaneHalf: [planeHalfX, planeHalfZ],
       uGridCols: cols,
       uGridRows: rows,
       uHoleRadius: holeRadius,
       uPlaneThick: plate.thickness ?? 0.1,
-      uGlassColor: ( plate.color ?? [
-        150,
-        190,
-        235
-      ] ).map( ( v ) => v / 255 ),
+      uGlassColor: (plate.color ?? [150, 190, 235]).map((v) => v / 255),
       uGlassAlpha: plate.alpha ?? 0.55,
       uGlassEdge: plate.edgeSoftness ?? 0.02,
       uGlassFrost: plate.frost ?? 0.45,
@@ -1492,11 +1148,8 @@ sketch.draw( () => {
       uGlassTint: plate.tint ?? 0.12,
       uEdgeGlow: plate.holeGlow ?? 0.9,
       uBorderGlow: plate.borderGlow ?? 0.6,
-      uTargetHole: [
-        targetArc.hole.x,
-        targetArc.hole.z
-      ],
-      uTargetGlow: ( plate.targetGlow ?? 1.2 ) * ( 0.25 + 0.75 * anticipation ),
+      uTargetHole: [targetArc.hole.x, targetArc.hole.z],
+      uTargetGlow: (plate.targetGlow ?? 1.2) * (0.25 + 0.75 * anticipation),
       uTargetTag: targetArc.tag,
       uShadow: plate.shadow ?? 0.55,
       uShadowSoft: plate.shadowSoft ?? 0.35,
@@ -1522,23 +1175,12 @@ sketch.draw( () => {
       uFresnelPower: light.fresnelPower ?? 2.5,
       uRimStrength: light.rimStrength ?? 0.5,
       uFogDensity: o.fogDensity ?? 0.05,
-      ...backgroundUniforms(
-        background,
-        {
-          width: p.width,
-          height: p.height
-        }
-      ),
-      uBoundMin: [
-        -( holeReachX + reachPad ),
-        -( maxAmp + maxR + 0.1 ),
-        -( holeReachZ + reachPad )
-      ],
-      uBoundMax: [
-        holeReachX + reachPad,
-        maxAmp + maxR + 0.1,
-        holeReachZ + reachPad
-      ]
-    }
-  } );
-} );
+      ...backgroundUniforms(background, {
+        width: p.width,
+        height: p.height,
+      }),
+      uBoundMin: [-(holeReachX + reachPad), -(maxAmp + maxR + 0.1), -(holeReachZ + reachPad)],
+      uBoundMax: [holeReachX + reachPad, maxAmp + maxR + 0.1, holeReachZ + reachPad],
+    },
+  });
+});

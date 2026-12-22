@@ -1,19 +1,10 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // flowers-shaders v4 — pearls.
@@ -64,7 +55,7 @@ const MAX_STEPS = 160; // sphere-trace iterations per ray
 const SURF_EPS = 0.001; // hit threshold (world units)
 
 const FRAGMENT = `
-  const float SURF_EPS = ${ SURF_EPS.toFixed( 4 ) }; // hit threshold (world units)
+  const float SURF_EPS = ${SURF_EPS.toFixed(4)}; // hit threshold (world units)
 
   uniform float uT;
 
@@ -81,7 +72,7 @@ const FRAGMENT = `
 
   // ── Pearls ──
   uniform float uPearlCount;               // pearls falling through the funnel
-  uniform float uPearlY[${ MAX_PEARLS }];  // axis height of each pearl (CPU-side motion)
+  uniform float uPearlY[${MAX_PEARLS}];  // axis height of each pearl (CPU-side motion)
   uniform float uPearlRadius;              // pearl size
   uniform float uDeform;                   // braid reaction: >0 repel, <0 attract
   uniform float uDeformWidth;              // reach (world units) of that reaction
@@ -121,7 +112,7 @@ const FRAGMENT = `
   // v1/v2: a cosine (IQ) spectrum with the RGB channels phase-shifted so the
   // hue sweeps cleanly through the rainbow, desaturated toward luma and scaled
   // by brightness.
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Summed Gaussian influence of every pearl at height y — the deformation the
   // pearls print onto the funnel as they pass.
@@ -130,7 +121,7 @@ const FRAGMENT = `
 
     float sum = 0.0;
 
-    for (int k = 0; k < ${ MAX_PEARLS }; k++) {
+    for (int k = 0; k < ${MAX_PEARLS}; k++) {
       if (float(k) >= uPearlCount) { break; }
 
       float dy = (y - uPearlY[k]) / uDeformWidth;
@@ -161,7 +152,7 @@ const FRAGMENT = `
     float br = braidRadiusAt(p.y);
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -179,7 +170,7 @@ const FRAGMENT = `
   float mapPearls(vec3 p) {
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_PEARLS }; k++) {
+    for (int k = 0; k < ${MAX_PEARLS}; k++) {
       if (float(k) >= uPearlCount) { break; }
 
       best = min(best, length(p - vec3(0.0, uPearlY[k], 0.0)) - uPearlRadius);
@@ -193,7 +184,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PEARLS }; k++) {
+    for (int k = 0; k < ${MAX_PEARLS}; k++) {
       if (float(k) >= uPearlCount) { break; }
 
       float d = length(p - vec3(0.0, uPearlY[k], 0.0));
@@ -219,7 +210,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -306,7 +297,7 @@ const FRAGMENT = `
     bool  hit = false;
     bool  escaped = false;
 
-    for (int i = 0; i < ${ MAX_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_STEPS}; i++) {
       vec3  pos = ro + rd * t;
       d = mapScene(pos);
 
@@ -363,14 +354,11 @@ const FRAGMENT = `
   }
 `;
 
-const pearls = createNoiseFieldRenderer( FRAGMENT );
+const pearls = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const braid = o.braid ?? {};
@@ -381,15 +369,12 @@ sketch.draw( () => {
   const light = o.light ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const timeScale = o.timeScale ?? 1;
 
@@ -400,18 +385,15 @@ sketch.draw( () => {
   // cycles below — including the pearls' falls.
   const t = animation.angle;
 
-  const spinTurns = Math.round( ( braid.spin ?? 0.6 ) * timeScale );
-  const pulseCycles = Math.round( ( braid.pulseSpeed ?? 1 ) * timeScale );
-  const orbitTurns = Math.round( ( camera.orbitSpeed ?? 0.15 ) * timeScale );
+  const spinTurns = Math.round((braid.spin ?? 0.6) * timeScale);
+  const pulseCycles = Math.round((braid.pulseSpeed ?? 1) * timeScale);
+  const orbitTurns = Math.round((camera.orbitSpeed ?? 0.15) * timeScale);
 
   // Hue scroll — whole palette periods (one period = 1 / hueSpread) per loop.
   const hueSpread = colors.hueSpread ?? 1.4;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0.05 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0.05) * timeScale * p.TAU * hueSpread);
 
-  const pipeCount = Math.min(
-    braid.pipeCount ?? 3,
-    MAX_PIPES
-  );
+  const pipeCount = Math.min(braid.pipeCount ?? 3, MAX_PIPES);
   const pipeRadius = braid.pipeRadius ?? 0.28;
   const braidRadius = braid.braidRadius ?? 0.85;
   const twist = braid.twist ?? 2.2;
@@ -424,28 +406,22 @@ sketch.draw( () => {
   // from linear (0) toward accelerating (1); the shaping fixes u = 0 → 0 and
   // u = 1 → 1, so the wrap back to the top always lands on the loop seam.
   // Negative fall speed reverses the direction (pearls rise).
-  const pearlCount = Math.min(
-    pearl.count ?? 1,
-    MAX_PEARLS
-  );
-  const fallCycles = Math.round( ( pearl.speed ?? 1 ) * timeScale );
+  const pearlCount = Math.min(pearl.count ?? 1, MAX_PEARLS);
+  const fallCycles = Math.round((pearl.speed ?? 1) * timeScale);
   const gravity = pearl.gravity ?? 0.35;
   const span = pearl.span ?? 6;
   const pearlRadius = pearl.size ?? 0.34;
   const deform = pearl.deform ?? 0.6;
-  const deformWidth = Math.max(
-    pearl.deformRadius ?? 0.9,
-    0.05
-  );
+  const deformWidth = Math.max(pearl.deformRadius ?? 0.9, 0.05);
 
-  const pearlY = new Float32Array( MAX_PEARLS );
+  const pearlY = new Float32Array(MAX_PEARLS);
 
-  for ( let k = 0; k < pearlCount; k++ ) {
-    const raw = ( t / p.TAU ) * fallCycles + k / pearlCount;
-    const u = ( ( raw % 1 ) + 1 ) % 1;
-    const shaped = u + gravity * ( u * u - u );
+  for (let k = 0; k < pearlCount; k++) {
+    const raw = (t / p.TAU) * fallCycles + k / pearlCount;
+    const u = ((raw % 1) + 1) % 1;
+    const shaped = u + gravity * (u * u - u);
 
-    pearlY[ k ] = span * ( 0.5 - shaped );
+    pearlY[k] = span * (0.5 - shaped);
   }
 
   // Conservative Lipschitz bound for the twisted + deformed field. Relative to
@@ -453,35 +429,26 @@ sketch.draw( () => {
   // its peak), and the axial slope adds the pulse's slope times that bulge
   // plus the Gaussians' own maximum slope (√(2/e)/reach each, summed as if
   // all pearls overlapped). A 10% margin keeps the march from overshooting.
-  const bulgeMax = 1 + Math.max(
-    deform,
-    0
-  ) * pearlCount;
-  const maxR = braidRadius * ( 1 + radiusPulse ) * bulgeMax + pipeRadius;
-  const gaussSlope = Math.sqrt( 2 / Math.E ) / deformWidth;
-  const pulseSlope = braidRadius * (
-    radiusPulse * pulseFreq * bulgeMax
-    + ( 1 + radiusPulse ) * Math.abs( deform ) * pearlCount * gaussSlope
-  );
-  const twistLipschitz = Math.sqrt( 1 + ( maxR * twist + pulseSlope ) ** 2 ) * 1.1;
+  const bulgeMax = 1 + Math.max(deform, 0) * pearlCount;
+  const maxR = braidRadius * (1 + radiusPulse) * bulgeMax + pipeRadius;
+  const gaussSlope = Math.sqrt(2 / Math.E) / deformWidth;
+  const pulseSlope =
+    braidRadius * (radiusPulse * pulseFreq * bulgeMax + (1 + radiusPulse) * Math.abs(deform) * pearlCount * gaussSlope);
+  const twistLipschitz = Math.sqrt(1 + (maxR * twist + pulseSlope) ** 2) * 1.1;
 
   // Field of view (degrees) → focal length of the pinhole camera.
   const fov = camera.fov ?? 45;
-  const focal = 1 / Math.tan( ( fov * Math.PI ) / 180 / 2 );
+  const focal = 1 / Math.tan((fov * Math.PI) / 180 / 2);
   const camDist = camera.distance ?? 4.2;
 
   // Light direction from azimuth/elevation sliders (kept off the GLSL form).
   const az = light.azimuth ?? -0.6;
   const el = light.elevation ?? 0.8;
-  const lightDir = [
-    Math.cos( el ) * Math.sin( az ),
-    Math.sin( el ),
-    -Math.cos( el ) * Math.cos( az )
-  ];
+  const lightDir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  pearls.render( {
+  pearls.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -499,7 +466,7 @@ sketch.draw( () => {
       uTwistLipschitz: twistLipschitz,
       uPearlCount: pearlCount,
       uPearlY: {
-        floatv: pearlY
+        floatv: pearlY,
       },
       uPearlRadius: pearlRadius,
       uDeform: deform,
@@ -510,8 +477,8 @@ sketch.draw( () => {
       uCamDist: camDist,
       uFocal: focal,
       uPitch: camera.pitch ?? 0.18,
-      uYaw: ( camera.yaw ?? 0.5 ) + t * orbitTurns,
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uYaw: (camera.yaw ?? 0.5) + t * orbitTurns,
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 0,
@@ -529,7 +496,7 @@ sketch.draw( () => {
       uRimStrength: light.rimStrength ?? 0.7,
       uFogDensity: camera.fogDensity ?? 0.14,
       uFogStart: camDist,
-      uMaxDist: camDist + 10
-    }
-  } );
-} );
+      uMaxDist: camDist + 10,
+    },
+  });
+});

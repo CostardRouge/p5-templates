@@ -1,9 +1,7 @@
-import type {
-  FieldConfig
-} from "../components/ContentItems/constants/field-config";
+import type { FieldConfig } from "../components/ContentItems/constants/field-config";
 
 /** Reads a form value at a sketch-relative path; only discriminants are asked for. */
-export type ReadValue = ( path: string ) => unknown;
+export type ReadValue = (path: string) => unknown;
 
 type Fields = Record<string, FieldConfig>;
 
@@ -13,19 +11,15 @@ type Fields = Record<string, FieldConfig>;
  * not exist for the form, and walking every branch would let two of them claim
  * the same control.
  */
-export function childFields(
-  field: FieldConfig, path: string, readValue: ReadValue
-): Fields | null {
-  if ( field.component === "nested-object" ) {
+export function childFields(field: FieldConfig, path: string, readValue: ReadValue): Fields | null {
+  if (field.component === "nested-object") {
     return field.fields;
   }
 
-  if ( field.component === "conditional-group" ) {
-    const active = readValue( `${ path }.${ field.conditionalOn }` );
+  if (field.component === "conditional-group") {
+    const active = readValue(`${path}.${field.conditionalOn}`);
 
-    return typeof active === "string" || typeof active === "number"
-      ? field.configs[ String( active ) ] ?? null
-      : null;
+    return typeof active === "string" || typeof active === "number" ? (field.configs[String(active)] ?? null) : null;
   }
 
   return null;
@@ -38,29 +32,14 @@ export function childFields(
 export function walkLiveFields(
   config: Fields | null | undefined,
   readValue: ReadValue,
-  visit: ( field: FieldConfig, path: string ) => void,
-  basePath = ""
+  visit: (field: FieldConfig, path: string) => void,
+  basePath = "",
 ): void {
-  for ( const [
-    key,
-    field
-  ] of Object.entries( config ?? {} ) ) {
-    const path = basePath ? `${ basePath }.${ key }` : key;
+  for (const [key, field] of Object.entries(config ?? {})) {
+    const path = basePath ? `${basePath}.${key}` : key;
 
-    visit(
-      field,
-      path
-    );
-    walkLiveFields(
-      childFields(
-        field,
-        path,
-        readValue
-      ),
-      readValue,
-      visit,
-      path
-    );
+    visit(field, path);
+    walkLiveFields(childFields(field, path, readValue), readValue, visit, path);
   }
 }
 
@@ -68,6 +47,6 @@ export function walkLiveFields(
  * Whether a field holds no value: a button. Nothing may seed one, list it as a
  * parameter, or copy it to another slide.
  */
-export function isValueless( field: { component?: string } | null | undefined ): boolean {
+export function isValueless(field: { component?: string } | null | undefined): boolean {
   return field?.component === "button";
 }

@@ -32,42 +32,26 @@ import path from "path";
 export const SKETCH_FILE = "sketch.json";
 
 /** The files `sketch.json` replaced. Finding one fails the generation. */
-export const LEGACY_FILES = [
-  "about.json",
-  ".hidden-home",
-  ".hidden-template"
-];
+export const LEGACY_FILES = ["about.json", ".hidden-home", ".hidden-template"];
 
 /** A tag is a short lowercase word or kebab-case phrase: `typography`, `needs-photo`. */
 const TAG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const DESCRIPTION_MAX = 400;
 
-const FLAGS = [
-  "favorite",
-  "hiddenFromHome",
-  "hiddenFromGallery"
-];
+const FLAGS = ["favorite", "hiddenFromHome", "hiddenFromGallery"];
 
-const KEYS = new Set( [
-  "description",
-  "tags",
-  ...FLAGS,
-  "createdAt"
-] );
+const KEYS = new Set(["description", "tags", ...FLAGS, "createdAt"]);
 
 /** `YYYY-MM-DD`, and a day that exists. */
-export function isDay( value ) {
-  if ( typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test( value ) ) {
+export function isDay(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
   }
 
-  const date = new Date( `${ value }T00:00:00Z` );
+  const date = new Date(`${value}T00:00:00Z`);
 
-  return !Number.isNaN( date.getTime() ) && date.toISOString().slice(
-    0,
-    10
-  ) === value;
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 /**
@@ -80,64 +64,55 @@ export function isDay( value ) {
  * is not a boolean — so a typo stops the generation rather than being dropped
  * in silence. `file` only names the culprit in the message.
  */
-export function parseSketchFile(
-  text, file = SKETCH_FILE
-) {
+export function parseSketchFile(text, file = SKETCH_FILE) {
   let parsed;
 
   try {
-    parsed = JSON.parse( text );
-  } catch( error ) {
-    throw new Error( `${ file }: not valid JSON (${ error.message })` );
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${file}: not valid JSON (${error.message})`);
   }
 
-  if ( typeof parsed !== "object" || parsed === null || Array.isArray( parsed ) ) {
-    throw new Error( `${ file }: must be an object` );
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error(`${file}: must be an object`);
   }
-  for ( const key of Object.keys( parsed ) ) {
-    if ( !KEYS.has( key ) ) {
-      throw new Error( `${ file }: unknown key "${ key }" — known keys: ${ [
-        ...KEYS
-      ].join( ", " ) }` );
+  for (const key of Object.keys(parsed)) {
+    if (!KEYS.has(key)) {
+      throw new Error(`${file}: unknown key "${key}" — known keys: ${[...KEYS].join(", ")}`);
     }
   }
 
   const sketch = {};
 
-  if ( parsed.description !== undefined ) {
-    if ( typeof parsed.description !== "string" || !parsed.description.trim() ) {
-      throw new Error( `${ file }: "description" must be a non-empty string` );
+  if (parsed.description !== undefined) {
+    if (typeof parsed.description !== "string" || !parsed.description.trim()) {
+      throw new Error(`${file}: "description" must be a non-empty string`);
     }
-    if ( parsed.description.trim().length > DESCRIPTION_MAX ) {
-      throw new Error( `${ file }: "description" is over ${ DESCRIPTION_MAX } characters — it is a blurb, not a manual` );
+    if (parsed.description.trim().length > DESCRIPTION_MAX) {
+      throw new Error(`${file}: "description" is over ${DESCRIPTION_MAX} characters — it is a blurb, not a manual`);
     }
-    sketch.description = parsed.description.trim().replace(
-      /\s+/g,
-      " "
-    );
+    sketch.description = parsed.description.trim().replace(/\s+/g, " ");
   }
-  if ( parsed.tags !== undefined ) {
-    if ( !Array.isArray( parsed.tags ) || parsed.tags.some( ( tag ) => typeof tag !== "string" ) ) {
-      throw new Error( `${ file }: "tags" must be a list of strings` );
+  if (parsed.tags !== undefined) {
+    if (!Array.isArray(parsed.tags) || parsed.tags.some((tag) => typeof tag !== "string")) {
+      throw new Error(`${file}: "tags" must be a list of strings`);
     }
-    for ( const tag of parsed.tags ) {
-      if ( !TAG_PATTERN.test( tag ) ) {
-        throw new Error( `${ file }: tag "${ tag }" must be lowercase letters, digits and hyphens (e.g. "needs-photo")` );
+    for (const tag of parsed.tags) {
+      if (!TAG_PATTERN.test(tag)) {
+        throw new Error(`${file}: tag "${tag}" must be lowercase letters, digits and hyphens (e.g. "needs-photo")`);
       }
     }
-    sketch.tags = [
-      ...new Set( parsed.tags )
-    ];
+    sketch.tags = [...new Set(parsed.tags)];
   }
-  for ( const flag of FLAGS ) {
-    if ( parsed[ flag ] !== undefined && typeof parsed[ flag ] !== "boolean" ) {
-      throw new Error( `${ file }: "${ flag }" must be true or false` );
+  for (const flag of FLAGS) {
+    if (parsed[flag] !== undefined && typeof parsed[flag] !== "boolean") {
+      throw new Error(`${file}: "${flag}" must be true or false`);
     }
-    sketch[ flag ] = parsed[ flag ] === true;
+    sketch[flag] = parsed[flag] === true;
   }
-  if ( parsed.createdAt !== undefined ) {
-    if ( !isDay( parsed.createdAt ) ) {
-      throw new Error( `${ file }: "createdAt" must be a day, YYYY-MM-DD` );
+  if (parsed.createdAt !== undefined) {
+    if (!isDay(parsed.createdAt)) {
+      throw new Error(`${file}: "createdAt" must be a day, YYYY-MM-DD`);
     }
     sketch.createdAt = parsed.createdAt;
   }
@@ -151,40 +126,26 @@ export function parseSketchFile(
  * a branch cut before the change merges one in without a conflict, and reading
  * past it would silently un-hide or un-describe the sketch.
  */
-export function readSketchFile( sketchDir ) {
-  for ( const legacy of LEGACY_FILES ) {
-    if ( fs.existsSync( path.join(
-      sketchDir,
-      legacy
-    ) ) ) {
-      throw new Error( `${ path.join(
-        sketchDir,
-        legacy
-      ) }: replaced by ${ SKETCH_FILE } — move it there (${ legacy === "about.json"
-        ? "same keys"
-        : `"${ legacy === ".hidden-home" ? "hiddenFromHome" : "hiddenFromGallery" }": true` }) and delete this file` );
+export function readSketchFile(sketchDir) {
+  for (const legacy of LEGACY_FILES) {
+    if (fs.existsSync(path.join(sketchDir, legacy))) {
+      throw new Error(
+        `${path.join(sketchDir, legacy)}: replaced by ${SKETCH_FILE} — move it there (${
+          legacy === "about.json"
+            ? "same keys"
+            : `"${legacy === ".hidden-home" ? "hiddenFromHome" : "hiddenFromGallery"}": true`
+        }) and delete this file`,
+      );
     }
   }
 
-  const file = path.join(
-    sketchDir,
-    SKETCH_FILE
-  );
+  const file = path.join(sketchDir, SKETCH_FILE);
 
-  if ( !fs.existsSync( file ) ) {
-    return parseSketchFile(
-      "{}",
-      file
-    );
+  if (!fs.existsSync(file)) {
+    return parseSketchFile("{}", file);
   }
 
-  return parseSketchFile(
-    fs.readFileSync(
-      file,
-      "utf8"
-    ),
-    file
-  );
+  return parseSketchFile(fs.readFileSync(file, "utf8"), file);
 }
 
 /**
@@ -194,31 +155,25 @@ export function readSketchFile( sketchDir ) {
  * true, two-space JSON with a final newline. `null` when nothing is left to
  * say: the caller deletes the file rather than keeping an empty object.
  */
-export function serializeSketchFile( values ) {
+export function serializeSketchFile(values) {
   const out = {};
 
-  if ( values.description ) {
+  if (values.description) {
     out.description = values.description;
   }
-  if ( values.tags?.length ) {
+  if (values.tags?.length) {
     out.tags = values.tags;
   }
-  for ( const flag of FLAGS ) {
-    if ( values[ flag ] === true ) {
-      out[ flag ] = true;
+  for (const flag of FLAGS) {
+    if (values[flag] === true) {
+      out[flag] = true;
     }
   }
-  if ( values.createdAt ) {
+  if (values.createdAt) {
     out.createdAt = values.createdAt;
   }
 
-  return Object.keys( out ).length === 0
-    ? null
-    : `${ JSON.stringify(
-      out,
-      null,
-      2
-    ) }\n`;
+  return Object.keys(out).length === 0 ? null : `${JSON.stringify(out, null, 2)}\n`;
 }
 
 /**
@@ -232,7 +187,7 @@ export const BIRTH_LOG_ARGS = [
   "--diff-merges=first-parent",
   "--diff-filter=AR",
   "--name-status",
-  "--format=@%as"
+  "--format=@%as",
 ];
 
 /**
@@ -246,48 +201,36 @@ export const BIRTH_LOG_ARGS = [
  * rename); otherwise the new name is born that day. A name seen twice keeps
  * its first date. `alive` is the set of sketch names that exist today.
  */
-export function birthDates(
-  log, alive
-) {
-  const nameOf = ( file ) => file?.match( /\/([^/]+)\/index\.[jt]sx?$/ )?.[ 1 ] ?? null;
+export function birthDates(log, alive) {
+  const nameOf = (file) => file?.match(/\/([^/]+)\/index\.[jt]sx?$/)?.[1] ?? null;
   const born = new Map();
   let day = "";
 
-  for ( const line of log.split( "\n" ) ) {
-    if ( line.startsWith( "@" ) ) {
-      day = line.slice( 1 );
+  for (const line of log.split("\n")) {
+    if (line.startsWith("@")) {
+      day = line.slice(1);
       continue;
     }
 
-    const [
-      status,
-      a,
-      b
-    ] = line.split( "\t" );
+    const [status, a, b] = line.split("\t");
 
-    if ( status === "A" ) {
-      const name = nameOf( a );
+    if (status === "A") {
+      const name = nameOf(a);
 
-      if ( name && !born.has( name ) ) {
-        born.set(
-          name,
-          day
-        );
+      if (name && !born.has(name)) {
+        born.set(name, day);
       }
-    } else if ( status?.startsWith( "R" ) ) {
-      const from = nameOf( a );
-      const to = nameOf( b );
+    } else if (status?.startsWith("R")) {
+      const from = nameOf(a);
+      const to = nameOf(b);
 
-      if ( !to || born.has( to ) ) {
+      if (!to || born.has(to)) {
         continue;
       }
 
-      const carries = from && born.has( from ) && ( from === to || !alive.has( from ) );
+      const carries = from && born.has(from) && (from === to || !alive.has(from));
 
-      born.set(
-        to,
-        carries ? born.get( from ) : day
-      );
+      born.set(to, carries ? born.get(from) : day);
     }
   }
 

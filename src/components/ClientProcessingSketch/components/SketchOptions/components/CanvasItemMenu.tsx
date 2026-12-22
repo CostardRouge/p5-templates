@@ -1,24 +1,12 @@
 "use client";
 
-import {
-  Check
-} from "lucide-react";
-import {
-  useCallback, useEffect, useState
-} from "react";
-import {
-  useFormContext
-} from "react-hook-form";
+import { Check } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useFormContext } from "react-hook-form";
 
-import {
-  VECTOR3D_VIEWS
-} from "@/p5/utils/hud/vector3dViews";
-import {
-  CONTENT_ITEM_MENU_EVENT
-} from "../constants/drawer-events";
-import FieldContextMenu, {
-  type FieldContextMenuItem
-} from "./FieldContextMenu";
+import { VECTOR3D_VIEWS } from "@/p5/utils/hud/vector3dViews";
+import { CONTENT_ITEM_MENU_EVENT } from "../constants/drawer-events";
+import FieldContextMenu, { type FieldContextMenuItem } from "./FieldContextMenu";
 
 type MenuRequest = {
   scope: string;
@@ -29,24 +17,20 @@ type MenuRequest = {
 };
 
 /** The form path of a content item, from the drag layer's scope + index. */
-function itemPath(
-  scope: string, index: number
-): string | null {
-  if ( scope === "global" ) {
-    return `content.${ index }`;
+function itemPath(scope: string, index: number): string | null {
+  if (scope === "global") {
+    return `content.${index}`;
   }
 
-  const slide = /^slide:(\d+)$/.exec( scope );
+  const slide = /^slide:(\d+)$/.exec(scope);
 
-  return slide ? `slides.${ slide[ 1 ] }.content.${ index }` : null;
+  return slide ? `slides.${slide[1]}.content.${index}` : null;
 }
 
 // Nothing marks the views that are not current; an empty icon keeps the
 // labels aligned under the checked one.
-function Blank( {
-  className
-}: { className?: string } ) {
-  return <span className={ className } />;
+function Blank({ className }: { className?: string }) {
+  return <span className={className} />;
 }
 
 /**
@@ -57,93 +41,57 @@ function Blank( {
  * sketch, the inspector's tiles and the undo history the same way.
  */
 export default function CanvasItemMenu() {
-  const {
-    getValues, setValue
-  } = useFormContext();
-  const [
-    request,
-    setRequest
-  ] = useState<MenuRequest | null>( null );
+  const { getValues, setValue } = useFormContext();
+  const [request, setRequest] = useState<MenuRequest | null>(null);
 
-  useEffect(
-    () => {
-      const onMenu = ( event: Event ) => {
-        const detail = ( event as CustomEvent<MenuRequest> ).detail;
+  useEffect(() => {
+    const onMenu = (event: Event) => {
+      const detail = (event as CustomEvent<MenuRequest>).detail;
 
-        if ( detail && typeof detail.index === "number" ) {
-          setRequest( detail );
-        }
-      };
+      if (detail && typeof detail.index === "number") {
+        setRequest(detail);
+      }
+    };
 
-      window.addEventListener(
-        CONTENT_ITEM_MENU_EVENT,
-        onMenu
-      );
+    window.addEventListener(CONTENT_ITEM_MENU_EVENT, onMenu);
 
-      return () => window.removeEventListener(
-        CONTENT_ITEM_MENU_EVENT,
-        onMenu
-      );
-    },
-    []
-  );
+    return () => window.removeEventListener(CONTENT_ITEM_MENU_EVENT, onMenu);
+  }, []);
 
-  const close = useCallback(
-    () => setRequest( null ),
-    []
-  );
+  const close = useCallback(() => setRequest(null), []);
 
-  if ( !request ) {
+  if (!request) {
     return null;
   }
 
-  const path = itemPath(
-    request.scope,
-    request.index
-  );
+  const path = itemPath(request.scope, request.index);
 
-  if ( !path || request.type !== "hud-vector3d" ) {
+  if (!path || request.type !== "hud-vector3d") {
     return null;
   }
 
-  const current = getValues( `${ path }.view` ) ?? "box";
-  const items: FieldContextMenuItem[] = VECTOR3D_VIEWS.map( ( view ) => ( {
+  const current = getValues(`${path}.view`) ?? "box";
+  const items: FieldContextMenuItem[] = VECTOR3D_VIEWS.map((view) => ({
     label: view.label,
     icon: view.id === current ? Check : Blank,
     onClick: () => {
-      setValue(
-        `${ path }.view`,
-        view.id,
-        {
-          shouldDirty: true,
-          shouldTouch: true
-        }
-      );
-    }
-  } ) );
+      setValue(`${path}.view`, view.id, {
+        shouldDirty: true,
+        shouldTouch: true,
+      });
+    },
+  }));
 
   return (
     <FieldContextMenu
       // The element usually sits at the canvas's right edge: keep the menu
       // (min-w-52, five 32 px rows) inside the window.
-      position={ {
-        x: Math.max(
-          8,
-          Math.min(
-            request.clientX,
-            window.innerWidth - 216
-          )
-        ),
-        y: Math.max(
-          8,
-          Math.min(
-            request.clientY,
-            window.innerHeight - 184
-          )
-        )
-      } }
-      items={ items }
-      onClose={ close }
+      position={{
+        x: Math.max(8, Math.min(request.clientX, window.innerWidth - 216)),
+        y: Math.max(8, Math.min(request.clientY, window.innerHeight - 184)),
+      }}
+      items={items}
+      onClose={close}
     />
   );
 }

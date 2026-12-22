@@ -1,11 +1,7 @@
 import RecordingRow from "./RecordingRow";
 import RecordingsEmptyState from "./RecordingsEmptyState";
-import type {
-  JobModel
-} from "@/types/recording.types";
-import type {
-  JobProgression
-} from "../hooks/useRecordings";
+import type { JobModel } from "@/types/recording.types";
+import type { JobProgression } from "../hooks/useRecordings";
 
 interface RecordingsTableProps {
   jobs: JobModel[];
@@ -14,17 +10,17 @@ interface RecordingsTableProps {
   hasFilters: boolean;
   selectedIds: Set<string>;
   newlyAddedId: string | null;
-  onToggleSelection: ( id: string ) => void;
+  onToggleSelection: (id: string) => void;
   onSelectAll: () => void;
-  onPreview: ( jobId: string ) => void;
-  onCancel: ( job: JobModel ) => void;
-  onDelete: ( job: JobModel ) => void;
-  onRetry: ( job: JobModel ) => void;
-  onStart: ( job: JobModel ) => void;
-  onClone: ( job: JobModel ) => void;
+  onPreview: (jobId: string) => void;
+  onCancel: (job: JobModel) => void;
+  onDelete: (job: JobModel) => void;
+  onRetry: (job: JobModel) => void;
+  onStart: (job: JobModel) => void;
+  onClone: (job: JobModel) => void;
 }
 
-export default function RecordingsTable( {
+export default function RecordingsTable({
   jobs,
   recordingStartTimes,
   jobProgressions,
@@ -38,11 +34,10 @@ export default function RecordingsTable( {
   onDelete,
   onRetry,
   onStart,
-  onClone
-}: RecordingsTableProps ) {
-  const allSelected =
-    jobs.length > 0 && jobs.every( ( j ) => selectedIds.has( j.id ) );
-  const someSelected = jobs.some( ( j ) => selectedIds.has( j.id ) ) && !allSelected;
+  onClone,
+}: RecordingsTableProps) {
+  const allSelected = jobs.length > 0 && jobs.every((j) => selectedIds.has(j.id));
+  const someSelected = jobs.some((j) => selectedIds.has(j.id)) && !allSelected;
 
   return (
     <div className="overflow-hidden rounded-xl sm:rounded-2xl border border-border bg-background shadow-xs">
@@ -54,13 +49,13 @@ export default function RecordingsTable( {
                 <input
                   type="checkbox"
                   aria-label="Select all recordings"
-                  checked={ allSelected }
-                  ref={ ( input ) => {
-                    if ( input ) {
+                  checked={allSelected}
+                  ref={(input) => {
+                    if (input) {
                       input.indeterminate = someSelected;
                     }
-                  } }
-                  onChange={ onSelectAll }
+                  }}
+                  onChange={onSelectAll}
                   className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-sm border-border text-blue-600 focus:ring-2 focus:ring-blue-500 focus:ring-offset-0 cursor-pointer"
                 />
               </th>
@@ -89,28 +84,28 @@ export default function RecordingsTable( {
           </thead>
 
           <tbody className="divide-y divide-border">
-            {jobs.map( ( job ) => (
+            {jobs.map((job) => (
               <RecordingRow
-                key={ job.id }
-                job={ job }
-                startTime={ recordingStartTimes[ job.id ] }
-                progression={ jobProgressions?.[ job.id ] }
-                isSelected={ selectedIds.has( job.id ) }
-                isNewlyAdded={ newlyAddedId === job.id }
-                onToggleSelection={ () => onToggleSelection( job.id ) }
-                onPreview={ () => onPreview( job.id ) }
-                onCancel={ onCancel }
-                onDelete={ onDelete }
-                onRetry={ onRetry }
-                onStart={ onStart }
-                onClone={ onClone }
+                key={job.id}
+                job={job}
+                startTime={recordingStartTimes[job.id]}
+                progression={jobProgressions?.[job.id]}
+                isSelected={selectedIds.has(job.id)}
+                isNewlyAdded={newlyAddedId === job.id}
+                onToggleSelection={() => onToggleSelection(job.id)}
+                onPreview={() => onPreview(job.id)}
+                onCancel={onCancel}
+                onDelete={onDelete}
+                onRetry={onRetry}
+                onStart={onStart}
+                onClone={onClone}
               />
-            ) )}
+            ))}
           </tbody>
         </table>
       </div>
 
-      {jobs.length === 0 && <RecordingsEmptyState hasFilters={ hasFilters } />}
+      {jobs.length === 0 && <RecordingsEmptyState hasFilters={hasFilters} />}
     </div>
   );
 }

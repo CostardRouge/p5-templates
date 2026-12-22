@@ -10,78 +10,73 @@ export const EASING_FAMILIES = [
   "circ",
   "back",
   "elastic",
-  "bounce"
+  "bounce",
 ] as const;
 
-export type EasingFamily = ( typeof EASING_FAMILIES )[ number ];
+export type EasingFamily = (typeof EASING_FAMILIES)[number];
 
 // Families with no In/Out/InOut variants — their key is just the family name and
 // the direction picker is hidden for them.
-const DIRECTIONLESS_FAMILIES = new Set( [
-  "linear",
-  "smoothstep"
-] );
+const DIRECTIONLESS_FAMILIES = new Set(["linear", "smoothstep"]);
 
-export function isDirectionlessFamily( family: string ): boolean {
-  return DIRECTIONLESS_FAMILIES.has( family );
+export function isDirectionlessFamily(family: string): boolean {
+  return DIRECTIONLESS_FAMILIES.has(family);
 }
 
 export const EASING_DIRECTIONS = [
   {
     label: "In",
-    value: "In"
+    value: "In",
   },
   {
     label: "Out",
-    value: "Out"
+    value: "Out",
   },
   {
     label: "In-Out",
-    value: "InOut"
-  }
+    value: "InOut",
+  },
 ] as const;
 
-export type EasingDirection = ( typeof EASING_DIRECTIONS )[ number ][ "value" ];
+export type EasingDirection = (typeof EASING_DIRECTIONS)[number]["value"];
 
-function capitalize( s: string ): string {
-  return s.charAt( 0 ).toUpperCase() + s.slice( 1 );
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-export function buildEasingKey(
-  direction: string, family: string
-): string {
-  if ( isDirectionlessFamily( family ) ) {
+export function buildEasingKey(direction: string, family: string): string {
+  if (isDirectionlessFamily(family)) {
     return family;
   }
-  return `ease${ direction }${ capitalize( family ) }`;
+  return `ease${direction}${capitalize(family)}`;
 }
 
-export function parseEasingKey( key: string ): {
+export function parseEasingKey(key: string): {
   direction: EasingDirection;
   family: EasingFamily;
 } {
-  if ( !key || isDirectionlessFamily( key ) ) {
+  if (!key || isDirectionlessFamily(key)) {
     return {
       direction: "In",
-      family: ( key || "linear" ) as EasingFamily
+      family: (key || "linear") as EasingFamily,
     };
   }
 
   // Match pattern: ease(In|Out|InOut)(Family)
-  const match = key.match( /^ease(InOut|In|Out)(.+)$/ );
+  const match = key.match(/^ease(InOut|In|Out)(.+)$/);
 
-  if ( !match ) {
+  if (!match) {
     return {
       direction: "In",
-      family: "linear"
+      family: "linear",
     };
   }
 
-  const direction = match[ 1 ] as EasingDirection;
-  const family = match[ 2 ].toLowerCase() as EasingFamily;
+  const direction = match[1] as EasingDirection;
+  const family = match[2].toLowerCase() as EasingFamily;
 
   return {
     direction,
-    family
+    family,
   };
 }

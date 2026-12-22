@@ -1,41 +1,22 @@
-import {
-  BaseSketchEngine
-} from "@/engines/BaseSketchEngine";
-import {
-  registerServerCaptureController,
-  unregisterServerCaptureController
-} from "@/engines/recording/serverCapture";
-import type {
-  SketchOption
-} from "@/types/sketch.types";
-import {
-  resolveSketchPath
-} from "@/engines/metadata";
-import {
-  getAnimationBridge
-} from "@/lib/animationBridge";
-import {
-  pauseLoop, resumeLoop
-} from "@/p5/utils/loopControl.js";
-import {
-  releaseInstanceContexts
-} from "@/p5/utils/glContext.js";
-import {
-  FrameRateMeter
-} from "@/engines/frameRateMeter";
+import { BaseSketchEngine } from "@/engines/BaseSketchEngine";
+import { registerServerCaptureController, unregisterServerCaptureController } from "@/engines/recording/serverCapture";
+import type { SketchOption } from "@/types/sketch.types";
+import { resolveSketchPath } from "@/engines/metadata";
+import { getAnimationBridge } from "@/lib/animationBridge";
+import { pauseLoop, resumeLoop } from "@/p5/utils/loopControl.js";
+import { releaseInstanceContexts } from "@/p5/utils/glContext.js";
+import { FrameRateMeter } from "@/engines/frameRateMeter";
 import {
   resetLoadingProgress,
   subscribeLoadingProgress,
   reportAssetLoading,
   planLoadingSteps,
-  finishLoadingProgress
+  finishLoadingProgress,
 } from "@/lib/assets/loadingProgress";
-import {
-  collectSketchImagePaths
-} from "@/lib/assets/collectAssetPaths";
+import { collectSketchImagePaths } from "@/lib/assets/collectAssetPaths";
 
 type P5SketchRuntime = {
-  start: ( container: HTMLElement ) => Promise<any>;
+  start: (container: HTMLElement) => Promise<any>;
   reset: () => void;
   getP5: () => any;
 };
@@ -51,7 +32,7 @@ export class P5Engine extends BaseSketchEngine {
   readonly engineId = "p5";
 
   private sketchRuntime: P5SketchRuntime | null = null;
-  private unsubscribeLoading: ( () => void ) | null = null;
+  private unsubscribeLoading: (() => void) | null = null;
   // Measures the real draw rate from p5's frameCount: counter deltas over a
   // sliding window converge within ~1s of a framerate change, where sampling
   // p5's instantaneous frameRate() (display-rate aliased, then smoothed)
@@ -60,11 +41,7 @@ export class P5Engine extends BaseSketchEngine {
 
   /* ---- lifecycle ------------------------------------------------- */
 
-  async init(
-    container: HTMLElement,
-    sketchName: string,
-    options: SketchOption
-  ): Promise<void> {
+  async init(container: HTMLElement, sketchName: string, options: SketchOption): Promise<void> {
     this.container = container;
 
     // Fresh loading report for this sketch run, re-emitted as the engine's
@@ -83,52 +60,37 @@ export class P5Engine extends BaseSketchEngine {
     // callback, and audio assets are not wired into the options at all. A
     // partial plan would trade an unknown total for a wrong one — the
     // monotonic clamp in the registry already absorbs their late arrival.
-    planLoadingSteps( {
+    planLoadingSteps({
       module: 2,
-      image: collectSketchImagePaths( options ).length
-    } );
+      image: collectSketchImagePaths(options).length,
+    });
 
     this.unsubscribeLoading?.();
-    this.unsubscribeLoading = subscribeLoadingProgress( ( snapshot ) => {
-      this.emit(
-        "loading",
-        snapshot
-      );
-    } );
+    this.unsubscribeLoading = subscribeLoadingProgress((snapshot) => {
+      this.emit("loading", snapshot);
+    });
 
     // Remove stale canvases from a previous run
-    container
-      .querySelectorAll( "canvas" )
-      .forEach( ( el ) => el.remove() );
+    container.querySelectorAll("canvas").forEach((el) => el.remove());
 
     // Push options into the global syncSketchOptions store so the
     // p5 sketch picks them up during setup.
-    const {
-      setSketchOptions
-    } = await import( "@/lib/syncSketchOptions" );
+    const { setSketchOptions } = await import("@/lib/syncSketchOptions");
 
-    if ( this.destroyed ) {
+    if (this.destroyed) {
       return;
     }
 
-    setSketchOptions(
-      options,
-      "react"
-    );
+    setSketchOptions(options, "react");
 
     // Dynamic-import the sketch module — the module calls
     // sketch.setup(fn, opts) and sketch.draw(fn) which store
     // the functions without creating the p5 instance yet.
-    const sketchPath = resolveSketchPath(
-      sketchName,
-      "p5"
-    );
+    const sketchPath = resolveSketchPath(sketchName, "p5");
 
-    const {
-      default: sketch
-    } = await import( "@/p5/utils/sketch.js" );
+    const { default: sketch } = await import("@/p5/utils/sketch.js");
 
-    if ( this.destroyed ) {
+    if (this.destroyed) {
       return;
     }
 
@@ -142,30 +104,17 @@ export class P5Engine extends BaseSketchEngine {
     // import() code-split points are NOT registered on the sketch page's
     // initial compile — they only cost compile time once a sketch actually
     // mounts and calls init(), shaving that work off the page's first paint.
-    const {
-      loadSketchModule
-    } = await import( "@/generated/sketchModuleRegistry" );
+    const { loadSketchModule } = await import("@/generated/sketchModuleRegistry");
 
-    await reportAssetLoading(
-      "module",
-      sketchPath ?? sketchName,
-      loadSketchModule(
-        "p5",
-        sketchPath
-      )
-    )
-      .catch( ( error ) => {
-        this.emit(
-          "error",
-          error
-        );
-        throw error;
-      } );
+    await reportAssetLoading("module", sketchPath ?? sketchName, loadSketchModule("p5", sketchPath)).catch((error) => {
+      this.emit("error", error);
+      throw error;
+    });
 
     // destroy() may have run while we were awaiting the dynamic imports
     // (e.g. React tearing down the tree on a parent error). Bail out
     // before touching sketchRuntime — otherwise `runtime._setupFn` throws.
-    if ( this.destroyed || !this.sketchRuntime || !sketchPath ) {
+    if (this.destroyed || !this.sketchRuntime || !sketchPath) {
       return;
     }
 
@@ -174,26 +123,21 @@ export class P5Engine extends BaseSketchEngine {
     // cache, which the embedded-sketch loader writes to and reads from as well
     // (see src/sketches/p5/utils/sketchFnCache.js for why it must be shared).
     const runtime = this.sketchRuntime as any;
-    const {
-      getSketchFns, hasSketchFns, rememberSketchFns
-    } = await import( "@/p5/utils/sketchFnCache.js" );
+    const { getSketchFns, hasSketchFns, rememberSketchFns } = await import("@/p5/utils/sketchFnCache.js");
 
-    if ( !hasSketchFns( sketchPath ) ) {
-      rememberSketchFns(
-        sketchPath,
-        {
-          setupFn: runtime._setupFn,
-          drawFn: runtime._drawFn,
-          sketchOptions: runtime.sketchOptions
-        }
-      );
+    if (!hasSketchFns(sketchPath)) {
+      rememberSketchFns(sketchPath, {
+        setupFn: runtime._setupFn,
+        drawFn: runtime._drawFn,
+        sketchOptions: runtime.sketchOptions,
+      });
     } else {
-      const cached = getSketchFns( sketchPath );
+      const cached = getSketchFns(sketchPath);
 
-      if ( cached ) {
+      if (cached) {
         runtime._setupFn = cached.setupFn;
         runtime._drawFn = cached.drawFn;
-        if ( !runtime.sketchOptions && cached.sketchOptions ) {
+        if (!runtime.sketchOptions && cached.sketchOptions) {
           runtime.sketchOptions = cached.sketchOptions;
         }
       }
@@ -201,18 +145,15 @@ export class P5Engine extends BaseSketchEngine {
 
     // A sketch that cannot get a WebGL context stops itself and says so here
     // (sketch.fail in utils/sketch.js); the page turns it into a notice.
-    runtime.onFailure = ( error: Error ) => {
-      if ( !this.destroyed ) {
-        this.emit(
-          "error",
-          error
-        );
+    runtime.onFailure = (error: Error) => {
+      if (!this.destroyed) {
+        this.emit("error", error);
       }
     };
 
-    await this.sketchRuntime.start( container );
+    await this.sketchRuntime.start(container);
 
-    if ( this.destroyed || !this.sketchRuntime ) {
+    if (this.destroyed || !this.sketchRuntime) {
       return;
     }
 
@@ -222,25 +163,20 @@ export class P5Engine extends BaseSketchEngine {
     // This ensures the canvas is fully rendered and ready to be measured/centered.
     // p5 gates its first draw on an animation frame, so registering here —
     // after the synchronous part of `start()` — always catches it.
-    const {
-      default: events
-    } = await import( "@/sketches/p5/utils/events.js" );
+    const { default: events } = await import("@/sketches/p5/utils/events.js");
 
-    if ( this.destroyed ) {
+    if (this.destroyed) {
       return;
     }
 
-    await new Promise<void>( ( resolve ) => {
-      const unregister = events.register(
-        "post-draw",
-        () => {
-          unregister(); // Only listen to the first draw
-          resolve();
-        }
-      );
-    } );
+    await new Promise<void>((resolve) => {
+      const unregister = events.register("post-draw", () => {
+        unregister(); // Only listen to the first draw
+        resolve();
+      });
+    });
 
-    if ( this.destroyed ) {
+    if (this.destroyed) {
       return;
     }
 
@@ -248,20 +184,20 @@ export class P5Engine extends BaseSketchEngine {
     // server behaviour (frame-based time + redraw stepping) but drives the
     // real p5 instance instead of relying on p5 global-mode functions that
     // don't exist in instance mode.
-    registerServerCaptureController( {
+    registerServerCaptureController({
       captureKind: "canvas",
       surfaceSelector: "canvas.p5Canvas",
       prepare: () => this.beginDeterministicCapture(),
-      renderFrame: ( index ) => {
+      renderFrame: (index) => {
         // Pin the deterministic clock to this frame, then step exactly one
         // redraw. enableRecordingMode makes incrementElapsedTime derive time
         // from the pinned index, so each redraw advances by exactly one frame
         // — and an out-of-order or repeated request still renders the right
         // frame rather than drifting.
-        window.setRecordingFrame?.( index );
+        window.setRecordingFrame?.(index);
         this.sketchRuntime?.getP5()?.redraw();
-      }
-    } );
+      },
+    });
 
     // A plan can overshoot — images still warm in the module-level cache open
     // no step — so pin the bar to 100% rather than letting the loading screen
@@ -282,13 +218,13 @@ export class P5Engine extends BaseSketchEngine {
     // every shader sketch visited would keep one of the page's few contexts.
     const instance = this.sketchRuntime?.getP5();
 
-    releaseInstanceContexts( instance );
+    releaseInstanceContexts(instance);
     instance?.remove();
     this.sketchRuntime?.reset();
     this.sketchRuntime = null;
 
     // Clean up scripts loaded by other libraries (decomp, CCapture, etc.)
-    ( window as any ).removeLoadedScripts?.();
+    (window as any).removeLoadedScripts?.();
   }
 
   /* ---- playback -------------------------------------------------- */
@@ -301,11 +237,11 @@ export class P5Engine extends BaseSketchEngine {
     // duration in one jump and the animation would "teleport" forward.
     const bridge = getAnimationBridge();
 
-    if ( bridge ) {
-      bridge.setProgression( bridge.getProgression() );
+    if (bridge) {
+      bridge.setProgression(bridge.getProgression());
     }
 
-    resumeLoop( this.sketchRuntime?.getP5() );
+    resumeLoop(this.sketchRuntime?.getP5());
     // Restart the measurement window: frameCount stood still while paused
     // and averaging across the gap would report a stale, too-low rate.
     this.perfMeter.reset();
@@ -313,16 +249,16 @@ export class P5Engine extends BaseSketchEngine {
   }
 
   pause(): void {
-    pauseLoop( this.sketchRuntime?.getP5() );
+    pauseLoop(this.sketchRuntime?.getP5());
     this.reportPaused();
   }
 
   stop(): void {
-    pauseLoop( this.sketchRuntime?.getP5() );
+    pauseLoop(this.sketchRuntime?.getP5());
 
     const p = this.sketchRuntime?.getP5();
 
-    if ( p ) {
+    if (p) {
       p.frameCount = 0;
     }
 
@@ -330,17 +266,17 @@ export class P5Engine extends BaseSketchEngine {
     this.reportStopped();
   }
 
-  seek( frame: number ): void {
+  seek(frame: number): void {
     const p = this.sketchRuntime?.getP5();
 
-    if ( p ) {
+    if (p) {
       p.frameCount = frame;
     }
 
     // Pin the deterministic recording clock to this frame so the upcoming
     // redraw renders at t = frame / frameRate. No-op during normal playback —
     // the sketch only consults the pinned index while in recording mode.
-    window.setRecordingFrame?.( frame );
+    window.setRecordingFrame?.(frame);
 
     // redraw() runs the user draw synchronously (p5Compat.js puts that back,
     // p5 2 made it async): the frame is on the canvas when this returns, which
@@ -351,7 +287,7 @@ export class P5Engine extends BaseSketchEngine {
   redraw(): void {
     const p = this.sketchRuntime?.getP5();
 
-    if ( !p ) {
+    if (!p) {
       return;
     }
 
@@ -359,8 +295,8 @@ export class P5Engine extends BaseSketchEngine {
     // pre-draw is effectively 0 — the sketch stays on the same frame.
     const bridge = getAnimationBridge();
 
-    if ( bridge ) {
-      bridge.setProgression( bridge.getProgression() );
+    if (bridge) {
+      bridge.setProgression(bridge.getProgression());
     }
 
     p.redraw();
@@ -374,7 +310,7 @@ export class P5Engine extends BaseSketchEngine {
     // recording frame index (see `window.setRecordingFrame`, set inside
     // `seek()`) instead of p5 `millis()`, so every captured frame lands at
     // exactly t = frame / frameRate — identical to the server pipeline.
-    pauseLoop( this.sketchRuntime?.getP5() );
+    pauseLoop(this.sketchRuntime?.getP5());
     window.enableRecordingMode?.();
   }
 
@@ -387,26 +323,19 @@ export class P5Engine extends BaseSketchEngine {
     // makes are canvases in the same container, so a bare `canvas` query
     // could answer with one of those. Same selector the headless recorder
     // targets.
-    return this.container?.querySelector( "canvas.p5Canvas" ) ??
-      this.container?.querySelector( "canvas" ) ??
-      null;
+    return this.container?.querySelector("canvas.p5Canvas") ?? this.container?.querySelector("canvas") ?? null;
   }
 
   /* ---- performance ----------------------------------------------- */
 
-  protected onPerformanceTick( now: number ): void {
+  protected onPerformanceTick(now: number): void {
     const p = this.sketchRuntime?.getP5();
 
-    if ( !p ) {
+    if (!p) {
       return;
     }
 
-    this.perfMeter.sample(
-      now,
-      typeof p.frameCount === "number"
-        ? p.frameCount
-        : 0
-    );
+    this.perfMeter.sample(now, typeof p.frameCount === "number" ? p.frameCount : 0);
   }
 
   protected measureFps(): number {

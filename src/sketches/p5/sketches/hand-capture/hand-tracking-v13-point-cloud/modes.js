@@ -18,64 +18,46 @@ import mappers from "@/p5/utils/mappers.js";
 //     noiseTime number        — animation.angle, for Perlin progression
 
 // Perceived value of a pixel on the chosen channel, normalised to [0, 1].
-export function channelValue(
-  r, g, b, channel
-) {
-  if ( channel === "red" ) {
+export function channelValue(r, g, b, channel) {
+  if (channel === "red") {
     return r / 255;
   }
 
-  if ( channel === "green" ) {
+  if (channel === "green") {
     return g / 255;
   }
 
-  if ( channel === "blue" ) {
+  if (channel === "blue") {
     return b / 255;
   }
 
-  if ( channel === "saturation" ) {
-    const max = Math.max(
-      r,
-      g,
-      b
-    );
-    const min = Math.min(
-      r,
-      g,
-      b
-    );
+  if (channel === "saturation") {
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
 
-    return max === 0 ? 0 : ( max - min ) / max;
+    return max === 0 ? 0 : (max - min) / max;
   }
 
-  if ( channel === "hue" ) {
+  if (channel === "hue") {
     const rr = r / 255;
     const gg = g / 255;
     const bb = b / 255;
-    const max = Math.max(
-      rr,
-      gg,
-      bb
-    );
-    const min = Math.min(
-      rr,
-      gg,
-      bb
-    );
+    const max = Math.max(rr, gg, bb);
+    const min = Math.min(rr, gg, bb);
     const delta = max - min;
 
-    if ( delta === 0 ) {
+    if (delta === 0) {
       return 0;
     }
 
     let hue;
 
-    if ( max === rr ) {
-      hue = ( ( gg - bb ) / delta ) % 6;
-    } else if ( max === gg ) {
-      hue = ( bb - rr ) / delta + 2;
+    if (max === rr) {
+      hue = ((gg - bb) / delta) % 6;
+    } else if (max === gg) {
+      hue = (bb - rr) / delta + 2;
     } else {
-      hue = ( rr - gg ) / delta + 4;
+      hue = (rr - gg) / delta + 4;
     }
 
     hue /= 6;
@@ -84,7 +66,7 @@ export function channelValue(
   }
 
   // Default: Rec. 601 luminance.
-  return ( 0.299 * r + 0.587 * g + 0.114 * b ) / 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 }
 
 // ── color: depth from the perceived value of each pixel ──────────────────────
@@ -92,114 +74,96 @@ export function channelValue(
 // min/max actually present in the frame (temporally smoothed so it does not
 // flicker), not against the absolute 0–255 range — so a flatly-lit subject
 // still gets the full depth range.
-function computeColor( ctx ) {
-  const {
-    value, mask, target, params
-  } = ctx;
+function computeColor(ctx) {
+  const { value, mask, target, params } = ctx;
   const normalization = params.normalization ?? "relative";
 
   let low = 0;
   let high = 1;
 
-  if ( normalization === "relative" ) {
+  if (normalization === "relative") {
     let frameMin = Infinity;
     let frameMax = -Infinity;
 
-    for ( let i = 0; i < value.length; i++ ) {
-      if ( !mask[ i ] ) {
+    for (let i = 0; i < value.length; i++) {
+      if (!mask[i]) {
         continue;
       }
 
-      const v = value[ i ];
+      const v = value[i];
 
-      if ( v < frameMin ) {
+      if (v < frameMin) {
         frameMin = v;
       }
 
-      if ( v > frameMax ) {
+      if (v > frameMax) {
         frameMax = v;
       }
     }
 
-    if ( frameMin === Infinity ) {
+    if (frameMin === Infinity) {
       frameMin = 0;
       frameMax = 1;
     }
 
     const smoothing = params.rangeSmoothing ?? 0.1;
 
-    low = mappers.smoother(
-      "vpc-color-low",
-      frameMin,
-      smoothing
-    );
-    high = mappers.smoother(
-      "vpc-color-high",
-      frameMax,
-      smoothing
-    );
-  } else if ( normalization === "fixed" ) {
+    low = mappers.smoother("vpc-color-low", frameMin, smoothing);
+    high = mappers.smoother("vpc-color-high", frameMax, smoothing);
+  } else if (normalization === "fixed") {
     low = params.fixedLow ?? 0;
     high = params.fixedHigh ?? 1;
   }
 
-  const span = ( high - low ) || 1e-6;
+  const span = high - low || 1e-6;
 
-  for ( let i = 0; i < target.length; i++ ) {
-    if ( !mask[ i ] ) {
-      target[ i ] = 0;
+  for (let i = 0; i < target.length; i++) {
+    if (!mask[i]) {
+      target[i] = 0;
       continue;
     }
 
-    const depth = ( value[ i ] - low ) / span;
+    const depth = (value[i] - low) / span;
 
-    target[ i ] = depth < 0 ? 0 : depth > 1 ? 1 : depth;
+    target[i] = depth < 0 ? 0 : depth > 1 ? 1 : depth;
   }
 }
 
 // ── wave: animated sinusoidal ripple across the silhouette ───────────────────
-function computeWave( ctx ) {
-  const {
-    columns, rows, target, params, p, time
-  } = ctx;
+function computeWave(ctx) {
+  const { columns, rows, target, params, p, time } = ctx;
   const freqX = params.freqX ?? 3;
   const freqY = params.freqY ?? 3;
   const speed = params.speed ?? 1;
   const amplitude = params.amplitude ?? 1;
   const tau = p.TAU;
 
-  for ( let cy = 0; cy < rows; cy++ ) {
-    const v = rows > 1 ? cy / ( rows - 1 ) : 0;
+  for (let cy = 0; cy < rows; cy++) {
+    const v = rows > 1 ? cy / (rows - 1) : 0;
 
-    for ( let cx = 0; cx < columns; cx++ ) {
-      const u = columns > 1 ? cx / ( columns - 1 ) : 0;
-      const wave = Math.sin( u * freqX * tau + v * freqY * tau + time * speed );
+    for (let cx = 0; cx < columns; cx++) {
+      const u = columns > 1 ? cx / (columns - 1) : 0;
+      const wave = Math.sin(u * freqX * tau + v * freqY * tau + time * speed);
 
-      target[ cy * columns + cx ] = 0.5 + 0.5 * amplitude * wave;
+      target[cy * columns + cx] = 0.5 + 0.5 * amplitude * wave;
     }
   }
 }
 
 // ── perlin: animated Perlin-noise field (organic, random-looking relief) ─────
-function computePerlin( ctx ) {
-  const {
-    columns, rows, target, params, p, noiseTime
-  } = ctx;
+function computePerlin(ctx) {
+  const { columns, rows, target, params, p, noiseTime } = ctx;
   const scale = params.scale ?? 2;
   const speed = params.speed ?? 0.3;
   const t = noiseTime * speed;
 
-  for ( let cy = 0; cy < rows; cy++ ) {
-    const v = rows > 1 ? cy / ( rows - 1 ) : 0;
+  for (let cy = 0; cy < rows; cy++) {
+    const v = rows > 1 ? cy / (rows - 1) : 0;
 
-    for ( let cx = 0; cx < columns; cx++ ) {
-      const u = columns > 1 ? cx / ( columns - 1 ) : 0;
+    for (let cx = 0; cx < columns; cx++) {
+      const u = columns > 1 ? cx / (columns - 1) : 0;
 
-      target[ cy * columns + cx ] = p.noise(
-        u * scale,
-        v * scale,
-        t
-      );
+      target[cy * columns + cx] = p.noise(u * scale, v * scale, t);
     }
   }
 }
@@ -208,16 +172,14 @@ function computePerlin( ctx ) {
 // Frame-differencing the perceived value. The displacement ACCUMULATES on
 // movement and decays back to the flat mid-plane (0.5) when the subject holds
 // still — exactly the "move and the points push forward" behaviour.
-function computeMotion( ctx ) {
-  const {
-    value, mask, target, params, state
-  } = ctx;
+function computeMotion(ctx) {
+  const { value, mask, target, params, state } = ctx;
   const n = value.length;
 
-  if ( !state.prev || state.prev.length !== n ) {
-    state.prev = new Float32Array( n );
-    state.accum = new Float32Array( n );
-    state.prev.set( value );
+  if (!state.prev || state.prev.length !== n) {
+    state.prev = new Float32Array(n);
+    state.accum = new Float32Array(n);
+    state.prev.set(value);
   }
 
   const gain = params.gain ?? 6;
@@ -227,27 +189,24 @@ function computeMotion( ctx ) {
   const prev = state.prev;
   const accum = state.accum;
 
-  for ( let i = 0; i < n; i++ ) {
-    let delta = Math.abs( value[ i ] - prev[ i ] ) - threshold;
+  for (let i = 0; i < n; i++) {
+    let delta = Math.abs(value[i] - prev[i]) - threshold;
 
-    if ( delta < 0 ) {
+    if (delta < 0) {
       delta = 0;
     }
 
-    let pushed = Math.max(
-      delta * gain,
-      accum[ i ] * decay
-    );
+    let pushed = Math.max(delta * gain, accum[i] * decay);
 
-    if ( pushed > 1 ) {
+    if (pushed > 1) {
       pushed = 1;
     }
 
-    accum[ i ] = pushed;
-    prev[ i ] = value[ i ];
+    accum[i] = pushed;
+    prev[i] = value[i];
 
     // Rest → 0.5 (a flat plane); movement pushes toward the chosen direction.
-    target[ i ] = mask[ i ] ? 0.5 + direction * 0.5 * pushed : 0.5;
+    target[i] = mask[i] ? 0.5 + direction * 0.5 * pushed : 0.5;
   }
 }
 
@@ -255,33 +214,31 @@ export const MODES = {
   color: {
     id: "color",
     label: "Couleur → profondeur",
-    compute: computeColor
+    compute: computeColor,
   },
   wave: {
     id: "wave",
     label: "Vague / ondulation",
-    compute: computeWave
+    compute: computeWave,
   },
   perlin: {
     id: "perlin",
     label: "Aléatoire / Perlin",
-    compute: computePerlin
+    compute: computePerlin,
   },
   motion: {
     id: "motion",
     label: "Mouvement",
-    compute: computeMotion
-  }
+    compute: computeMotion,
+  },
 };
 
-export const MODE_IDS = Object.keys( MODES );
+export const MODE_IDS = Object.keys(MODES);
 
-export function computeDepth(
-  modeId, ctx
-) {
-  const mode = MODES[ modeId ] ?? MODES.color;
+export function computeDepth(modeId, ctx) {
+  const mode = MODES[modeId] ?? MODES.color;
 
-  mode.compute( ctx );
+  mode.compute(ctx);
 
   return ctx.target;
 }

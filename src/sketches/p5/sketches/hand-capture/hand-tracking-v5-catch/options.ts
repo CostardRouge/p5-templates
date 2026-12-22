@@ -1,7 +1,4 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
 
 // Default values only — exposed at runtime as `options.sketch.*`
 export const formValues = {
@@ -10,7 +7,7 @@ export const formValues = {
     ...interactionFormValues,
     orbit: {
       ...interactionFormValues.orbit,
-      enabled: false
+      enabled: false,
     },
     vision: {
       ...interactionFormValues.vision,
@@ -20,28 +17,24 @@ export const formValues = {
         enabled: false,
         landmarks: {
           fingertips: true,
-          palm: true
-        }
+          palm: true,
+        },
       },
       fingers: {
         ...interactionFormValues.vision.fingers,
-        enabled: true
-      }
-    }
+        enabled: true,
+      },
+    },
   },
 
   // Background
-  backgroundColor: [
-    246,
-    235,
-    225
-  ],
+  backgroundColor: [246, 235, 225],
 
   // How the tracked hands / pointers are drawn (neon strokes + dots)
   hands: {
     size: 30,
     glow: 2,
-    resolution: 0.08
+    resolution: 0.08,
   },
 
   // Falling drops
@@ -49,12 +42,12 @@ export const formValues = {
     spawnRate: 6,
     dropSizeMin: 20,
     dropSizeMax: 40,
-    gravity: 1
+    gravity: 1,
   },
 
   // How forgiving the catch is (distance from a hand point)
   catch: {
-    radius: 70
+    radius: 70,
   },
 
   // Neon look of the drops
@@ -62,17 +55,17 @@ export const formValues = {
     shadowsCount: 3,
     dotScale: 1,
     // Lower = longer light trails (less is erased each frame).
-    trail: 40
+    trail: 40,
   },
 
   // Implicit score
   score: {
-    show: true
+    show: true,
   },
 
   // Legacy centred splash (rendered by @/p5/utils/title/renderLegacyTitle.js)
   title: "",
-  subtitle: "catch · hand tracking v5"
+  subtitle: "catch · hand tracking v5",
 };
 
 // UI configuration only
@@ -81,7 +74,7 @@ export const formConfiguration: Record<string, any> = {
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
+    label: "Background color",
   },
 
   hands: {
@@ -93,23 +86,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 5,
         max: 200,
-        step: 1
+        step: 1,
       },
       glow: {
         label: "Glow layers",
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       resolution: {
         label: "Stroke resolution (lower = denser)",
         component: "slider",
         min: 0.01,
         max: 0.3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   rain: {
@@ -122,30 +115,30 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       dropSizeMin: {
         label: "Drop size (min)",
         component: "slider",
         min: 5,
         max: 100,
-        step: 1
+        step: 1,
       },
       dropSizeMax: {
         label: "Drop size (max)",
         component: "slider",
         min: 5,
         max: 150,
-        step: 1
+        step: 1,
       },
       gravity: {
         label: "Fall speed",
         component: "slider",
         min: 0.1,
         max: 3,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
 
   catch: {
@@ -158,9 +151,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 20,
         max: 200,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
 
   visuals: {
@@ -172,23 +165,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       dotScale: {
         label: "Dot scale",
         component: "slider",
         min: 0.2,
         max: 3,
-        step: 0.05
+        step: 0.05,
       },
       trail: {
         label: "Trail fade (lower = longer)",
         component: "slider",
         min: 1,
         max: 255,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
 
   score: {
@@ -197,18 +190,18 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show score",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
 
   title: {
     label: "Title",
-    component: "text"
+    component: "text",
   },
 
   subtitle: {
     label: "Subtitle",
-    component: "text"
-  }
+    component: "text",
+  },
 };

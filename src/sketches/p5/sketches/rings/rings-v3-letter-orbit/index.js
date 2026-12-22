@@ -1,29 +1,19 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 import string from "@/p5/utils/string.js";
-import {
-  splitContours,
-  resampleContour
-} from "@/p5/utils/letterPaths.js";
+import { splitContours, resampleContour } from "@/p5/utils/letterPaths.js";
 import {
   BRAID_UNIFORMS_GLSL,
   PALETTE_IRIDESCENT_GLSL,
   braidShadingGlsl,
   lightDirFrom,
-  focalFromFov
+  focalFromFov,
 } from "@/p5/utils/braidShader.js";
 import easing from "@/p5/utils/easing.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // rings v3 — letter orbit.
@@ -64,21 +54,21 @@ const MAX_STEPS = 96; // sphere-trace iterations per ray
 const BUILD_SIZE = 100; // glyph sampling size; geometry normalised by it
 
 const FRAGMENT = `
-  ${ BRAID_UNIFORMS_GLSL }
+  ${BRAID_UNIFORMS_GLSL}
 
   // ── Letter field (normalised glyph space; per-letter plane in world) ──
   uniform int   uLetterCount;
-  uniform vec3  uLetCtr[${ MAX_LETTERS }];   // letter centre in world
-  uniform vec3  uLetRt[${ MAX_LETTERS }];    // in-plane right (unit)
-  uniform vec3  uLetUp[${ MAX_LETTERS }];    // in-plane up (unit)
-  uniform float uLetRad[${ MAX_LETTERS }];   // bounding radius (normalised)
-  uniform int   uLetSegCount[${ MAX_LETTERS }]; // valid capsules in this letter's slice
-  uniform vec4  uSeg[${ MAX_TOTAL_SEG }];    // (ax, ay, bx, by) normalised capsules, ${ SEG_STRIDE }/letter
+  uniform vec3  uLetCtr[${MAX_LETTERS}];   // letter centre in world
+  uniform vec3  uLetRt[${MAX_LETTERS}];    // in-plane right (unit)
+  uniform vec3  uLetUp[${MAX_LETTERS}];    // in-plane up (unit)
+  uniform float uLetRad[${MAX_LETTERS}];   // bounding radius (normalised)
+  uniform int   uLetSegCount[${MAX_LETTERS}]; // valid capsules in this letter's slice
+  uniform vec4  uSeg[${MAX_TOTAL_SEG}];    // (ax, ay, bx, by) normalised capsules, ${SEG_STRIDE}/letter
   uniform float uLetScale;                   // world size of one glyph unit
   uniform float uTubeR;                       // tube radius (world)
   uniform float uSmoothK;                     // smooth-union fillet (world)
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Polynomial smooth-minimum (iq): melts nearby capsules into a rounded fillet.
   float smin(float a, float b, float k) {
@@ -112,7 +102,7 @@ const FRAGMENT = `
     float tubeRn = uTubeR * inv;
     float kn = max(uSmoothK * inv, 1e-4);
 
-    for (int L = 0; L < ${ MAX_LETTERS }; L++) {
+    for (int L = 0; L < ${MAX_LETTERS}; L++) {
       if (L >= uLetterCount) { break; }
 
       vec3 rel = p - uLetCtr[L];
@@ -129,10 +119,10 @@ const FRAGMENT = `
       int cnt = uLetSegCount[L];
       float d2 = 1e9;
 
-      for (int s = 0; s < ${ SEG_STRIDE }; s++) {
+      for (int s = 0; s < ${SEG_STRIDE}; s++) {
         if (s >= cnt) { break; }
 
-        vec4 seg = uSeg[L * ${ SEG_STRIDE } + s];
+        vec4 seg = uSeg[L * ${SEG_STRIDE} + s];
 
         d2 = smin(d2, segDist2D(q, seg.xy, seg.zw), kn);
       }
@@ -151,7 +141,7 @@ const FRAGMENT = `
     float tubeRn = uTubeR * inv;
     float kn = max(uSmoothK * inv, 1e-4);
 
-    for (int L = 0; L < ${ MAX_LETTERS }; L++) {
+    for (int L = 0; L < ${MAX_LETTERS}; L++) {
       if (L >= uLetterCount) { break; }
 
       vec3 rel = p - uLetCtr[L];
@@ -171,10 +161,10 @@ const FRAGMENT = `
       int cnt = uLetSegCount[L];
       float d2 = 1e9;
 
-      for (int s = 0; s < ${ SEG_STRIDE }; s++) {
+      for (int s = 0; s < ${SEG_STRIDE}; s++) {
         if (s >= cnt) { break; }
 
-        vec4 seg = uSeg[L * ${ SEG_STRIDE } + s];
+        vec4 seg = uSeg[L * ${SEG_STRIDE} + s];
 
         d2 = smin(d2, segDist2D(q, seg.xy, seg.zw), kn);
       }
@@ -187,9 +177,9 @@ const FRAGMENT = `
     return bestL;
   }
 
-  ${ braidShadingGlsl( {
-    maxSteps: MAX_STEPS
-  } ) }
+  ${braidShadingGlsl({
+    maxSteps: MAX_STEPS,
+  })}
 
   // Orbit camera fed by CPU look-at basis. Single ray — no aberration here.
   void main() {
@@ -210,37 +200,17 @@ const CAMERA_UNIFORMS = `
   uniform vec3 uCamUp;
 `;
 
-const lettersRenderer = createNoiseFieldRenderer( CAMERA_UNIFORMS + FRAGMENT );
+const lettersRenderer = createNoiseFieldRenderer(CAMERA_UNIFORMS + FRAGMENT);
 
 // ── Vector helpers (arrays as [x, y, z]) ─────────────────────────────────────
-function cross(
-  a, b
-) {
-  return [
-    a[ 1 ] * b[ 2 ] - a[ 2 ] * b[ 1 ],
-    a[ 2 ] * b[ 0 ] - a[ 0 ] * b[ 2 ],
-    a[ 0 ] * b[ 1 ] - a[ 1 ] * b[ 0 ]
-  ];
+function cross(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
 
-function normalize( v ) {
-  const l = Math.hypot(
-    v[ 0 ],
-    v[ 1 ],
-    v[ 2 ]
-  );
+function normalize(v) {
+  const l = Math.hypot(v[0], v[1], v[2]);
 
-  return l > 1e-6
-    ? [
-      v[ 0 ] / l,
-      v[ 1 ] / l,
-      v[ 2 ] / l
-    ]
-    : [
-      1,
-      0,
-      0
-    ];
+  return l > 1e-6 ? [v[0] / l, v[1] / l, v[2] / l] : [1, 0, 0];
 }
 
 // ── Letter geometry (built once per text/font/detail, memoised) ──────────────
@@ -251,82 +221,59 @@ const GEOMETRY_MEMO_MAX = 12;
 // their natural advances, each recentred on its own bounding box (small bounds
 // for culling), the word as a whole recentred on origin. Per-letter offsets are
 // returned in normalised units ([x, y], y up).
-function buildLetterField( {
-  text,
-  fontName,
-  sampleFactor,
-  simplifyThreshold,
-  contourBreak,
-  spacing
-} ) {
+function buildLetterField({ text, fontName, sampleFactor, simplifyThreshold, contourBreak, spacing }) {
   const p = getP5();
-  const font = string.fonts[ fontName ] ?? string.fonts.sans;
+  const font = string.fonts[fontName] ?? string.fonts.sans;
 
-  if ( !font?.font || !text.length ) {
+  if (!font?.font || !text.length) {
     return null;
   }
 
   p.push();
-  p.textFont( font );
-  p.textSize( BUILD_SIZE );
+  p.textFont(font);
+  p.textSize(BUILD_SIZE);
 
   const breakDistance = contourBreak * BUILD_SIZE;
-  const sampleStep = Math.max(
-    1,
-    spacing * BUILD_SIZE
-  );
-  const seg = new Float32Array( MAX_TOTAL_SEG * 4 );
-  const segCount = new Int32Array( MAX_LETTERS );
-  const radius = new Float32Array( MAX_LETTERS );
-  const centreX = new Float32Array( MAX_LETTERS ); // word space (build units)
-  const centreY = new Float32Array( MAX_LETTERS );
+  const sampleStep = Math.max(1, spacing * BUILD_SIZE);
+  const seg = new Float32Array(MAX_TOTAL_SEG * 4);
+  const segCount = new Int32Array(MAX_LETTERS);
+  const radius = new Float32Array(MAX_LETTERS);
+  const centreX = new Float32Array(MAX_LETTERS); // word space (build units)
+  const centreY = new Float32Array(MAX_LETTERS);
 
   let letterIndex = 0;
   let pen = 0; // baseline x advance in build units
   let truncated = false;
 
-  for ( const char of text ) {
-    if ( letterIndex >= MAX_LETTERS ) {
+  for (const char of text) {
+    if (letterIndex >= MAX_LETTERS) {
       truncated = true;
       break;
     }
 
-    const advance = p.textWidth( char );
+    const advance = p.textWidth(char);
 
-    if ( char.trim() === "" ) {
+    if (char.trim() === "") {
       pen += advance;
       continue;
     }
 
-    const raw = font.textToPoints(
-      char,
-      pen,
-      0,
-      BUILD_SIZE,
-      {
-        sampleFactor,
-        simplifyThreshold
-      }
-    );
+    const raw = font.textToPoints(char, pen, 0, BUILD_SIZE, {
+      sampleFactor,
+      simplifyThreshold,
+    });
 
     pen += advance;
 
-    if ( !raw.length ) {
+    if (!raw.length) {
       continue;
     }
 
-    const contours = splitContours(
-      raw,
-      breakDistance
-    )
-      .map( ( pts ) => resampleContour(
-        pts,
-        sampleStep,
-        true
-      ) )
-      .filter( ( pts ) => pts.length >= 2 );
+    const contours = splitContours(raw, breakDistance)
+      .map((pts) => resampleContour(pts, sampleStep, true))
+      .filter((pts) => pts.length >= 2);
 
-    if ( !contours.length ) {
+    if (!contours.length) {
       continue;
     }
 
@@ -336,29 +283,17 @@ function buildLetterField( {
     let minY = Infinity;
     let maxY = -Infinity;
 
-    for ( const contour of contours ) {
-      for ( const pt of contour ) {
-        minX = Math.min(
-          minX,
-          pt.x
-        );
-        maxX = Math.max(
-          maxX,
-          pt.x
-        );
-        minY = Math.min(
-          minY,
-          pt.y
-        );
-        maxY = Math.max(
-          maxY,
-          pt.y
-        );
+    for (const contour of contours) {
+      for (const pt of contour) {
+        minX = Math.min(minX, pt.x);
+        maxX = Math.max(maxX, pt.x);
+        minY = Math.min(minY, pt.y);
+        maxY = Math.max(maxY, pt.y);
       }
     }
 
-    const ctrX = ( minX + maxX ) / 2;
-    const ctrY = ( minY + maxY ) / 2;
+    const ctrX = (minX + maxX) / 2;
+    const ctrY = (minY + maxY) / 2;
 
     // Emit normalised capsules into this letter's fixed stride slice (recentred
     // on the glyph bbox, y flipped to point up, divided by BUILD_SIZE so a
@@ -367,62 +302,54 @@ function buildLetterField( {
     let local = 0;
     let maxR = 0;
 
-    for ( const contour of contours ) {
+    for (const contour of contours) {
       const m = contour.length;
 
-      for ( let i = 0; i < m; i++ ) {
-        if ( local >= SEG_STRIDE ) {
+      for (let i = 0; i < m; i++) {
+        if (local >= SEG_STRIDE) {
           truncated = true;
           break;
         }
 
-        const a = contour[ i ];
-        const b = contour[ ( i + 1 ) % m ];
-        const ax = ( a.x - ctrX ) / BUILD_SIZE;
-        const ay = -( a.y - ctrY ) / BUILD_SIZE;
-        const bx = ( b.x - ctrX ) / BUILD_SIZE;
-        const by = -( b.y - ctrY ) / BUILD_SIZE;
-        const w = ( base + local ) * 4;
+        const a = contour[i];
+        const b = contour[(i + 1) % m];
+        const ax = (a.x - ctrX) / BUILD_SIZE;
+        const ay = -(a.y - ctrY) / BUILD_SIZE;
+        const bx = (b.x - ctrX) / BUILD_SIZE;
+        const by = -(b.y - ctrY) / BUILD_SIZE;
+        const w = (base + local) * 4;
 
-        seg[ w ] = ax;
-        seg[ w + 1 ] = ay;
-        seg[ w + 2 ] = bx;
-        seg[ w + 3 ] = by;
+        seg[w] = ax;
+        seg[w + 1] = ay;
+        seg[w + 2] = bx;
+        seg[w + 3] = by;
         local++;
 
-        maxR = Math.max(
-          maxR,
-          Math.hypot(
-            ax,
-            ay
-          ),
-          Math.hypot(
-            bx,
-            by
-          )
-        );
+        maxR = Math.max(maxR, Math.hypot(ax, ay), Math.hypot(bx, by));
       }
     }
 
-    if ( local === 0 ) {
+    if (local === 0) {
       continue;
     }
 
-    segCount[ letterIndex ] = local;
-    radius[ letterIndex ] = maxR;
-    centreX[ letterIndex ] = ctrX;
-    centreY[ letterIndex ] = ctrY;
+    segCount[letterIndex] = local;
+    radius[letterIndex] = maxR;
+    centreX[letterIndex] = ctrX;
+    centreY[letterIndex] = ctrY;
     letterIndex++;
   }
 
   p.pop();
 
-  if ( letterIndex === 0 ) {
+  if (letterIndex === 0) {
     return null;
   }
 
-  if ( truncated ) {
-    console.warn( `rings-v3-letter-orbit: word truncated to ${ letterIndex } letters (max ${ MAX_LETTERS }, ${ SEG_STRIDE } capsules/letter). Use a shorter word or raise the capsule spacing.` );
+  if (truncated) {
+    console.warn(
+      `rings-v3-letter-orbit: word truncated to ${letterIndex} letters (max ${MAX_LETTERS}, ${SEG_STRIDE} capsules/letter). Use a shorter word or raise the capsule spacing.`,
+    );
   }
 
   // Recentre the WORD: per-letter offsets relative to the word's bbox centre,
@@ -432,46 +359,28 @@ function buildLetterField( {
   let wordMinY = Infinity;
   let wordMaxY = -Infinity;
 
-  for ( let k = 0; k < letterIndex; k++ ) {
-    const r = radius[ k ] * BUILD_SIZE;
+  for (let k = 0; k < letterIndex; k++) {
+    const r = radius[k] * BUILD_SIZE;
 
-    wordMinX = Math.min(
-      wordMinX,
-      centreX[ k ] - r
-    );
-    wordMaxX = Math.max(
-      wordMaxX,
-      centreX[ k ] + r
-    );
-    wordMinY = Math.min(
-      wordMinY,
-      centreY[ k ] - r
-    );
-    wordMaxY = Math.max(
-      wordMaxY,
-      centreY[ k ] + r
-    );
+    wordMinX = Math.min(wordMinX, centreX[k] - r);
+    wordMaxX = Math.max(wordMaxX, centreX[k] + r);
+    wordMinY = Math.min(wordMinY, centreY[k] - r);
+    wordMaxY = Math.max(wordMaxY, centreY[k] + r);
   }
 
-  const wordCtrX = ( wordMinX + wordMaxX ) / 2;
-  const wordCtrY = ( wordMinY + wordMaxY ) / 2;
-  const offsets = new Float32Array( MAX_LETTERS * 2 );
+  const wordCtrX = (wordMinX + wordMaxX) / 2;
+  const wordCtrY = (wordMinY + wordMaxY) / 2;
+  const offsets = new Float32Array(MAX_LETTERS * 2);
 
   let wordRadius = 0;
 
-  for ( let k = 0; k < letterIndex; k++ ) {
-    const ox = ( centreX[ k ] - wordCtrX ) / BUILD_SIZE;
-    const oy = -( centreY[ k ] - wordCtrY ) / BUILD_SIZE;
+  for (let k = 0; k < letterIndex; k++) {
+    const ox = (centreX[k] - wordCtrX) / BUILD_SIZE;
+    const oy = -(centreY[k] - wordCtrY) / BUILD_SIZE;
 
-    offsets[ k * 2 ] = ox;
-    offsets[ k * 2 + 1 ] = oy;
-    wordRadius = Math.max(
-      wordRadius,
-      Math.hypot(
-        ox,
-        oy
-      ) + radius[ k ]
-    );
+    offsets[k * 2] = ox;
+    offsets[k * 2 + 1] = oy;
+    wordRadius = Math.max(wordRadius, Math.hypot(ox, oy) + radius[k]);
   }
 
   return {
@@ -480,87 +389,69 @@ function buildLetterField( {
     segCount,
     radius,
     offsets,
-    wordRadius
+    wordRadius,
   };
 }
 
-function getLetterField( cfg ) {
-  const font = string.fonts[ cfg.fontName ] ?? string.fonts.sans;
+function getLetterField(cfg) {
+  const font = string.fonts[cfg.fontName] ?? string.fonts.sans;
   const fontFamily = font?.font?.names?.fontFamily?.en || "unknown";
-  const key = [
-    cfg.text,
-    fontFamily,
-    cfg.sampleFactor,
-    cfg.simplifyThreshold,
-    cfg.contourBreak,
-    cfg.spacing
-  ].join( "|" );
+  const key = [cfg.text, fontFamily, cfg.sampleFactor, cfg.simplifyThreshold, cfg.contourBreak, cfg.spacing].join("|");
 
-  const cached = geometryMemo.get( key );
+  const cached = geometryMemo.get(key);
 
-  if ( cached ) {
+  if (cached) {
     return cached;
   }
 
-  const field = buildLetterField( cfg );
+  const field = buildLetterField(cfg);
 
   // Font still loading → don't cache the null, retry next frame.
-  if ( !field ) {
+  if (!field) {
     return null;
   }
 
-  geometryMemo.set(
-    key,
-    field
-  );
+  geometryMemo.set(key, field);
 
-  if ( geometryMemo.size > GEOMETRY_MEMO_MAX ) {
-    geometryMemo.delete( geometryMemo.keys().next().value );
+  if (geometryMemo.size > GEOMETRY_MEMO_MAX) {
+    geometryMemo.delete(geometryMemo.keys().next().value);
   }
 
   return field;
 }
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const textCfg = o.text ?? {};
   const material = o.material ?? {};
   const camera = o.camera ?? {};
   const colors = o.colors ?? {};
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
   const light = o.light ?? {};
   const rendering = o.rendering ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
-  const field = getLetterField( {
-    text: ( textCfg.value ?? "a" ).toString(),
+  const field = getLetterField({
+    text: (textCfg.value ?? "a").toString(),
     fontName: textCfg.font ?? "martian",
     sampleFactor: textCfg.detail ?? 0.25,
     simplifyThreshold: textCfg.simplify ?? 0,
     contourBreak: 0.2,
-    spacing: textCfg.spacing ?? 0.04
-  } );
+    spacing: textCfg.spacing ?? 0.04,
+  });
 
   // Font still loading (or empty text) — background only until it resolves.
-  if ( !field ) {
+  if (!field) {
     return;
   }
 
@@ -569,181 +460,122 @@ sketch.draw( () => {
   const count = field.count;
 
   // ── Material (tube) — no gap cap: nothing is threaded, thickness is free ───
-  const letterScale = Math.max(
-    material.size ?? 2.1,
-    0.1
-  );
-  const tubeR = Math.max(
-    material.thickness ?? 0.06,
-    0.005
-  );
-  const smoothK = Math.max(
-    material.fusion ?? 0.09,
-    0.001
-  );
+  const letterScale = Math.max(material.size ?? 2.1, 0.1);
+  const tubeR = Math.max(material.thickness ?? 0.06, 0.005);
+  const smoothK = Math.max(material.fusion ?? 0.09, 0.001);
 
   // ── Placement: the whole word in one upright plane at the origin ───────────
   const uniforms = {
     uT: t,
     uLetterCount: {
-      int: count
+      int: count,
     },
     uSeg: {
-      vec4v: field.seg
+      vec4v: field.seg,
     },
     uLetSegCount: {
-      intv: field.segCount
+      intv: field.segCount,
     },
     uLetRad: {
-      floatv: field.radius
+      floatv: field.radius,
     },
     uLetScale: letterScale,
     uTubeR: tubeR,
-    uSmoothK: smoothK
+    uSmoothK: smoothK,
   };
 
-  for ( let k = 0; k < count; k++ ) {
-    uniforms[ `uLetCtr[${ k }]` ] = [
-      field.offsets[ k * 2 ] * letterScale,
-      field.offsets[ k * 2 + 1 ] * letterScale,
-      0
-    ];
-    uniforms[ `uLetRt[${ k }]` ] = [
-      1,
-      0,
-      0
-    ];
-    uniforms[ `uLetUp[${ k }]` ] = [
-      0,
-      1,
-      0
-    ];
+  for (let k = 0; k < count; k++) {
+    uniforms[`uLetCtr[${k}]`] = [field.offsets[k * 2] * letterScale, field.offsets[k * 2 + 1] * letterScale, 0];
+    uniforms[`uLetRt[${k}]`] = [1, 0, 0];
+    uniforms[`uLetUp[${k}]`] = [0, 1, 0];
   }
 
   // ── Orbit camera: whole turns per loop, Flow (constant) or Ease (stops) ────
-  const distance = Math.max(
-    camera.distance ?? 4,
-    0.5
-  );
-  const orbitTurns = Math.round( camera.orbit ?? 1 ); // 0 = static camera
+  const distance = Math.max(camera.distance ?? 4, 0.5);
+  const orbitTurns = Math.round(camera.orbit ?? 1); // 0 = static camera
   const phase = camera.phase ?? 0;
-  const elevation = Math.max(
-    -1.4,
-    Math.min(
-      camera.elevation ?? 0.15,
-      1.4
-    )
-  );
+  const elevation = Math.max(-1.4, Math.min(camera.elevation ?? 0.15, 1.4));
   const bobAmplitude = camera.bob ?? 0;
-  const bobCycles = Math.round( camera.bobCycles ?? 1 );
+  const bobCycles = Math.round(camera.bobCycles ?? 1);
 
-  const progress = ( ( t / p.TAU ) % 1 + 1 ) % 1;
+  const progress = (((t / p.TAU) % 1) + 1) % 1;
   const motion = camera.motion ?? "flow";
 
   let azimuth = phase;
 
-  if ( orbitTurns !== 0 ) {
-    if ( motion === "flow" ) {
+  if (orbitTurns !== 0) {
+    if (motion === "flow") {
       azimuth = phase + progress * orbitTurns * p.TAU;
     } else {
       // Ease: one stop per orbit turn — the camera eases into evenly spaced
       // viewpoints around the letter (same easing/glide knobs as v2).
-      const glide = Math.max(
-        0,
-        Math.min(
-          camera.glide ?? 0.85,
-          1
-        )
-      );
+      const glide = Math.max(0, Math.min(camera.glide ?? 0.85, 1));
       const easeKey = camera.easing ?? "easeInOutCubic";
-      const easeFn = typeof easing[ easeKey ] === "function" ? easing[ easeKey ] : ( x ) => x;
+      const easeFn = typeof easing[easeKey] === "function" ? easing[easeKey] : (x) => x;
 
-      const stops = Math.abs( orbitTurns );
+      const stops = Math.abs(orbitTurns);
       const s = progress * stops;
-      const segIndex = Math.min(
-        Math.floor( s ),
-        stops - 1
-      );
+      const segIndex = Math.min(Math.floor(s), stops - 1);
       const u = s - segIndex;
-      const ue = u + ( easeFn( u ) - u ) * glide;
+      const ue = u + (easeFn(u) - u) * glide;
 
-      azimuth = phase + ( ( segIndex + ue ) / stops ) * orbitTurns * p.TAU;
+      azimuth = phase + ((segIndex + ue) / stops) * orbitTurns * p.TAU;
     }
   }
 
-  const bobY = bobAmplitude * Math.sin( bobCycles * t );
-  const cosE = Math.cos( elevation );
+  const bobY = bobAmplitude * Math.sin(bobCycles * t);
+  const cosE = Math.cos(elevation);
 
   const camPos = [
-    distance * cosE * Math.sin( azimuth ),
-    distance * Math.sin( elevation ) + bobY,
-    -distance * cosE * Math.cos( azimuth )
+    distance * cosE * Math.sin(azimuth),
+    distance * Math.sin(elevation) + bobY,
+    -distance * cosE * Math.cos(azimuth),
   ];
 
-  const fwd = normalize( [
-    -camPos[ 0 ],
-    -camPos[ 1 ],
-    -camPos[ 2 ]
-  ] );
-  const right = normalize( cross(
-    [
-      0,
-      1,
-      0
-    ],
-    fwd
-  ) );
-  const up = cross(
-    fwd,
-    right
-  );
+  const fwd = normalize([-camPos[0], -camPos[1], -camPos[2]]);
+  const right = normalize(cross([0, 1, 0], fwd));
+  const up = cross(fwd, right);
 
   // ── Palette / lighting ───────────────────────────────────────────────────────
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 1 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 1) * timeScale * p.TAU * hueSpread);
 
   const fov = camera.fov ?? 60;
-  const maxDist = distance + field.wordRadius * letterScale + Math.abs( bobAmplitude ) + 2;
+  const maxDist = distance + field.wordRadius * letterScale + Math.abs(bobAmplitude) + 2;
 
-  const lightDir = lightDirFrom(
-    light.azimuth ?? -1.1,
-    light.elevation ?? 0.45
-  );
+  const lightDir = lightDirFrom(light.azimuth ?? -1.1, light.elevation ?? 0.45);
 
-  Object.assign(
-    uniforms,
-    {
-      uCamPos: camPos,
-      uCamFwd: fwd,
-      uCamRight: right,
-      uCamUp: up,
-      uFocal: focalFromFov( fov ),
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
-      uPaletteOn: palette.uniforms.uPaletteOn,
-      uHueSpread: hueSpread,
-      uHuePhase: colors.huePhase ?? 2.6,
-      uLengthHueShift: colors.lengthHueShift ?? -0.25,
-      uPipeHueShift: colors.pipeHueShift ?? 0.7,
-      uShimmer: colors.shimmer ?? 2.2,
-      uSaturation: colors.saturation ?? 0.7,
-      uBrightness: colors.brightness ?? 1.25,
-      uLightDir: lightDir,
-      uAmbient: light.ambient ?? 0.3,
-      uDiffuse: light.diffuse ?? 0.75,
-      uSpecular: light.specular ?? 1.1,
-      uSpecPower: light.specPower ?? 42,
-      uFresnelPower: light.fresnelPower ?? 2.6,
-      uRimStrength: light.rimStrength ?? 0.8,
-      uShadowSoft: light.shadowSoftness ?? 0,
-      uMaxDist: maxDist
-    }
-  );
+  Object.assign(uniforms, {
+    uCamPos: camPos,
+    uCamFwd: fwd,
+    uCamRight: right,
+    uCamUp: up,
+    uFocal: focalFromFov(fov),
+    uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
+    uPaletteOn: palette.uniforms.uPaletteOn,
+    uHueSpread: hueSpread,
+    uHuePhase: colors.huePhase ?? 2.6,
+    uLengthHueShift: colors.lengthHueShift ?? -0.25,
+    uPipeHueShift: colors.pipeHueShift ?? 0.7,
+    uShimmer: colors.shimmer ?? 2.2,
+    uSaturation: colors.saturation ?? 0.7,
+    uBrightness: colors.brightness ?? 1.25,
+    uLightDir: lightDir,
+    uAmbient: light.ambient ?? 0.3,
+    uDiffuse: light.diffuse ?? 0.75,
+    uSpecular: light.specular ?? 1.1,
+    uSpecPower: light.specPower ?? 42,
+    uFresnelPower: light.fresnelPower ?? 2.6,
+    uRimStrength: light.rimStrength ?? 0.8,
+    uShadowSoft: light.shadowSoftness ?? 0,
+    uMaxDist: maxDist,
+  });
 
-  lettersRenderer.render( {
+  lettersRenderer.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
     resolutionScale: rendering.resolutionScale ?? 0.7,
-    uniforms
-  } );
-} );
+    uniforms,
+  });
+});

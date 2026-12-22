@@ -15,12 +15,8 @@
  * `time` module) so the live preview, the progression bar and a headless
  * recording all resolve the exact same position in the loop.
  */
-import {
-  resolveAnimation, DURATION_DEFAULT
-} from "@/lib/animationConfig";
-import {
-  getSketchOptions, subscribeSketchOptions
-} from "@/p5/shared/syncSketchOptions.js";
+import { resolveAnimation, DURATION_DEFAULT } from "@/lib/animationConfig";
+import { getSketchOptions, subscribeSketchOptions } from "@/p5/shared/syncSketchOptions.js";
 
 /* ---- time / loop clock ------------------------------------------- */
 
@@ -40,14 +36,10 @@ const time = {
   // Loop phase in [0, 1). During recording it climbs monotonically (never
   // wraps) so the final captured frame sits just under a full loop.
   phase() {
-    const {
-      duration
-    } = resolveAnimation( getSketchOptions()?.animation );
+    const { duration } = resolveAnimation(getSketchOptions()?.animation);
     const seconds = time.seconds();
 
-    return time.isRecording
-      ? seconds / duration
-      : ( seconds % duration ) / duration;
+    return time.isRecording ? seconds / duration : (seconds % duration) / duration;
   },
 
   // The clock handed to a sketch's `draw( time, … )`. Scaled by the baseline
@@ -70,19 +62,17 @@ const time = {
   // enough wall-clock time has accumulated, so the configured framerate is
   // what actually paces the draw, not the display's refresh rate.
   step() {
-    const {
-      framerate
-    } = resolveAnimation( getSketchOptions()?.animation );
+    const { framerate } = resolveAnimation(getSketchOptions()?.animation);
     const millisecondsPerFrame = 1000 / framerate;
 
-    if ( time.isRecording ) {
+    if (time.isRecording) {
       time.elapsed = time.recordingFrameIndex * millisecondsPerFrame;
       time.recordingFrameIndex++;
       return;
     }
 
     time.elapsed += millisecondsPerFrame;
-  }
+  },
 };
 
 /* ---- module state ------------------------------------------------ */
@@ -108,7 +98,7 @@ let activeSlideIndex = null;
 const fpsWindow = {
   lastSampleTime: 0,
   lastFrameCount: 0,
-  measured: 0
+  measured: 0,
 };
 
 const progressionSubscribers = new Set();
@@ -126,23 +116,21 @@ let previousSize = null;
 
 const DEFAULT_SIZE = {
   width: 1080,
-  height: 1350
+  height: 1350,
 };
 
 function resolveSize() {
   const size = getSketchOptions()?.size ?? DEFAULT_SIZE;
   const width = size.width ?? DEFAULT_SIZE.width;
-  const height = size.ratio ? width / size.ratio : ( size.height ?? DEFAULT_SIZE.height );
+  const height = size.ratio ? width / size.ratio : (size.height ?? DEFAULT_SIZE.height);
 
   return {
     width,
-    height
+    height,
   };
 }
 
-function isEqualSize(
-  a, b
-) {
+function isEqualSize(a, b) {
   return !!a && !!b && a.width === b.width && a.height === b.height;
 }
 
@@ -150,15 +138,12 @@ function isEqualSize(
 // Unlike start()'s one-time sizing, this must also update the camera's aspect
 // ratio and re-render immediately so the new resolution is visible on the
 // very next paint instead of the next natural rAF tick.
-function applyResize( size ) {
-  if ( !renderer || !camera ) {
+function applyResize(size) {
+  if (!renderer || !camera) {
     return;
   }
 
-  renderer.setSize(
-    size.width,
-    size.height
-  );
+  renderer.setSize(size.width, size.height);
   camera.aspect = size.width / size.height;
   camera.updateProjectionMatrix();
   renderOnce();
@@ -171,17 +156,14 @@ function applyResize( size ) {
 function subscribeToOptionChanges() {
   previousSize = resolveSize();
 
-  unsubscribeOptions = subscribeSketchOptions( () => {
+  unsubscribeOptions = subscribeSketchOptions(() => {
     const size = resolveSize();
 
-    if ( !isEqualSize(
-      size,
-      previousSize
-    ) ) {
+    if (!isEqualSize(size, previousSize)) {
       previousSize = size;
-      applyResize( size );
+      applyResize(size);
     }
-  } );
+  });
 }
 
 /** The context object handed to every sketch `setup`/`draw` callback. */
@@ -195,42 +177,36 @@ function drawContext() {
     phase: time.phase(),
     frame: frameCount,
     width: renderer ? resolveSize().width : DEFAULT_SIZE.width,
-    height: renderer ? resolveSize().height : DEFAULT_SIZE.height
+    height: renderer ? resolveSize().height : DEFAULT_SIZE.height,
   };
 }
 
 function notifyProgression() {
   const value = time.phase() % 1;
 
-  progressionSubscribers.forEach( ( cb ) => {
+  progressionSubscribers.forEach((cb) => {
     try {
-      cb( value );
+      cb(value);
     } catch {
       // A subscriber must never break the draw loop.
     }
-  } );
+  });
 }
 
 /* ---- render steps ------------------------------------------------ */
 
-function renderScene( ctx ) {
-  sketch._drawFn?.(
-    ctx.time,
-    ctx
-  );
+function renderScene(ctx) {
+  sketch._drawFn?.(ctx.time, ctx);
 
-  if ( renderer && scene && camera ) {
+  if (renderer && scene && camera) {
     // A sketch's own draw() may set scene.background back to null every
     // frame (e.g. to keep a transparent live preview) — force opacity here,
     // right before the actual GPU clear/draw, so it sticks for a capture.
-    if ( forcingOpaqueCapture ) {
-      renderer.setClearAlpha( 1 );
+    if (forcingOpaqueCapture) {
+      renderer.setClearAlpha(1);
     }
 
-    renderer.render(
-      scene,
-      camera
-    );
+    renderer.render(scene, camera);
   }
 }
 
@@ -240,14 +216,14 @@ function tick() {
 
   const ctx = drawContext();
 
-  renderScene( ctx );
+  renderScene(ctx);
 
   frameCount++;
   notifyProgression();
 }
 
-function sampleFps( now ) {
-  if ( fpsWindow.lastSampleTime === 0 ) {
+function sampleFps(now) {
+  if (fpsWindow.lastSampleTime === 0) {
     fpsWindow.lastSampleTime = now;
     fpsWindow.lastFrameCount = frameCount;
     return;
@@ -255,10 +231,10 @@ function sampleFps( now ) {
 
   const elapsed = now - fpsWindow.lastSampleTime;
 
-  if ( elapsed >= 500 ) {
+  if (elapsed >= 500) {
     const frames = frameCount - fpsWindow.lastFrameCount;
 
-    fpsWindow.measured = ( frames * 1000 ) / elapsed;
+    fpsWindow.measured = (frames * 1000) / elapsed;
     fpsWindow.lastSampleTime = now;
     fpsWindow.lastFrameCount = frameCount;
   }
@@ -268,59 +244,54 @@ function sampleFps( now ) {
 // refresh rate: rAF still fires as fast as the browser paints, but a frame is
 // only stepped/drawn once enough wall-clock time has accumulated for it
 // (identical model to the GSAP engine's `startRaf()`).
-function loop( now ) {
-  if ( sketch.paused ) {
+function loop(now) {
+  if (sketch.paused) {
     rafId = null;
     return;
   }
 
-  rafId = requestAnimationFrame( loop );
+  rafId = requestAnimationFrame(loop);
 
-  if ( time.lastUpdate === 0 ) {
+  if (time.lastUpdate === 0) {
     time.lastUpdate = now;
   }
 
-  const delta = ( now - time.lastUpdate ) / 1000;
+  const delta = (now - time.lastUpdate) / 1000;
 
   time.lastUpdate = now;
 
-  const {
-    framerate
-  } = resolveAnimation( getSketchOptions()?.animation );
-  const frameDuration = 1 / Math.max(
-    1,
-    framerate
-  );
+  const { framerate } = resolveAnimation(getSketchOptions()?.animation);
+  const frameDuration = 1 / Math.max(1, framerate);
 
   time.accumulator += delta;
 
   // Cap after a stall (e.g. backgrounded tab) to avoid a burst of steps.
-  if ( time.accumulator > 0.25 ) {
+  if (time.accumulator > 0.25) {
     time.accumulator = frameDuration;
   }
 
-  while ( time.accumulator >= frameDuration ) {
+  while (time.accumulator >= frameDuration) {
     tick();
     time.accumulator -= frameDuration;
   }
 
-  sampleFps( now );
+  sampleFps(now);
 }
 
 function startLoop() {
-  if ( rafId !== null ) {
+  if (rafId !== null) {
     return;
   }
 
   sketch.paused = false;
   time.lastUpdate = 0;
   time.accumulator = 0;
-  rafId = requestAnimationFrame( loop );
+  rafId = requestAnimationFrame(loop);
 }
 
 function stopLoop() {
-  if ( rafId !== null ) {
-    cancelAnimationFrame( rafId );
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
     rafId = null;
   }
 
@@ -338,60 +309,40 @@ const sketch = {
 
   /* -- registration API (called by sketch modules) ---------------- */
 
-  setup( setupFunction ) {
-    sketch._setupFn = typeof setupFunction === "function"
-      ? setupFunction
-      : null;
+  setup(setupFunction) {
+    sketch._setupFn = typeof setupFunction === "function" ? setupFunction : null;
   },
 
-  draw( drawFunction ) {
-    sketch._drawFn = typeof drawFunction === "function"
-      ? drawFunction
-      : null;
+  draw(drawFunction) {
+    sketch._drawFn = typeof drawFunction === "function" ? drawFunction : null;
   },
 
   /* -- lifecycle (called by ThreeEngine) -------------------------- */
 
-  async start( mountContainer ) {
-    THREE = await import( "three" );
+  async start(mountContainer) {
+    THREE = await import("three");
     container = mountContainer;
 
-    const {
-      width, height
-    } = resolveSize();
+    const { width, height } = resolveSize();
 
-    renderer = new THREE.WebGLRenderer( {
+    renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
-      preserveDrawingBuffer: true // required so toDataURL() reads real pixels
-    } );
+      preserveDrawingBuffer: true, // required so toDataURL() reads real pixels
+    });
 
-    renderer.setPixelRatio( Math.min(
-      typeof window !== "undefined" ? window.devicePixelRatio : 1,
-      2
-    ) );
-    renderer.setSize(
-      width,
-      height
-    );
-    renderer.setClearColor(
-      0x000000,
-      0
-    );
+    renderer.setPixelRatio(Math.min(typeof window !== "undefined" ? window.devicePixelRatio : 1, 2));
+    renderer.setSize(width, height);
+    renderer.setClearColor(0x000000, 0);
 
     // A distinguishing class so the headless capture pipeline can target the
     // Three.js canvas via a generic CSS selector.
-    renderer.domElement.classList.add( "threejs-canvas" );
-    container.appendChild( renderer.domElement );
+    renderer.domElement.classList.add("threejs-canvas");
+    container.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
 
-    camera = new THREE.PerspectiveCamera(
-      50,
-      width / height,
-      0.1,
-      1000
-    );
+    camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
     camera.position.z = 5;
 
     time.reset();
@@ -400,7 +351,7 @@ const sketch = {
     fpsWindow.lastFrameCount = 0;
     fpsWindow.measured = 0;
 
-    await sketch._setupFn?.( drawContext() );
+    await sketch._setupFn?.(drawContext());
 
     subscribeToOptionChanges();
 
@@ -420,17 +371,17 @@ const sketch = {
     previousSize = null;
     forcingOpaqueCapture = false;
 
-    scene?.traverse( ( object ) => {
+    scene?.traverse((object) => {
       object.geometry?.dispose?.();
 
       const material = object.material;
 
-      if ( Array.isArray( material ) ) {
-        material.forEach( ( m ) => m.dispose?.() );
+      if (Array.isArray(material)) {
+        material.forEach((m) => m.dispose?.());
       } else {
         material?.dispose?.();
       }
-    } );
+    });
 
     renderer?.dispose?.();
     renderer?.domElement?.remove?.();
@@ -474,11 +425,8 @@ const sketch = {
 
   // Deterministically render an explicit frame index. Pins the recording clock
   // to `frame` so the sketch is drawn at t = frame / framerate.
-  stepFrame( frame ) {
-    time.recordingFrameIndex = Math.max(
-      0,
-      Math.floor( frame ) || 0
-    );
+  stepFrame(frame) {
+    time.recordingFrameIndex = Math.max(0, Math.floor(frame) || 0);
 
     const ctx = drawContext();
 
@@ -486,7 +434,7 @@ const sketch = {
     time.step();
     ctx.time = time.drawSeconds();
     ctx.phase = time.phase();
-    renderScene( ctx );
+    renderScene(ctx);
     notifyProgression();
   },
 
@@ -513,7 +461,7 @@ const sketch = {
 
   endOpaqueCapture() {
     forcingOpaqueCapture = false;
-    renderer?.setClearAlpha( 0 );
+    renderer?.setClearAlpha(0);
   },
 
   /* -- slides ----------------------------------------------------- */
@@ -523,16 +471,13 @@ const sketch = {
   // (read by the options accessor to merge per-slide overrides), tags the canvas
   // with `data-slide` (thumbnail slide-sync + headless recorder key off it), and
   // repaints so the switch is visible immediately even while paused.
-  setSlide( index ) {
-    const next =
-      typeof index === "number" && Number.isFinite( index ) && index >= 0
-        ? Math.floor( index )
-        : 0;
+  setSlide(index) {
+    const next = typeof index === "number" && Number.isFinite(index) && index >= 0 ? Math.floor(index) : 0;
 
     activeSlideIndex = next;
 
-    if ( renderer?.domElement ) {
-      renderer.domElement.dataset.slide = String( next );
+    if (renderer?.domElement) {
+      renderer.domElement.dataset.slide = String(next);
     }
 
     renderOnce();
@@ -549,17 +494,9 @@ const sketch = {
     return time.phase() % 1;
   },
 
-  setProgression( value ) {
-    const clamped = Math.max(
-      0,
-      Math.min(
-        1,
-        Number( value ) || 0
-      )
-    );
-    const {
-      duration
-    } = resolveAnimation( getSketchOptions()?.animation );
+  setProgression(value) {
+    const clamped = Math.max(0, Math.min(1, Number(value) || 0));
+    const { duration } = resolveAnimation(getSketchOptions()?.animation);
 
     time.elapsed = clamped * duration * 1000;
     time.lastUpdate = 0;
@@ -567,10 +504,10 @@ const sketch = {
     notifyProgression();
   },
 
-  subscribeProgression( cb ) {
-    progressionSubscribers.add( cb );
+  subscribeProgression(cb) {
+    progressionSubscribers.add(cb);
 
-    return () => progressionSubscribers.delete( cb );
+    return () => progressionSubscribers.delete(cb);
   },
 
   /* -- accessors -------------------------------------------------- */
@@ -601,18 +538,18 @@ const sketch = {
 
   getCamera() {
     return camera;
-  }
+  },
 };
 
 // Render the current scene without touching the clock.
 function renderOnce() {
-  if ( !renderer || !scene || !camera ) {
+  if (!renderer || !scene || !camera) {
     return;
   }
 
   const ctx = drawContext();
 
-  renderScene( ctx );
+  renderScene(ctx);
 }
 
 export default sketch;

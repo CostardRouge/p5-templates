@@ -1,6 +1,4 @@
-import {
-  createSpecsSoundScheduler
-} from "./specsSound.js";
+import { createSpecsSoundScheduler } from "./specsSound.js";
 
 /**
  * Sound-on-change for the breakdown overlay. The breakdown narrates a diff one
@@ -20,7 +18,7 @@ import {
  * sound panel, driven by the same SpecsSoundSchema options.
  */
 
-export function createBreakdownSoundScheduler( scheduler = createSpecsSoundScheduler() ) {
+export function createBreakdownSoundScheduler(scheduler = createSpecsSoundScheduler()) {
   // path -> last eased progress seen (lock-edge detection).
   let lastT = new Map();
   // Backwards-clock detection (capture restart, deck reset).
@@ -46,14 +44,10 @@ export function createBreakdownSoundScheduler( scheduler = createSpecsSoundSched
      * @param {Map<string, number>} args.leafT  path -> eased progress (0..1).
      * @param {number} args.now  Sketch clock in seconds (`time.seconds()`).
      */
-    noteFrame(
-      sound, {
-        animSteps, leafT, now
-      }
-    ) {
+    noteFrame(sound, { animSteps, leafT, now }) {
       // A capture restart / deck reset rewinds the sketch clock; drop stale
       // edge state so the first post-reset frame only rebaselines (no click).
-      if ( now + 0.5 < lastNow ) {
+      if (now + 0.5 < lastNow) {
         reset();
       }
 
@@ -63,47 +57,39 @@ export function createBreakdownSoundScheduler( scheduler = createSpecsSoundSched
       // the WHOLE breakdown (earlier steps sit at one end of the gradient).
       const paths = [];
 
-      for ( const step of animSteps ) {
-        for ( const path of step.paths ) {
-          paths.push( path );
+      for (const step of animSteps) {
+        for (const path of step.paths) {
+          paths.push(path);
         }
       }
 
       const lineCount = paths.length;
 
-      paths.forEach( (
-        path, index
-      ) => {
-        const t = leafT.get( path ) ?? 1;
-        const prev = lastT.get( path );
+      paths.forEach((path, index) => {
+        const t = leafT.get(path) ?? 1;
+        const prev = lastT.get(path);
 
-        lastT.set(
-          path,
-          t
-        );
+        lastT.set(path, t);
 
         // Fire only on the lock EDGE, and never on a first sighting (prev
         // undefined) — a leaf already at 1 when first seen never animated.
-        if ( prev !== undefined && prev < 1 && t >= 1 ) {
-          scheduler.noteChange(
-            sound,
-            {
-              label: path,
-              index,
-              lineCount,
-              now
-            }
-          );
+        if (prev !== undefined && prev < 1 && t >= 1) {
+          scheduler.noteChange(sound, {
+            label: path,
+            index,
+            lineCount,
+            now,
+          });
         }
-      } );
+      });
 
-      scheduler.update( now );
+      scheduler.update(now);
     },
 
     /** Number of queued clicks (test / debug seam). */
     pending() {
       return scheduler.pending();
-    }
+    },
   };
 }
 

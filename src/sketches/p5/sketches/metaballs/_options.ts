@@ -1,14 +1,9 @@
 // Shared form fragments for the "metaballs" category so every variant exposes
 // the same ball-simulation, grid and palette controls without duplication.
 
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
 
-export {
-  interactionFormConfiguration
-};
+export { interactionFormConfiguration };
 
 // Interaction defaults tuned for these sketches: every source starts OFF (so the
 // procedural look is preserved until the user opts in) and the debug overlay is
@@ -17,17 +12,17 @@ export const interactionDefaults = {
   ...interactionFormValues,
   orbit: {
     ...interactionFormValues.orbit,
-    enabled: false
+    enabled: false,
   },
   visualization: {
     ...interactionFormValues.visualization,
-    enabled: false
-  }
+    enabled: false,
+  },
 };
 
 export const interactionMixValues = {
   mode: "add",
-  pointerRadius: 130
+  pointerRadius: 130,
 };
 
 export const interactionMixConfig = {
@@ -40,68 +35,68 @@ export const interactionMixConfig = {
       options: [
         {
           label: "Add (pointers become extra balls)",
-          value: "add"
+          value: "add",
         },
         {
           label: "Replace (only pointer balls)",
-          value: "replace"
+          value: "replace",
         },
         {
           label: "Off (ignore pointers)",
-          value: "off"
-        }
-      ]
+          value: "off",
+        },
+      ],
     },
     pointerRadius: {
       label: "Pointer ball radius",
       component: "slider",
       min: 10,
       max: 400,
-      step: 5
-    }
-  }
+      step: 5,
+    },
+  },
 };
 
 export const PALETTE_OPTIONS = [
   {
     label: "Rainbow",
-    value: "rainbow"
+    value: "rainbow",
   },
   {
     label: "Sunset",
-    value: "sunset"
+    value: "sunset",
   },
   {
     label: "Fire",
-    value: "fire"
+    value: "fire",
   },
   {
     label: "Ice",
-    value: "ice"
+    value: "ice",
   },
   {
     label: "Magma",
-    value: "magma"
+    value: "magma",
   },
   {
     label: "Viridis",
-    value: "viridis"
-  }
+    value: "viridis",
+  },
 ];
 
 export const MOTION_OPTIONS = [
   {
     label: "Drift (looping noise)",
-    value: "drift"
+    value: "drift",
   },
   {
     label: "Orbit (looping Lissajous)",
-    value: "orbit"
+    value: "orbit",
   },
   {
     label: "Bounce (live, no loop)",
-    value: "bounce"
-  }
+    value: "bounce",
+  },
 ];
 
 export const ballsValues = {
@@ -112,7 +107,7 @@ export const ballsValues = {
   motionMode: "drift",
   motion: 1,
   speed: 1,
-  radiusPulse: 0.12
+  radiusPulse: 0.12,
 };
 
 export const ballsConfig = {
@@ -124,62 +119,62 @@ export const ballsConfig = {
       component: "slider",
       min: 1,
       max: 40,
-      step: 1
+      step: 1,
     },
     seed: {
       label: "Layout seed",
       component: "slider",
       min: 0,
       max: 999,
-      step: 1
+      step: 1,
     },
     minRadius: {
       label: "Min radius",
       component: "slider",
       min: 5,
       max: 300,
-      step: 1
+      step: 1,
     },
     maxRadius: {
       label: "Max radius",
       component: "slider",
       min: 5,
       max: 400,
-      step: 1
+      step: 1,
     },
     motionMode: {
       label: "Motion mode",
       component: "select",
-      options: MOTION_OPTIONS
+      options: MOTION_OPTIONS,
     },
     motion: {
       label: "Motion amount",
       component: "slider",
       min: 0,
       max: 3,
-      step: 0.05
+      step: 0.05,
     },
     speed: {
       label: "Speed (integer loops best)",
       component: "slider",
       min: 0,
       max: 6,
-      step: 1
+      step: 1,
     },
     radiusPulse: {
       label: "Radius pulse",
       component: "slider",
       min: 0,
       max: 0.8,
-      step: 0.01
-    }
-  }
+      step: 0.01,
+    },
+  },
 };
 
 export const gridValues = {
   cellSize: 22,
   threshold: 1,
-  interpolate: true
+  interpolate: true,
 };
 
 export const gridConfig = {
@@ -191,18 +186,18 @@ export const gridConfig = {
       component: "slider",
       min: 4,
       max: 80,
-      step: 1
+      step: 1,
     },
     threshold: {
       label: "Iso threshold",
       component: "slider",
       min: 0.2,
       max: 3,
-      step: 0.05
+      step: 0.05,
     },
     interpolate: {
       label: "Linear interpolation",
-      component: "checkbox"
-    }
-  }
+      component: "checkbox",
+    },
+  },
 };

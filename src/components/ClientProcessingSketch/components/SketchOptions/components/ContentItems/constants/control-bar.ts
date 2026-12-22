@@ -23,8 +23,7 @@ export const CONTROL_EDIT_INPUT_CLASS =
   "w-full h-10 md:h-7 px-2.5 border border-theme rounded-lg bg-background text-foreground text-center font-mono text-base md:text-xs focus:outline-hidden focus:ring-1 focus:ring-focus";
 
 /** Chevron displayed in select-like controls. */
-export const CONTROL_CHEVRON_CLASS =
-  "h-4 w-4 md:h-3 md:w-3 shrink-0 text-label";
+export const CONTROL_CHEVRON_CLASS = "h-4 w-4 md:h-3 md:w-3 shrink-0 text-label";
 
 /** Borderless input filling the free segment of a control bar. */
 export const CONTROL_BAR_INPUT_CLASS =

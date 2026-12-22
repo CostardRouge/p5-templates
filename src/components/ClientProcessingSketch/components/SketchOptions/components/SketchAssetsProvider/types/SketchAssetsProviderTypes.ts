@@ -1,12 +1,10 @@
-import type {
-  JobId
-} from "@/types/recording.types";
+import type { JobId } from "@/types/recording.types";
 
 type Scope =
   | "global"
   | {
-    slide: number;
-  };
+      slide: number;
+    };
 
 export type SketchAssetsContextType = {
   assetsName: string;

@@ -1,14 +1,8 @@
 import clsx from "clsx";
 import dynamic from "next/dynamic";
-import {
-  useWatch
-} from "react-hook-form";
-import {
-  FieldConfig
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
-import {
-  interactiveScopeFor
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/BindingAffordance/bindingUtils";
+import { useWatch } from "react-hook-form";
+import { FieldConfig } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { interactiveScopeFor } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/BindingAffordance/bindingUtils";
 
 // FieldRenderer is the heavy hub of the option form: it statically pulls in all
 // nine Controlled* inputs and recurses through ItemListRenderer (a large
@@ -20,7 +14,9 @@ import {
 // dev server skip compiling it until a settings section is actually expanded —
 // the same code-split rationale as OptionsPanel's collapsed sections. The
 // CollapsibleItem chrome stays static, so there is no loading flash on open.
-const FieldRenderer = dynamic( () => import( "@/components/ClientProcessingSketch/components/SketchOptions/components/FieldRenderer" ) );
+const FieldRenderer = dynamic(
+  () => import("@/components/ClientProcessingSketch/components/SketchOptions/components/FieldRenderer"),
+);
 
 // A field renders as a full-bleed band, rather than a padded leaf, when it is
 // itself a collapsible group of other fields — a nested-object, or an
@@ -28,10 +24,7 @@ const FieldRenderer = dynamic( () => import( "@/components/ClientProcessingSketc
 // components self-pad their own header/body with `leafPaddingClassName` (see
 // FieldRenderer's nested-object case and ItemListRenderer), so wrapping either
 // in the leaf padding here would double it up.
-const BAND_COMPONENTS = new Set( [
-  "nested-object",
-  "item-list"
-] );
+const BAND_COMPONENTS = new Set(["nested-object", "item-list"]);
 
 type GenericObjectFormProps = {
   basePath?: string;
@@ -59,85 +52,70 @@ type GenericObjectFormProps = {
 // A sketch-DECLARED interaction config (no `managed` flag — hand-tracking,
 // audio, …) never routes through here: it is a real sketch parameter, edited
 // at the sketch scope and rendered unconditionally like any other field.
-function ManagedInteractionField( {
-  sketchBasePath, fieldName, config
+function ManagedInteractionField({
+  sketchBasePath,
+  fieldName,
+  config,
 }: {
   sketchBasePath: string;
   fieldName: string;
   config: FieldConfig;
-} ) {
-  const interactiveScope = interactiveScopeFor( sketchBasePath );
-  const interaction = useWatch( {
-    name: `${ interactiveScope }.interaction`
-  } );
+}) {
+  const interactiveScope = interactiveScopeFor(sketchBasePath);
+  const interaction = useWatch({
+    name: `${interactiveScope}.interaction`,
+  });
 
-  if ( interaction === undefined ) {
+  if (interaction === undefined) {
     return null;
   }
 
-  return (
-    <FieldRenderer
-      fieldBasePath={ interactiveScope }
-      fieldName={ fieldName }
-      config={ config }
-    />
-  );
+  return <FieldRenderer fieldBasePath={interactiveScope} fieldName={fieldName} config={config} />;
 }
 
-export default function GenericObjectForm( {
+export default function GenericObjectForm({
   basePath = "",
   config,
   depth = 0,
-  leafPaddingClassName = "px-3"
-}: GenericObjectFormProps ) {
-  const keys = Object.keys( config );
+  leafPaddingClassName = "px-3",
+}: GenericObjectFormProps) {
+  const keys = Object.keys(config);
 
   // A trailing band ends on its own edge and must sit flush against the
   // section's hairline; a trailing leaf needs a little room under it. The
   // form owns this because the section cannot know how its content ends.
-  const endsWithBand =
-    depth === 0 &&
-    BAND_COMPONENTS.has( config[ keys[ keys.length - 1 ] ]?.component ?? "" );
+  const endsWithBand = depth === 0 && BAND_COMPONENTS.has(config[keys[keys.length - 1]]?.component ?? "");
 
   return (
-    <div className={ clsx(
-      "flex flex-col",
-      !endsWithBand && "pb-2"
-    ) }
-    >
-      {keys.map( (
-        fieldName, index
-      ) => {
-        const fieldConfig = config[ fieldName ];
+    <div className={clsx("flex flex-col", !endsWithBand && "pb-2")}>
+      {keys.map((fieldName, index) => {
+        const fieldConfig = config[fieldName];
 
-        if ( !fieldConfig ) {
-          console.warn( `No form config found for field "${ fieldName }".` );
+        if (!fieldConfig) {
+          console.warn(`No form config found for field "${fieldName}".`);
           return null;
         }
 
-        if ( fieldName === "interaction" && fieldConfig.managed ) {
+        if (fieldName === "interaction" && fieldConfig.managed) {
           return (
             <ManagedInteractionField
-              key={ fieldName }
-              sketchBasePath={ basePath }
-              fieldName={ fieldName }
-              config={ fieldConfig }
+              key={fieldName}
+              sketchBasePath={basePath}
+              fieldName={fieldName}
+              config={fieldConfig}
             />
           );
         }
 
-        const isBand =
-          depth === 0 && BAND_COMPONENTS.has( fieldConfig.component );
+        const isBand = depth === 0 && BAND_COMPONENTS.has(fieldConfig.component);
         const previousIsBand =
-          depth === 0 &&
-          index > 0 &&
-          BAND_COMPONENTS.has( config[ keys[ index - 1 ] ]?.component ?? "" );
+          depth === 0 && index > 0 && BAND_COMPONENTS.has(config[keys[index - 1]]?.component ?? "");
 
         // A rule marks every boundary a band takes part in: above a band, and
         // above the field that follows one. Two plain fields in a row are just
         // a list and need none. It lives on the OUTER, unpadded wrapper so it
         // spans the panel even when the field inside carries padding.
-        const showRule = index > 0 && ( isBand || previousIsBand );
+        const showRule = index > 0 && (isBand || previousIsBand);
 
         // A band is full-bleed and sits flush against that hairline; a leaf
         // carries the panel's padding and its own vertical rhythm. The spacing
@@ -145,27 +123,19 @@ export default function GenericObjectForm( {
         // apart, leaving every separator floating in dead space instead of
         // reading as the top edge of the group it introduces.
         return (
-          <div
-            key={ fieldName }
-            className={ clsx( showRule && "border-t border-theme" ) }
-          >
-            <div
-              className={ isBand ? undefined : clsx(
-                leafPaddingClassName,
-                "py-1"
-              ) }
-            >
+          <div key={fieldName} className={clsx(showRule && "border-t border-theme")}>
+            <div className={isBand ? undefined : clsx(leafPaddingClassName, "py-1")}>
               <FieldRenderer
-                fieldBasePath={ basePath }
-                fieldName={ fieldName }
-                config={ fieldConfig }
-                depth={ depth }
-                leafPaddingClassName={ leafPaddingClassName }
+                fieldBasePath={basePath}
+                fieldName={fieldName}
+                config={fieldConfig}
+                depth={depth}
+                leafPaddingClassName={leafPaddingClassName}
               />
             </div>
           </div>
         );
-      } )}
+      })}
     </div>
   );
 }

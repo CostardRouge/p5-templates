@@ -24,7 +24,7 @@ import {
   renderingFormValues,
   renderingFormConfiguration,
   backgroundColorFormConfiguration,
-  timeScaleFormConfiguration
+  timeScaleFormConfiguration,
 } from "../_form";
 
 // A sheet of points joined by thin tubes covers the canvas; a letter pulls the
@@ -36,7 +36,7 @@ export const formValues = {
   timeScale: 1,
 
   text: {
-    ...textFormValues
+    ...textFormValues,
   },
 
   field: {
@@ -45,7 +45,7 @@ export const formValues = {
     jitter: 0.75,
     drift: 0.05,
     // Radius of a junction bead at rest (fraction of a cell; 0 = tubes only).
-    bead: 0.23
+    bead: 0.23,
   },
 
   pinch: {
@@ -57,37 +57,37 @@ export const formValues = {
     // Share of the pull applied INSIDE the ink, toward the stroke's axis.
     inside: 1,
     // Easing of the pull from the outline (1) to the reach (0).
-    falloff: "easeInOutSine"
+    falloff: "easeInOutSine",
   },
 
   relief: {
     // The letter is the contraction, not a lift: 0 keeps the sheet flat.
     // Any height lifts the ink as v2 does, on top of the pinch.
-    height: 0.48
+    height: 0.48,
   },
 
   rhythm: {
-    ...rhythmFormValues
+    ...rhythmFormValues,
   },
 
   rise: {
     ...riseFormValues,
     order: "radial-out",
     spread: 0.5,
-    easing: "easeOutBack"
+    easing: "easeOutBack",
   },
 
   fall: {
     ...fallFormValues,
     spread: 0.5,
-    easing: "easeInOutCubic"
+    easing: "easeInOutCubic",
   },
 
   squeeze: {
     // How much every radius shrinks at the middle of a handover (0 = none).
     amount: 0.21,
     // How far past its size the material pops in the second half (0 = none).
-    overshoot: 0
+    overshoot: 0,
   },
 
   links: {
@@ -103,7 +103,7 @@ export const formValues = {
     // low so the tubes on the ink stay tubes and the letter is the density.
     gain: 0.3,
     // A link stretched past this many cells (pinch, cursor) is dropped.
-    maxLength: 1.9
+    maxLength: 1.9,
   },
 
   material: {
@@ -112,41 +112,37 @@ export const formValues = {
     thickness: 0.35,
     // Smooth-union fillet where tubes meet (fraction of a cell): what makes
     // contracted tubes fuse — past ~0.45 the letter melts into a slab.
-    fusion: 0.3
+    fusion: 0.3,
   },
 
   cursor: {
     // off · attract: the sheet sticks to the pointer and the tubes stretch
     // after it · lift / press: a finger under / on the sheet.
     mode: "attract" as "off" | "lift" | "press" | "attract",
-    ...cursorFormValues
+    ...cursorFormValues,
   },
 
   interaction: {
-    ...sheetInteractionFormValues
+    ...sheetInteractionFormValues,
   },
 
   camera: {
-    ...sheetCameraFormValues
+    ...sheetCameraFormValues,
   },
 
   colors: {
-    ...colorsFormValues
+    ...colorsFormValues,
   },
 
   light: {
-    ...lightFormValues
+    ...lightFormValues,
   },
 
   rendering: {
-    ...renderingFormValues
+    ...renderingFormValues,
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ] as number[]
+  backgroundColor: [0, 0, 0] as number[],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -164,9 +160,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   pinch: {
@@ -178,27 +174,27 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.45,
-        step: 0.01
+        step: 0.01,
       },
       reach: {
         label: "Reach (cells from the ink)",
         component: "slider",
         min: 0.5,
         max: 8,
-        step: 0.1
+        step: 0.1,
       },
       inside: {
         label: "Inside the ink (toward the stroke's axis)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       falloff: {
         label: "Falloff from the outline",
-        component: "easing"
-      }
-    }
+        component: "easing",
+      },
+    },
   },
 
   relief: {
@@ -210,9 +206,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   rhythm: rhythmFormConfiguration,
@@ -228,16 +224,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.01
+        step: 0.01,
       },
       overshoot: {
         label: "Overshoot (pop past the size)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   links: {
@@ -250,13 +246,13 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "4",
-            label: "4 (orthogonal)"
+            label: "4 (orthogonal)",
           },
           {
             value: "8",
-            label: "8 (with diagonals)"
-          }
-        ]
+            label: "8 (with diagonals)",
+          },
+        ],
       },
       rule: {
         label: "Readability rule",
@@ -264,36 +260,36 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "ink",
-            label: "Midpoint must be on the ink"
+            label: "Midpoint must be on the ink",
           },
           {
             value: "endpoints",
-            label: "Two raised ends suffice"
-          }
-        ]
+            label: "Two raised ends suffice",
+          },
+        ],
       },
       restWeight: {
         label: "Rest mesh weight (0 = none)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       gain: {
         label: "Thickening on the ink",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       maxLength: {
         label: "Max link length (cells)",
         component: "slider",
         min: 1,
         max: 3,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   material: {
@@ -306,16 +302,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.05,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       fusion: {
         label: "Junction fusion (fraction of a cell)",
         component: "slider",
         min: 0.02,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   cursor: {
@@ -328,24 +324,24 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "off",
-            label: "Off"
+            label: "Off",
           },
           {
             value: "attract",
-            label: "Attract (the sheet sticks to it)"
+            label: "Attract (the sheet sticks to it)",
           },
           {
             value: "lift",
-            label: "Lift (a finger under the sheet)"
+            label: "Lift (a finger under the sheet)",
           },
           {
             value: "press",
-            label: "Press (push the sheet down)"
-          }
-        ]
+            label: "Press (push the sheet down)",
+          },
+        ],
       },
-      ...cursorFormFields
-    }
+      ...cursorFormFields,
+    },
   },
 
   interaction: sheetInteractionFormConfiguration,
@@ -353,5 +349,5 @@ export const formConfiguration: Record<string, any> = {
   colors: colorsFormConfiguration,
   light: lightFormConfiguration,
   rendering: renderingFormConfiguration,
-  backgroundColor: backgroundColorFormConfiguration
+  backgroundColor: backgroundColorFormConfiguration,
 };

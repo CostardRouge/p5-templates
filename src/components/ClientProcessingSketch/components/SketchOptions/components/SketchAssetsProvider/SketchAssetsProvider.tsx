@@ -3,23 +3,21 @@
 import React from "react";
 
 import SketchAssetsContext from "@/components/ClientProcessingSketch/components/SketchOptions/components/SketchAssetsProvider/contexts/SketchAssetsContext";
-import type {
-  SketchAssetsContextType
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/SketchAssetsProvider/types/SketchAssetsProviderTypes";
+import type { SketchAssetsContextType } from "@/components/ClientProcessingSketch/components/SketchOptions/components/SketchAssetsProvider/types/SketchAssetsProviderTypes";
 
-export default function SketchAssetsProvider( {
+export default function SketchAssetsProvider({
   children,
   assetsName,
   scope,
-  jobId
-}: React.PropsWithChildren<SketchAssetsContextType> ) {
+  jobId,
+}: React.PropsWithChildren<SketchAssetsContextType>) {
   return (
     <SketchAssetsContext.Provider
-      value={ {
+      value={{
         scope,
         assetsName,
-        jobId
-      } }
+        jobId,
+      }}
     >
       {children}
     </SketchAssetsContext.Provider>

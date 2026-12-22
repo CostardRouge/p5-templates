@@ -1,35 +1,28 @@
-import {
-  gridTraceFormConfiguration,
-  gridTraceFormValuesBase
-} from "../_grid-form";
+import { gridTraceFormConfiguration, gridTraceFormValuesBase } from "../_grid-form";
 
 export const formValues = {
   ...gridTraceFormValuesBase,
   text: {
     mode: "single",
-    value: "123456789"
+    value: "123456789",
   },
   textStyle: {
     ...gridTraceFormValuesBase.textStyle,
-    sampleFactor: 0.1
+    sampleFactor: 0.1,
   },
   direction: {
-    speed: 0.025
+    speed: 0.025,
   },
   hud: {
     show: true,
     weight: 1,
     margin: 50,
-    range: [
-      0.5,
-      0,
-      1
-    ]
+    range: [0.5, 0, 1],
   },
   colors: {
     ...gridTraceFormValuesBase.colors,
-    accentMix: 0.5
-  }
+    accentMix: 0.5,
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -43,9 +36,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.001,
         max: 0.5,
-        step: 0.001
-      }
-    }
+        step: 0.001,
+      },
+    },
   },
   hud: {
     component: "nested-object",
@@ -53,22 +46,22 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show?",
-        component: "checkbox"
+        component: "checkbox",
       },
       weight: {
         label: "Stroke weight",
         component: "slider",
         min: 0.5,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       margin: {
         label: "Margin (px)",
         component: "slider",
         min: 0,
         max: 200,
-        step: 1
-      }
-    }
-  }
+        step: 1,
+      },
+    },
+  },
 };

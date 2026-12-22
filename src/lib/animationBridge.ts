@@ -17,7 +17,7 @@ export interface AnimationBridge {
   getProgression(): number;
 
   /** Seek to a specific progression in [0, 1]. */
-  setProgression( value: number ): void;
+  setProgression(value: number): void;
 
   /** Pause the engine draw loop. */
   pause(): void;
@@ -33,10 +33,10 @@ export interface AnimationBridge {
    * The callback is called once per draw frame.
    * Returns an unsubscribe function.
    */
-  subscribe( cb: ( progression: number ) => void ): () => void;
+  subscribe(cb: (progression: number) => void): () => void;
 }
 
-type ReadyCallback = ( bridge: AnimationBridge ) => ( () => void ) | void;
+type ReadyCallback = (bridge: AnimationBridge) => (() => void) | void;
 
 let current: AnimationBridge | null = null;
 const pending: ReadyCallback[] = [];
@@ -45,11 +45,11 @@ const pending: ReadyCallback[] = [];
  * Called by an engine once it has fully initialised.
  * Fires any callbacks that were already waiting for a bridge.
  */
-export function registerAnimationBridge( bridge: AnimationBridge ): void {
+export function registerAnimationBridge(bridge: AnimationBridge): void {
   current = bridge;
 
-  for ( const cb of pending.splice( 0 ) ) {
-    cb( bridge );
+  for (const cb of pending.splice(0)) {
+    cb(bridge);
   }
 }
 
@@ -69,23 +69,20 @@ export function unregisterAnimationBridge(): void {
  * - cancels a pending (not-yet-fired) registration, or
  * - invokes the cleanup returned by `cb` (i.e. unsubscribes).
  */
-export function onAnimationBridgeReady( cb: ReadyCallback ): () => void {
-  if ( current ) {
-    const cleanup = cb( current );
+export function onAnimationBridgeReady(cb: ReadyCallback): () => void {
+  if (current) {
+    const cleanup = cb(current);
 
     return () => cleanup?.();
   }
 
-  pending.push( cb );
+  pending.push(cb);
 
   return () => {
-    const idx = pending.indexOf( cb );
+    const idx = pending.indexOf(cb);
 
-    if ( idx !== -1 ) {
-      pending.splice(
-        idx,
-        1
-      );
+    if (idx !== -1) {
+      pending.splice(idx, 1);
     }
   };
 }

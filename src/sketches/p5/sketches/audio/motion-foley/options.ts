@@ -5,7 +5,7 @@ import {
   customReleaseVariants,
   defaultRelease,
   defaultVariant,
-  listVariants
+  listVariants,
 } from "./_soundDesign.js";
 
 /**
@@ -19,139 +19,125 @@ import {
  * or a hand-authored custom release.
  */
 
-const titleCase = ( value: string ): string =>
-  value.charAt( 0 ).toUpperCase() + value.slice( 1 );
+const titleCase = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
-const tensionOptions = ( category: string ) =>
-  listVariants(
-    category,
-    "tension"
-  ).map( ( variant ) => ( {
-    label: titleCase( variant ),
-    value: variant
-  } ) );
+const tensionOptions = (category: string) =>
+  listVariants(category, "tension").map((variant) => ({
+    label: titleCase(variant),
+    value: variant,
+  }));
 
-const releaseSelectOptions = ( category: string ) => [
+const releaseSelectOptions = (category: string) => [
   {
     label: "— none —",
-    value: "none"
+    value: "none",
   },
   {
     label: "↺ Reverse (matched)",
-    value: "reverse"
+    value: "reverse",
   },
-  ...customReleaseVariants( category ).map( ( variant ) => ( {
-    label: `${ titleCase( variant ) } (custom)`,
-    value: variant
-  } ) )
+  ...customReleaseVariants(category).map((variant) => ({
+    label: `${titleCase(variant)} (custom)`,
+    value: variant,
+  })),
 ];
 
-const easingOptions = Object.keys( easing ).map( ( name ) => ( {
+const easingOptions = Object.keys(easing).map((name) => ({
   label: name,
-  value: name
-} ) );
+  value: name,
+}));
 
-const categoryValues = Object.fromEntries( CATEGORY_LIST.map( (
-  category, index
-) => [
-  category,
-  {
-    // Only the first gesture is enabled by default, so the demo starts with a
-    // single clean sound instead of all ten firing at once.
-    enabled: index === 0,
-    variant: defaultVariant(
-      category,
-      "tension"
-    ),
-    release: defaultRelease( category ),
-    pitch: 1,
-    volume: 1
-  }
-] ) );
+const categoryValues = Object.fromEntries(
+  CATEGORY_LIST.map((category, index) => [
+    category,
+    {
+      // Only the first gesture is enabled by default, so the demo starts with a
+      // single clean sound instead of all ten firing at once.
+      enabled: index === 0,
+      variant: defaultVariant(category, "tension"),
+      release: defaultRelease(category),
+      pitch: 1,
+      volume: 1,
+    },
+  ]),
+);
 
-const categoryConfiguration = Object.fromEntries( CATEGORY_LIST.map( ( category ) => [
-  category,
-  {
-    component: "nested-object",
-    label: categoryLabel( category ),
-    fields: {
-      enabled: {
-        label: "Enabled",
-        component: "checkbox"
+const categoryConfiguration = Object.fromEntries(
+  CATEGORY_LIST.map((category) => [
+    category,
+    {
+      component: "nested-object",
+      label: categoryLabel(category),
+      fields: {
+        enabled: {
+          label: "Enabled",
+          component: "checkbox",
+        },
+        variant: {
+          label: "Tension sound",
+          component: "select",
+          options: tensionOptions(category),
+        },
+        release: {
+          label: "Release",
+          component: "select",
+          options: releaseSelectOptions(category),
+        },
+        pitch: {
+          label: "Pitch",
+          component: "slider",
+          min: 0.25,
+          max: 3,
+          step: 0.05,
+        },
+        volume: {
+          label: "Volume",
+          component: "slider",
+          min: 0,
+          max: 1.5,
+          step: 0.05,
+        },
       },
-      variant: {
-        label: "Tension sound",
-        component: "select",
-        options: tensionOptions( category )
-      },
-      release: {
-        label: "Release",
-        component: "select",
-        options: releaseSelectOptions( category )
-      },
-      pitch: {
-        label: "Pitch",
-        component: "slider",
-        min: 0.25,
-        max: 3,
-        step: 0.05
-      },
-      volume: {
-        label: "Volume",
-        component: "slider",
-        min: 0,
-        max: 1.5,
-        step: 0.05
-      }
-    }
-  }
-] ) );
+    },
+  ]),
+);
 
 export const formValues = {
   layout: {
     columns: 0,
     shapeScale: 1,
-    showLabels: true
+    showLabels: true,
   },
   timing: {
     animationDuration: 0.7,
     restDuration: 0.6,
     stagger: true,
-    staggerSpread: 0.35
+    staggerSpread: 0.35,
   },
   tensionRelease: {
     enabled: true,
     hold: 0.25,
     releaseRatio: 0.5,
     tensionEasing: "easeOutCubic",
-    releaseEasing: "easeInOutCubic"
+    releaseEasing: "easeInOutCubic",
   },
   group: {
     count: 1,
     mode: "unison",
     spread: 0.5,
-    sequenceSpread: 0.5
+    sequenceSpread: 0.5,
   },
   audio: {
     enabled: true,
     masterVolume: 0.8,
-    gain: 0.5
+    gain: 0.5,
   },
   appearance: {
     colorMode: "spectrum",
-    baseColor: [
-      255,
-      255,
-      255
-    ] as number[],
-    background: [
-      10,
-      10,
-      16,
-      255
-    ] as number[]
+    baseColor: [255, 255, 255] as number[],
+    background: [10, 10, 16, 255] as number[],
   },
-  ...categoryValues
+  ...categoryValues,
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -164,20 +150,20 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 6,
-        step: 1
+        step: 1,
       },
       shapeScale: {
         label: "Shape scale",
         component: "slider",
         min: 0.3,
         max: 1.6,
-        step: 0.05
+        step: 0.05,
       },
       showLabels: {
         label: "Show labels",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   timing: {
     component: "nested-object",
@@ -188,27 +174,27 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.2,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       restDuration: {
         label: "Rest between loops (s)",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.1
+        step: 0.1,
       },
       stagger: {
         label: "Stagger tiles",
-        component: "checkbox"
+        component: "checkbox",
       },
       staggerSpread: {
         label: "Stagger amount",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   tensionRelease: {
     component: "nested-object",
@@ -216,33 +202,33 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Resolve gestures",
-        component: "checkbox"
+        component: "checkbox",
       },
       hold: {
         label: "Hold at peak (s)",
         component: "slider",
         min: 0,
         max: 1.5,
-        step: 0.05
+        step: 0.05,
       },
       releaseRatio: {
         label: "Release length (× tension)",
         component: "slider",
         min: 0.1,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       tensionEasing: {
         label: "Tension easing",
         component: "select",
-        options: easingOptions
+        options: easingOptions,
       },
       releaseEasing: {
         label: "Release easing",
         component: "select",
-        options: easingOptions
-      }
-    }
+        options: easingOptions,
+      },
+    },
   },
   group: {
     component: "nested-object",
@@ -253,7 +239,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 4,
-        step: 1
+        step: 1,
       },
       mode: {
         label: "Group sound",
@@ -261,37 +247,37 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Unison",
-            value: "unison"
+            value: "unison",
           },
           {
             label: "Chord",
-            value: "chord"
+            value: "chord",
           },
           {
             label: "Arpeggio",
-            value: "arpeggio"
+            value: "arpeggio",
           },
           {
             label: "Detune",
-            value: "detune"
-          }
-        ]
+            value: "detune",
+          },
+        ],
       },
       spread: {
         label: "Pitch spread",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.05
+        step: 0.05,
       },
       sequenceSpread: {
         label: "Arpeggio spread",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   audio: {
     component: "nested-object",
@@ -299,23 +285,23 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Enabled",
-        component: "checkbox"
+        component: "checkbox",
       },
       masterVolume: {
         label: "Master volume",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       gain: {
         label: "Per-voice gain",
         component: "slider",
         min: 0.05,
         max: 1,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   appearance: {
     component: "nested-object",
@@ -327,23 +313,23 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Spectrum",
-            value: "spectrum"
+            value: "spectrum",
           },
           {
             label: "Mono",
-            value: "mono"
-          }
-        ]
+            value: "mono",
+          },
+        ],
       },
       baseColor: {
         label: "Mono color",
-        component: "color"
+        component: "color",
       },
       background: {
         label: "Background",
-        component: "background"
-      }
-    }
+        component: "background",
+      },
+    },
   },
-  ...categoryConfiguration
+  ...categoryConfiguration,
 };

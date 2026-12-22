@@ -6,20 +6,16 @@ export const formValues = {
   grid: {
     borderSize: 0,
     rows: 3,
-    columns: 3
+    columns: 3,
   },
 
-  backgroundColor: [
-    246,
-    235,
-    225
-  ]
+  backgroundColor: [246, 235, 225],
 };
 
 export const formConfiguration: Record<string, any> = {
   images: {
     component: "images-stack",
-    label: "Images"
+    label: "Images",
   },
 
   grid: {
@@ -30,25 +26,25 @@ export const formConfiguration: Record<string, any> = {
         label: "Border size",
         component: "slider",
         min: 0,
-        max: 100
+        max: 100,
       },
       rows: {
         label: "Rows",
         component: "slider",
         min: 1,
-        max: 100
+        max: 100,
       },
       columns: {
         label: "Columns",
         component: "slider",
         min: 1,
-        max: 100
-      }
-    }
+        max: 100,
+      },
+    },
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

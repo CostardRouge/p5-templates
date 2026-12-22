@@ -3,12 +3,10 @@ import {
   fractionToValue,
   stepDecimals,
   valueToFraction,
-  type AxisRange
+  type AxisRange,
 } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledVector2DInput/utils/vector2dMath";
 
-export type {
-  AxisRange
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledVector2DInput/utils/vector2dMath";
+export type { AxisRange } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledVector2DInput/utils/vector2dMath";
 
 export type Vector3DValue = {
   x: number;
@@ -60,39 +58,33 @@ export interface Axes3D {
 
 export type AxisName = "x" | "y" | "z";
 
-export const AXIS_NAMES: readonly AxisName[] = [
-  "x",
-  "y",
-  "z"
-];
+export const AXIS_NAMES: readonly AxisName[] = ["x", "y", "z"];
 
 /**
  * Turns the config into three concrete axis ranges: shared defaults first,
  * `allowNegative` next, per-axis overrides on top — the same ladder as the 2D
  * pad's `resolveAxes`, extended to z.
  */
-export function resolveAxes3D( config: Vector3DInputConfig ): Axes3D {
+export function resolveAxes3D(config: Vector3DInputConfig): Axes3D {
   const allowNegative = config.allowNegative ?? true;
-  const min = config.min ?? ( allowNegative ? -1 : 0 );
+  const min = config.min ?? (allowNegative ? -1 : 0);
   const max = config.max ?? 1;
   const step = config.step ?? 0.01;
 
-  const resolve = ( axis: Partial<AxisRange> | undefined ): AxisRange => ( {
+  const resolve = (axis: Partial<AxisRange> | undefined): AxisRange => ({
     min: axis?.min ?? min,
     max: axis?.max ?? max,
-    step: axis?.step ?? step
-  } );
+    step: axis?.step ?? step,
+  });
 
   return {
-    xAxis: resolve( config.xAxis ),
-    yAxis: resolve( config.yAxis ),
-    zAxis: resolve( config.zAxis )
+    xAxis: resolve(config.xAxis),
+    yAxis: resolve(config.yAxis),
+    zAxis: resolve(config.zAxis),
   };
 }
 
-export function axisRange(
-  axes: Axes3D, axis: AxisName
-): AxisRange {
+export function axisRange(axes: Axes3D, axis: AxisName): AxisRange {
   return axis === "x" ? axes.xAxis : axis === "y" ? axes.yAxis : axes.zAxis;
 }
 
@@ -100,52 +92,31 @@ export function axisRange(
  * Value-space counterpart of `fractionToValue`: clamps into the axis and snaps
  * to its step (measured from `min`), free of floating-point noise.
  */
-export function snapToAxis(
-  value: number, {
-    min, max, step
-  }: AxisRange
-): number {
+export function snapToAxis(value: number, { min, max, step }: AxisRange): number {
   let snapped = value;
 
-  if ( step && step > 0 ) {
-    snapped = Number( ( min + Math.round( ( value - min ) / step ) * step ).toFixed( stepDecimals( step ) ) );
+  if (step && step > 0) {
+    snapped = Number((min + Math.round((value - min) / step) * step).toFixed(stepDecimals(step)));
   }
 
-  return clamp(
-    snapped,
-    min,
-    max
-  );
+  return clamp(snapped, min, max);
 }
 
 /** Clamps and snaps every component into its own axis. */
-export function snapVector(
-  v: Vector3DValue, axes: Axes3D
-): Vector3DValue {
+export function snapVector(v: Vector3DValue, axes: Axes3D): Vector3DValue {
   return {
-    x: snapToAxis(
-      v.x,
-      axes.xAxis
-    ),
-    y: snapToAxis(
-      v.y,
-      axes.yAxis
-    ),
-    z: snapToAxis(
-      v.z,
-      axes.zAxis
-    )
+    x: snapToAxis(v.x, axes.xAxis),
+    y: snapToAxis(v.y, axes.yAxis),
+    z: snapToAxis(v.z, axes.zAxis),
   };
 }
 
 /** Fills a partial / undefined value with each axis' minimum, like the 2D pad. */
-export function completeVector(
-  value: Partial<Vector3DValue> | undefined, axes: Axes3D
-): Vector3DValue {
+export function completeVector(value: Partial<Vector3DValue> | undefined, axes: Axes3D): Vector3DValue {
   return {
     x: typeof value?.x === "number" ? value.x : axes.xAxis.min,
     y: typeof value?.y === "number" ? value.y : axes.yAxis.min,
-    z: typeof value?.z === "number" ? value.z : axes.zAxis.min
+    z: typeof value?.z === "number" ? value.z : axes.zAxis.min,
   };
 }
 
@@ -160,34 +131,24 @@ const DIRECTION_ATTEMPTS = 64;
  * draw outside the box's bounds (an unsigned axis, say) is rejected, so what
  * remains is uniform over the part of the sphere the box allows.
  */
-export function randomDirection(
-  axes: Axes3D, random: () => number = Math.random
-): Vector3DValue | null {
-  for ( let attempt = 0; attempt < DIRECTION_ATTEMPTS; attempt++ ) {
+export function randomDirection(axes: Axes3D, random: () => number = Math.random): Vector3DValue | null {
+  for (let attempt = 0; attempt < DIRECTION_ATTEMPTS; attempt++) {
     const z = random() * 2 - 1;
     const angle = random() * Math.PI * 2;
-    const ring = Math.sqrt( Math.max(
-      0,
-      1 - z * z
-    ) );
+    const ring = Math.sqrt(Math.max(0, 1 - z * z));
     const candidate = {
-      x: ring * Math.cos( angle ),
-      y: ring * Math.sin( angle ),
-      z
+      x: ring * Math.cos(angle),
+      y: ring * Math.sin(angle),
+      z,
     };
 
-    const fits = AXIS_NAMES.every( ( axis ) => {
-      const {
-        min, max
-      } = axisRange(
-        axes,
-        axis
-      );
+    const fits = AXIS_NAMES.every((axis) => {
+      const { min, max } = axisRange(axes, axis);
 
-      return candidate[ axis ] >= min && candidate[ axis ] <= max;
-    } );
+      return candidate[axis] >= min && candidate[axis] <= max;
+    });
 
-    if ( fits ) {
+    if (fits) {
       return candidate;
     }
   }
@@ -205,60 +166,39 @@ export function randomDirection(
  * length from ~0 (an undefined direction) to √3. When the box holds no unit
  * vector, a direction falls back to the box draw.
  */
-export function randomVector3D(
-  config: Vector3DInputConfig, random: () => number = Math.random
-): Vector3DValue {
-  const axes = resolveAxes3D( config );
+export function randomVector3D(config: Vector3DInputConfig, random: () => number = Math.random): Vector3DValue {
+  const axes = resolveAxes3D(config);
 
-  if ( config.kind === "direction" ) {
-    const direction = randomDirection(
-      axes,
-      random
-    );
+  if (config.kind === "direction") {
+    const direction = randomDirection(axes, random);
 
-    if ( direction ) {
-      return snapVector(
-        direction,
-        axes
-      );
+    if (direction) {
+      return snapVector(direction, axes);
     }
   }
 
   return {
-    x: fractionToValue(
-      random(),
-      axes.xAxis
-    ),
-    y: fractionToValue(
-      random(),
-      axes.yAxis
-    ),
-    z: fractionToValue(
-      random(),
-      axes.zAxis
-    )
+    x: fractionToValue(random(), axes.xAxis),
+    y: fractionToValue(random(), axes.yAxis),
+    z: fractionToValue(random(), axes.zAxis),
   };
 }
 
 /* ───────────────────────── plain vector algebra ───────────────────────── */
 
-export function scale3(
-  v: Vector3DValue, s: number
-): Vector3DValue {
+export function scale3(v: Vector3DValue, s: number): Vector3DValue {
   return {
     x: v.x * s,
     y: v.y * s,
-    z: v.z * s
+    z: v.z * s,
   };
 }
 
-export function add3(
-  a: Vector3DValue, b: Vector3DValue
-): Vector3DValue {
+export function add3(a: Vector3DValue, b: Vector3DValue): Vector3DValue {
   return {
     x: a.x + b.x,
     y: a.y + b.y,
-    z: a.z + b.z
+    z: a.z + b.z,
   };
 }
 
@@ -273,66 +213,38 @@ export interface ViewOrientation {
 /** A pleasant three-quarter view: +x right and slightly toward the viewer, +z left and toward, +y up. */
 export const DEFAULT_VIEW: ViewOrientation = {
   yaw: -Math.PI / 6,
-  pitch: Math.PI / 7
+  pitch: Math.PI / 7,
 };
 
 /** Row-major 3×3. */
-export type Mat3 = readonly [
-  number, number, number,
-  number, number, number,
-  number, number, number
-];
+export type Mat3 = readonly [number, number, number, number, number, number, number, number, number];
 
 /**
  * World → view rotation. View space is the screen: x right, y up, z toward
  * the viewer (depth). Positive pitch lifts the camera above the x·z plane,
  * positive yaw swings it toward +x.
  */
-export function viewMatrix( {
-  yaw, pitch
-}: ViewOrientation ): Mat3 {
-  const cy = Math.cos( yaw );
-  const sy = Math.sin( yaw );
-  const cp = Math.cos( pitch );
-  const sp = Math.sin( pitch );
+export function viewMatrix({ yaw, pitch }: ViewOrientation): Mat3 {
+  const cy = Math.cos(yaw);
+  const sy = Math.sin(yaw);
+  const cp = Math.cos(pitch);
+  const sp = Math.sin(pitch);
 
   // Rx( pitch ) · Ry( yaw )
-  return [
-    cy,
-    0,
-    sy,
-    sp * sy,
-    cp,
-    -sp * cy,
-    -cp * sy,
-    sp,
-    cp * cy
-  ];
+  return [cy, 0, sy, sp * sy, cp, -sp * cy, -cp * sy, sp, cp * cy];
 }
 
-export function applyMat3(
-  m: Mat3, v: Vector3DValue
-): Vector3DValue {
+export function applyMat3(m: Mat3, v: Vector3DValue): Vector3DValue {
   return {
-    x: m[ 0 ] * v.x + m[ 1 ] * v.y + m[ 2 ] * v.z,
-    y: m[ 3 ] * v.x + m[ 4 ] * v.y + m[ 5 ] * v.z,
-    z: m[ 6 ] * v.x + m[ 7 ] * v.y + m[ 8 ] * v.z
+    x: m[0] * v.x + m[1] * v.y + m[2] * v.z,
+    y: m[3] * v.x + m[4] * v.y + m[5] * v.z,
+    z: m[6] * v.x + m[7] * v.y + m[8] * v.z,
   };
 }
 
 /** For a rotation the transpose is the inverse. */
-export function transposeMat3( m: Mat3 ): Mat3 {
-  return [
-    m[ 0 ],
-    m[ 3 ],
-    m[ 6 ],
-    m[ 1 ],
-    m[ 4 ],
-    m[ 7 ],
-    m[ 2 ],
-    m[ 5 ],
-    m[ 8 ]
-  ];
+export function transposeMat3(m: Mat3): Mat3 {
+  return [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 }
 
 /**
@@ -340,86 +252,51 @@ export function transposeMat3( m: Mat3 ): Mat3 {
  * cube whatever the ranges, and `yDown` mirrors y so the top of the box is the
  * canvas's top. Everything the box projects and drags lives in this space.
  */
-export function toCube(
-  v: Vector3DValue, axes: Axes3D, yDown = false
-): Vector3DValue {
-  const y = valueToFraction(
-    v.y,
-    axes.yAxis
-  ) * 2 - 1;
+export function toCube(v: Vector3DValue, axes: Axes3D, yDown = false): Vector3DValue {
+  const y = valueToFraction(v.y, axes.yAxis) * 2 - 1;
 
   return {
-    x: valueToFraction(
-      v.x,
-      axes.xAxis
-    ) * 2 - 1,
+    x: valueToFraction(v.x, axes.xAxis) * 2 - 1,
     y: yDown ? -y : y,
-    z: valueToFraction(
-      v.z,
-      axes.zAxis
-    ) * 2 - 1
+    z: valueToFraction(v.z, axes.zAxis) * 2 - 1,
   };
 }
 
 /** Inverse of {@link toCube}: clamps to the box and snaps per axis. */
-export function fromCube(
-  c: Vector3DValue, axes: Axes3D, yDown = false
-): Vector3DValue {
+export function fromCube(c: Vector3DValue, axes: Axes3D, yDown = false): Vector3DValue {
   const cy = yDown ? -c.y : c.y;
 
   return {
-    x: fractionToValue(
-      ( c.x + 1 ) / 2,
-      axes.xAxis
-    ),
-    y: fractionToValue(
-      ( cy + 1 ) / 2,
-      axes.yAxis
-    ),
-    z: fractionToValue(
-      ( c.z + 1 ) / 2,
-      axes.zAxis
-    )
+    x: fractionToValue((c.x + 1) / 2, axes.xAxis),
+    y: fractionToValue((cy + 1) / 2, axes.yAxis),
+    z: fractionToValue((c.z + 1) / 2, axes.zAxis),
   };
 }
 
 /** Orthographic projection of a cube-space point: screen x/y plus depth toward the viewer. */
-export function projectPoint(
-  c: Vector3DValue, view: ViewOrientation
-): Vector3DValue {
-  return applyMat3(
-    viewMatrix( view ),
-    c
-  );
+export function projectPoint(c: Vector3DValue, view: ViewOrientation): Vector3DValue {
+  return applyMat3(viewMatrix(view), c);
 }
 
 /**
  * A pointer displacement in the screen plane (y up) lifted back into cube
  * space, staying parallel to the screen — what a plain drag of the tip does.
  */
-export function unprojectScreenDelta(
-  dsx: number, dsy: number, view: ViewOrientation
-): Vector3DValue {
-  return applyMat3(
-    transposeMat3( viewMatrix( view ) ),
-    {
-      x: dsx,
-      y: dsy,
-      z: 0
-    }
-  );
+export function unprojectScreenDelta(dsx: number, dsy: number, view: ViewOrientation): Vector3DValue {
+  return applyMat3(transposeMat3(viewMatrix(view)), {
+    x: dsx,
+    y: dsy,
+    z: 0,
+  });
 }
 
 /** The world direction that points at the viewer, i.e. what a depth drag moves along. */
-export function viewDepthAxis( view: ViewOrientation ): Vector3DValue {
-  return applyMat3(
-    transposeMat3( viewMatrix( view ) ),
-    {
-      x: 0,
-      y: 0,
-      z: 1
-    }
-  );
+export function viewDepthAxis(view: ViewOrientation): Vector3DValue {
+  return applyMat3(transposeMat3(viewMatrix(view)), {
+    x: 0,
+    y: 0,
+    z: 1,
+  });
 }
 
 /**
@@ -427,45 +304,36 @@ export function viewDepthAxis( view: ViewOrientation ): Vector3DValue {
  * least-squares fit of the displacement onto the axis' own projection. An
  * axis seen end-on projects to nothing and cannot be dragged (returns 0).
  */
-export function axisDragAmount(
-  dsx: number, dsy: number, axis: Vector3DValue, view: ViewOrientation
-): number {
-  const projected = projectPoint(
-    axis,
-    view
-  );
+export function axisDragAmount(dsx: number, dsy: number, axis: Vector3DValue, view: ViewOrientation): number {
+  const projected = projectPoint(axis, view);
   const len2 = projected.x * projected.x + projected.y * projected.y;
 
-  if ( len2 < 1e-6 ) {
+  if (len2 < 1e-6) {
     return 0;
   }
 
-  return ( dsx * projected.x + dsy * projected.y ) / len2;
+  return (dsx * projected.x + dsy * projected.y) / len2;
 }
 
 export const UNIT_AXES: Record<AxisName, Vector3DValue> = {
   x: {
     x: 1,
     y: 0,
-    z: 0
+    z: 0,
   },
   y: {
     x: 0,
     y: 1,
-    z: 0
+    z: 0,
   },
   z: {
     x: 0,
     y: 0,
-    z: 1
-  }
+    z: 1,
+  },
 };
 
 /** Length of a vector — the tests' way of asserting a rotation preserves it. */
-export function length3( v: Vector3DValue ): number {
-  return Math.hypot(
-    v.x,
-    v.y,
-    v.z
-  );
+export function length3(v: Vector3DValue): number {
+  return Math.hypot(v.x, v.y, v.z);
 }

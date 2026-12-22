@@ -1,8 +1,6 @@
 import events from "@/p5/utils/events.js";
 
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
+import { getP5 } from "@/p5/utils/sketch.js";
 
 // Inference processor living on the main thread. Lazily imported so sketches
 // that never enable vision don't pay for the MediaPipe bundle.
@@ -25,7 +23,7 @@ const mediapipe = {
     taskOptions: {},
     captureSize: {
       width: 320,
-      height: 240
+      height: 240,
     },
     captureFlip: true,
 
@@ -34,8 +32,8 @@ const mediapipe = {
     //   { type: "video" | "image", element }   → adopted external element
     //     (a video/image asset; its owner keeps loading/seeking/disposing it)
     source: {
-      type: "webcam"
-    }
+      type: "webcam",
+    },
   },
 
   // Latest result per task: mediapipe.tasks[ lib ] = { result, updatedAt }.
@@ -48,15 +46,15 @@ const mediapipe = {
     owned: true,
     size: {
       width: 320,
-      height: 240
-    }
+      height: 240,
+    },
   },
 
   processor: {
     instance: null,
     busy: false,
     busySince: 0,
-    ready: false
+    ready: false,
   },
 
   mode: "VIDEO", // VIDEO or IMAGE
@@ -95,7 +93,7 @@ const mediapipe = {
     lastDetectionTime: 0,
     usingFrameCallback: false,
     freshFrame: true,
-    lastFrameCallbackTime: 0
+    lastFrameCallbackTime: 0,
   },
 
   stats: {
@@ -103,7 +101,7 @@ const mediapipe = {
     inferencesPerSecond: 0, // EMA of completed inference rate
     droppedFrames: 0, // frames due but skipped because inference was busy
     watchdogRecoveries: 0,
-    lastError: null
+    lastError: null,
   },
 
   // One-shot diagnostic for the startup jank: times the warm-up phase (worker
@@ -117,11 +115,11 @@ const mediapipe = {
     firstResultAt: 0,
     lastPostDrawAt: 0,
     worstFrameGapMs: 0,
-    logged: false
-  }
+    logged: false,
+  },
 };
 
-export async function init( config = {} ) {
+export async function init(config = {}) {
   // Release any previous processor first so re-initializing (different task
   // set, camera size…) never leaks a worker or WASM task memory.
   teardownProcessor();
@@ -131,19 +129,16 @@ export async function init( config = {} ) {
   mediapipe.config.taskOptions = config.taskOptions ?? {};
   mediapipe.config.captureSize = config.captureSize ?? {
     width: 320,
-    height: 240
+    height: 240,
   };
   mediapipe.config.captureFlip = config.captureFlip ?? true;
   mediapipe.config.source = config.source ?? {
-    type: "webcam"
+    type: "webcam",
   };
 
-  mediapipe.inferenceIntervalMilliseconds =
-    config.inferenceInterval ?? mediapipe.inferenceIntervalMilliseconds;
-  mediapipe.scheduler.idleIntervalMilliseconds =
-    config.idleInterval ?? mediapipe.scheduler.idleIntervalMilliseconds;
-  mediapipe.scheduler.idleAfterMilliseconds =
-    config.idleAfter ?? mediapipe.scheduler.idleAfterMilliseconds;
+  mediapipe.inferenceIntervalMilliseconds = config.inferenceInterval ?? mediapipe.inferenceIntervalMilliseconds;
+  mediapipe.scheduler.idleIntervalMilliseconds = config.idleInterval ?? mediapipe.scheduler.idleIntervalMilliseconds;
+  mediapipe.scheduler.idleAfterMilliseconds = config.idleAfter ?? mediapipe.scheduler.idleAfterMilliseconds;
 
   mediapipe.tasks = {};
   mediapipe.mode = "VIDEO";
@@ -159,27 +154,24 @@ export async function init( config = {} ) {
     firstResultAt: 0,
     lastPostDrawAt: 0,
     worstFrameGapMs: 0,
-    logged: false
+    logged: false,
   };
   resetStats();
 
   // Only initialize camera if enableCapture is true (default: true for backward compatibility)
   const enableCapture = config.enableCapture ?? true;
 
-  if ( enableCapture ) {
+  if (enableCapture) {
     setupCaptureSource();
   }
 
-  if ( mediapipe.config.useWorker ) {
+  if (mediapipe.config.useWorker) {
     try {
       await setupWorker();
-    } catch( error ) {
+    } catch (error) {
       // GPU/OffscreenCanvas may be unavailable inside a worker on some
       // browsers — fall back to main-thread inference instead of failing.
-      console.warn(
-        "[mediapipe] worker init failed, falling back to main thread:",
-        error
-      );
+      console.warn("[mediapipe] worker init failed, falling back to main thread:", error);
       teardownProcessor();
       mediapipe.config.useWorker = false;
       await setupMainThread();
@@ -196,91 +188,84 @@ export async function init( config = {} ) {
 }
 
 function setupWorker() {
-  return new Promise( (
-    resolve, reject
-  ) => {
+  return new Promise((resolve, reject) => {
     // A CLASSIC worker, deliberately NOT { type: "module" }. The worker script
     // and vision-manager use only dynamic import(), which works in classic
     // workers — while MediaPipe's WASM glue calls importScripts(), which exists
     // ONLY in classic workers. As a module worker the init always threw
     // ("Module scripts don't support importScripts()") and silently fell back
     // to MAIN-THREAD inference, stalling the render loop on every frame.
-    const worker = new Worker( "/assets/scripts/vision-worker.js" );
+    const worker = new Worker("/assets/scripts/vision-worker.js");
 
     mediapipe.processor.instance = worker;
 
     // If the worker never answers (script failed to evaluate, message lost…),
     // reject so init() can fall back to main-thread inference.
-    const initTimeout = setTimeout(
-      () => reject( new Error( "vision worker init timed out" ) ),
-      WORKER_INIT_TIMEOUT_MS
-    );
+    const initTimeout = setTimeout(() => reject(new Error("vision worker init timed out")), WORKER_INIT_TIMEOUT_MS);
 
-    worker.onerror = ( event ) => {
+    worker.onerror = (event) => {
       mediapipe.stats.lastError = event.message ?? "vision worker error";
       // Recover the frame loop if the worker dies mid-inference.
       mediapipe.processor.busy = false;
-      clearTimeout( initTimeout );
-      reject( new Error( mediapipe.stats.lastError ) );
+      clearTimeout(initTimeout);
+      reject(new Error(mediapipe.stats.lastError));
     };
 
-    worker.onmessage = ( e ) => {
-      const {
-        type
-      } = e.data;
+    worker.onmessage = (e) => {
+      const { type } = e.data;
 
-      if ( type === "READY" ) {
+      if (type === "READY") {
         mediapipe.processor.ready = true;
         mediapipe.warmup.readyAt = performance.now();
-        clearTimeout( initTimeout );
+        clearTimeout(initTimeout);
         resolve();
-      } else if ( type === "INIT_ERROR" ) {
-        clearTimeout( initTimeout );
-        reject( new Error( e.data.message ) );
-      } else if ( type === "LIB_RESULT" ) {
-        handleResult( e.data.payload );
-      } else if ( type === "FRAME_DONE" ) {
+      } else if (type === "INIT_ERROR") {
+        clearTimeout(initTimeout);
+        reject(new Error(e.data.message));
+      } else if (type === "LIB_RESULT") {
+        handleResult(e.data.payload);
+      } else if (type === "FRAME_DONE") {
         markFrameDone();
-      } else if ( type === "FRAME_ERROR" ) {
+      } else if (type === "FRAME_ERROR") {
         mediapipe.stats.lastError = e.data.message;
         markFrameDone();
       }
     };
 
-    worker.postMessage( {
+    worker.postMessage({
       type: "INIT",
       tasks: mediapipe.config.tasks,
       taskOptions: mediapipe.config.taskOptions,
-      mediapipeLibraryPath: "/assets/libraries/mediapipe"
-    } );
-  } );
+      mediapipeLibraryPath: "/assets/libraries/mediapipe",
+    });
+  });
 }
 
 async function setupMainThread() {
-  const mod = await import( "@/public/assets/scripts/vision-manager.js" );
+  const mod = await import("@/public/assets/scripts/vision-manager.js");
 
   VisionManagerClass = mod.VisionManager;
   mediapipe.processor.instance = new VisionManagerClass();
-  mediapipe.processor.instance.setResultCallback( handleResult );
-  await mediapipe.processor.instance.initialize( {
+  mediapipe.processor.instance.setResultCallback(handleResult);
+  await mediapipe.processor.instance.initialize({
     tasks: mediapipe.config.tasks,
     taskOptions: mediapipe.config.taskOptions,
-    mediapipeLibraryPath: "/assets/libraries/mediapipe"
-  } );
+    mediapipeLibraryPath: "/assets/libraries/mediapipe",
+  });
   mediapipe.processor.ready = true;
   mediapipe.warmup.readyAt = performance.now();
 }
 
-function resultHasDetections( result ) {
-  if ( !result ) {
+function resultHasDetections(result) {
+  if (!result) {
     return false;
   }
 
-  if ( Array.isArray( result.landmarks ) ) {
+  if (Array.isArray(result.landmarks)) {
     return result.landmarks.length > 0;
   }
 
-  if ( Array.isArray( result.detections ) ) {
+  if (Array.isArray(result.detections)) {
     return result.detections.length > 0;
   }
 
@@ -288,21 +273,19 @@ function resultHasDetections( result ) {
   return true;
 }
 
-function handleResult( {
-  lib, result
-} ) {
-  const entry = mediapipe.tasks[ lib ] = mediapipe.tasks[ lib ] || {};
+function handleResult({ lib, result }) {
+  const entry = (mediapipe.tasks[lib] = mediapipe.tasks[lib] || {});
 
   entry.result = result;
   entry.updatedAt = performance.now();
 
-  if ( mediapipe.warming ) {
+  if (mediapipe.warming) {
     // Synthetic prewarm frame: it compiled the task's GPU shaders, but it's a
     // throwaway image — it must NOT satisfy `firstResultAt` (the source-ready
     // latch the recording waits on, which has to mean "the real source
     // produced a frame"). Record graph warmth separately so prewarm() knows
     // when to stop, then bail before the real-result bookkeeping.
-    if ( entry.prewarmedAt === undefined ) {
+    if (entry.prewarmedAt === undefined) {
       entry.prewarmedAt = entry.updatedAt;
     }
 
@@ -312,17 +295,17 @@ function handleResult( {
   // One-way warm-up latch: the first result a task ever emits means its model
   // is loaded, its GPU shaders are compiled and the source delivered a frame.
   // Never cleared (unlike `result`), so isWarmedUp() reflects "has run once".
-  if ( entry.firstResultAt === undefined ) {
+  if (entry.firstResultAt === undefined) {
     entry.firstResultAt = entry.updatedAt;
 
-    if ( !mediapipe.warmup.firstResultAt ) {
+    if (!mediapipe.warmup.firstResultAt) {
       mediapipe.warmup.firstResultAt = entry.updatedAt;
     }
 
     maybeLogWarmup();
   }
 
-  if ( resultHasDetections( result ) ) {
+  if (resultHasDetections(result)) {
     mediapipe.scheduler.lastDetectionTime = entry.updatedAt;
     mediapipe.idle = false;
   }
@@ -332,7 +315,7 @@ function handleResult( {
 // stats. Called from a try/finally on the main thread and on the worker's
 // FRAME_DONE message, so the busy flag can never leak.
 function markFrameDone() {
-  if ( !mediapipe.processor.busy ) {
+  if (!mediapipe.processor.busy) {
     return;
   }
 
@@ -340,16 +323,13 @@ function markFrameDone() {
   const duration = now - mediapipe.processor.busySince;
   const stats = mediapipe.stats;
 
-  stats.inferenceMilliseconds = stats.inferenceMilliseconds === 0
-    ? duration
-    : stats.inferenceMilliseconds * 0.9 + duration * 0.1;
+  stats.inferenceMilliseconds =
+    stats.inferenceMilliseconds === 0 ? duration : stats.inferenceMilliseconds * 0.9 + duration * 0.1;
 
-  if ( lastFrameDoneTime > 0 && now > lastFrameDoneTime ) {
-    const rate = 1000 / ( now - lastFrameDoneTime );
+  if (lastFrameDoneTime > 0 && now > lastFrameDoneTime) {
+    const rate = 1000 / (now - lastFrameDoneTime);
 
-    stats.inferencesPerSecond = stats.inferencesPerSecond === 0
-      ? rate
-      : stats.inferencesPerSecond * 0.9 + rate * 0.1;
+    stats.inferencesPerSecond = stats.inferencesPerSecond === 0 ? rate : stats.inferencesPerSecond * 0.9 + rate * 0.1;
   }
 
   lastFrameDoneTime = now;
@@ -375,13 +355,13 @@ function resetStats() {
  * warm (nothing to wait for).
  */
 export function isWarmedUp() {
-  if ( !mediapipe.processor.ready || !mediapipe.videoReady ) {
+  if (!mediapipe.processor.ready || !mediapipe.videoReady) {
     return false;
   }
 
   const tasks = mediapipe.config.tasks ?? [];
 
-  return tasks.every( ( lib ) => mediapipe.tasks[ lib ]?.firstResultAt !== undefined );
+  return tasks.every((lib) => mediapipe.tasks[lib]?.firstResultAt !== undefined);
 }
 
 // Logs a one-shot breakdown of the warm-up phase the first time every task is
@@ -392,34 +372,29 @@ export function isWarmedUp() {
 function maybeLogWarmup() {
   const w = mediapipe.warmup;
 
-  if ( w.logged || !isWarmedUp() ) {
+  if (w.logged || !isWarmedUp()) {
     return;
   }
 
   w.logged = true;
 
-  const round = ( value ) => Math.round( value );
+  const round = (value) => Math.round(value);
   const completedAt = performance.now();
-  const total = w.initStartedAt ? round( completedAt - w.initStartedAt ) : -1;
-  const modelLoad =
-    w.readyAt && w.initStartedAt ? round( w.readyAt - w.initStartedAt ) : -1;
-  const firstInference =
-    w.firstResultAt && w.firstFrameSentAt
-      ? round( w.firstResultAt - w.firstFrameSentAt )
-      : -1;
+  const total = w.initStartedAt ? round(completedAt - w.initStartedAt) : -1;
+  const modelLoad = w.readyAt && w.initStartedAt ? round(w.readyAt - w.initStartedAt) : -1;
+  const firstInference = w.firstResultAt && w.firstFrameSentAt ? round(w.firstResultAt - w.firstFrameSentAt) : -1;
 
-  console.info( `[vision warmup] total ${ total }ms — worker+model load ${ modelLoad }ms, ` +
-      `first inference ${ firstInference }ms; worst main-thread frame gap during ` +
-      `warm-up ${ round( w.worstFrameGapMs ) }ms (smooth 60fps ≈ 16.7ms); ` +
-      `worker=${ mediapipe.config.useWorker }, source=${ mediapipe.config.source?.type }, ` +
-      `dropped ${ mediapipe.stats.droppedFrames }, watchdog ${ mediapipe.stats.watchdogRecoveries }` );
+  console.info(
+    `[vision warmup] total ${total}ms — worker+model load ${modelLoad}ms, ` +
+      `first inference ${firstInference}ms; worst main-thread frame gap during ` +
+      `warm-up ${round(w.worstFrameGapMs)}ms (smooth 60fps ≈ 16.7ms); ` +
+      `worker=${mediapipe.config.useWorker}, source=${mediapipe.config.source?.type}, ` +
+      `dropped ${mediapipe.stats.droppedFrames}, watchdog ${mediapipe.stats.watchdogRecoveries}`,
+  );
 }
 
-function _delay( milliseconds ) {
-  return new Promise( ( resolve ) => setTimeout(
-    resolve,
-    milliseconds
-  ) );
+function _delay(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 // Every configured task has run its first (shader-compiling) inference on the
@@ -427,15 +402,14 @@ function _delay( milliseconds ) {
 function _allPrewarmed() {
   const tasks = mediapipe.config.tasks ?? [];
 
-  return tasks.length > 0 &&
-    tasks.every( ( lib ) => mediapipe.tasks[ lib ]?.prewarmedAt !== undefined );
+  return tasks.length > 0 && tasks.every((lib) => mediapipe.tasks[lib]?.prewarmedAt !== undefined);
 }
 
 // Sends one synthetic frame straight to the processor (bypassing the
 // scheduler/draw loop), reusing the normal FRAME path so it compiles the same
 // shaders a real frame would. Best-effort: swallows transfer errors.
-async function _sendWarmupFrame( source ) {
-  if ( mediapipe.processor.busy ) {
+async function _sendWarmupFrame(source) {
+  if (mediapipe.processor.busy) {
     return;
   }
 
@@ -444,32 +418,27 @@ async function _sendWarmupFrame( source ) {
   mediapipe.processor.busy = true;
   mediapipe.processor.busySince = now;
 
-  if ( mediapipe.config.useWorker ) {
+  if (mediapipe.config.useWorker) {
     try {
-      const bitmap = await createImageBitmap( source );
+      const bitmap = await createImageBitmap(source);
 
       mediapipe.processor.instance.postMessage(
         {
           type: "FRAME",
           bitmap,
-          timestamp: now
+          timestamp: now,
         },
-        [
-          bitmap
-        ]
+        [bitmap],
       );
-    } catch( error ) {
-      mediapipe.stats.lastError = error?.message ?? String( error );
+    } catch (error) {
+      mediapipe.stats.lastError = error?.message ?? String(error);
       mediapipe.processor.busy = false;
     }
   } else {
     try {
-      mediapipe.processor.instance.detect(
-        source,
-        now
-      );
-    } catch( error ) {
-      mediapipe.stats.lastError = error?.message ?? String( error );
+      mediapipe.processor.instance.detect(source, now);
+    } catch (error) {
+      mediapipe.stats.lastError = error?.message ?? String(error);
     } finally {
       markFrameDone();
     }
@@ -486,38 +455,29 @@ async function _sendWarmupFrame( source ) {
  * The synthetic results are flagged (mediapipe.warming) so they don't satisfy
  * the real source-ready latch the recording pipeline waits on.
  */
-export async function prewarm( timeoutMs = 4000 ) {
+export async function prewarm(timeoutMs = 4000) {
   const tasks = mediapipe.config.tasks ?? [];
 
-  if (
-    !mediapipe.processor.ready ||
-    tasks.length === 0 ||
-    typeof document === "undefined"
-  ) {
+  if (!mediapipe.processor.ready || tasks.length === 0 || typeof document === "undefined") {
     return;
   }
 
   const size = mediapipe.config.captureSize ?? {
     width: 256,
-    height: 256
+    height: 256,
   };
-  const canvas = document.createElement( "canvas" );
+  const canvas = document.createElement("canvas");
 
   canvas.width = size.width || 256;
   canvas.height = size.height || 256;
 
-  const context = canvas.getContext( "2d" );
+  const context = canvas.getContext("2d");
 
-  if ( context ) {
+  if (context) {
     // A flat mid-grey is enough to build + compile the graph; we don't need a
     // real detection, only the shaders.
     context.fillStyle = "#808080";
-    context.fillRect(
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
+    context.fillRect(0, 0, canvas.width, canvas.height);
   }
 
   mediapipe.warming = true;
@@ -525,14 +485,11 @@ export async function prewarm( timeoutMs = 4000 ) {
   const startedAt = performance.now();
 
   try {
-    while (
-      !_allPrewarmed() &&
-      performance.now() - startedAt < timeoutMs
-    ) {
-      await _sendWarmupFrame( canvas );
+    while (!_allPrewarmed() && performance.now() - startedAt < timeoutMs) {
+      await _sendWarmupFrame(canvas);
       // Let the worker round-trip (or the next main-thread slot) before the
       // next probe; detectForVideo also needs strictly increasing timestamps.
-      await _delay( 40 );
+      await _delay(40);
     }
   } finally {
     mediapipe.warming = false;
@@ -545,16 +502,14 @@ export async function prewarm( timeoutMs = 4000 ) {
  * older than maxAgeMilliseconds — so a stalled pipeline reads as "nothing
  * detected" instead of replaying a frozen result forever.
  */
-export function getTaskResult(
-  lib, maxAgeMilliseconds = Infinity
-) {
-  const entry = mediapipe.tasks[ lib ];
+export function getTaskResult(lib, maxAgeMilliseconds = Infinity) {
+  const entry = mediapipe.tasks[lib];
 
-  if ( !entry?.result ) {
+  if (!entry?.result) {
     return null;
   }
 
-  if ( performance.now() - entry.updatedAt > maxAgeMilliseconds ) {
+  if (performance.now() - entry.updatedAt > maxAgeMilliseconds) {
     return null;
   }
 
@@ -562,59 +517,54 @@ export function getTaskResult(
 }
 
 // --- Manual Image Prediction ---
-export async function predictImage( imageSource ) {
-  if ( !mediapipe.processor.ready || mediapipe.processor.busy ) {
+export async function predictImage(imageSource) {
+  if (!mediapipe.processor.ready || mediapipe.processor.busy) {
     return;
   }
 
   // 1. Ensure Mode is IMAGE
-  if ( mediapipe.mode !== "IMAGE" ) {
+  if (mediapipe.mode !== "IMAGE") {
     mediapipe.mode = "IMAGE";
-    if ( mediapipe.config.useWorker ) {
-      mediapipe.processor.instance.postMessage( {
+    if (mediapipe.config.useWorker) {
+      mediapipe.processor.instance.postMessage({
         type: "SET_MODE",
-        mode: "IMAGE"
-      } );
+        mode: "IMAGE",
+      });
     } else {
-      await mediapipe.processor.instance.setMode( "IMAGE" );
+      await mediapipe.processor.instance.setMode("IMAGE");
     }
   }
 
   mediapipe.processor.busy = true;
   mediapipe.processor.busySince = performance.now();
 
-  if ( !mediapipe.warmup.firstFrameSentAt ) {
+  if (!mediapipe.warmup.firstFrameSentAt) {
     mediapipe.warmup.firstFrameSentAt = mediapipe.processor.busySince;
   }
 
   // 2. Send Data
-  if ( mediapipe.config.useWorker ) {
+  if (mediapipe.config.useWorker) {
     try {
       // Create bitmap for efficient transfer
-      const bitmap = await createImageBitmap( imageSource );
+      const bitmap = await createImageBitmap(imageSource);
 
       mediapipe.processor.instance.postMessage(
         {
           type: "FRAME",
           bitmap,
-          timestamp: performance.now()
+          timestamp: performance.now(),
         },
-        [
-          bitmap
-        ]
+        [bitmap],
       );
-    } catch( error ) {
-      mediapipe.stats.lastError = error?.message ?? String( error );
+    } catch (error) {
+      mediapipe.stats.lastError = error?.message ?? String(error);
       mediapipe.processor.busy = false;
     }
   } else {
     try {
-      mediapipe.processor.instance.detect(
-        imageSource,
-        performance.now()
-      );
-    } catch( error ) {
-      mediapipe.stats.lastError = error?.message ?? String( error );
+      mediapipe.processor.instance.detect(imageSource, performance.now());
+    } catch (error) {
+      mediapipe.stats.lastError = error?.message ?? String(error);
     } finally {
       markFrameDone();
     }
@@ -627,16 +577,14 @@ export async function predictImage( imageSource ) {
  * @param {number} y - Mouse Y or Touch Y
  * @param {HTMLElement} sourceElement - (Optional) The video/image to segment. Defaults to capture.
  */
-export function interact(
-  x, y, sourceElement
-) {
-  if ( !mediapipe.processor.ready ) {
+export function interact(x, y, sourceElement) {
+  if (!mediapipe.processor.ready) {
     return;
   }
 
   const element = sourceElement || mediapipe.capture.element?.elt;
 
-  if ( !element ) {
+  if (!element) {
     return;
   }
 
@@ -653,29 +601,24 @@ export function interact(
   const roi = {
     keypoint: {
       x: normalizedX,
-      y: normalizedY
-    }
+      y: normalizedY,
+    },
   };
 
   // 2. Send to Processor
-  if ( mediapipe.config.useWorker ) {
-    createImageBitmap( element ).then( ( bmp ) => {
+  if (mediapipe.config.useWorker) {
+    createImageBitmap(element).then((bmp) => {
       mediapipe.processor.instance.postMessage(
         {
           type: "INTERACT",
           bitmap: bmp,
-          roi: roi
+          roi: roi,
         },
-        [
-          bmp
-        ]
+        [bmp],
       );
-    } );
+    });
   } else {
-    mediapipe.processor.instance.interact(
-      element,
-      roi
-    );
+    mediapipe.processor.instance.interact(element, roi);
   }
 }
 
@@ -685,17 +628,11 @@ export function interact(
 // the caller — typically a video/image asset from the sketch options.
 function setupCaptureSource() {
   const source = mediapipe.config.source ?? {
-    type: "webcam"
+    type: "webcam",
   };
 
-  if (
-    ( source.type === "video" || source.type === "image" ) &&
-    source.element
-  ) {
-    adoptCaptureElement(
-      source.element,
-      source.type
-    );
+  if ((source.type === "video" || source.type === "image") && source.element) {
+    adoptCaptureElement(source.element, source.type);
   } else {
     createVideoCaptureElements();
   }
@@ -714,86 +651,67 @@ function createVideoCaptureElements() {
   // (p5 accepts a constraints object in place of the VIDEO constant).
   const constraints = deviceId
     ? {
-      audio: false,
-      video: {
-        deviceId: {
-          exact: deviceId
+        audio: false,
+        video: {
+          deviceId: {
+            exact: deviceId,
+          },
+          width: {
+            ideal: size.width,
+          },
+          height: {
+            ideal: size.height,
+          },
         },
-        width: {
-          ideal: size.width
-        },
-        height: {
-          ideal: size.height
-        }
       }
-    }
     : p.VIDEO;
 
-  mediapipe.capture.element = p.createCapture(
-    constraints,
-    {
-      flipped: flip
-    }
-  );
-  mediapipe.capture.element.size(
-    size.width,
-    size.height
-  );
+  mediapipe.capture.element = p.createCapture(constraints, {
+    flipped: flip,
+  });
+  mediapipe.capture.element.size(size.width, size.height);
 
   // Keep capture.size in sync so interaction utilities can read it
   mediapipe.capture.size = {
     width: size.width,
-    height: size.height
+    height: size.height,
   };
 
   mediapipe.capture.element.hide();
-  mediapipe.capture.element.elt.addEventListener(
-    "loadeddata",
-    () => {
-      mediapipe.videoReady = true;
-    }
-  );
+  mediapipe.capture.element.elt.addEventListener("loadeddata", () => {
+    mediapipe.videoReady = true;
+  });
 
-  armFrameCallback( mediapipe.capture.element.elt );
+  armFrameCallback(mediapipe.capture.element.elt);
 }
 
 // Borrows an external <video> or <img> as the inference source. Only a thin
 // wrapper is stored ({ elt }) so every consumer that reads capture.element.elt
 // keeps working; capture.owned = false tells teardown to leave it alone.
-function adoptCaptureElement(
-  element, type
-) {
+function adoptCaptureElement(element, type) {
   mediapipe.videoReady = false;
   mediapipe.capture.owned = false;
   mediapipe.capture.element = {
-    elt: element
+    elt: element,
   };
 
   const applySize = () => {
     mediapipe.capture.size = {
-      width:
-        element.videoWidth ||
-        element.naturalWidth ||
-        element.width ||
-        mediapipe.config.captureSize.width,
-      height:
-        element.videoHeight ||
-        element.naturalHeight ||
-        element.height ||
-        mediapipe.config.captureSize.height
+      width: element.videoWidth || element.naturalWidth || element.width || mediapipe.config.captureSize.width,
+      height: element.videoHeight || element.naturalHeight || element.height || mediapipe.config.captureSize.height,
     };
   };
 
   applySize();
 
-  if ( type === "video" ) {
+  if (type === "video") {
     // The "video" source is adopted as an offscreen <canvas> the owner blits
     // the seeked video frame into (see the interaction layer): a canvas is a
     // stable, always-valid inference source, unlike a paused+re-seeked <video>
     // read directly. A bare <video> is still tolerated as a fallback.
     const isCanvas = typeof element.getContext === "function";
 
-    if ( isCanvas || element.readyState >= 2 ) {
+    if (isCanvas || element.readyState >= 2) {
       // The owner only hands over the canvas once it has drawn into it, so it
       // is drawable immediately.
       mediapipe.videoReady = true;
@@ -802,14 +720,14 @@ function adoptCaptureElement(
         "loadeddata",
         () => {
           // Bail if the source changed while the video was still loading.
-          if ( mediapipe.capture.element?.elt === element ) {
+          if (mediapipe.capture.element?.elt === element) {
             mediapipe.videoReady = true;
             applySize();
           }
         },
         {
-          once: true
-        }
+          once: true,
+        },
       );
     }
 
@@ -822,20 +740,20 @@ function adoptCaptureElement(
   } else {
     // Images have no frame stream: the post-draw loop re-detects them at the
     // idle interval instead (see sendImageIfDue).
-    if ( element.complete && element.naturalWidth > 0 ) {
+    if (element.complete && element.naturalWidth > 0) {
       mediapipe.videoReady = true;
     } else {
       element.addEventListener(
         "load",
         () => {
-          if ( mediapipe.capture.element?.elt === element ) {
+          if (mediapipe.capture.element?.elt === element) {
             mediapipe.videoReady = true;
             applySize();
           }
         },
         {
-          once: true
-        }
+          once: true,
+        },
       );
     }
 
@@ -847,8 +765,8 @@ function adoptCaptureElement(
 // With requestVideoFrameCallback support we know exactly when the camera
 // delivered a new frame, so inference never runs twice on the same image
 // (cameras are typically ~30 fps while the draw loop is 60 fps).
-function armFrameCallback( videoEl ) {
-  if ( typeof videoEl.requestVideoFrameCallback !== "function" ) {
+function armFrameCallback(videoEl) {
+  if (typeof videoEl.requestVideoFrameCallback !== "function") {
     mediapipe.scheduler.usingFrameCallback = false;
     mediapipe.scheduler.freshFrame = true;
 
@@ -861,59 +779,56 @@ function armFrameCallback( videoEl ) {
 
   const onFrame = () => {
     // Stop re-arming once the capture element was replaced or removed.
-    if ( mediapipe.capture.element?.elt !== videoEl ) {
+    if (mediapipe.capture.element?.elt !== videoEl) {
       return;
     }
 
     mediapipe.scheduler.freshFrame = true;
     mediapipe.scheduler.lastFrameCallbackTime = performance.now();
-    videoEl.requestVideoFrameCallback( onFrame );
+    videoEl.requestVideoFrameCallback(onFrame);
   };
 
-  videoEl.requestVideoFrameCallback( onFrame );
+  videoEl.requestVideoFrameCallback(onFrame);
 }
 
-events.register(
-  "post-draw",
-  () => {
-    // Diagnostic: record the worst gap between consecutive frames while the
-    // warm-up is still running — a big gap means the render loop was starved
-    // (the visible init stutter). Stops once the breakdown has been logged.
-    const w = mediapipe.warmup;
+events.register("post-draw", () => {
+  // Diagnostic: record the worst gap between consecutive frames while the
+  // warm-up is still running — a big gap means the render loop was starved
+  // (the visible init stutter). Stops once the breakdown has been logged.
+  const w = mediapipe.warmup;
 
-    if ( !w.logged ) {
-      const tick = performance.now();
+  if (!w.logged) {
+    const tick = performance.now();
 
-      if ( w.lastPostDrawAt && tick - w.lastPostDrawAt > w.worstFrameGapMs ) {
-        w.worstFrameGapMs = tick - w.lastPostDrawAt;
-      }
-
-      w.lastPostDrawAt = tick;
+    if (w.lastPostDrawAt && tick - w.lastPostDrawAt > w.worstFrameGapMs) {
+      w.worstFrameGapMs = tick - w.lastPostDrawAt;
     }
 
-    // Image sources have no frame stream: re-detect at a slow fixed pace so
-    // results stay fresher than the interaction layer's staleness TTL.
-    if ( mediapipe.config.source?.type === "image" ) {
-      sendImageIfDue();
-
-      return;
-    }
-
-    // Only run automatic video loop if we are in VIDEO mode
-    if ( mediapipe.mode === "VIDEO" ) {
-      sendFrameIfDue();
-    }
+    w.lastPostDrawAt = tick;
   }
-);
+
+  // Image sources have no frame stream: re-detect at a slow fixed pace so
+  // results stay fresher than the interaction layer's staleness TTL.
+  if (mediapipe.config.source?.type === "image") {
+    sendImageIfDue();
+
+    return;
+  }
+
+  // Only run automatic video loop if we are in VIDEO mode
+  if (mediapipe.mode === "VIDEO") {
+    sendFrameIfDue();
+  }
+});
 
 function sendImageIfDue() {
-  if ( !mediapipe.enabled || !mediapipe.processor.ready || mediapipe.warming ) {
+  if (!mediapipe.enabled || !mediapipe.processor.ready || mediapipe.warming) {
     return;
   }
 
   const element = mediapipe.capture.element?.elt;
 
-  if ( !element || !element.complete || !element.naturalWidth ) {
+  if (!element || !element.complete || !element.naturalWidth) {
     return;
   }
 
@@ -921,21 +836,15 @@ function sendImageIfDue() {
 
   // A static image never changes, so the active-rate interval is pointless:
   // always pace at the (slower) idle interval.
-  const interval = Math.max(
-    mediapipe.inferenceIntervalMilliseconds,
-    mediapipe.scheduler.idleIntervalMilliseconds
-  );
+  const interval = Math.max(mediapipe.inferenceIntervalMilliseconds, mediapipe.scheduler.idleIntervalMilliseconds);
 
-  if ( now - mediapipe.previousFrameSentTime < interval ) {
+  if (now - mediapipe.previousFrameSentTime < interval) {
     return;
   }
 
-  if ( mediapipe.processor.busy ) {
+  if (mediapipe.processor.busy) {
     // Same watchdog as the video loop: never stay stuck on a lost frame.
-    if (
-      now - mediapipe.processor.busySince >
-      mediapipe.scheduler.busyTimeoutMilliseconds
-    ) {
+    if (now - mediapipe.processor.busySince > mediapipe.scheduler.busyTimeoutMilliseconds) {
       mediapipe.processor.busy = false;
       mediapipe.stats.watchdogRecoveries++;
     } else {
@@ -944,16 +853,16 @@ function sendImageIfDue() {
   }
 
   mediapipe.previousFrameSentTime = now;
-  predictImage( element );
+  predictImage(element);
 }
 
 function sendFrameIfDue() {
-  if ( !mediapipe.enabled || !mediapipe.processor.ready || mediapipe.warming ) {
+  if (!mediapipe.enabled || !mediapipe.processor.ready || mediapipe.warming) {
     return;
   }
 
   // Skip if capture element was not initialized
-  if ( !mediapipe.capture.element ) {
+  if (!mediapipe.capture.element) {
     return;
   }
 
@@ -962,33 +871,26 @@ function sendFrameIfDue() {
 
   // Idle backoff: when nothing has been detected for a while, lower the
   // inference rate. The first detection snaps it back to the active interval.
-  mediapipe.idle =
-    now - scheduler.lastDetectionTime > scheduler.idleAfterMilliseconds;
+  mediapipe.idle = now - scheduler.lastDetectionTime > scheduler.idleAfterMilliseconds;
 
   let interval = mediapipe.inferenceIntervalMilliseconds;
 
-  if ( mediapipe.idle ) {
-    interval = Math.max(
-      interval,
-      scheduler.idleIntervalMilliseconds
-    );
+  if (mediapipe.idle) {
+    interval = Math.max(interval, scheduler.idleIntervalMilliseconds);
   }
 
-  if ( !mediapipe.config.useWorker ) {
-    interval = Math.max(
-      interval,
-      mediapipe.stats.inferenceMilliseconds * scheduler.mainThreadHeadroom
-    );
+  if (!mediapipe.config.useWorker) {
+    interval = Math.max(interval, mediapipe.stats.inferenceMilliseconds * scheduler.mainThreadHeadroom);
   }
 
-  if ( now - mediapipe.previousFrameSentTime < interval ) {
+  if (now - mediapipe.previousFrameSentTime < interval) {
     return;
   }
 
-  if ( mediapipe.processor.busy ) {
+  if (mediapipe.processor.busy) {
     // Watchdog: a crashed worker or a dropped message would otherwise freeze
     // detection forever — recover after a generous timeout.
-    if ( now - mediapipe.processor.busySince > scheduler.busyTimeoutMilliseconds ) {
+    if (now - mediapipe.processor.busySince > scheduler.busyTimeoutMilliseconds) {
       mediapipe.processor.busy = false;
       mediapipe.stats.watchdogRecoveries++;
     } else {
@@ -1000,7 +902,7 @@ function sendFrameIfDue() {
 
   const videoEl = mediapipe.capture.element.elt;
 
-  if ( !videoEl || videoEl.readyState < 2 ) {
+  if (!videoEl || videoEl.readyState < 2) {
     // Anchor the frame-callback fallback latch to when the video gets ready,
     // so a slow camera-permission prompt can't trip it prematurely.
     scheduler.lastFrameCallbackTime = now;
@@ -1009,11 +911,11 @@ function sendFrameIfDue() {
   }
 
   // Don't re-infer a frame the camera hasn't refreshed yet.
-  if ( scheduler.usingFrameCallback && !scheduler.freshFrame ) {
+  if (scheduler.usingFrameCallback && !scheduler.freshFrame) {
     // Some browsers never fire requestVideoFrameCallback for hidden
     // (display:none) videos. The video is ready but no tick has arrived for
     // a while → stop gating on it and rely on time-based throttling alone.
-    if ( now - scheduler.lastFrameCallbackTime > FRAME_CALLBACK_FALLBACK_MS ) {
+    if (now - scheduler.lastFrameCallbackTime > FRAME_CALLBACK_FALLBACK_MS) {
       scheduler.usingFrameCallback = false;
     } else {
       return;
@@ -1025,36 +927,31 @@ function sendFrameIfDue() {
   mediapipe.previousFrameSentTime = now;
   scheduler.freshFrame = false;
 
-  if ( !mediapipe.warmup.firstFrameSentAt ) {
+  if (!mediapipe.warmup.firstFrameSentAt) {
     mediapipe.warmup.firstFrameSentAt = now;
   }
 
-  if ( mediapipe.config.useWorker ) {
-    createImageBitmap( videoEl )
-      .then( ( bmp ) => {
+  if (mediapipe.config.useWorker) {
+    createImageBitmap(videoEl)
+      .then((bmp) => {
         mediapipe.processor.instance.postMessage(
           {
             type: "FRAME",
             bitmap: bmp,
-            timestamp: now
+            timestamp: now,
           },
-          [
-            bmp
-          ]
+          [bmp],
         );
-      } )
-      .catch( ( error ) => {
-        mediapipe.stats.lastError = error?.message ?? String( error );
+      })
+      .catch((error) => {
+        mediapipe.stats.lastError = error?.message ?? String(error);
         mediapipe.processor.busy = false;
-      } );
+      });
   } else {
     try {
-      mediapipe.processor.instance.detect(
-        videoEl,
-        now
-      );
-    } catch( error ) {
-      mediapipe.stats.lastError = error?.message ?? String( error );
+      mediapipe.processor.instance.detect(videoEl, now);
+    } catch (error) {
+      mediapipe.stats.lastError = error?.message ?? String(error);
     } finally {
       markFrameDone();
     }
@@ -1066,7 +963,7 @@ export function enable() {
   mediapipe.enabled = true;
 
   // If capture element doesn't exist, create (or re-adopt) it
-  if ( !mediapipe.capture.element ) {
+  if (!mediapipe.capture.element) {
     setupCaptureSource();
   }
 }
@@ -1078,11 +975,11 @@ export function disable() {
   mediapipe.processor.busy = false;
 
   // Clear results to prevent stale data
-  Object.keys( mediapipe.tasks ).forEach( ( taskName ) => {
-    if ( mediapipe.tasks[ taskName ] ) {
-      mediapipe.tasks[ taskName ].result = null;
+  Object.keys(mediapipe.tasks).forEach((taskName) => {
+    if (mediapipe.tasks[taskName]) {
+      mediapipe.tasks[taskName].result = null;
     }
-  } );
+  });
 }
 
 export function deallocateWebcam() {
@@ -1090,18 +987,18 @@ export function deallocateWebcam() {
 
   // Adopted elements (video/image assets) belong to their loader: just drop
   // the reference. Only an owned webcam capture gets stopped and removed.
-  if ( mediapipe.capture.owned ) {
+  if (mediapipe.capture.owned) {
     // Stop and remove webcam stream
-    if ( mediapipe.capture.element?.elt?.srcObject ) {
+    if (mediapipe.capture.element?.elt?.srcObject) {
       const stream = mediapipe.capture.element.elt.srcObject;
       const tracks = stream.getTracks();
 
-      tracks.forEach( ( track ) => track.stop() );
+      tracks.forEach((track) => track.stop());
       mediapipe.capture.element.elt.srcObject = null;
     }
 
     // Remove the video element
-    if ( mediapipe.capture.element ) {
+    if (mediapipe.capture.element) {
       mediapipe.capture.element.remove();
     }
   }
@@ -1113,11 +1010,11 @@ export function deallocateWebcam() {
 function teardownProcessor() {
   const instance = mediapipe.processor.instance;
 
-  if ( instance ) {
-    if ( typeof instance.terminate === "function" ) {
+  if (instance) {
+    if (typeof instance.terminate === "function") {
       // Worker: terminating reclaims its WASM/GPU memory with it.
       instance.terminate();
-    } else if ( typeof instance.close === "function" ) {
+    } else if (typeof instance.close === "function") {
       // Main-thread manager: explicitly free the MediaPipe task memory.
       instance.close();
     }
@@ -1139,8 +1036,8 @@ export function dispose() {
   resetStats();
 }
 
-export function setEnabled( enabled ) {
-  if ( enabled ) {
+export function setEnabled(enabled) {
+  if (enabled) {
     enable();
   } else {
     deallocateWebcam(); // This will properly stop the webcam stream

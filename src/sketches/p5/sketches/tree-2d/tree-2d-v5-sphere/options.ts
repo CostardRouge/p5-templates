@@ -1,33 +1,31 @@
-import {
-  housePaletteOptions
-} from "@/p5/utils/palettes.js";
+import { housePaletteOptions } from "@/p5/utils/palettes.js";
 
-const PALETTE_OPTIONS = housePaletteOptions( [
+const PALETTE_OPTIONS = housePaletteOptions([
   "rainbow",
   "rainbowCrazy",
   "test",
   "purple",
   "darkBlueYellow",
   "green",
-  "black"
-] );
+  "black",
+]);
 
 export const formValues = {
   steps: 400,
   path: {
     marginTop: 150,
-    marginBottom: 150
+    marginBottom: 150,
   },
   branches: {
     count: 5,
-    phaseDivider: 120
+    phaseDivider: 120,
   },
   waves: {
     strengthEasing: "easeInOutSine",
     countEasing: "easeInOutSine",
     countMax: 2,
     amplitudeXDivider: 3,
-    amplitudeY: 200
+    amplitudeY: 200,
   },
   lines: {
     count: 4,
@@ -36,40 +34,35 @@ export const formValues = {
     weightMin: 10,
     weightMax: 20,
     weightEasing: "easeInOutExpo",
-    swappedVertices: true
+    swappedVertices: true,
   },
   rotation: {
     speed: 2,
     count: 1,
-    stepDivider: 60
+    stepDivider: 60,
   },
   opacity: {
     startFactor: 3,
     endFactor: 1.5,
     speed: 3,
     groupCount: 3,
-    pingPong: false
+    pingPong: false,
   },
   colors: {
     palette: "rainbow",
     hueIndexMultiplier: 16,
     hueIndexEasing: "easeInOutCubic",
     hueNoiseTimeMix: 0.5,
-    hueOffsetTimeMix: 0
+    hueOffsetTimeMix: 0,
   },
   grid: {
     show: true,
     columns: 2,
     rows: 5,
     weight: 2,
-    palette: "purple"
+    palette: "purple",
   },
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ]
+  backgroundColor: [0, 0, 0, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -78,7 +71,7 @@ export const formConfiguration: Record<string, any> = {
     component: "slider",
     min: 1,
     max: 1200,
-    step: 1
+    step: 1,
   },
   path: {
     component: "nested-object",
@@ -89,16 +82,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 800,
-        step: 1
+        step: 1,
       },
       marginBottom: {
         label: "Bottom margin",
         component: "slider",
         min: 0,
         max: 800,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   branches: {
     component: "nested-object",
@@ -109,16 +102,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       phaseDivider: {
         label: "Phase divider (i / N)",
         component: "slider",
         min: 1,
         max: 400,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   waves: {
     component: "nested-object",
@@ -126,34 +119,34 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       strengthEasing: {
         component: "easing",
-        label: "Strength easing"
+        label: "Strength easing",
       },
       countEasing: {
         component: "easing",
-        label: "Count easing"
+        label: "Count easing",
       },
       countMax: {
         label: "Count max",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       amplitudeXDivider: {
         label: "Amp X (width / N)",
         component: "slider",
         min: 1,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       amplitudeY: {
         label: "Amp Y (absolute px)",
         component: "slider",
         min: 0,
         max: 800,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   lines: {
     component: "nested-object",
@@ -164,42 +157,42 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       length: {
         label: "Length",
         component: "slider",
         min: 1,
         max: 400,
-        step: 1
+        step: 1,
       },
       lengthEasing: {
         component: "easing",
-        label: "Length easing"
+        label: "Length easing",
       },
       weightMin: {
         label: "Weight min",
         component: "slider",
         min: 0,
         max: 200,
-        step: 0.5
+        step: 0.5,
       },
       weightMax: {
         label: "Weight max",
         component: "slider",
         min: 0,
         max: 200,
-        step: 0.5
+        step: 0.5,
       },
       weightEasing: {
         component: "easing",
-        label: "Weight easing"
+        label: "Weight easing",
       },
       swappedVertices: {
         label: "Swapped vertices (sphere effect)",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   rotation: {
     component: "nested-object",
@@ -210,23 +203,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       count: {
         label: "Count",
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       stepDivider: {
         label: "Step divider",
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   opacity: {
     component: "nested-object",
@@ -237,34 +230,34 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       endFactor: {
         label: "End opacity (reduction factor)",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       speed: {
         label: "Speed",
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       groupCount: {
         label: "Group count",
         component: "slider",
         min: 1,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       pingPong: {
         label: "Ping Pong opacity",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -273,34 +266,34 @@ export const formConfiguration: Record<string, any> = {
       palette: {
         label: "Palette",
         component: "palette-picker",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       hueIndexMultiplier: {
         label: "Hue index multiplier",
         component: "slider",
         min: -32,
         max: 32,
-        step: 0.1
+        step: 0.1,
       },
       hueIndexEasing: {
         component: "easing",
-        label: "Hue index easing"
+        label: "Hue index easing",
       },
       hueNoiseTimeMix: {
         label: "Hue noise · time mix",
         component: "slider",
         min: -4,
         max: 4,
-        step: 0.01
+        step: 0.01,
       },
       hueOffsetTimeMix: {
         label: "Hue offset · time mix",
         component: "slider",
         min: -4,
         max: 4,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   grid: {
     component: "nested-object",
@@ -308,39 +301,39 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show grid",
-        component: "checkbox"
+        component: "checkbox",
       },
       columns: {
         label: "Columns",
         component: "slider",
         min: 0,
         max: 20,
-        step: 1
+        step: 1,
       },
       rows: {
         label: "Rows",
         component: "slider",
         min: 0,
         max: 20,
-        step: 1
+        step: 1,
       },
       weight: {
         label: "Line weight",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.5
+        step: 0.5,
       },
       palette: {
         label: "Grid palette",
         component: "palette-picker",
-        options: PALETTE_OPTIONS
-      }
-    }
+        options: PALETTE_OPTIONS,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

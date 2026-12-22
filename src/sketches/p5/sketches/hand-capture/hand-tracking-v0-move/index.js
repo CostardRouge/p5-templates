@@ -1,71 +1,62 @@
 import options from "@/p5/utils/options.js";
 import sketch from "@/p5/utils/sketch.js";
 
-import {
-  HandCaptureScene
-} from "../_shared.js";
+import { HandCaptureScene } from "../_shared.js";
 import renderLegacyTitle from "@/p5/utils/title/renderLegacyTitle.js";
-import {
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { resolveBackground } from "@/p5/utils/background.js";
 
-const scene = new HandCaptureScene( {
+const scene = new HandCaptureScene({
   layers: {
     visuals: {},
-    hands: {}
-  }
-} );
+    hands: {},
+  },
+});
 
-sketch.setup( async() => {
-  await scene.init( options.sketch?.interaction ?? {} );
-} );
+sketch.setup(async () => {
+  await scene.init(options.sketch?.interaction ?? {});
+});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const interaction = options.sketch?.interaction ?? {};
   const physics = options.sketch?.physics ?? {};
   const visuals = options.sketch?.visuals ?? {};
   const hands = options.sketch?.hands ?? {};
-  const background = resolveBackground(
-    options.sketch?.backgroundColor ?? options.colors?.background,
-    {
-      fallback: [
-        0
-      ]
-    }
-  );
+  const background = resolveBackground(options.sketch?.backgroundColor ?? options.colors?.background, {
+    fallback: [0],
+  });
 
-  scene.beginFrame( background );
-  scene.readInteraction( interaction );
+  scene.beginFrame(background);
+  scene.readInteraction(interaction);
   scene.syncBoundaries();
-  scene.syncBalls( {
+  scene.syncBalls({
     count: physics.ballCount ?? 26,
     sizeMin: physics.ballSizeMin ?? 50,
-    sizeMax: physics.ballSizeMax ?? 80
-  } );
+    sizeMax: physics.ballSizeMax ?? 80,
+  });
 
-  scene.drawInteraction( {
+  scene.drawInteraction({
     innerCircleSize: hands.size ?? 50,
     shadowsCount: hands.glow ?? 3,
-    vectorsStep: hands.resolution ?? 0.05
-  } );
-  scene.syncHandBodies( physics.handRadius ?? 75 );
-  scene.setGravity( {
+    vectorsStep: hands.resolution ?? 0.05,
+  });
+  scene.syncHandBodies(physics.handRadius ?? 75);
+  scene.setGravity({
     x: physics.gravity?.x ?? 0,
-    y: physics.gravity?.y ?? 0
-  } );
+    y: physics.gravity?.y ?? 0,
+  });
   scene.update();
   scene.containBalls();
 
-  scene.setTrail( visuals.trail ?? 10 );
-  scene.renderBalls( {
+  scene.setTrail(visuals.trail ?? 10);
+  scene.renderBalls({
     shadowsCount: visuals.shadowsCount ?? 3,
-    dotScale: visuals.dotScale ?? 1
-  } );
+    dotScale: visuals.dotScale ?? 1,
+  });
   scene.compose();
 
-  renderLegacyTitle( {
+  renderLegacyTitle({
     title: options.sketch?.title ?? "",
     subtitle: options.sketch?.subtitle ?? "",
-    color: background
-  } );
-} );
+    color: background,
+  });
+});

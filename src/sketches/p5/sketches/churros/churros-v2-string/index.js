@@ -1,90 +1,50 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 
 import converters from "@/p5/utils/converters.js";
 import mappers from "@/p5/utils/mappers.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-sketch.setup( () => {} );
+sketch.setup(() => {});
 
-function drawGrid(
-  p, xCount, yCount, time, animSpeed
-) {
+function drawGrid(p, xCount, yCount, time, animSpeed) {
   const xSize = p.width / xCount;
   const ySize = p.height / yCount;
 
-  p.strokeWeight( 2 );
-  p.stroke(
-    128,
-    128,
-    255,
-    p.map(
-      p.sin( time ),
-      -1,
-      1,
-      0,
-      100
-    )
-  );
+  p.strokeWeight(2);
+  p.stroke(128, 128, 255, p.map(p.sin(time), -1, 1, 0, 100));
 
-  const xx = 100 * p.sin( time ) * 2 * animSpeed;
+  const xx = 100 * p.sin(time) * 2 * animSpeed;
   const yy = 100 * time * animSpeed;
 
-  for ( let x = 0; x <= xCount; x++ ) {
-    for ( let y = 0; y <= yCount; y++ ) {
-      p.line(
-        0,
-        ( yy + y * ySize ) % p.height,
-        p.width,
-        ( y * ySize + yy ) % p.height
-      );
-      p.line(
-        ( xx + x * xSize ) % p.width,
-        0,
-        ( xx + x * xSize ) % p.width,
-        p.height
-      );
+  for (let x = 0; x <= xCount; x++) {
+    for (let y = 0; y <= yCount; y++) {
+      p.line(0, (yy + y * ySize) % p.height, p.width, (y * ySize + yy) % p.height);
+      p.line((xx + x * xSize) % p.width, 0, (xx + x * xSize) % p.width, p.height);
     }
   }
 }
 
-sketch.draw( ( time ) => {
+sketch.draw((time) => {
   const p = getP5();
   const o = options.sketch;
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0
-      ]
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0],
+    }),
+  );
 
-  if ( o.grid?.enabled ?? true ) {
-    drawGrid(
-      p,
-      o.grid?.xCount ?? 2,
-      o.grid?.yCount ?? 3,
-      time,
-      o.grid?.animSpeed ?? 1
-    );
+  if (o.grid?.enabled ?? true) {
+    drawGrid(p, o.grid?.xCount ?? 2, o.grid?.yCount ?? 3, time, o.grid?.animSpeed ?? 1);
   }
 
   p.push();
-  p.translate(
-    p.width / 2,
-    p.height / 2
-  );
+  p.translate(p.width / 2, p.height / 2);
 
   const angleMin = 0;
-  const angleMax = p.PI - ( o.shape?.angleMaxOffset ?? 0.3 );
+  const angleMax = p.PI - (o.shape?.angleMaxOffset ?? 0.3);
   const quality = o.shape?.quality ?? 800;
   const angleStep = angleMax / quality;
 
@@ -111,132 +71,61 @@ sketch.draw( ( time ) => {
   const hueSpeedOption = o.colors?.hueSpeed ?? 2;
   const greenAngleMult = o.colors?.greenAngleMultiplier ?? 10;
 
-  for ( let angle = angleMin; angle <= angleMax; angle += angleStep ) {
+  for (let angle = angleMin; angle <= angleMax; angle += angleStep) {
     // Outer accumulating spin — preserves the “string” curl from the original.
-    p.rotate( p.radians( p.cos( time + angle * 2 ) - p.sin( time / 3 - angle * 2 ) ) * accumulatorAmp );
+    p.rotate(p.radians(p.cos(time + angle * 2) - p.sin(time / 3 - angle * 2)) * accumulatorAmp);
 
     p.push();
     p.translate(
-      converters.polar.get(
-        p.sin.bind( p ),
-        p.width / radiusX,
-        angle,
-        p.map(
-          p.sin( time * wobbleSpeed ),
-          -1,
-          1,
-          -3,
-          3
-        )
-      ),
-      converters.polar.get(
-        p.cos.bind( p ),
-        p.height / radiusY,
-        angle,
-        p.map(
-          p.cos( time * wobbleSpeed ),
-          -1,
-          1,
-          2,
-          -2
-        )
-      )
+      converters.polar.get(p.sin.bind(p), p.width / radiusX, angle, p.map(p.sin(time * wobbleSpeed), -1, 1, -3, 3)),
+      converters.polar.get(p.cos.bind(p), p.height / radiusY, angle, p.map(p.cos(time * wobbleSpeed), -1, 1, 2, -2)),
     );
 
-    p.rotate( time * rotationSpeed + angle * rotationCount );
+    p.rotate(time * rotationSpeed + angle * rotationCount);
 
     let opacityFactor = mappers.circularMap(
       angle,
       angleMax * 4,
-      p.map(
-        p.sin( -time * opacitySpeed + angle * opacityCount ),
-        -1,
-        1,
-        startOpacity,
-        startOpacity * 5
-      ),
-      endOpacity
+      p.map(p.sin(-time * opacitySpeed + angle * opacityCount), -1, 1, startOpacity, startOpacity * 5),
+      endOpacity,
     );
 
-    if ( pingPong ) {
+    if (pingPong) {
       opacityFactor = p.map(
-        p.map(
-          p.sin( angle * opacityCount - time * opacitySpeed ),
-          -1,
-          1,
-          -1,
-          1
-        ),
+        p.map(p.sin(angle * opacityCount - time * opacitySpeed), -1, 1, -1, 1),
         -1,
         1,
-        p.map(
-          p.cos( angle * opacityCount + time * opacitySpeed ),
-          -1,
-          1,
-          1,
-          pingPongMax
-        ),
-        1
+        p.map(p.cos(angle * opacityCount + time * opacitySpeed), -1, 1, 1, pingPongMax),
+        1,
       );
     }
 
     let linesCount = maxLinesCount;
 
-    if ( changeLinesCount ) {
-      linesCount = p.map(
-        p.cos( angle * 2 + time ),
-        -1,
-        1,
-        1,
-        maxLinesCount
-      );
+    if (changeLinesCount) {
+      linesCount = p.map(p.cos(angle * 2 + time), -1, 1, 1, maxLinesCount);
     }
 
     const lineStep = p.TAU / linesCount;
     const hueSpeed = -time * hueSpeedOption;
 
-    for ( let lineIndex = 0; lineIndex < p.TAU; lineIndex += lineStep ) {
-      const vector = converters.polar.vector(
-        angle - lineIndex,
-        linesLength
-      );
+    for (let lineIndex = 0; lineIndex < p.TAU; lineIndex += lineStep) {
+      const vector = converters.polar.vector(angle - lineIndex, linesLength);
 
       p.push();
       p.beginShape();
-      p.strokeWeight( linesWeight );
+      p.strokeWeight(linesWeight);
 
-      p.stroke( p.color(
-        p.map(
-          p.sin( hueSpeed + angle ),
-          -1,
-          1,
-          0,
-          360
-        ) / opacityFactor,
-        p.map(
-          p.sin( hueSpeed - angle * greenAngleMult ),
-          -1,
-          1,
-          360,
-          0
-        ) / opacityFactor,
-        p.map(
-          p.sin( hueSpeed + angle ),
-          -1,
-          1,
-          360,
-          0
-        ) / opacityFactor
-      ) );
+      p.stroke(
+        p.color(
+          p.map(p.sin(hueSpeed + angle), -1, 1, 0, 360) / opacityFactor,
+          p.map(p.sin(hueSpeed - angle * greenAngleMult), -1, 1, 360, 0) / opacityFactor,
+          p.map(p.sin(hueSpeed + angle), -1, 1, 360, 0) / opacityFactor,
+        ),
+      );
 
-      p.vertex(
-        vector.x,
-        vector.y
-      );
-      p.vertex(
-        -vector.x,
-        -vector.y
-      );
+      p.vertex(vector.x, vector.y);
+      p.vertex(-vector.x, -vector.y);
 
       p.endShape();
       p.pop();
@@ -246,4 +135,4 @@ sketch.draw( ( time ) => {
   }
 
   p.pop();
-} );
+});

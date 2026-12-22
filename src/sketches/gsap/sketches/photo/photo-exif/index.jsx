@@ -18,23 +18,14 @@
  * overlay / minimal). Everything ends where it starts, so playback wraps
  * seamlessly like the other GSAP templates.
  */
-import {
-  useTimeline,
-  toCssColor,
-  toGsapEase,
-  resolveImages,
-  imageFilterCss,
-  boxShadowCss
-} from "@/gsap/utils";
-import {
-  exif, useExifList
-} from "@/gsap/utils/exif";
+import { useTimeline, toCssColor, toGsapEase, resolveImages, imageFilterCss, boxShadowCss } from "@/gsap/utils";
+import { exif, useExifList } from "@/gsap/utils/exif";
 
 /** System font stacks — kept generic so they survive the DOM→canvas capture. */
 const FONT_STACKS = {
   serif: "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif",
   sans: "'Helvetica Neue', Helvetica, Arial, system-ui, -apple-system, sans-serif",
-  mono: "'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace"
+  mono: "'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace",
 };
 
 /**
@@ -44,26 +35,24 @@ const FONT_STACKS = {
  */
 const PHOTO_OVERSCAN = 1.08;
 
-function fontFamily( key ) {
-  return FONT_STACKS[ key ] ?? FONT_STACKS.sans;
+function fontFamily(key) {
+  return FONT_STACKS[key] ?? FONT_STACKS.sans;
 }
 
 /** Raw asset path for a slot (wrapping circularly), for the filename label. */
-function imagePathAt(
-  images, index
-) {
-  if ( !Array.isArray( images ) || images.length === 0 ) {
+function imagePathAt(images, index) {
+  if (!Array.isArray(images) || images.length === 0) {
     return "";
   }
 
-  const wrapped = ( ( index % images.length ) + images.length ) % images.length;
-  const entry = images[ wrapped ];
+  const wrapped = ((index % images.length) + images.length) % images.length;
+  const entry = images[wrapped];
 
-  if ( !entry ) {
+  if (!entry) {
     return "";
   }
 
-  return typeof entry === "string" ? entry : ( entry.path ?? "" );
+  return typeof entry === "string" ? entry : (entry.path ?? "");
 }
 
 /**
@@ -71,93 +60,91 @@ function imagePathAt(
  * — the "hidden" state is used at both ends of a slot — so the reveal is
  * seamless whatever style is picked.
  */
-function revealVars(
-  style, distance
-) {
-  if ( style === "fall" ) {
+function revealVars(style, distance) {
+  if (style === "fall") {
     return {
       hidden: {
         opacity: 0,
-        y: -distance
+        y: -distance,
       },
       shown: {
         opacity: 1,
-        y: 0
-      }
+        y: 0,
+      },
     };
   }
 
-  if ( style === "left" ) {
+  if (style === "left") {
     return {
       hidden: {
         opacity: 0,
-        x: distance
+        x: distance,
       },
       shown: {
         opacity: 1,
-        x: 0
-      }
+        x: 0,
+      },
     };
   }
 
-  if ( style === "right" ) {
+  if (style === "right") {
     return {
       hidden: {
         opacity: 0,
-        x: -distance
+        x: -distance,
       },
       shown: {
         opacity: 1,
-        x: 0
-      }
-    };
-  }
-
-  if ( style === "fade" ) {
-    return {
-      hidden: {
-        opacity: 0
+        x: 0,
       },
-      shown: {
-        opacity: 1
-      }
     };
   }
 
-  if ( style === "scale" ) {
+  if (style === "fade") {
     return {
       hidden: {
         opacity: 0,
-        scale: 0.86
       },
       shown: {
         opacity: 1,
-        scale: 1
-      }
-    };
-  }
-
-  if ( style === "wipe" ) {
-    return {
-      hidden: {
-        clipPath: "inset(0 100% 0 0)"
       },
-      shown: {
-        clipPath: "inset(0 0% 0 0)"
-      }
     };
   }
 
-  if ( style === "blur" ) {
+  if (style === "scale") {
     return {
       hidden: {
         opacity: 0,
-        filter: "blur(14px)"
+        scale: 0.86,
       },
       shown: {
         opacity: 1,
-        filter: "blur(0px)"
-      }
+        scale: 1,
+      },
+    };
+  }
+
+  if (style === "wipe") {
+    return {
+      hidden: {
+        clipPath: "inset(0 100% 0 0)",
+      },
+      shown: {
+        clipPath: "inset(0 0% 0 0)",
+      },
+    };
+  }
+
+  if (style === "blur") {
+    return {
+      hidden: {
+        opacity: 0,
+        filter: "blur(14px)",
+      },
+      shown: {
+        opacity: 1,
+        filter: "blur(0px)",
+      },
     };
   }
 
@@ -165,12 +152,12 @@ function revealVars(
   return {
     hidden: {
       opacity: 0,
-      y: distance
+      y: distance,
     },
     shown: {
       opacity: 1,
-      y: 0
-    }
+      y: 0,
+    },
   };
 }
 
@@ -181,118 +168,109 @@ function revealVars(
  * fade without two opacities fighting, and the wrapper never fights the Ken
  * Burns transform on the image itself. "fade" returns empty (no flourish).
  */
-function photoTransitionVars(
-  style, direction, radius
-) {
-  if ( style === "zoom" ) {
+function photoTransitionVars(style, direction, radius) {
+  if (style === "zoom") {
     return {
       hidden: {
-        scale: 1.12
+        scale: 1.12,
       },
       shown: {
-        scale: 1
-      }
+        scale: 1,
+      },
     };
   }
 
-  if ( style === "slide" ) {
-    const axis = direction === "up" || direction === "down"
-      ? "yPercent"
-      : "xPercent";
+  if (style === "slide") {
+    const axis = direction === "up" || direction === "down" ? "yPercent" : "xPercent";
     const sign = direction === "down" || direction === "right" ? -1 : 1;
 
     return {
       hidden: {
-        [ axis ]: 100 * sign
+        [axis]: 100 * sign,
       },
       shown: {
         xPercent: 0,
-        yPercent: 0
-      }
+        yPercent: 0,
+      },
     };
   }
 
-  if ( style === "wipe" ) {
-    const round = `round ${ radius }px`;
+  if (style === "wipe") {
+    const round = `round ${radius}px`;
     const hidden = {
-      up: `inset(100% 0% 0% 0% ${ round })`,
-      down: `inset(0% 0% 100% 0% ${ round })`,
-      left: `inset(0% 0% 0% 100% ${ round })`,
-      right: `inset(0% 100% 0% 0% ${ round })`
+      up: `inset(100% 0% 0% 0% ${round})`,
+      down: `inset(0% 0% 100% 0% ${round})`,
+      left: `inset(0% 0% 0% 100% ${round})`,
+      right: `inset(0% 100% 0% 0% ${round})`,
     };
 
     return {
       hidden: {
-        clipPath: hidden[ direction ] ?? hidden.left
+        clipPath: hidden[direction] ?? hidden.left,
       },
       shown: {
-        clipPath: `inset(0% 0% 0% 0% ${ round })`
-      }
+        clipPath: `inset(0% 0% 0% 0% ${round})`,
+      },
     };
   }
 
   // "fade" (default) — no flourish; the slide opacity does all the work.
   return {
     hidden: {},
-    shown: {}
+    shown: {},
   };
 }
 
 /** Build the bottom-strip specs (everything but the camera/date header). */
-function buildStripSpecs(
-  data, show
-) {
+function buildStripSpecs(data, show) {
   const specs = [];
 
-  if ( show?.focal ) {
-    specs.push( {
+  if (show?.focal) {
+    specs.push({
       id: "focal",
       label: "Focal",
-      value: exif.formatFocalLength( data?.focalLength ) || ""
-    } );
+      value: exif.formatFocalLength(data?.focalLength) || "",
+    });
   }
 
-  if ( show?.aperture ) {
-    specs.push( {
+  if (show?.aperture) {
+    specs.push({
       id: "aperture",
       label: "Aperture",
-      value: exif.formatAperture( data?.aperture ) || ""
-    } );
+      value: exif.formatAperture(data?.aperture) || "",
+    });
   }
 
-  if ( show?.shutter ) {
-    specs.push( {
+  if (show?.shutter) {
+    specs.push({
       id: "shutter",
       label: "Shutter",
-      value: exif.formatShutterSpeed( data?.shutterSpeed ) || ""
-    } );
+      value: exif.formatShutterSpeed(data?.shutterSpeed) || "",
+    });
   }
 
-  if ( show?.iso ) {
-    specs.push( {
+  if (show?.iso) {
+    specs.push({
       id: "iso",
       label: "ISO",
-      value: data?.iso ? String( data.iso ) : ""
-    } );
+      value: data?.iso ? String(data.iso) : "",
+    });
   }
 
-  if ( show?.lens ) {
-    specs.push( {
+  if (show?.lens) {
+    specs.push({
       id: "lens",
       label: "Lens",
-      value: exif.formatLensModel( data?.lens ) || ""
-    } );
+      value: exif.formatLensModel(data?.lens) || "",
+    });
   }
 
-  if ( show?.gps ) {
-    specs.push( {
+  if (show?.gps) {
+    specs.push({
       id: "gps",
       label: "Where",
-      value: exif.formatGPSCoordinates(
-        data?.gps?.latitude,
-        data?.gps?.longitude
-      ) || ""
-    } );
+      value: exif.formatGPSCoordinates(data?.gps?.latitude, data?.gps?.longitude) || "",
+    });
   }
 
   return specs;
@@ -303,77 +281,56 @@ function buildStripSpecs(
  * wins (handled by the caller); otherwise the chosen EXIF field is used so the
  * headline can read e.g. the lens or focal length instead of the body name.
  */
-function resolveCameraSource(
-  source, data, filename
-) {
-  if ( source === "focal" ) {
-    return exif.formatFocalLength( data?.focalLength ) || "";
+function resolveCameraSource(source, data, filename) {
+  if (source === "focal") {
+    return exif.formatFocalLength(data?.focalLength) || "";
   }
 
-  if ( source === "aperture" ) {
-    return exif.formatAperture( data?.aperture ) || "";
+  if (source === "aperture") {
+    return exif.formatAperture(data?.aperture) || "";
   }
 
-  if ( source === "shutter" ) {
-    return exif.formatShutterSpeed( data?.shutterSpeed ) || "";
+  if (source === "shutter") {
+    return exif.formatShutterSpeed(data?.shutterSpeed) || "";
   }
 
-  if ( source === "iso" ) {
-    return data?.iso ? String( data.iso ) : "";
+  if (source === "iso") {
+    return data?.iso ? String(data.iso) : "";
   }
 
-  if ( source === "lens" ) {
-    return exif.formatLensModel( data?.lens ) || "";
+  if (source === "lens") {
+    return exif.formatLensModel(data?.lens) || "";
   }
 
-  if ( source === "date" ) {
-    return exif.formatPhotoDate( data?.date ) || "";
+  if (source === "date") {
+    return exif.formatPhotoDate(data?.date) || "";
   }
 
-  if ( source === "gps" ) {
-    return exif.formatGPSCoordinates(
-      data?.gps?.latitude,
-      data?.gps?.longitude
-    ) || "";
+  if (source === "gps") {
+    return exif.formatGPSCoordinates(data?.gps?.latitude, data?.gps?.longitude) || "";
   }
 
-  if ( source === "filename" ) {
+  if (source === "filename") {
     return filename || "";
   }
 
   // "camera" (default)
-  return exif.formatCameraModel( data?.camera ) || "";
+  return exif.formatCameraModel(data?.camera) || "";
 }
 
-export default function PhotoExif( {
-  options
-} ) {
+export default function PhotoExif({ options }) {
   const sketch = options?.sketch ?? {};
   const size = options?.size ?? {
     width: 1080,
-    height: 1350
+    height: 1350,
   };
 
-  const urls = resolveImages( options );
-  const maxImages = Math.max(
-    1,
-    Math.min(
-      60,
-      Math.round( sketch.maxImages ?? 24 )
-    )
-  );
-  const count = urls.length
-    ? Math.min(
-      maxImages,
-      urls.length
-    )
-    : 1;
-  const cycledUrls = urls.slice(
-    0,
-    count
-  );
+  const urls = resolveImages(options);
+  const maxImages = Math.max(1, Math.min(60, Math.round(sketch.maxImages ?? 24)));
+  const count = urls.length ? Math.min(maxImages, urls.length) : 1;
+  const cycledUrls = urls.slice(0, count);
 
-  const exifMap = useExifList( cycledUrls );
+  const exifMap = useExifList(cycledUrls);
 
   const layout = sketch.layout ?? "editorial";
 
@@ -383,35 +340,23 @@ export default function PhotoExif( {
   // as the fallback for both axes, so older presets keep their even inset.
   const marginX = sketch.marginX ?? sketch.margin ?? 80;
   const marginY = sketch.marginY ?? sketch.margin ?? 80;
-  const framePadding = `${ marginY }px ${ marginX }px`;
+  const framePadding = `${marginY}px ${marginX}px`;
   const radius = sketch.cornerRadius ?? 16;
   const fit = sketch.imageFit ?? "cover";
   const specSpread = sketch.specSpread ?? "between";
 
-  const background = toCssColor(
-    sketch.backgroundColor,
-    "#101012"
-  );
-  const text = toCssColor(
-    sketch.textColor,
-    "#edeae2"
-  );
-  const label = toCssColor(
-    sketch.labelColor,
-    "#929298"
-  );
-  const accent = toCssColor(
-    sketch.accentColor,
-    "#d85c3a"
-  );
+  const background = toCssColor(sketch.backgroundColor, "#101012");
+  const text = toCssColor(sketch.textColor, "#edeae2");
+  const label = toCssColor(sketch.labelColor, "#929298");
+  const accent = toCssColor(sketch.accentColor, "#d85c3a");
 
-  const filter = imageFilterCss( sketch.imageEffect );
-  const shadow = boxShadowCss( sketch.shadow );
+  const filter = imageFilterCss(sketch.imageEffect);
+  const shadow = boxShadowCss(sketch.shadow);
 
   const typography = sketch.typography ?? {};
-  const displayFamily = fontFamily( typography.displayFamily ?? "serif" );
-  const valueFamily = fontFamily( typography.valueFamily ?? "mono" );
-  const sansFamily = fontFamily( "sans" );
+  const displayFamily = fontFamily(typography.displayFamily ?? "serif");
+  const valueFamily = fontFamily(typography.valueFamily ?? "mono");
+  const sansFamily = fontFamily("sans");
   const uppercaseLabels = typography.uppercaseLabels ?? true;
   const showLabels = typography.showLabels ?? true;
   const showLabelLine = typography.showLabelLine ?? true;
@@ -420,10 +365,7 @@ export default function PhotoExif( {
 
   const frame = sketch.frame ?? {};
   const showBorder = frame.showBorder ?? true;
-  const borderColor = toCssColor(
-    frame.borderColor,
-    "#48484e"
-  );
+  const borderColor = toCssColor(frame.borderColor, "#48484e");
   const borderWidth = frame.borderWidth ?? 1;
 
   const show = sketch.show ?? {};
@@ -436,84 +378,44 @@ export default function PhotoExif( {
   const revealEnabled = reveal.enabled ?? true;
   const revealStyle = reveal.style ?? "rise";
   const revealDistance = reveal.distance ?? 40;
-  const holdFraction = Math.max(
-    0,
-    Math.min(
-      0.9,
-      reveal.hold ?? 0.34
-    )
-  );
-  const staggerFraction = Math.max(
-    0,
-    Math.min(
-      0.6,
-      reveal.stagger ?? 0.12
-    )
-  );
+  const holdFraction = Math.max(0, Math.min(0.9, reveal.hold ?? 0.34));
+  const staggerFraction = Math.max(0, Math.min(0.6, reveal.stagger ?? 0.12));
 
   const transition = sketch.transition ?? {};
   const transitionEnabled = transition.enabled ?? true;
   const transitionStyle = transition.style ?? "fade";
   const transitionDirection = transition.direction ?? "left";
-  const transitionPortion = Math.max(
-    0.1,
-    Math.min(
-      0.6,
-      transition.portion ?? 0.3
-    )
-  );
+  const transitionPortion = Math.max(0.1, Math.min(0.6, transition.portion ?? 0.3));
 
   const photoMotion = sketch.photoMotion ?? {};
   const photoEnabled = photoMotion.enabled ?? true;
-  const zoom = Math.max(
-    0,
-    photoMotion.zoom ?? 0.1
-  );
+  const zoom = Math.max(0, photoMotion.zoom ?? 0.1);
   const panX = photoMotion.panX ?? 0.03;
   const panY = photoMotion.panY ?? -0.02;
 
   const slides = Array.from(
     {
-      length: count
+      length: count,
     },
-    (
-      _, i
-    ) => {
-      const url = cycledUrls[ i ];
-      const data = url ? exifMap[ url ] : null;
-      const path = imagePathAt(
-        sketch.images,
-        i
-      );
-      const filename = path
-        ? decodeURIComponent( String( path ).split( "/" )
-          .pop() )
-        : "";
+    (_, i) => {
+      const url = cycledUrls[i];
+      const data = url ? exifMap[url] : null;
+      const path = imagePathAt(sketch.images, i);
+      const filename = path ? decodeURIComponent(String(path).split("/").pop()) : "";
 
       return {
         url,
-        cameraValue: cameraOverride
-          || resolveCameraSource(
-            cameraSource,
-            data,
-            filename
-          ),
-        dateValue: exif.formatPhotoDate( data?.date ) || "",
-        stripSpecs: buildStripSpecs(
-          data,
-          show
-        ),
-        filename
+        cameraValue: cameraOverride || resolveCameraSource(cameraSource, data, filename),
+        dateValue: exif.formatPhotoDate(data?.date) || "",
+        stripSpecs: buildStripSpecs(data, show),
+        filename,
       };
-    }
+    },
   );
 
   /* ---- derived geometry + type scale ----------------------------- */
 
-  const unit = Math.min(
-    size.width,
-    size.height
-  ) / 1000;
+  const unit = Math.min(size.width, size.height) / 1000;
   const titleSize = 46 * textScale * unit;
   const dateSize = 17 * textScale * unit;
   const labelSize = 11.5 * textScale * unit;
@@ -534,15 +436,8 @@ export default function PhotoExif( {
   // ("stretch") or natural width packed left ("packed").
   const stripJustify = specSpread === "between" ? "space-between" : "flex-start";
   const cellFlex = specSpread === "stretch" ? "1 1 0" : "0 0 auto";
-  const hasHeader = Boolean( show.camera || show.date );
-  const stripKey = [
-    show.focal,
-    show.aperture,
-    show.shutter,
-    show.iso,
-    show.lens,
-    show.gps
-  ].join( "," );
+  const hasHeader = Boolean(show.camera || show.date);
+  const stripKey = [show.focal, show.aperture, show.shutter, show.iso, show.lens, show.gps].join(",");
 
   /* ---- shared styles --------------------------------------------- */
 
@@ -557,7 +452,7 @@ export default function PhotoExif( {
     color: text,
     whiteSpace: "nowrap",
     overflow: "hidden",
-    textOverflow: "ellipsis"
+    textOverflow: "ellipsis",
   };
 
   const dateStyle = {
@@ -566,10 +461,10 @@ export default function PhotoExif( {
     fontFamily: valueFamily,
     fontSize: dateSize,
     fontWeight: 500,
-    letterSpacing: `${ tracking * 0.5 }em`,
+    letterSpacing: `${tracking * 0.5}em`,
     textTransform: uppercaseLabels ? "uppercase" : "none",
     whiteSpace: "nowrap",
-    color: label
+    color: label,
   };
 
   const labelStyle = {
@@ -577,10 +472,10 @@ export default function PhotoExif( {
     fontFamily: sansFamily,
     fontSize: labelSize,
     fontWeight: 600,
-    letterSpacing: `${ tracking }em`,
+    letterSpacing: `${tracking}em`,
     textTransform: uppercaseLabels ? "uppercase" : "none",
     whiteSpace: "nowrap",
-    color: label
+    color: label,
   };
 
   const valueStyle = {
@@ -590,7 +485,7 @@ export default function PhotoExif( {
     fontWeight: 500,
     lineHeight: 1.1,
     whiteSpace: "nowrap",
-    color: text
+    color: text,
   };
 
   const captionStyle = {
@@ -603,7 +498,7 @@ export default function PhotoExif( {
     color: text,
     whiteSpace: "nowrap",
     overflow: "hidden",
-    textOverflow: "ellipsis"
+    textOverflow: "ellipsis",
   };
 
   const footStyle = {
@@ -611,9 +506,9 @@ export default function PhotoExif( {
     fontFamily: sansFamily,
     fontSize: footSize,
     fontWeight: 500,
-    letterSpacing: `${ tracking * 0.6 }em`,
+    letterSpacing: `${tracking * 0.6}em`,
     textTransform: uppercaseLabels ? "uppercase" : "none",
-    color: label
+    color: label,
   };
 
   const cellStyle = {
@@ -622,8 +517,8 @@ export default function PhotoExif( {
     flexDirection: "column",
     gap: cellGap,
     paddingTop: showLabelLine ? cellPadTop : 0,
-    borderTop: showLabelLine ? `2px solid ${ accent }` : "none",
-    minWidth: 78 * unit
+    borderTop: showLabelLine ? `2px solid ${accent}` : "none",
+    minWidth: 78 * unit,
   };
 
   // The image fills its frame exactly; the overscan that keeps its edge off
@@ -639,14 +534,14 @@ export default function PhotoExif( {
     filter,
     transformOrigin: "center",
     backfaceVisibility: "hidden",
-    willChange: "transform"
+    willChange: "transform",
   };
 
   const photoFxStyle = {
     position: "absolute",
     inset: 0,
     backfaceVisibility: "hidden",
-    willChange: "transform, opacity, clip-path"
+    willChange: "transform, opacity, clip-path",
   };
 
   const frameStyle = {
@@ -657,15 +552,15 @@ export default function PhotoExif( {
     overflow: "hidden",
     background: "#15151a",
     boxShadow: shadow,
-    border: showBorder ? `${ borderWidth }px solid ${ borderColor }` : "none",
-    boxSizing: "border-box"
+    border: showBorder ? `${borderWidth}px solid ${borderColor}` : "none",
+    boxSizing: "border-box",
   };
 
   const fullFrameStyle = {
     position: "absolute",
     inset: 0,
     overflow: "hidden",
-    background: "#15151a"
+    background: "#15151a",
   };
 
   const placeholderStyle = {
@@ -678,57 +573,46 @@ export default function PhotoExif( {
     fontSize: 18 * unit,
     letterSpacing: "0.1em",
     textTransform: "uppercase",
-    color: label
+    color: label,
   };
 
   /* ---- timeline: per-slot transition + reveal + Ken Burns -------- */
 
-  const motion = revealVars(
-    revealStyle,
-    revealDistance
-  );
-  const photoTx = photoTransitionVars(
-    transitionStyle,
-    transitionDirection,
-    radius
-  );
-  const hasFlair = Object.keys( photoTx.hidden ).length > 0;
+  const motion = revealVars(revealStyle, revealDistance);
+  const photoTx = photoTransitionVars(transitionStyle, transitionDirection, radius);
+  const hasFlair = Object.keys(photoTx.hidden).length > 0;
 
   useTimeline(
-    ( {
-      tl, gsap, options: opts
-    } ) => {
+    ({ tl, gsap, options: opts }) => {
       const duration = opts?.animation?.duration ?? 12;
-      const ease = toGsapEase( opts?.sketch?.ease );
-      const slideEls = gsap.utils.toArray( ".px-slide" );
+      const ease = toGsapEase(opts?.sketch?.ease);
+      const slideEls = gsap.utils.toArray(".px-slide");
       const n = slideEls.length;
 
-      if ( n === 0 ) {
+      if (n === 0) {
         tl.to(
           {},
           {
-            duration
+            duration,
           },
-          0
+          0,
         );
 
         return;
       }
 
       const slot = duration / n;
-      const edge = ( slot * ( 1 - holdFraction ) ) / 2;
+      const edge = (slot * (1 - holdFraction)) / 2;
       const half = slot / 2;
       const tDur = slot * transitionPortion;
 
-      slideEls.forEach( (
-        slide, k
-      ) => {
+      slideEls.forEach((slide, k) => {
         const winStart = k * slot;
         const winEnd = winStart + slot;
         const closeBase = winEnd - edge;
-        const fx = slide.querySelector( ".px-photo-fx" );
-        const img = slide.querySelector( ".px-photo" );
-        const lines = gsap.utils.toArray( slide.querySelectorAll( ".px-line" ) );
+        const fx = slide.querySelector(".px-photo-fx");
+        const img = slide.querySelector(".px-photo");
+        const lines = gsap.utils.toArray(slide.querySelectorAll(".px-line"));
 
         // Slide visibility frame-0: only the first slide starts visible. The
         // crossfades after this loop fade whole slides over one another, so an
@@ -737,19 +621,15 @@ export default function PhotoExif( {
         tl.set(
           slide,
           {
-            opacity: k === 0 ? 1 : 0
+            opacity: k === 0 ? 1 : 0,
           },
-          0
+          0,
         );
 
         // Photo flourish baseline (transform / clip only — opacity is the
         // slide's job). Skipped for the plain "fade" transition.
-        if ( fx && hasFlair ) {
-          tl.set(
-            fx,
-            photoTx.shown,
-            0
-          );
+        if (fx && hasFlair) {
+          tl.set(fx, photoTx.shown, 0);
         }
 
         // The image is held a touch larger than its frame (a constant scale
@@ -758,18 +638,18 @@ export default function PhotoExif( {
         // within the slot on top of that base, returning to its start (seamless
         // even with hard cuts). The base is set even when motion is off, so the
         // overscan always holds.
-        if ( img ) {
+        if (img) {
           tl.set(
             img,
             {
               scale: PHOTO_OVERSCAN,
               x: 0,
-              y: 0
+              y: 0,
             },
-            0
+            0,
           );
 
-          if ( photoEnabled ) {
+          if (photoEnabled) {
             tl.to(
               img,
               {
@@ -777,9 +657,9 @@ export default function PhotoExif( {
                 x: panX * size.width,
                 y: panY * size.height,
                 duration: half,
-                ease
+                ease,
               },
-              winStart
+              winStart,
             );
             tl.to(
               img,
@@ -788,9 +668,9 @@ export default function PhotoExif( {
                 x: 0,
                 y: 0,
                 duration: half,
-                ease
+                ease,
               },
-              winStart + half
+              winStart + half,
             );
           }
         }
@@ -798,125 +678,109 @@ export default function PhotoExif( {
         // Metadata lines — staggered reveal in / out within the slot.
         const lineCount = lines.length;
 
-        if ( lineCount > 0 ) {
-          const ramp = edge * ( 1 - staggerFraction );
-          const stride = lineCount > 1
-            ? ( edge * staggerFraction ) / ( lineCount - 1 )
-            : 0;
+        if (lineCount > 0) {
+          const ramp = edge * (1 - staggerFraction);
+          const stride = lineCount > 1 ? (edge * staggerFraction) / (lineCount - 1) : 0;
 
-          lines.forEach( (
-            el, j
-          ) => {
+          lines.forEach((el, j) => {
             const openAt = winStart + j * stride;
             const closeAt = closeBase + j * stride;
 
-            tl.set(
-              el,
-              motion.hidden,
-              0
-            );
+            tl.set(el, motion.hidden, 0);
 
-            if ( revealEnabled ) {
+            if (revealEnabled) {
               tl.to(
                 el,
                 {
                   ...motion.shown,
                   duration: ramp,
-                  ease
+                  ease,
                 },
-                openAt
+                openAt,
               );
               tl.to(
                 el,
                 {
                   ...motion.hidden,
                   duration: ramp,
-                  ease
+                  ease,
                 },
-                closeAt
+                closeAt,
               );
             } else {
-              tl.set(
-                el,
-                motion.shown,
-                winStart
-              );
-              tl.set(
-                el,
-                motion.hidden,
-                winEnd
-              );
+              tl.set(el, motion.shown, winStart);
+              tl.set(el, motion.hidden, winEnd);
             }
-          } );
+          });
         }
-      } );
+      });
 
       // Crossfade whole slides: the next fades in as the current fades out
       // (over the last `tDur` of the slot), so the frame is never blank and an
       // inactive slide's opaque background never covers the active one. The
       // last slide hands back to the first, so the loop wraps seamlessly. The
       // chosen flourish (zoom / slide / wipe) rides in on the incoming photo.
-      if ( n > 1 ) {
-        for ( let i = 0; i < n; i++ ) {
-          const fromSlide = slideEls[ i ];
-          const toSlide = slideEls[ ( i + 1 ) % n ];
-          const toFx = toSlide.querySelector( ".px-photo-fx" );
-          const at = i * slot + ( slot - tDur );
+      if (n > 1) {
+        for (let i = 0; i < n; i++) {
+          const fromSlide = slideEls[i];
+          const toSlide = slideEls[(i + 1) % n];
+          const toFx = toSlide.querySelector(".px-photo-fx");
+          const at = i * slot + (slot - tDur);
 
-          if ( transitionEnabled ) {
+          if (transitionEnabled) {
             tl.to(
               fromSlide,
               {
                 opacity: 0,
                 duration: tDur,
                 ease,
-                immediateRender: false
+                immediateRender: false,
               },
-              at
+              at,
             );
             tl.fromTo(
               toSlide,
               {
-                opacity: 0
+                opacity: 0,
               },
               {
                 opacity: 1,
                 duration: tDur,
                 ease,
-                immediateRender: false
+                immediateRender: false,
               },
-              at
+              at,
             );
 
-            if ( hasFlair && toFx ) {
+            if (hasFlair && toFx) {
               tl.fromTo(
                 toFx,
                 {
-                  ...photoTx.hidden
+                  ...photoTx.hidden,
                 },
                 {
                   ...photoTx.shown,
                   duration: tDur,
                   ease,
-                  immediateRender: false
+                  immediateRender: false,
                 },
-                at
+                at,
               );
             }
           } else {
             tl.set(
               fromSlide,
               {
-                opacity: 0
+                opacity: 0,
               },
-              at + tDur
+              at + tDur,
             );
             tl.set(
               toSlide,
               {
-                opacity: 1
+                opacity: 1,
               },
-              at + tDur
+              at + tDur,
             );
           }
         }
@@ -947,203 +811,146 @@ export default function PhotoExif( {
       show.date,
       show.filename,
       stripKey,
-      Boolean( caption ),
-      Boolean( credit )
-    ]
+      Boolean(caption),
+      Boolean(credit),
+    ],
   );
 
   /* ---- render helpers -------------------------------------------- */
 
-  const renderImage = (
-    url, full
-  ) => (
-    <div
-      className="px-frame"
-      style={ full ? fullFrameStyle : frameStyle }
-    >
-      <div
-        className="px-photo-fx"
-        style={ photoFxStyle }
-      >
-        { url
-          ? (
-            <img
-              className="px-photo"
-              src={ url }
-              alt=""
-              style={ imageStyle }
-            />
-          )
-          : (
-            <div style={ placeholderStyle }>add a photo</div>
-          ) }
+  const renderImage = (url, full) => (
+    <div className="px-frame" style={full ? fullFrameStyle : frameStyle}>
+      <div className="px-photo-fx" style={photoFxStyle}>
+        {url ? (
+          <img className="px-photo" src={url} alt="" style={imageStyle} />
+        ) : (
+          <div style={placeholderStyle}>add a photo</div>
+        )}
       </div>
     </div>
   );
 
-  const renderSlide = (
-    slide, index
-  ) => {
-    const titleEl = show.camera
-      ? (
-        <h1
-          className="px-line"
-          style={ titleStyle }
-        >
-          { slide.cameraValue || "—" }
-        </h1>
-      )
-      : null;
-    const dateEl = show.date
-      ? (
-        <span
-          className="px-line"
-          style={ dateStyle }
-        >
-          { slide.dateValue || "—" }
-        </span>
-      )
-      : null;
-    const cells = slide.stripSpecs.map( ( spec ) => (
-      <div
-        key={ spec.id }
-        className="px-line"
-        style={ cellStyle }
-      >
-        { showLabels
-          ? <span style={ labelStyle }>{ spec.label }</span>
-          : null }
-        <span style={ valueStyle }>{ spec.value || "—" }</span>
+  const renderSlide = (slide, index) => {
+    const titleEl = show.camera ? (
+      <h1 className="px-line" style={titleStyle}>
+        {slide.cameraValue || "—"}
+      </h1>
+    ) : null;
+    const dateEl = show.date ? (
+      <span className="px-line" style={dateStyle}>
+        {slide.dateValue || "—"}
+      </span>
+    ) : null;
+    const cells = slide.stripSpecs.map((spec) => (
+      <div key={spec.id} className="px-line" style={cellStyle}>
+        {showLabels ? <span style={labelStyle}>{spec.label}</span> : null}
+        <span style={valueStyle}>{spec.value || "—"}</span>
       </div>
-    ) );
-    const captionEl = caption
-      ? (
-        <span
-          className="px-line"
-          style={ captionStyle }
-        >
-          { caption }
+    ));
+    const captionEl = caption ? (
+      <span className="px-line" style={captionStyle}>
+        {caption}
+      </span>
+    ) : null;
+    const creditEl = credit ? (
+      <span className="px-line" style={footStyle}>
+        {credit}
+      </span>
+    ) : null;
+    const filenameEl =
+      show.filename && slide.filename ? (
+        <span className="px-line" style={footStyle}>
+          {slide.filename}
         </span>
-      )
-      : null;
-    const creditEl = credit
-      ? (
-        <span
-          className="px-line"
-          style={ footStyle }
-        >
-          { credit }
-        </span>
-      )
-      : null;
-    const filenameEl = ( show.filename && slide.filename )
-      ? (
-        <span
-          className="px-line"
-          style={ footStyle }
-        >
-          { slide.filename }
-        </span>
-      )
-      : null;
-    const hasCaptionRow = Boolean( captionEl || creditEl || filenameEl );
+      ) : null;
+    const hasCaptionRow = Boolean(captionEl || creditEl || filenameEl);
 
-    if ( layout === "overlay" || layout === "minimal" ) {
+    if (layout === "overlay" || layout === "minimal") {
       const bottom = (
         <div
-          style={ {
+          style={{
             display: "flex",
             flexDirection: "column",
             alignItems: "flex-start",
             gap: 14 * unit,
-            textShadow: "0 2px 22px rgba(0, 0, 0, 0.55)"
-          } }
+            textShadow: "0 2px 22px rgba(0, 0, 0, 0.55)",
+          }}
         >
-          { ( layout === "minimal" && dateEl ) ? dateEl : null }
-          { titleEl }
-          { cells.length
-            ? (
-              <div
-                className="px-strip"
-                style={ {
-                  display: "flex",
-                  flexWrap: "wrap",
-                  justifyContent: stripJustify,
-                  gap: `${ stripGapRow }px ${ stripGapCol }px`
-                } }
-              >
-                { cells }
-              </div>
-            )
-            : null }
-          { captionEl }
-          { ( creditEl || filenameEl )
-            ? (
-              <div
-                style={ {
-                  display: "flex",
-                  gap: headerGap
-                } }
-              >
-                { filenameEl }
-                { creditEl }
-              </div>
-            )
-            : null }
+          {layout === "minimal" && dateEl ? dateEl : null}
+          {titleEl}
+          {cells.length ? (
+            <div
+              className="px-strip"
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: stripJustify,
+                gap: `${stripGapRow}px ${stripGapCol}px`,
+              }}
+            >
+              {cells}
+            </div>
+          ) : null}
+          {captionEl}
+          {creditEl || filenameEl ? (
+            <div
+              style={{
+                display: "flex",
+                gap: headerGap,
+              }}
+            >
+              {filenameEl}
+              {creditEl}
+            </div>
+          ) : null}
         </div>
       );
 
       return (
         <div
-
-          key={ index }
+          key={index}
           className="px-slide"
-          style={ {
+          style={{
             position: "absolute",
-            inset: 0
-          } }
+            inset: 0,
+          }}
         >
-          { renderImage(
-            slide.url,
-            true
-          ) }
+          {renderImage(slide.url, true)}
           <div
-            style={ {
+            style={{
               position: "absolute",
               inset: 0,
               pointerEvents: "none",
               background:
-                "linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 26%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.78) 100%)"
-            } }
+                "linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 26%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.78) 100%)",
+            }}
           />
           <div
-            style={ {
+            style={{
               position: "absolute",
               inset: 0,
               padding: framePadding,
               boxSizing: "border-box",
               display: "flex",
               flexDirection: "column",
-              justifyContent: layout === "minimal" ? "flex-end" : "space-between"
-            } }
+              justifyContent: layout === "minimal" ? "flex-end" : "space-between",
+            }}
           >
-            { layout === "overlay"
-              ? (
-                <div
-                  style={ {
-                    display: "flex",
-                    justifyContent: headerJustify,
-                    alignItems: "flex-end",
-                    gap: headerGap,
-                    textShadow: "0 2px 22px rgba(0, 0, 0, 0.55)"
-                  } }
-                >
-                  { titleEl }
-                  { dateEl }
-                </div>
-              )
-              : null }
-            { bottom }
+            {layout === "overlay" ? (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: headerJustify,
+                  alignItems: "flex-end",
+                  gap: headerGap,
+                  textShadow: "0 2px 22px rgba(0, 0, 0, 0.55)",
+                }}
+              >
+                {titleEl}
+                {dateEl}
+              </div>
+            ) : null}
+            {bottom}
           </div>
         </div>
       );
@@ -1151,102 +958,90 @@ export default function PhotoExif( {
 
     return (
       <div
-
-        key={ index }
+        key={index}
         className="px-slide"
-        style={ {
+        style={{
           position: "absolute",
           inset: 0,
           boxSizing: "border-box",
           padding: framePadding,
           display: "flex",
           flexDirection: "column",
-          gap: stageGap
-        } }
+          gap: stageGap,
+        }}
       >
-        { hasHeader
-          ? (
-            <div
-              className="px-header"
-              style={ {
-                display: "flex",
-                flexShrink: 0,
-                justifyContent: headerJustify,
-                alignItems: "flex-end",
-                gap: headerGap
-              } }
-            >
-              { titleEl }
-              { dateEl }
-            </div>
-          )
-          : null }
+        {hasHeader ? (
+          <div
+            className="px-header"
+            style={{
+              display: "flex",
+              flexShrink: 0,
+              justifyContent: headerJustify,
+              alignItems: "flex-end",
+              gap: headerGap,
+            }}
+          >
+            {titleEl}
+            {dateEl}
+          </div>
+        ) : null}
 
         <div
-          style={ {
+          style={{
             position: "relative",
             flex: "1 1 auto",
-            minHeight: 0
-          } }
+            minHeight: 0,
+          }}
         >
-          { renderImage(
-            slide.url,
-            false
-          ) }
+          {renderImage(slide.url, false)}
         </div>
 
-        { ( cells.length > 0 || hasCaptionRow )
-          ? (
-            <div
-              style={ {
-                display: "flex",
-                flexShrink: 0,
-                flexDirection: "column",
-                gap: 20 * unit
-              } }
-            >
-              { cells.length
-                ? (
-                  <div
-                    className="px-strip"
-                    style={ {
-                      display: "flex",
-                      flexWrap: "nowrap",
-                      overflow: "hidden",
-                      justifyContent: stripJustify,
-                      gap: `${ stripGapRow }px ${ stripGapCol }px`
-                    } }
-                  >
-                    { cells }
-                  </div>
-                )
-                : null }
-              { hasCaptionRow
-                ? (
-                  <div
-                    style={ {
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "baseline",
-                      gap: headerGap
-                    } }
-                  >
-                    { captionEl || <span /> }
-                    <div
-                      style={ {
-                        display: "flex",
-                        gap: headerGap
-                      } }
-                    >
-                      { filenameEl }
-                      { creditEl }
-                    </div>
-                  </div>
-                )
-                : null }
-            </div>
-          )
-          : null }
+        {cells.length > 0 || hasCaptionRow ? (
+          <div
+            style={{
+              display: "flex",
+              flexShrink: 0,
+              flexDirection: "column",
+              gap: 20 * unit,
+            }}
+          >
+            {cells.length ? (
+              <div
+                className="px-strip"
+                style={{
+                  display: "flex",
+                  flexWrap: "nowrap",
+                  overflow: "hidden",
+                  justifyContent: stripJustify,
+                  gap: `${stripGapRow}px ${stripGapCol}px`,
+                }}
+              >
+                {cells}
+              </div>
+            ) : null}
+            {hasCaptionRow ? (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "baseline",
+                  gap: headerGap,
+                }}
+              >
+                {captionEl || <span />}
+                <div
+                  style={{
+                    display: "flex",
+                    gap: headerGap,
+                  }}
+                >
+                  {filenameEl}
+                  {creditEl}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     );
   };
@@ -1254,20 +1049,15 @@ export default function PhotoExif( {
   return (
     <div
       className="px-stage"
-      style={ {
+      style={{
         position: "relative",
         width: "100%",
         height: "100%",
         background,
-        overflow: "hidden"
-      } }
+        overflow: "hidden",
+      }}
     >
-      { slides.map( (
-        slide, index
-      ) => renderSlide(
-        slide,
-        index
-      ) ) }
+      {slides.map((slide, index) => renderSlide(slide, index))}
     </div>
   );
 }

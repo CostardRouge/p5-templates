@@ -17,16 +17,10 @@ import options from "@/threejs/utils/options.js";
 const TWO_PI = Math.PI * 2;
 
 // Convert an [r, g, b] option value (0–255) to a THREE.Color.
-function toColor(
-  THREE, value, fallback
-) {
-  const rgb = Array.isArray( value ) ? value : fallback;
+function toColor(THREE, value, fallback) {
+  const rgb = Array.isArray(value) ? value : fallback;
 
-  return new THREE.Color(
-    ( rgb[ 0 ] ?? 0 ) / 255,
-    ( rgb[ 1 ] ?? 0 ) / 255,
-    ( rgb[ 2 ] ?? 0 ) / 255
-  );
+  return new THREE.Color((rgb[0] ?? 0) / 255, (rgb[1] ?? 0) / 255, (rgb[2] ?? 0) / 255);
 }
 
 let knot = null;
@@ -40,103 +34,45 @@ let rimLight = null;
 let currentKnotP = null;
 let currentKnotQ = null;
 
-function rebuildKnotGeometry(
-  THREE, knotP, knotQ
-) {
+function rebuildKnotGeometry(THREE, knotP, knotQ) {
   knot.geometry.dispose();
-  knot.geometry = new THREE.TorusKnotGeometry(
-    1,
-    0.32,
-    220,
-    32,
-    knotP,
-    knotQ
-  );
+  knot.geometry = new THREE.TorusKnotGeometry(1, 0.32, 220, 32, knotP, knotQ);
   currentKnotP = knotP;
   currentKnotQ = knotQ;
 }
 
-sketch.setup( ( {
-  THREE, scene
-} ) => {
+sketch.setup(({ THREE, scene }) => {
   const o = options.sketch;
 
   currentKnotP = o.knotP ?? 2;
   currentKnotQ = o.knotQ ?? 3;
 
-  const geometry = new THREE.TorusKnotGeometry(
-    1,
-    0.32,
-    220,
-    32,
-    currentKnotP,
-    currentKnotQ
-  );
+  const geometry = new THREE.TorusKnotGeometry(1, 0.32, 220, 32, currentKnotP, currentKnotQ);
 
-  const material = new THREE.MeshStandardMaterial( {
-    color: toColor(
-      THREE,
-      o.color,
-      [
-        124,
-        92,
-        255
-      ]
-    ),
+  const material = new THREE.MeshStandardMaterial({
+    color: toColor(THREE, o.color, [124, 92, 255]),
     metalness: o.metalness ?? 0.4,
     roughness: o.roughness ?? 0.25,
-    wireframe: Boolean( o.wireframe )
-  } );
+    wireframe: Boolean(o.wireframe),
+  });
 
-  knot = new THREE.Mesh(
-    geometry,
-    material
-  );
-  scene.add( knot );
+  knot = new THREE.Mesh(geometry, material);
+  scene.add(knot);
 
-  keyLight = new THREE.DirectionalLight(
-    0xffffff,
-    2.4
-  );
-  keyLight.position.set(
-    4,
-    5,
-    6
-  );
-  scene.add( keyLight );
+  keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+  keyLight.position.set(4, 5, 6);
+  scene.add(keyLight);
 
-  rimLight = new THREE.DirectionalLight(
-    toColor(
-      THREE,
-      o.accentColor,
-      [
-        80,
-        170,
-        255
-      ]
-    ),
-    1.6
-  );
+  rimLight = new THREE.DirectionalLight(toColor(THREE, o.accentColor, [80, 170, 255]), 1.6);
 
-  rimLight.position.set(
-    -6,
-    -2,
-    -4
-  );
-  scene.add( rimLight );
+  rimLight.position.set(-6, -2, -4);
+  scene.add(rimLight);
 
-  scene.add( new THREE.AmbientLight(
-    0xffffff,
-    0.35
-  ) );
-} );
+  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+});
 
-sketch.draw( (
-  time, ctx
-) => {
-  const {
-    THREE, scene, camera, phase
-  } = ctx;
+sketch.draw((time, ctx) => {
+  const { THREE, scene, camera, phase } = ctx;
   const o = options.sketch;
 
   // Background — clear color follows the option (transparent alpha kept so the
@@ -145,39 +81,23 @@ sketch.draw( (
   // never show that transparency as solid black).
   const bg = o.backgroundColor;
 
-  if ( Array.isArray( bg ) ) {
-    scene.background = toColor(
-      THREE,
-      bg,
-      [
-        11,
-        11,
-        18
-      ]
-    );
+  if (Array.isArray(bg)) {
+    scene.background = toColor(THREE, bg, [11, 11, 18]);
   } else {
     scene.background = null;
   }
 
-  if ( !knot ) {
+  if (!knot) {
     return;
   }
 
-  camera.position.set(
-    0,
-    0,
-    o.cameraDistance ?? 5
-  );
+  camera.position.set(0, 0, o.cameraDistance ?? 5);
 
   const knotP = o.knotP ?? 2;
   const knotQ = o.knotQ ?? 3;
 
-  if ( knotP !== currentKnotP || knotQ !== currentKnotQ ) {
-    rebuildKnotGeometry(
-      THREE,
-      knotP,
-      knotQ
-    );
+  if (knotP !== currentKnotP || knotQ !== currentKnotQ) {
+    rebuildKnotGeometry(THREE, knotP, knotQ);
   }
 
   // Rotate a whole number of turns across one loop so the motion is seamless
@@ -188,31 +108,15 @@ sketch.draw( (
   knot.rotation.y = phase * TWO_PI * spin * 1.5;
 
   // Gentle breathing scale, also loop-synced (sin over a full period).
-  const pulse = 1 + Math.sin( phase * TWO_PI ) * ( o.pulse ?? 0.08 );
+  const pulse = 1 + Math.sin(phase * TWO_PI) * (o.pulse ?? 0.08);
 
-  knot.scale.setScalar( pulse );
+  knot.scale.setScalar(pulse);
 
   // Keep every material/light property live so form edits show instantly.
-  knot.material.color = toColor(
-    THREE,
-    o.color,
-    [
-      124,
-      92,
-      255
-    ]
-  );
+  knot.material.color = toColor(THREE, o.color, [124, 92, 255]);
   knot.material.metalness = o.metalness ?? 0.4;
   knot.material.roughness = o.roughness ?? 0.25;
-  knot.material.wireframe = Boolean( o.wireframe );
+  knot.material.wireframe = Boolean(o.wireframe);
 
-  rimLight.color = toColor(
-    THREE,
-    o.accentColor,
-    [
-      80,
-      170,
-      255
-    ]
-  );
-} );
+  rimLight.color = toColor(THREE, o.accentColor, [80, 170, 255]);
+});
