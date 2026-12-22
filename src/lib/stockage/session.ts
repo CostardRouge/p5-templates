@@ -229,8 +229,11 @@ function sessionFrom(
   };
 }
 
+/** Where a sign-in lands: on what it brought, the gallery, whatever page it started from. */
+export const SIGNED_IN_PATH = "/gallery";
+
 /** Leave for Sésame; it sends the person back to `CALLBACK_PATH`, then to `returnTo`. */
-export async function signIn( returnTo: string = window.location.pathname + window.location.search ): Promise<void> {
+export async function signIn( returnTo: string = SIGNED_IN_PATH ): Promise<void> {
   const as = await authorizationServer();
   const oauth = await oauthLibrary();
   const verifier = oauth.generateRandomCodeVerifier();
