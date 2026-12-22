@@ -1,3 +1,7 @@
+import {
+  triggerDownload
+} from "@/lib/export/download";
+
 async function fetchDownload(
   url: string,
   options?: {
@@ -21,7 +25,6 @@ async function fetchDownload(
   }
 
   const blob = await response.blob();
-  const objectURL = URL.createObjectURL( blob );
 
   const contentDisposition = response.headers.get( "Content-Disposition" );
   let filename = "download.png";
@@ -34,15 +37,10 @@ async function fetchDownload(
     }
   }
 
-  const a = document.createElement( "a" );
-
-  a.href = objectURL;
-  a.download = filename;
-  a.target = "_blank";
-  document.body.appendChild( a );
-  a.click();
-  a.remove();
-  URL.revokeObjectURL( objectURL );
+  triggerDownload(
+    blob,
+    filename
+  );
 }
 
 export default fetchDownload;

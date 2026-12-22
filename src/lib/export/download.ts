@@ -1,4 +1,13 @@
 /**
+ * How long a download's object URL outlives its click.
+ *
+ * Nothing tells the page when the browser has finished with it: Safari reads
+ * the URL only once its « allow downloads? » prompt is answered, and copies a
+ * large file after the click. Revoked at 100 ms, such a download fails.
+ */
+export const DOWNLOAD_URL_LIFETIME_MS = 60_000;
+
+/**
  * Hand a blob to the browser as a download.
  *
  * One implementation for every export path — the recorder, the frame
@@ -17,13 +26,11 @@ export function triggerDownload(
   anchor.download = filename;
   document.body.appendChild( anchor );
   anchor.click();
+  anchor.remove();
 
   setTimeout(
-    () => {
-      anchor.remove();
-      URL.revokeObjectURL( url );
-    },
-    100
+    () => URL.revokeObjectURL( url ),
+    DOWNLOAD_URL_LIFETIME_MS
   );
 }
 
