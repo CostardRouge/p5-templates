@@ -40,6 +40,7 @@ import {
   getVariantSnapshot,
   patchVariant,
   removeVariant,
+  setEveryVariantSlides,
   subscribeVariants
 } from "@/lib/export/variantStore";
 import {
@@ -47,6 +48,7 @@ import {
   nativeFramerateFor,
   nativeSizeFor,
   resolveSlideIndices,
+  sharedSlideScope,
   resolveRunSize,
   slugify,
   VARIANT_PRESETS,
@@ -535,6 +537,8 @@ export default function ExportPanel( {
       activeSlideIndex
     ]
   );
+
+  const slideScope = sharedSlideScope( snapshot.variants );
 
   const fileCount = snapshot.variants.reduce(
     (
@@ -1401,8 +1405,8 @@ export default function ExportPanel( {
           variant needing four fields filled in before it does anything is not
           a starting point. Kept out of the scrolling region so it stays put
           while the table is scrolled sideways. */}
-          <div className="border-t border-dashed border-theme">
-            <Menu as="div" className="relative">
+          <div className="flex flex-wrap items-center border-t border-dashed border-theme">
+            <Menu as="div" className="relative min-w-32 flex-1">
               <MenuButton
                 disabled={ running }
                 className="flex min-h-[44px] w-full items-center gap-1.5 px-2.5 py-2 text-left text-[11px] text-label transition-colors hover:bg-hover hover:text-foreground disabled:opacity-40 md:min-h-0"
@@ -1435,6 +1439,51 @@ export default function ExportPanel( {
                 ) )}
               </MenuItems>
             </Menu>
+
+            {/* The whole deck in every format, in one click: the Slides column
+            sets one variant at a time, and steps out of a narrow table. */}
+            {slideCount > 1 && (
+              <div className="flex shrink-0 items-center gap-2 px-2.5 py-1 text-[11px] text-label">
+                <span id="every-variant-slides">Every variant</span>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="every-variant-slides"
+                  className="grid grid-flow-col gap-0.5 rounded-lg border border-theme p-0.5"
+                >
+                  {( [
+                    [
+                      "current",
+                      "This slide"
+                    ],
+                    [
+                      "all",
+                      `All ${ slideCount } slides`
+                    ]
+                  ] as const ).map( ( [
+                    scope,
+                    label
+                  ] ) => (
+                    <button
+                      key={ scope }
+                      type="button"
+                      role="radio"
+                      aria-checked={ slideScope === scope }
+                      disabled={ running }
+                      onClick={ () => setEveryVariantSlides(
+                        sketchKey,
+                        scope
+                      ) }
+                      className={ clsx(
+                        "rounded-md px-2 py-0.5 font-medium transition-colors disabled:opacity-40 pointer-coarse:min-h-9",
+                        slideScope === scope ? "bg-foreground text-background" : "hover:bg-hover hover:text-foreground"
+                      ) }
+                    >
+                      {label}
+                    </button>
+                  ) )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* What this sketch already sent (lab 3 Q5): one line, opening the gallery's sheet. */}

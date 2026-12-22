@@ -1,6 +1,7 @@
 import {
   duplicateVariant,
   makeVariant,
+  sharedSlideScope,
   VARIANT_PRESETS,
   type ExportVariant,
   type ExportVariantPreset
@@ -145,7 +146,11 @@ export function addVariant(
     ( snapshot ) => ( {
       variants: [
         ...snapshot.variants,
-        makeVariant( preset )
+        {
+          ...makeVariant( preset ),
+          // A list set to export every slide stays one that does.
+          slides: sharedSlideScope( snapshot.variants ) ?? "current"
+        }
       ]
     } )
   );
@@ -187,6 +192,21 @@ export function patchVariant(
           ...patch
         }
         : variant )
+    } )
+  );
+}
+
+/** Give every variant the same slides: the whole deck in each format, or the active slide alone. */
+export function setEveryVariantSlides(
+  sketchKey: string, slides: "current" | "all"
+): void {
+  update(
+    sketchKey,
+    ( snapshot ) => ( {
+      variants: snapshot.variants.map( ( variant ) => ( {
+        ...variant,
+        slides
+      } ) )
     } )
   );
 }
