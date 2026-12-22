@@ -9,6 +9,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-22 — Strophoid
+
 ### Added
 
 - **HUD elements can show what a sketch computes**, not only its settings: a counter, a gauge or a crosshair picks its
