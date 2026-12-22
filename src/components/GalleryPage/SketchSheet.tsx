@@ -34,15 +34,8 @@ import {
   VariationControl
 } from "./CampaignPanel";
 import {
-  accountPillState, NetworkMark, StatePill, STATE_WORD, Vignette
+  accountPillState, KIND_WORD, NetworkMark, StatePill, STATE_WORD, Vignette
 } from "./marks";
-
-const KIND_WORD: Record<GallerySend[ "kind" ], string> = {
-  reel: "Reel",
-  post: "Post",
-  carousel: "Carousel",
-  story: "Story"
-};
 
 const BUTTON = "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground no-underline transition-colors hover:bg-hover disabled:opacity-40 pointer-coarse:min-h-11";
 const INK = "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-transparent bg-foreground px-3 py-1.5 text-xs font-medium text-background no-underline transition-opacity hover:opacity-85 disabled:opacity-40 pointer-coarse:min-h-11";

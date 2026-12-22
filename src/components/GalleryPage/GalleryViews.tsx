@@ -109,7 +109,7 @@ function NavRow( {
 }
 
 /** The rule the vignettes follow: published plain, planned ringed blue, failed ringed red, a draft dashed. */
-function ringOf( item: CalendarItem ): string {
+export function ringOf( item: CalendarItem ): string {
   if ( item.kind !== "send" ) {
     return "";
   }
@@ -131,7 +131,7 @@ function dotOf( item: CalendarItem ): string {
   return state === "failed" ? "bg-red-500" : state === "planned" ? "bg-blue-500" : state === "draft" ? "border border-foreground/50" : "bg-foreground";
 }
 
-function itemTitle( item: CalendarItem ): string {
+export function itemTitle( item: CalendarItem ): string {
   const entry = item.entry;
 
   if ( entry?.title ) {
@@ -154,7 +154,7 @@ function itemLabel(
     : `${ itemTitle( item ) }, kept at ${ time }`;
 }
 
-function ItemVignette( {
+export function ItemVignette( {
   item, className
 }: {
   item: CalendarItem;
@@ -360,7 +360,8 @@ export function MonthView( {
               <span className={ clsx(
                 "pointer-events-none relative text-[11px] tabular-nums leading-none",
                 !d.inMonth && "opacity-30",
-                d.today ? "font-bold text-foreground underline decoration-2 underline-offset-4" : d.past ? "text-foreground/45" : "text-label"
+                // A badge drawn by a shadow: it takes no room, and stays clear of the vignettes (an underline ran under them).
+                d.today ? "self-start rounded-[2px] bg-foreground font-bold text-background shadow-[0_0_0_2px_var(--color-foreground)]" : d.past ? "text-foreground/45" : "text-label"
               ) }>
                 {d.n}
               </span>
@@ -440,8 +441,8 @@ export function MonthView( {
   );
 }
 
-/** One item of a day's list (under the month on a phone, in the day's sheet): its vignette, its title, its time and networks. */
-export function DayRow( {
+/** One item of the phone's day list, under the month: its vignette, its title, its time and networks. */
+function DayRow( {
   item, tz, onPick
 }: {
   item: CalendarItem;

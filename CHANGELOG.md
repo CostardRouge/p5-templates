@@ -60,7 +60,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   month or week you were in; a reload finds it too. Back also closes it, and the page behind it is now blurred, as in
   Export.
 - In the gallery's month, a day shows as many miniatures as fit, all of them whole, and *+N* lists everything that day
-  holds in the side panel.
+  holds in the side panel: the time, the sketch, its size, slides and length, and the networks it was sent to. Today's
+  number is a badge, clear of the miniatures.
 - Export opens on *Save*, even with a Postiz connected. *Publish* is one click away, and *Send again* or a line of the
   Plan still opens on it.
 - Signing in with Sésame shows what is happening: each step, and how many pieces have arrived. They come several at a
