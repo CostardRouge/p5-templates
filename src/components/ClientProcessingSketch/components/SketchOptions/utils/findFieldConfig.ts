@@ -1,9 +1,5 @@
-import type {
-  FieldConfig
-} from "../components/ContentItems/constants/field-config";
-import {
-  childFields, type ReadValue
-} from "./liveFields";
+import type { FieldConfig } from "../components/ContentItems/constants/field-config";
+import { childFields, type ReadValue } from "./liveFields";
 
 /**
  * Find the config of the live field at a sketch-relative dotted path
@@ -13,28 +9,24 @@ import {
 export function findFieldConfig(
   config: Record<string, FieldConfig> | null | undefined,
   path: string,
-  readValue: ReadValue
+  readValue: ReadValue,
 ): FieldConfig | null {
   let fields = config ?? null;
   let field: FieldConfig | null = null;
   let walked = "";
 
-  for ( const key of path.split( "." ) ) {
-    if ( field ) {
-      fields = childFields(
-        field,
-        walked,
-        readValue
-      );
+  for (const key of path.split(".")) {
+    if (field) {
+      fields = childFields(field, walked, readValue);
     }
 
-    field = fields?.[ key ] ?? null;
+    field = fields?.[key] ?? null;
 
-    if ( !field ) {
+    if (!field) {
       return null;
     }
 
-    walked = walked ? `${ walked }.${ key }` : key;
+    walked = walked ? `${walked}.${key}` : key;
   }
 
   return field;

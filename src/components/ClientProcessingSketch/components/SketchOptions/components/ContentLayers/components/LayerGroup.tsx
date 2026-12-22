@@ -9,25 +9,15 @@ import {
   MouseSensor,
   TouchSensor,
   useSensor,
-  useSensors
+  useSensors,
 } from "@dnd-kit/core";
-import {
-  SortableContext, verticalListSortingStrategy
-} from "@dnd-kit/sortable";
-import {
-  restrictToParentElement, restrictToVerticalAxis
-} from "@dnd-kit/modifiers";
-import {
-  useFormContext
-} from "react-hook-form";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { useFormContext } from "react-hook-form";
 
-import {
-  SortableRow
-} from "../../SortableRow";
+import { SortableRow } from "../../SortableRow";
 import AddLayerPopover from "../../ContentItems/components/AddItemControls/components/ItemPalette/AddLayerPopover";
-import type {
-  AddItemHandler
-} from "../../ContentItems/components/AddItemControls/components/ItemPalette/types/item-kinds";
+import type { AddItemHandler } from "../../ContentItems/components/AddItemControls/components/ItemPalette/types/item-kinds";
 import makeDefaultItem from "../../ContentItems/components/AddItemControls/utils/makeDefaultItem";
 import useContentArray from "../../ContentArrayProvider/hooks/useContentArray";
 import LayerRow from "./LayerRow";
@@ -41,7 +31,7 @@ type LayerGroupProps = {
   /** Form path of the content array, e.g. `content` or `slides.1.content`. */
   baseFieldName: string;
   selectedPath: string | null;
-  onSelect: ( itemPath: string ) => void;
+  onSelect: (itemPath: string) => void;
 };
 
 /**
@@ -52,172 +42,109 @@ type LayerGroupProps = {
  * because with two scopes on screen a single add button cannot say where the
  * new layer would land.
  */
-export default function LayerGroup( {
-  label,
-  baseFieldName,
-  selectedPath,
-  onSelect
-}: LayerGroupProps ) {
-  const {
-    fields, remove, move, insert, append
-  } = useContentArray();
-  const {
-    getValues
-  } = useFormContext();
+export default function LayerGroup({ label, baseFieldName, selectedPath, onSelect }: LayerGroupProps) {
+  const { fields, remove, move, insert, append } = useContentArray();
+  const { getValues } = useFormContext();
 
   const sensors = useSensors(
-    useSensor(
-      MouseSensor,
-      {
-        activationConstraint: {
-          distance: 6
-        }
-      }
-    ),
-    useSensor(
-      TouchSensor,
-      {
-        activationConstraint: {
-          delay: 120,
-          tolerance: 8
-        }
-      }
-    ),
-    useSensor( KeyboardSensor )
+    useSensor(MouseSensor, {
+      activationConstraint: {
+        distance: 6,
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 120,
+        tolerance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor),
   );
 
-  const ids = React.useMemo(
-    () => fields.map( ( field ) => field.id ),
-    [
-      fields
-    ]
-  );
+  const ids = React.useMemo(() => fields.map((field) => field.id), [fields]);
 
   const handleDragEnd = React.useCallback(
-    ( event: DragEndEvent ) => {
-      const {
-        active, over
-      } = event;
+    (event: DragEndEvent) => {
+      const { active, over } = event;
 
-      if ( !over || active.id === over.id ) {
+      if (!over || active.id === over.id) {
         return;
       }
 
-      const from = fields.findIndex( ( field ) => field.id === active.id );
-      const to = fields.findIndex( ( field ) => field.id === over.id );
+      const from = fields.findIndex((field) => field.id === active.id);
+      const to = fields.findIndex((field) => field.id === over.id);
 
-      if ( from < 0 || to < 0 || from === to ) {
+      if (from < 0 || to < 0 || from === to) {
         return;
       }
 
-      move(
-        from,
-        to
-      );
+      move(from, to);
     },
-    [
-      fields,
-      move
-    ]
+    [fields, move],
   );
 
   const duplicateItem = React.useCallback(
-    ( index: number ) => {
-      const current = getValues( `${ baseFieldName }.${ index }` );
-      const clone = current ? JSON.parse( JSON.stringify( current ) ) : {};
+    (index: number) => {
+      const current = getValues(`${baseFieldName}.${index}`);
+      const clone = current ? JSON.parse(JSON.stringify(current)) : {};
 
-      if ( clone && typeof clone === "object" && "id" in clone ) {
-        delete ( clone as Record<string, unknown> ).id;
+      if (clone && typeof clone === "object" && "id" in clone) {
+        delete (clone as Record<string, unknown>).id;
       }
 
-      insert(
-        index + 1,
-        clone
-      );
+      insert(index + 1, clone);
     },
-    [
-      getValues,
-      baseFieldName,
-      insert
-    ]
+    [getValues, baseFieldName, insert],
   );
 
   const handleAdd = React.useCallback<AddItemHandler>(
-    (
-      kind, seed
-    ) => {
-      append(
-        makeDefaultItem(
-          kind,
-          seed
-        ),
-        {
-          shouldFocus: false
-        }
-      );
+    (kind, seed) => {
+      append(makeDefaultItem(kind, seed), {
+        shouldFocus: false,
+      });
     },
-    [
-      append
-    ]
+    [append],
   );
 
   return (
     <div className="flex flex-col">
       {label && (
         <div className="flex items-center gap-2 px-1 pb-0.5 pt-1.5">
-          <span className="truncate text-[0.6875rem] uppercase tracking-[0.08em] text-label/70">
-            {label}
-          </span>
+          <span className="truncate text-[0.6875rem] uppercase tracking-[0.08em] text-label/70">{label}</span>
 
-          {fields.length > 0 && (
-            <span className="text-[0.6875rem] tabular-nums text-label/50">
-              {fields.length}
-            </span>
-          )}
+          {fields.length > 0 && <span className="text-[0.6875rem] tabular-nums text-label/50">{fields.length}</span>}
 
-          <AddLayerPopover
-            onAdd={ handleAdd }
-            ariaLabel={ `Add a layer to ${ label }` }
-          />
+          <AddLayerPopover onAdd={handleAdd} ariaLabel={`Add a layer to ${label}`} />
         </div>
       )}
 
-      {fields.length === 0 && (
-        <p className="px-1 pb-1 text-label/60">
-          No layers yet.
-        </p>
-      )}
+      {fields.length === 0 && <p className="px-1 pb-1 text-label/60">No layers yet.</p>}
 
       <DndContext
-        collisionDetection={ closestCenter }
-        onDragEnd={ handleDragEnd }
-        sensors={ sensors }
-        modifiers={ [
-          restrictToVerticalAxis,
-          restrictToParentElement
-        ] }
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+        sensors={sensors}
+        modifiers={[restrictToVerticalAxis, restrictToParentElement]}
       >
-        <SortableContext items={ ids } strategy={ verticalListSortingStrategy }>
-          {fields.map( (
-            field, index
-          ) => {
-            const itemPath = `${ baseFieldName }.${ index }`;
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          {fields.map((field, index) => {
+            const itemPath = `${baseFieldName}.${index}`;
 
             return (
-              <SortableRow key={ field.id } id={ field.id }>
-                {( dragBinder ) => (
+              <SortableRow key={field.id} id={field.id}>
+                {(dragBinder) => (
                   <LayerRow
-                    itemPath={ itemPath }
-                    selected={ selectedPath === itemPath }
-                    onSelect={ () => onSelect( itemPath ) }
-                    onDuplicate={ () => duplicateItem( index ) }
-                    onRemove={ () => remove( index ) }
-                    dragBinder={ dragBinder }
+                    itemPath={itemPath}
+                    selected={selectedPath === itemPath}
+                    onSelect={() => onSelect(itemPath)}
+                    onDuplicate={() => duplicateItem(index)}
+                    onRemove={() => remove(index)}
+                    dragBinder={dragBinder}
                   />
                 )}
               </SortableRow>
             );
-          } )}
+          })}
         </SortableContext>
       </DndContext>
     </div>

@@ -173,14 +173,14 @@ const HEADER = `
 `;
 
 const FRAGMENT = `
-  const float SURF_EPS = ${ SURF_EPS.toFixed( 4 ) };
-  const float SEG      = ${ SEG.toFixed( 4 ) };
-  const float HALF     = ${ HALF.toFixed( 4 ) };
-  const float MAX_DIST = ${ MAX_DIST.toFixed( 4 ) };
+  const float SURF_EPS = ${SURF_EPS.toFixed(4)};
+  const float SEG      = ${SEG.toFixed(4)};
+  const float HALF     = ${HALF.toFixed(4)};
+  const float MAX_DIST = ${MAX_DIST.toFixed(4)};
 
   uniform float uScroll;      // how far the corridor content has streamed (signed)
   uniform float uPeriod;      // obstacle segments per loop (pattern period)
-  uniform float uDirs[${ MAX_PERIOD }]; // blocked half per segment (0 top, 1 right, 2 bottom, 3 left)
+  uniform float uDirs[${MAX_PERIOD}]; // blocked half per segment (0 top, 1 right, 2 bottom, 3 left)
 
   // ── Dragon braid ──
   uniform float uPipeCount;
@@ -268,7 +268,7 @@ const FRAGMENT = `
     int mi = int(mod(seg, uPeriod) + 0.5);
     float d = 0.0;
 
-    for (int i = 0; i < ${ MAX_PERIOD }; i++) {
+    for (int i = 0; i < ${MAX_PERIOD}; i++) {
       if (i == mi) { d = uDirs[i]; }
     }
 
@@ -306,7 +306,7 @@ const FRAGMENT = `
     float d0 = 0.0;
     float d1 = 0.0;
 
-    for (int i = 0; i < ${ MAX_PERIOD }; i++) {
+    for (int i = 0; i < ${MAX_PERIOD}; i++) {
       if (i == i0) { d0 = uDirs[i]; }
       if (i == i1) { d1 = uDirs[i]; }
     }
@@ -333,7 +333,7 @@ const FRAGMENT = `
   }
 
   float tailAt(float z) {
-    return 1.0 - uTailThin * clamp((uHeadZ - z) / ${ TAIL_LEN.toFixed( 1 ) }, 0.0, 1.0);
+    return 1.0 - uTailThin * clamp((uHeadZ - z) / ${TAIL_LEN.toFixed(1)}, 0.0, 1.0);
   }
 
   // ── Dragon SDF: untwist space, then union N straight tubes about the weave. ──
@@ -362,7 +362,7 @@ const FRAGMENT = `
     float pr = uPipeRadius * tail * (1.0 + uBunch * activity);
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -399,7 +399,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -513,7 +513,7 @@ const FRAGMENT = `
     float t = 0.0;
     bool  hit = false;
 
-    for (int i = 0; i < ${ MAX_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_STEPS}; i++) {
       vec3  pos = ro + rd * t;
       float d = mapScene(pos);
 
@@ -554,7 +554,7 @@ const FRAGMENT = `
     // Straight-through opacity uGlassAlpha → extinction per unit path.
     float extinction = -log(1.0 - min(uGlassAlpha, 0.97)) / (2.0 * halfTh);
 
-    for (int i = 0; i < ${ N_PANES }; i++) {
+    for (int i = 0; i < ${N_PANES}; i++) {
       float seg = nStart - float(i);
       float zc = seg * SEG + uScroll;
 
@@ -664,7 +664,7 @@ const FRAGMENT = `
 // identical between the two engines. Seed 42 = the p5 renderer's default.
 const PERLIN_SEED = 42;
 
-function buildPerlinBytes( seed ) {
+function buildPerlinBytes(seed) {
   const SIZE = 4096;
   const m = 4294967296; // 2^32
   const a = 1664525;
@@ -672,18 +672,18 @@ function buildPerlinBytes( seed ) {
 
   let z = seed >>> 0;
 
-  const bytes = new Uint8Array( SIZE * 4 );
+  const bytes = new Uint8Array(SIZE * 4);
 
-  for ( let i = 0; i < SIZE; i++ ) {
-    z = ( a * z + c ) % m;
+  for (let i = 0; i < SIZE; i++) {
+    z = (a * z + c) % m;
 
     const value = z / m; // [0, 1)
 
     // Pack the float across RGBA8 (standard GLSL pack/unpack pair).
     let e0 = value % 1;
-    let e1 = ( value * 255 ) % 1;
-    let e2 = ( value * 65025 ) % 1;
-    const e3 = ( value * 16581375 ) % 1;
+    let e1 = (value * 255) % 1;
+    let e2 = (value * 65025) % 1;
+    const e3 = (value * 16581375) % 1;
 
     e0 -= e1 / 255;
     e1 -= e2 / 255;
@@ -691,34 +691,10 @@ function buildPerlinBytes( seed ) {
 
     const base = i * 4;
 
-    bytes[ base ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e0 * 255 )
-      )
-    );
-    bytes[ base + 1 ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e1 * 255 )
-      )
-    );
-    bytes[ base + 2 ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e2 * 255 )
-      )
-    );
-    bytes[ base + 3 ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e3 * 255 )
-      )
-    );
+    bytes[base] = Math.max(0, Math.min(255, Math.round(e0 * 255)));
+    bytes[base + 1] = Math.max(0, Math.min(255, Math.round(e1 * 255)));
+    bytes[base + 2] = Math.max(0, Math.min(255, Math.round(e2 * 255)));
+    bytes[base + 3] = Math.max(0, Math.min(255, Math.round(e3 * 255)));
   }
 
   return bytes;
@@ -729,49 +705,33 @@ function buildPerlinBytes( seed ) {
 // pattern is generated here (from a seed) and shared with the GPU as a uniform
 // array, and the path maths below mirrors weaveInfo() above.
 
-function buildDirs(
-  period, seed
-) {
+function buildDirs(period, seed) {
   const dirs = [];
 
-  for ( let i = 0; i < MAX_PERIOD; i++ ) {
-    const n = ( i % period ) * 1.61803 + seed * 0.7317 + 3.7;
-    const h = Math.sin( n * 12.9898 ) * 43758.5453;
+  for (let i = 0; i < MAX_PERIOD; i++) {
+    const n = (i % period) * 1.61803 + seed * 0.7317 + 3.7;
+    const h = Math.sin(n * 12.9898) * 43758.5453;
 
-    dirs.push( Math.floor( ( h - Math.floor( h ) ) * 4 ) );
+    dirs.push(Math.floor((h - Math.floor(h)) * 4));
   }
 
   return dirs;
 }
 
-function openCentre(
-  dir, weave
-) {
-  if ( dir === 0 ) {
-    return [
-      0,
-      -weave
-    ];
+function openCentre(dir, weave) {
+  if (dir === 0) {
+    return [0, -weave];
   }
 
-  if ( dir === 1 ) {
-    return [
-      -weave,
-      0
-    ];
+  if (dir === 1) {
+    return [-weave, 0];
   }
 
-  if ( dir === 2 ) {
-    return [
-      0,
-      weave
-    ];
+  if (dir === 2) {
+    return [0, weave];
   }
 
-  return [
-    weave,
-    0
-  ];
+  return [weave, 0];
 }
 
 /* ---- three.js plumbing ------------------------------------------- */
@@ -808,240 +768,209 @@ function disposeResources() {
 function createUniforms() {
   return {
     uResolution: {
-      value: [
-        1,
-        1
-      ]
+      value: [1, 1],
     },
     uPerlin: {
-      value: perlinTexture
+      value: perlinTexture,
     },
     uScroll: {
-      value: 0
+      value: 0,
     },
     uPeriod: {
-      value: 1
+      value: 1,
     },
     uDirs: {
-      value: new Array( MAX_PERIOD ).fill( 0 )
+      value: new Array(MAX_PERIOD).fill(0),
     },
     uPipeCount: {
-      value: 1
+      value: 1,
     },
     uPipeRadius: {
-      value: 0
+      value: 0,
     },
     uBraidRadius: {
-      value: 0
+      value: 0,
     },
     uTwist: {
-      value: 0
+      value: 0,
     },
     uSpin: {
-      value: 0
+      value: 0,
     },
     uRadiusPulse: {
-      value: 0
+      value: 0,
     },
     uPulseFreq: {
-      value: 0
+      value: 0,
     },
     uPulseT: {
-      value: 0
+      value: 0,
     },
     uWeave: {
-      value: 0
+      value: 0,
     },
     uHeadZ: {
-      value: 0
+      value: 0,
     },
     uHeadRound: {
-      value: 0.1
+      value: 0.1,
     },
     uHeadMerge: {
-      value: 1
+      value: 1,
     },
     uTailThin: {
-      value: 0
+      value: 0,
     },
     uDragonLipschitz: {
-      value: 1
+      value: 1,
     },
     uSwimAmp: {
-      value: [
-        0,
-        0
-      ]
+      value: [0, 0],
     },
     uSwimFreq: {
-      value: 0
+      value: 0,
     },
     uSwimT: {
-      value: 0
+      value: 0,
     },
     uSwimAxisPhase: {
-      value: 0
+      value: 0,
     },
     uDodgeHold: {
-      value: 0
+      value: 0,
     },
     uDodgeSharp: {
-      value: 1
+      value: 1,
     },
     uBunch: {
-      value: 0
+      value: 0,
     },
     uCamPos: {
-      value: [
-        0,
-        0,
-        0
-      ]
+      value: [0, 0, 0],
     },
     uFocal: {
-      value: 1
+      value: 1,
     },
     uPitch: {
-      value: 0
+      value: 0,
     },
     uYaw: {
-      value: 0
+      value: 0,
     },
     uRoll: {
-      value: 0
+      value: 0,
     },
     uHueSpeed: {
-      value: 0
+      value: 0,
     },
     uHueSpread: {
-      value: 1
+      value: 1,
     },
     uHuePhase: {
-      value: 0
+      value: 0,
     },
     uLengthHueShift: {
-      value: 0
+      value: 0,
     },
     uPipeHueShift: {
-      value: 0
+      value: 0,
     },
     uShimmer: {
-      value: 0
+      value: 0,
     },
     uSaturation: {
-      value: 1
+      value: 1,
     },
     uBrightness: {
-      value: 1
+      value: 1,
     },
     uLightDir: {
-      value: [
-        0,
-        1,
-        0
-      ]
+      value: [0, 1, 0],
     },
     uAmbient: {
-      value: 0
+      value: 0,
     },
     uDiffuse: {
-      value: 0
+      value: 0,
     },
     uSpecular: {
-      value: 0
+      value: 0,
     },
     uSpecPower: {
-      value: 1
+      value: 1,
     },
     uFresnelPower: {
-      value: 1
+      value: 1,
     },
     uRimStrength: {
-      value: 0
+      value: 0,
     },
     uWallColor: {
-      value: [
-        0,
-        0,
-        0
-      ]
+      value: [0, 0, 0],
     },
     uWallGlow: {
-      value: 0
+      value: 0,
     },
     uRibFreq: {
-      value: 0
+      value: 0,
     },
     uGlassColor: {
-      value: [
-        0,
-        0,
-        0
-      ]
+      value: [0, 0, 0],
     },
     uGlassAlpha: {
-      value: 0
+      value: 0,
     },
     uGlassThickness: {
-      value: 0.1
+      value: 0.1,
     },
     uGlassEdge: {
-      value: 0.01
+      value: 0.01,
     },
     uGlassFrost: {
-      value: 0
+      value: 0,
     },
     uFrostScale: {
-      value: 1
+      value: 1,
     },
     uGlassMilk: {
-      value: 0
+      value: 0,
     },
     uGlassTint: {
-      value: 0
+      value: 0,
     },
     uEdgeGlow: {
-      value: 0
+      value: 0,
     },
     uFogDensity: {
-      value: 0
+      value: 0,
     },
     uBgColor: {
-      value: [
-        0,
-        0,
-        0
-      ]
-    }
+      value: [0, 0, 0],
+    },
   };
 }
 
 // Bulk-assign uniform values — the port of the p5 renderer's uniforms map.
-function applyUniforms( values ) {
-  for ( const [
-    name,
-    value
-  ] of Object.entries( values ) ) {
-    const entry = uniforms[ name ];
+function applyUniforms(values) {
+  for (const [name, value] of Object.entries(values)) {
+    const entry = uniforms[name];
 
-    if ( entry ) {
+    if (entry) {
       entry.value = value;
     }
   }
 }
 
-sketch.setup( ( {
-  THREE, scene
-} ) => {
+sketch.setup(({ THREE, scene }) => {
   disposeResources();
 
   // Same packed permutation table the p5 GPU renderer uploads.
   perlinTexture = new THREE.DataTexture(
-    buildPerlinBytes( PERLIN_SEED ),
+    buildPerlinBytes(PERLIN_SEED),
     64,
     64,
     THREE.RGBAFormat,
-    THREE.UnsignedByteType
+    THREE.UnsignedByteType,
   );
   perlinTexture.minFilter = THREE.NearestFilter;
   perlinTexture.magFilter = THREE.NearestFilter;
@@ -1053,47 +982,30 @@ sketch.setup( ( {
 
   // Off-screen raymarch pass: a clip-space quad in its own scene, rendered
   // into a (possibly reduced-resolution) target each frame from draw().
-  raymarchGeometry = new THREE.PlaneGeometry(
-    2,
-    2
-  );
-  raymarchMaterial = new THREE.ShaderMaterial( {
+  raymarchGeometry = new THREE.PlaneGeometry(2, 2);
+  raymarchMaterial = new THREE.ShaderMaterial({
     vertexShader: QUAD_VERTEX,
     fragmentShader: HEADER + FRAGMENT,
     uniforms,
     depthTest: false,
-    depthWrite: false
-  } );
+    depthWrite: false,
+  });
 
-  const raymarchQuad = new THREE.Mesh(
-    raymarchGeometry,
-    raymarchMaterial
-  );
+  const raymarchQuad = new THREE.Mesh(raymarchGeometry, raymarchMaterial);
 
   raymarchQuad.frustumCulled = false;
 
   raymarchScene = new THREE.Scene();
-  raymarchScene.add( raymarchQuad );
+  raymarchScene.add(raymarchQuad);
 
   // The quad's vertex shader emits clip space directly, so any camera works —
   // this one only satisfies renderer.render()'s signature.
-  raymarchCamera = new THREE.OrthographicCamera(
-    -1,
-    1,
-    1,
-    -1,
-    0,
-    1
-  );
+  raymarchCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  renderTarget = new THREE.WebGLRenderTarget(
-    2,
-    2,
-    {
-      depthBuffer: false,
-      stencilBuffer: false
-    }
-  );
+  renderTarget = new THREE.WebGLRenderTarget(2, 2, {
+    depthBuffer: false,
+    stencilBuffer: false,
+  });
   renderTarget.texture.minFilter = THREE.LinearFilter;
   renderTarget.texture.magFilter = THREE.LinearFilter;
   renderTarget.texture.generateMipmaps = false;
@@ -1101,33 +1013,25 @@ sketch.setup( ( {
   // On-screen blit: the engine renders its own scene after draw(), so a second
   // full-screen quad there upscales the raymarch buffer to the canvas (the p5
   // version's image( g, … ) composite).
-  const blitMaterial = new THREE.ShaderMaterial( {
+  const blitMaterial = new THREE.ShaderMaterial({
     vertexShader: QUAD_VERTEX,
     fragmentShader: BLIT_FRAGMENT,
     uniforms: {
       tSource: {
-        value: renderTarget.texture
-      }
+        value: renderTarget.texture,
+      },
     },
     depthTest: false,
-    depthWrite: false
-  } );
-  const blitQuad = new THREE.Mesh(
-    new THREE.PlaneGeometry(
-      2,
-      2
-    ),
-    blitMaterial
-  );
+    depthWrite: false,
+  });
+  const blitQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blitMaterial);
 
   blitQuad.frustumCulled = false;
-  scene.add( blitQuad );
-} );
+  scene.add(blitQuad);
+});
 
-sketch.draw( (
-  time, ctx
-) => {
-  if ( !raymarchMaterial ) {
+sketch.draw((time, ctx) => {
+  if (!raymarchMaterial) {
     return;
   }
 
@@ -1152,59 +1056,38 @@ sketch.draw( (
   const progression = ctx.phase;
   const t = progression * TAU;
 
-  const period = Math.min(
-    MAX_PERIOD,
-    Math.max(
-      1,
-      Math.round( obstacles.segmentsPerLoop ?? 5 )
-    )
-  );
+  const period = Math.min(MAX_PERIOD, Math.max(1, Math.round(obstacles.segmentsPerLoop ?? 5)));
   const loopLength = SEG * period;
-  const direction = ( motion.direction ?? "backward" ) === "forward" ? 1 : -1;
+  const direction = (motion.direction ?? "backward") === "forward" ? 1 : -1;
   const scroll = direction * progression * loopLength;
 
-  const dirs = buildDirs(
-    period,
-    Math.round( obstacles.seed ?? 7 )
-  );
+  const dirs = buildDirs(period, Math.round(obstacles.seed ?? 7));
 
-  const spinTurns = Math.round( ( dragon.spin ?? 0 ) * timeScale );
-  const pulseWavesInt = Math.max(
-    1,
-    Math.round( dragon.pulseWaves ?? 3 )
-  );
-  const pulseTravelInt = Math.round( ( dragon.pulseTravel ?? 2 ) * timeScale );
+  const spinTurns = Math.round((dragon.spin ?? 0) * timeScale);
+  const pulseWavesInt = Math.max(1, Math.round(dragon.pulseWaves ?? 3));
+  const pulseTravelInt = Math.round((dragon.pulseTravel ?? 2) * timeScale);
 
   // Spatial frequencies chosen so travelling waves pack a whole number of
   // cycles into one loop length — keeps sin( s · freq + t · k ) seamless.
-  const pulseFreq = ( TAU * pulseWavesInt ) / loopLength;
+  const pulseFreq = (TAU * pulseWavesInt) / loopLength;
 
-  const swimWavesInt = Math.max(
-    1,
-    Math.round( motion.swimWaves ?? 2 )
-  );
-  const swimFreq = ( TAU * swimWavesInt ) / loopLength;
-  const swimCycles = Math.round( ( motion.swimSpeed ?? 1 ) * timeScale );
+  const swimWavesInt = Math.max(1, Math.round(motion.swimWaves ?? 2));
+  const swimFreq = (TAU * swimWavesInt) / loopLength;
+  const swimCycles = Math.round((motion.swimSpeed ?? 1) * timeScale);
   const swimT = t * swimCycles;
   const swimAmpX = motion.swimX ?? 0.11;
   const swimAmpY = motion.swimY ?? 0.08;
   const swimAxisPhase = motion.swimPhase ?? 1.7;
 
-  const pipeCount = Math.min(
-    dragon.pipeCount ?? 3,
-    MAX_PIPES
-  );
+  const pipeCount = Math.min(dragon.pipeCount ?? 3, MAX_PIPES);
   const pipeRadius = dragon.pipeRadius ?? 0.09;
   const braidRadius = dragon.braidRadius ?? 0.13;
   const twist = dragon.twist ?? 0.8;
   const radiusPulse = dragon.radiusPulse ?? 0.35;
   const tailThin = dragon.tailThin ?? 0.3;
-  const weave = ( obstacles.weave ?? 0.36 ) * HALF;
+  const weave = (obstacles.weave ?? 0.36) * HALF;
 
-  const dodgeHold = Math.min(
-    dodge.hesitation ?? 0.25,
-    0.9
-  );
+  const dodgeHold = Math.min(dodge.hesitation ?? 0.25, 0.9);
   const dodgeSharp = dodge.sharpness ?? 1.6;
   const bunch = dodge.bunch ?? 0.5;
 
@@ -1212,71 +1095,43 @@ sketch.draw( (
   // amplified by the helix winding (maxR·twist), the travelling pulse slope, the
   // weave's lateral slope (steepened by the hesitation squeezing the dodge into
   // (1 − hold) of a segment), the swim sway and the bunching swell.
-  const transRate = ( 2 * Math.max(
-    1,
-    dodgeSharp
-  ) ) / Math.max(
-    1 - dodgeHold,
-    0.15
-  );
-  const maxR = braidRadius * ( 1 + radiusPulse ) * ( 1 + 0.25 * bunch )
-    + pipeRadius * ( 1 + bunch );
+  const transRate = (2 * Math.max(1, dodgeSharp)) / Math.max(1 - dodgeHold, 0.15);
+  const maxR = braidRadius * (1 + radiusPulse) * (1 + 0.25 * bunch) + pipeRadius * (1 + bunch);
   const pulseSlope = braidRadius * radiusPulse * pulseFreq;
-  const weaveSlope = ( 1.5 * ( 2 * weave ) * transRate ) / SEG
-    + ( swimAmpX + swimAmpY ) * swimFreq;
-  const bunchSlope = ( ( 0.25 * braidRadius * ( 1 + radiusPulse ) + pipeRadius )
-    * bunch * 4 * transRate ) / SEG;
-  const dragonLipschitz = Math.sqrt( 1 + ( maxR * twist + pulseSlope + weaveSlope + bunchSlope ) ** 2 ) * 1.25;
+  const weaveSlope = (1.5 * (2 * weave) * transRate) / SEG + (swimAmpX + swimAmpY) * swimFreq;
+  const bunchSlope = ((0.25 * braidRadius * (1 + radiusPulse) + pipeRadius) * bunch * 4 * transRate) / SEG;
+  const dragonLipschitz = Math.sqrt(1 + (maxR * twist + pulseSlope + weaveSlope + bunchSlope) ** 2) * 1.25;
 
   const fov = camera.fov ?? 62;
-  const focal = 1 / Math.tan( ( fov * Math.PI ) / 180 / 2 );
+  const focal = 1 / Math.tan((fov * Math.PI) / 180 / 2);
 
   // The head sits a fixed gap in front of the camera, weaving with the body; the
   // braid unwinds into a single rounded head over headMerge world units.
   const camZ = camera.z ?? 2.5;
-  const headZ = camZ - ( dragon.headGap ?? 1.9 );
+  const headZ = camZ - (dragon.headGap ?? 1.9);
   const headRound = dragon.headRound ?? 0.1;
   const headMerge = dragon.headMerge ?? 1;
 
   // ── CPU weave mirror (drives the FPV camera) ───────────────────────────────
-  const transitionShape = ( u ) => {
-    const w = Math.min(
-      Math.max(
-        ( u - dodgeHold ) / Math.max(
-          1 - dodgeHold,
-          0.001
-        ),
-        0
-      ),
-      1
-    );
-    const pw = Math.pow(
-      w,
-      dodgeSharp
-    );
+  const transitionShape = (u) => {
+    const w = Math.min(Math.max((u - dodgeHold) / Math.max(1 - dodgeHold, 0.001), 0), 1);
+    const pw = Math.pow(w, dodgeSharp);
 
-    return pw * pw * ( 3 - 2 * pw );
+    return pw * pw * (3 - 2 * pw);
   };
 
-  const weaveAt = ( s ) => {
+  const weaveAt = (s) => {
     const f = s / SEG;
-    const n0 = Math.floor( f );
-    const fr = transitionShape( f - n0 );
-    const i0 = ( ( n0 % period ) + period ) % period;
-    const i1 = ( ( ( n0 + 1 ) % period ) + period ) % period;
-    const a = openCentre(
-      dirs[ i0 ],
-      weave
-    );
-    const b = openCentre(
-      dirs[ i1 ],
-      weave
-    );
+    const n0 = Math.floor(f);
+    const fr = transitionShape(f - n0);
+    const i0 = ((n0 % period) + period) % period;
+    const i1 = (((n0 + 1) % period) + period) % period;
+    const a = openCentre(dirs[i0], weave);
+    const b = openCentre(dirs[i1], weave);
 
     return [
-      a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * fr + swimAmpX * Math.sin( s * swimFreq + swimT ),
-      a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * fr
-        + swimAmpY * Math.sin( s * swimFreq + swimT + swimAxisPhase )
+      a[0] + (b[0] - a[0]) * fr + swimAmpX * Math.sin(s * swimFreq + swimT),
+      a[1] + (b[1] - a[1]) * fr + swimAmpY * Math.sin(s * swimFreq + swimT + swimAxisPhase),
     ];
   };
 
@@ -1284,53 +1139,33 @@ sketch.draw( (
   const fpvFollow = camera.fpvFollow ?? 0;
   const fpvAim = camera.fpvAim ?? 0;
   const fpvBank = camera.fpvBank ?? 0;
-  const fpvSmooth = ( camera.fpvSmooth ?? 0.5 ) * SEG * 0.6;
+  const fpvSmooth = (camera.fpvSmooth ?? 0.5) * SEG * 0.6;
 
   const camS = camZ - scroll;
-  const w0 = weaveAt( camS - fpvSmooth );
-  const w1 = weaveAt( camS );
-  const w2 = weaveAt( camS + fpvSmooth );
-  const followX = ( w0[ 0 ] + w1[ 0 ] + w2[ 0 ] ) / 3;
-  const followY = ( w0[ 1 ] + w1[ 1 ] + w2[ 1 ] ) / 3;
+  const w0 = weaveAt(camS - fpvSmooth);
+  const w1 = weaveAt(camS);
+  const w2 = weaveAt(camS + fpvSmooth);
+  const followX = (w0[0] + w1[0] + w2[0]) / 3;
+  const followY = (w0[1] + w1[1] + w2[1]) / 3;
 
-  const clampCam = ( v ) => Math.min(
-    Math.max(
-      v,
-      -( HALF - 0.22 )
-    ),
-    HALF - 0.22
-  );
-  const camX = clampCam( ( camera.x ?? 0 ) + fpvFollow * followX );
-  const camY = clampCam( ( camera.y ?? 0.12 ) + fpvFollow * followY );
+  const clampCam = (v) => Math.min(Math.max(v, -(HALF - 0.22)), HALF - 0.22);
+  const camX = clampCam((camera.x ?? 0) + fpvFollow * followX);
+  const camY = clampCam((camera.y ?? 0.12) + fpvFollow * followY);
 
-  const headW = weaveAt( headZ - scroll );
+  const headW = weaveAt(headZ - scroll);
   const dz = headZ - camZ;
-  const aimYaw = Math.atan2(
-    headW[ 0 ] - camX,
-    -dz
-  );
-  const aimPitch = Math.atan2(
-    headW[ 1 ] - camY,
-    Math.hypot(
-      headW[ 0 ] - camX,
-      dz
-    )
-  );
-  const yaw = ( camera.yaw ?? 0 ) + fpvAim * aimYaw;
-  const pitch = ( camera.pitch ?? -0.05 ) + fpvAim * aimPitch;
+  const aimYaw = Math.atan2(headW[0] - camX, -dz);
+  const aimPitch = Math.atan2(headW[1] - camY, Math.hypot(headW[0] - camX, dz));
+  const yaw = (camera.yaw ?? 0) + fpvAim * aimYaw;
+  const pitch = (camera.pitch ?? -0.05) + fpvAim * aimPitch;
 
   const bankEps = 0.3;
-  const dxds = ( weaveAt( camS + bankEps )[ 0 ] - weaveAt( camS - bankEps )[ 0 ] )
-    / ( 2 * bankEps );
+  const dxds = (weaveAt(camS + bankEps)[0] - weaveAt(camS - bankEps)[0]) / (2 * bankEps);
   const roll = fpvBank * dxds * direction;
 
   const az = light.azimuth ?? -0.6;
   const el = light.elevation ?? 0.7;
-  const lightDir = [
-    Math.cos( el ) * Math.sin( az ),
-    Math.sin( el ),
-    -Math.cos( el ) * Math.cos( az )
-  ];
+  const lightDir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
 
   // ── Seamless hues ──────────────────────────────────────────────────────────
   // The palette is periodic in 1 / hueSpread. The time scroll advances a whole
@@ -1338,25 +1173,19 @@ sketch.draw( (
   // quantised so one loop length also spans whole palette periods — otherwise
   // the colours would visibly reset at the seam.
   const hueSpread = colors.hueSpread ?? 1.6;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 1 ) * timeScale * TAU * hueSpread );
-  const hueSpeedPhase = hueSpread ? ( t * hueCycles ) / ( TAU * hueSpread ) : 0;
+  const hueCycles = Math.round((colors.hueSpeed ?? 1) * timeScale * TAU * hueSpread);
+  const hueSpeedPhase = hueSpread ? (t * hueCycles) / (TAU * hueSpread) : 0;
 
   const lengthHueRaw = colors.lengthHueShift ?? 0.22;
   const lengthHueShift = hueSpread
-    ? Math.round( lengthHueRaw * loopLength * hueSpread ) / ( loopLength * hueSpread )
+    ? Math.round(lengthHueRaw * loopLength * hueSpread) / (loopLength * hueSpread)
     : lengthHueRaw;
 
-  const ribsInt = Math.max(
-    0,
-    Math.round( corridor.ribs ?? 2 )
-  );
-  const ribFreq = ( TAU * ribsInt ) / SEG;
+  const ribsInt = Math.max(0, Math.round(corridor.ribs ?? 2));
+  const ribFreq = (TAU * ribsInt) / SEG;
 
-  applyUniforms( {
-    uResolution: [
-      ctx.width,
-      ctx.height
-    ],
+  applyUniforms({
+    uResolution: [ctx.width, ctx.height],
     uScroll: scroll,
     uPeriod: period,
     uDirs: dirs,
@@ -1374,21 +1203,14 @@ sketch.draw( (
     uHeadMerge: headMerge,
     uTailThin: tailThin,
     uDragonLipschitz: dragonLipschitz,
-    uSwimAmp: [
-      swimAmpX,
-      swimAmpY
-    ],
+    uSwimAmp: [swimAmpX, swimAmpY],
     uSwimFreq: swimFreq,
     uSwimT: swimT,
     uSwimAxisPhase: swimAxisPhase,
     uDodgeHold: dodgeHold,
     uDodgeSharp: dodgeSharp,
     uBunch: bunch,
-    uCamPos: [
-      camX,
-      camY,
-      camZ
-    ],
+    uCamPos: [camX, camY, camZ],
     uFocal: focal,
     uPitch: pitch,
     uYaw: yaw,
@@ -1408,22 +1230,10 @@ sketch.draw( (
     uSpecPower: light.specPower ?? 32,
     uFresnelPower: light.fresnelPower ?? 2.8,
     uRimStrength: light.rimStrength ?? 0.45,
-    uWallColor: corridor.wallColor
-      ? corridor.wallColor.map( ( v ) => v / 255 )
-      : [
-        0.09,
-        0.10,
-        0.16
-      ],
+    uWallColor: corridor.wallColor ? corridor.wallColor.map((v) => v / 255) : [0.09, 0.1, 0.16],
     uWallGlow: corridor.wallGlow ?? 0.7,
     uRibFreq: ribFreq,
-    uGlassColor: obstacles.glassColor
-      ? obstacles.glassColor.map( ( v ) => v / 255 )
-      : [
-        0.55,
-        0.78,
-        0.95
-      ],
+    uGlassColor: obstacles.glassColor ? obstacles.glassColor.map((v) => v / 255) : [0.55, 0.78, 0.95],
     uGlassAlpha: obstacles.glassAlpha ?? 0.32,
     uGlassThickness: obstacles.thickness ?? 0.12,
     uGlassEdge: obstacles.edgeSoftness ?? 0.03,
@@ -1433,49 +1243,25 @@ sketch.draw( (
     uGlassTint: obstacles.glassTint ?? 0.3,
     uEdgeGlow: obstacles.edgeGlow ?? 0.8,
     uFogDensity: corridor.fogDensity ?? 0.13,
-    uBgColor: ( o.backgroundColor ?? [
-      4,
-      4,
-      10
-    ] ).map( ( v ) => v / 255 )
-  } );
+    uBgColor: (o.backgroundColor ?? [4, 4, 10]).map((v) => v / 255),
+  });
 
   // The p5 renderer's resolutionScale: rasterise into a buffer this fraction of
   // the canvas size, then upscale on the blit. The shader still reasons in full
   // canvas coordinates (uResolution above), so only sharpness changes.
-  const scale = Math.min(
-    1,
-    Math.max(
-      0.1,
-      camera.quality ?? 0.85
-    )
-  );
-  const bufferWidth = Math.max(
-    1,
-    Math.round( ctx.width * scale )
-  );
-  const bufferHeight = Math.max(
-    1,
-    Math.round( ctx.height * scale )
-  );
+  const scale = Math.min(1, Math.max(0.1, camera.quality ?? 0.85));
+  const bufferWidth = Math.max(1, Math.round(ctx.width * scale));
+  const bufferHeight = Math.max(1, Math.round(ctx.height * scale));
 
-  if ( renderTarget.width !== bufferWidth || renderTarget.height !== bufferHeight ) {
-    renderTarget.setSize(
-      bufferWidth,
-      bufferHeight
-    );
+  if (renderTarget.width !== bufferWidth || renderTarget.height !== bufferHeight) {
+    renderTarget.setSize(bufferWidth, bufferHeight);
   }
 
   // Raymarch into the off-screen target; the engine then renders its scene
   // (the blit quad) to the canvas right after this callback returns.
-  const {
-    renderer
-  } = ctx;
+  const { renderer } = ctx;
 
-  renderer.setRenderTarget( renderTarget );
-  renderer.render(
-    raymarchScene,
-    raymarchCamera
-  );
-  renderer.setRenderTarget( null );
-} );
+  renderer.setRenderTarget(renderTarget);
+  renderer.render(raymarchScene, raymarchCamera);
+  renderer.setRenderTarget(null);
+});

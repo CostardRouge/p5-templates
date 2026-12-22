@@ -17,10 +17,7 @@
  * engine, outside the document, with the engine free to ignore it.
  */
 
-import type {
-  BindingKind
-} from
-  "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/BindingAffordance/bindingUtils";
+import type { BindingKind } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/BindingAffordance/bindingUtils";
 
 export interface DeclaredBinding {
   /** Sketch-relative dotted path, e.g. `"noise.speed"` — a binding `target`. */
@@ -38,13 +35,13 @@ export interface DeclaredBindingState {
 }
 
 const EMPTY: DeclaredBindingState = {
-  bindings: []
+  bindings: [],
 };
 
 let current: DeclaredBindingState = EMPTY;
 
 /** Replace the published state. Pass null to clear it (sketch teardown). */
-export function publishDeclaredBindings( next: DeclaredBindingState | null ): void {
+export function publishDeclaredBindings(next: DeclaredBindingState | null): void {
   current = next ?? EMPTY;
 }
 

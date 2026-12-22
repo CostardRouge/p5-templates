@@ -1,57 +1,37 @@
 "use client";
 
-import React, {
-  useEffect, useRef, useState
-} from "react";
+import React, { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import {
-  ExternalLink
-} from "lucide-react";
+import { ExternalLink } from "lucide-react";
 
 import {
-  accountLabel, failedAccounts, firstSentence, sendState, type GallerySend, type SendAccount
+  accountLabel,
+  failedAccounts,
+  firstSentence,
+  sendState,
+  type GallerySend,
+  type SendAccount,
 } from "@/lib/gallery/sends";
-import type {
-  SheetTarget
-} from "@/lib/gallery/sheetUrl";
-import type {
-  GalleryEntry
-} from "@/lib/gallery/types";
-import {
-  failureHint, PROVIDER_LABEL
-} from "@/lib/postiz/client";
-import {
-  slotLabel
-} from "@/lib/postiz/rhythm";
-import {
-  formatSketchTitle
-} from "@/lib/seo";
-import {
-  catalogueThumbnail
-} from "./items";
+import type { SheetTarget } from "@/lib/gallery/sheetUrl";
+import type { GalleryEntry } from "@/lib/gallery/types";
+import { failureHint, PROVIDER_LABEL } from "@/lib/postiz/client";
+import { slotLabel } from "@/lib/postiz/rhythm";
+import { formatSketchTitle } from "@/lib/seo";
+import { catalogueThumbnail } from "./items";
 import SideSheet from "./SideSheet";
-import {
-  VariationControl
-} from "./CampaignPanel";
-import {
-  accountPillState, KIND_WORD, NetworkMark, StatePill, STATE_WORD, Vignette
-} from "./marks";
+import { VariationControl } from "./CampaignPanel";
+import { accountPillState, KIND_WORD, NetworkMark, StatePill, STATE_WORD, Vignette } from "./marks";
 
-const BUTTON = "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground no-underline transition-colors hover:bg-hover disabled:opacity-40 pointer-coarse:min-h-11";
-const INK = "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-transparent bg-foreground px-3 py-1.5 text-xs font-medium text-background no-underline transition-opacity hover:opacity-85 disabled:opacity-40 pointer-coarse:min-h-11";
+const BUTTON =
+  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground no-underline transition-colors hover:bg-hover disabled:opacity-40 pointer-coarse:min-h-11";
+const INK =
+  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-transparent bg-foreground px-3 py-1.5 text-xs font-medium text-background no-underline transition-opacity hover:opacity-85 disabled:opacity-40 pointer-coarse:min-h-11";
 
 /** One failed account: Postiz's first sentence, then what to do about it. */
-function Failure( {
-  account
-}: {
-  account: SendAccount;
-} ) {
-  const [
-    raw,
-    setRaw
-  ] = useState( false );
-  const first = firstSentence( account.error );
-  const hint = failureHint( account.error );
+function Failure({ account }: { account: SendAccount }) {
+  const [raw, setRaw] = useState(false);
+  const first = firstSentence(account.error);
+  const hint = failureHint(account.error);
 
   return (
     <span className="col-span-2 col-start-2 flex flex-col gap-0.5 text-[11.5px] leading-snug">
@@ -60,8 +40,8 @@ function Failure( {
       {account.error && account.error.trim() !== first.trim() && (
         <button
           type="button"
-          aria-expanded={ raw }
-          onClick={ () => setRaw( ( r ) => !r ) }
+          aria-expanded={raw}
+          onClick={() => setRaw((r) => !r)}
           className="self-start border-0 bg-transparent p-0 font-mono text-[10px] text-label underline"
         >
           {raw ? "Hide what Postiz said" : "What Postiz said"}
@@ -73,115 +53,108 @@ function Failure( {
 }
 
 /** One send: when, its state, each account with its link or its failure, and what can be done. */
-function SendBlock( {
-  send, tz, postizUrl, focused, onTakeBack, onSendAgain, figures
+function SendBlock({
+  send,
+  tz,
+  postizUrl,
+  focused,
+  onTakeBack,
+  onSendAgain,
+  figures,
 }: {
   send: GallerySend;
   tz: string;
   postizUrl: string | null;
   focused: boolean;
-  figures?: ( send: GallerySend ) => React.ReactNode;
-  onTakeBack: ( ( send: GallerySend, postIds: string[] ) => Promise<void> ) | null;
-  onSendAgain: ( ( send: GallerySend ) => void ) | null;
-} ) {
-  const state = sendState( send );
-  const [
-    confirming,
-    setConfirming
-  ] = useState( false );
-  const [
-    busy,
-    setBusy
-  ] = useState( false );
-  const [
-    error,
-    setError
-  ] = useState<string | null>( null );
+  figures?: (send: GallerySend) => React.ReactNode;
+  onTakeBack: ((send: GallerySend, postIds: string[]) => Promise<void>) | null;
+  onSendAgain: ((send: GallerySend) => void) | null;
+}) {
+  const state = sendState(send);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   // What can still be taken back in Postiz: everything listed and not out.
-  const live = send.accounts.filter( ( a ) => a.state === "queue" || a.state === "draft" || a.state === "error" );
-  const failed = failedAccounts( send );
-  const distinct = send.accounts.filter( (
-    a, i, all
-  ) => all.findIndex( ( b ) => b.channelId === a.channelId ) === i );
-  const when = send.target === "draft"
-    ? "Draft in Postiz"
-    : slotLabel(
-      new Date( send.at ),
-      tz
-    );
-  const ref = useRef<HTMLDivElement | null>( null );
+  const live = send.accounts.filter((a) => a.state === "queue" || a.state === "draft" || a.state === "error");
+  const failed = failedAccounts(send);
+  const distinct = send.accounts.filter((a, i, all) => all.findIndex((b) => b.channelId === a.channelId) === i);
+  const when = send.target === "draft" ? "Draft in Postiz" : slotLabel(new Date(send.at), tz);
+  const ref = useRef<HTMLDivElement | null>(null);
 
-  useEffect(
-    () => {
-      if ( focused ) {
-        ref.current?.scrollIntoView( {
-          block: "nearest"
-        } );
-      }
-    },
-    [
-      focused
-    ]
-  );
+  useEffect(() => {
+    if (focused) {
+      ref.current?.scrollIntoView({
+        block: "nearest",
+      });
+    }
+  }, [focused]);
 
-  const takeBack = async() => {
-    if ( !onTakeBack ) {
+  const takeBack = async () => {
+    if (!onTakeBack) {
       return;
     }
 
-    setBusy( true );
-    setError( null );
+    setBusy(true);
+    setError(null);
 
     try {
       await onTakeBack(
         send,
-        live.map( ( a ) => a.postId )
+        live.map((a) => a.postId),
       );
-      setConfirming( false );
-    } catch( caught ) {
-      setError( caught instanceof Error ? caught.message : String( caught ) );
+      setConfirming(false);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
-      setBusy( false );
+      setBusy(false);
     }
   };
 
   return (
     <div
-      ref={ ref }
-      data-send={ send.key }
-      className={ clsx(
-        "overflow-hidden rounded-xl border",
-        focused ? "border-foreground/50" : "border-border"
-      ) }
+      ref={ref}
+      data-send={send.key}
+      className={clsx("overflow-hidden rounded-xl border", focused ? "border-foreground/50" : "border-border")}
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border bg-hover/40 px-3 py-2 text-xs">
         <span className="font-mono text-[11px] tabular-nums text-foreground">{when}</span>
-        <StatePill state={ state } />
-        <span className="text-label">{send.foreign ? "from another device" : `${ KIND_WORD[ send.kind ] } · ${ send.variantName }`}</span>
+        <StatePill state={state} />
+        <span className="text-label">
+          {send.foreign ? "from another device" : `${KIND_WORD[send.kind]} · ${send.variantName}`}
+        </span>
       </div>
       <ul className="m-0 list-none p-0">
-        {send.accounts.map( ( a ) => (
-          <li key={ a.postId } className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 border-b border-border px-3 py-2 text-[12.5px] last:border-b-0">
-            <NetworkMark provider={ a.provider } state={ a.state } />
+        {send.accounts.map((a) => (
+          <li
+            key={a.postId}
+            className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 border-b border-border px-3 py-2 text-[12.5px] last:border-b-0"
+          >
+            <NetworkMark provider={a.provider} state={a.state} />
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-foreground">{a.name}</span>
               <span className="font-mono text-[10.5px] text-label">
-                {PROVIDER_LABEL[ a.provider ]}{a.story ? " · story" : ""}
+                {PROVIDER_LABEL[a.provider]}
+                {a.story ? " · story" : ""}
               </span>
             </span>
             {a.url ? (
-              <a href={ a.url } target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-foreground underline-offset-2 hover:underline">
+              <a
+                href={a.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-foreground underline-offset-2 hover:underline"
+              >
                 View
                 <ExternalLink className="h-3 w-3" />
               </a>
             ) : (
-              <StatePill state={ accountPillState( a.state ) } label={ STATE_WORD[ a.state ] } />
+              <StatePill state={accountPillState(a.state)} label={STATE_WORD[a.state]} />
             )}
-            {a.state === "error" && <Failure account={ a } />}
+            {a.state === "error" && <Failure account={a} />}
           </li>
-        ) )}
+        ))}
       </ul>
-      {figures?.( send )}
+      {figures?.(send)}
       {send.foreign && (
         <p className="m-0 border-t border-dashed border-border px-3 py-2 text-[11.5px] text-label">
           Sent from another device: recognised by the sketch’s link in its caption. No piece of it in this browser.
@@ -190,14 +163,16 @@ function SendBlock( {
       {confirming ? (
         <div className="flex flex-col gap-2 border-t border-border bg-red-500/5 px-3 py-2.5 text-xs text-foreground">
           <span>
-            {live.length > 1 ? `Delete its ${ live.length } posts that are not out in your Postiz?` : "Delete it in your Postiz?"}
-            {live.some( ( a ) => a.state === "queue" ) ? " It will not go out." : ""}
+            {live.length > 1
+              ? `Delete its ${live.length} posts that are not out in your Postiz?`
+              : "Delete it in your Postiz?"}
+            {live.some((a) => a.state === "queue") ? " It will not go out." : ""}
           </span>
           <span className="flex gap-2">
-            <button type="button" disabled={ busy } onClick={ () => void takeBack() } className={ `${ BUTTON } text-red-600` }>
+            <button type="button" disabled={busy} onClick={() => void takeBack()} className={`${BUTTON} text-red-600`}>
               {busy ? "Taking back…" : "Take back"}
             </button>
-            <button type="button" disabled={ busy } onClick={ () => setConfirming( false ) } className={ BUTTON }>
+            <button type="button" disabled={busy} onClick={() => setConfirming(false)} className={BUTTON}>
               Keep {live.length > 1 ? "them" : "it"}
             </button>
           </span>
@@ -205,29 +180,35 @@ function SendBlock( {
       ) : (
         <div className="flex flex-wrap gap-2 border-t border-border px-3 py-2">
           {failed.length > 0 && onSendAgain && (
-            <button type="button" className={ INK } onClick={ () => onSendAgain( send ) } title="Opens the piece on Export › Publish, only the accounts that failed ticked">
-              Send again to {failed.map( ( a ) => accountLabel(
-                a,
-                distinct
-              ) ).join( ", " )}
+            <button
+              type="button"
+              className={INK}
+              onClick={() => onSendAgain(send)}
+              title="Opens the piece on Export › Publish, only the accounts that failed ticked"
+            >
+              Send again to {failed.map((a) => accountLabel(a, distinct)).join(", ")}
             </button>
           )}
           {live.length > 0 && onTakeBack && (
-            <button type="button" className={ BUTTON } onClick={ () => setConfirming( true ) }>
-              {!live.some( ( a ) => a.state === "queue" || a.state === "draft" )
-                ? `Delete the failed post${ live.length > 1 ? "s" : "" }`
-                : `Take back${ live.length < distinct.length ? " what is not out" : "" }`}
+            <button type="button" className={BUTTON} onClick={() => setConfirming(true)}>
+              {!live.some((a) => a.state === "queue" || a.state === "draft")
+                ? `Delete the failed post${live.length > 1 ? "s" : ""}`
+                : `Take back${live.length < distinct.length ? " what is not out" : ""}`}
             </button>
           )}
           {postizUrl && (
-            <a href={ postizUrl } target="_blank" rel="noreferrer" className={ BUTTON }>
+            <a href={postizUrl} target="_blank" rel="noreferrer" className={BUTTON}>
               Open in Postiz
               <ExternalLink className="h-3 w-3" />
             </a>
           )}
         </div>
       )}
-      {error && <p role="alert" className="m-0 border-t border-border px-3 py-2 text-xs text-red-500">{error}</p>}
+      {error && (
+        <p role="alert" className="m-0 border-t border-border px-3 py-2 text-xs text-red-500">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -239,8 +220,20 @@ function SendBlock( {
  * Postiz* — then the pieces kept of it, and *Open the sketch*. A right-hand
  * sheet on a wide screen, the whole screen on a phone.
  */
-export default function SketchSheet( {
-  target, entries, sends, tz, postizUrl, onClose, onOpenPiece, onOpenSketch, onTakeBack, onSendAgain, figures, loadingPieces = false, loadingSends = false
+export default function SketchSheet({
+  target,
+  entries,
+  sends,
+  tz,
+  postizUrl,
+  onClose,
+  onOpenPiece,
+  onOpenSketch,
+  onTakeBack,
+  onSendAgain,
+  figures,
+  loadingPieces = false,
+  loadingSends = false,
 }: {
   target: SheetTarget;
   entries: readonly GalleryEntry[];
@@ -248,31 +241,31 @@ export default function SketchSheet( {
   tz: string;
   postizUrl: string | null;
   onClose: () => void;
-  onOpenPiece: ( entry: GalleryEntry ) => void;
-  onOpenSketch: ( sketchKey: string ) => void;
-  onTakeBack: ( ( send: GallerySend, postIds: string[] ) => Promise<void> ) | null;
-  onSendAgain: ( ( send: GallerySend ) => void ) | null;
+  onOpenPiece: (entry: GalleryEntry) => void;
+  onOpenSketch: (sketchKey: string) => void;
+  onTakeBack: ((send: GallerySend, postIds: string[]) => Promise<void>) | null;
+  onSendAgain: ((send: GallerySend) => void) | null;
   /** What each send did, under its accounts — statistics' (`components/Stats`), absent when they are off. */
-  figures?: ( send: GallerySend ) => React.ReactNode;
+  figures?: (send: GallerySend) => React.ReactNode;
   /** The sheet can be on screen before what it lists is read (its address was opened): it then says so rather than «none». */
   loadingPieces?: boolean;
   loadingSends?: boolean;
-} ) {
-  const pieces = entries.filter( ( e ) => `${ e.engine }/${ e.name }` === target.sketchKey );
-  const mine = sends.filter( ( s ) => s.sketchKey === target.sketchKey );
-  const focusedPiece = pieces.find( ( e ) => e.id === target.pieceId ) ?? pieces[ 0 ] ?? null;
-  const name = target.sketchKey.split( "/" )[ 1 ] ?? target.sketchKey;
-  const title = formatSketchTitle( name );
+}) {
+  const pieces = entries.filter((e) => `${e.engine}/${e.name}` === target.sketchKey);
+  const mine = sends.filter((s) => s.sketchKey === target.sketchKey);
+  const focusedPiece = pieces.find((e) => e.id === target.pieceId) ?? pieces[0] ?? null;
+  const name = target.sketchKey.split("/")[1] ?? target.sketchKey;
+  const title = formatSketchTitle(name);
 
   return (
     <SideSheet
-      label={ title }
-      onClose={ onClose }
-      data-sketch-sheet={ target.sketchKey }
+      label={title}
+      onClose={onClose}
+      data-sketch-sheet={target.sketchKey}
       header={
         <>
           <span className="relative block aspect-[4/5] w-14 shrink-0 overflow-hidden rounded-lg bg-hover/60">
-            <Vignette blob={ focusedPiece?.thumbnail ?? null } src={ catalogueThumbnail( target.sketchKey ) } />
+            <Vignette blob={focusedPiece?.thumbnail ?? null} src={catalogueThumbnail(target.sketchKey)} />
           </span>
           <span className="min-w-0">
             <b className="block truncate text-[15px] font-semibold text-foreground">{focusedPiece?.title || title}</b>
@@ -284,57 +277,71 @@ export default function SketchSheet( {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className={ INK }
-          disabled={ loadingPieces }
-          onClick={ () => focusedPiece ? onOpenPiece( focusedPiece ) : onOpenSketch( target.sketchKey ) }
-          title={ focusedPiece ? "Opens the sketch with this piece's options" : "Opens the sketch with its defaults" }
+          className={INK}
+          disabled={loadingPieces}
+          onClick={() => (focusedPiece ? onOpenPiece(focusedPiece) : onOpenSketch(target.sketchKey))}
+          title={focusedPiece ? "Opens the sketch with this piece's options" : "Opens the sketch with its defaults"}
         >
           Open the sketch
         </button>
       </div>
 
-      <p className="m-0 font-mono text-[10.5px] uppercase tracking-wider text-label">Sends{loadingSends ? "" : ` · ${ mine.length }`}</p>
-      {mine.length ? mine.map( ( send ) => (
-        <SendBlock
-          key={ send.key }
-          send={ send }
-          tz={ tz }
-          postizUrl={ postizUrl }
-          focused={ send.key === target.sendKey }
-          onTakeBack={ onTakeBack }
-          onSendAgain={ onSendAgain }
-          figures={ figures }
-        />
-      ) ) : (
-        <p className="m-0 text-xs text-label">{loadingSends ? "Loading…" : "Never posted. Open the sketch, then Export › Publish."}</p>
+      <p className="m-0 font-mono text-[10.5px] uppercase tracking-wider text-label">
+        Sends{loadingSends ? "" : ` · ${mine.length}`}
+      </p>
+      {mine.length ? (
+        mine.map((send) => (
+          <SendBlock
+            key={send.key}
+            send={send}
+            tz={tz}
+            postizUrl={postizUrl}
+            focused={send.key === target.sendKey}
+            onTakeBack={onTakeBack}
+            onSendAgain={onSendAgain}
+            figures={figures}
+          />
+        ))
+      ) : (
+        <p className="m-0 text-xs text-label">
+          {loadingSends ? "Loading…" : "Never posted. Open the sketch, then Export › Publish."}
+        </p>
       )}
 
-      <p className="m-0 font-mono text-[10.5px] uppercase tracking-wider text-label">Pieces kept{loadingPieces ? "" : ` · ${ pieces.length }`}</p>
+      <p className="m-0 font-mono text-[10.5px] uppercase tracking-wider text-label">
+        Pieces kept{loadingPieces ? "" : ` · ${pieces.length}`}
+      </p>
       {pieces.length ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-1.5">
-          {pieces.map( ( piece ) => (
-            <div key={ piece.id } className="flex min-w-0 flex-col gap-1" data-piece-variation={ piece.variation?.state ?? "none" }>
+          {pieces.map((piece) => (
+            <div
+              key={piece.id}
+              className="flex min-w-0 flex-col gap-1"
+              data-piece-variation={piece.variation?.state ?? "none"}
+            >
               <button
                 type="button"
-                onClick={ () => onOpenPiece( piece ) }
-                title={ `Open ${ piece.variation?.label || piece.title || title } (${ new Date( piece.at ).toLocaleDateString() }) in the studio` }
-                className={ clsx(
+                onClick={() => onOpenPiece(piece)}
+                title={`Open ${piece.variation?.label || piece.title || title} (${new Date(piece.at).toLocaleDateString()}) in the studio`}
+                className={clsx(
                   "relative overflow-hidden rounded-md bg-hover/60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus",
-                  piece.id === focusedPiece?.id && "ring-2 ring-foreground"
-                ) }
-                style={ {
-                  aspectRatio: `${ piece.width } / ${ piece.height }`
-                } }
+                  piece.id === focusedPiece?.id && "ring-2 ring-foreground",
+                )}
+                style={{
+                  aspectRatio: `${piece.width} / ${piece.height}`,
+                }}
               >
-                <Vignette blob={ piece.thumbnail } src={ catalogueThumbnail( target.sketchKey ) } />
+                <Vignette blob={piece.thumbnail} src={catalogueThumbnail(target.sketchKey)} />
               </button>
               {/* Another look of the sketch, for a campaign's Variations post: a candidate waits for a yes. */}
-              <VariationControl entry={ piece } />
+              <VariationControl entry={piece} />
             </div>
-          ) )}
+          ))}
         </div>
       ) : (
-        <p className="m-0 text-xs text-label">{loadingPieces ? "Loading…" : "No piece of it is kept in this browser."}</p>
+        <p className="m-0 text-xs text-label">
+          {loadingPieces ? "Loading…" : "No piece of it is kept in this browser."}
+        </p>
       )}
     </SideSheet>
   );

@@ -10,41 +10,37 @@ export const formValues = {
       photo: "/assets/images/test/DSC02023%20Medium.jpeg",
       point: {
         x: 0.9182064242978011,
-        y: 0.40390829006230894
-      }
+        y: 0.40390829006230894,
+      },
     },
     {
       photo: "/assets/images/test/DSC02644%20Medium.jpeg",
       point: {
         x: 0.6311057817804419,
-        y: 0.42686397666971193
-      }
+        y: 0.42686397666971193,
+      },
     },
     {
       photo: "/assets/images/test/DSC02930%20Medium.jpeg",
       point: {
         x: 0.4961392227346368,
-        y: 0.39759251288904973
-      }
-    }
+        y: 0.39759251288904973,
+      },
+    },
   ],
 
   zoom: {
     count: 1,
     easing: "easeInOutExpo",
     minZoomScale: 1,
-    maxZoomScale: 5
+    maxZoomScale: 5,
   },
 
   circle: {
     draw: true,
-    stroke: [
-      255,
-      255,
-      255
-    ],
+    stroke: [255, 255, 255],
     strokeWeight: 3,
-    radius: 30
+    radius: 30,
   },
 
   imageSettings: {
@@ -52,14 +48,10 @@ export const formValues = {
     scale: 1,
     center: true,
     clip: false,
-    fill: false
+    fill: false,
   },
 
-  backgroundColor: [
-    246,
-    235,
-    225
-  ]
+  backgroundColor: [246, 235, 225],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -74,7 +66,7 @@ export const formConfiguration: Record<string, any> = {
       fields: {
         photo: {
           component: "image",
-          label: "Photo"
+          label: "Photo",
         },
         point: {
           component: "vector2d",
@@ -83,10 +75,10 @@ export const formConfiguration: Record<string, any> = {
           min: 0,
           max: 1,
           step: 0.01,
-          yDown: true
-        }
-      }
-    }
+          yDown: true,
+        },
+      },
+    },
   },
 
   zoom: {
@@ -97,27 +89,27 @@ export const formConfiguration: Record<string, any> = {
         label: "Zooms per photo",
         component: "slider",
         min: 0,
-        max: 10
+        max: 10,
       },
       minZoomScale: {
         label: "Start scale",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       maxZoomScale: {
         label: "End scale",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       easing: {
         component: "easing",
-        label: "Easing"
-      }
-    }
+        label: "Easing",
+      },
+    },
   },
   imageSettings: {
     label: "Image settings",
@@ -128,28 +120,28 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.45,
-        step: 0.005
+        step: 0.005,
       },
       scale: {
         label: "Scale",
         component: "slider",
         min: 0.1,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       center: {
         label: "Center image",
-        component: "checkbox"
+        component: "checkbox",
       },
       clip: {
         label: "Clip",
-        component: "checkbox"
+        component: "checkbox",
       },
       fill: {
         label: "Fill",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
 
   circle: {
@@ -158,31 +150,31 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       draw: {
         label: "Draw circle?",
-        component: "checkbox"
+        component: "checkbox",
       },
       stroke: {
         label: "Stroke",
-        component: "color"
+        component: "color",
       },
       strokeWeight: {
         label: "Stroke weight",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       radius: {
         label: "Radius",
         component: "slider",
         min: 0,
-        max: 100
-      }
-    }
+        max: 100,
+      },
+    },
   },
 
   // Colors
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

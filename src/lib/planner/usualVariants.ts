@@ -10,21 +10,15 @@
  * the plan absorbs (lab 7, Tesler) — and nothing else. Pure.
  */
 
-import type {
-  ExportSize, ExportVariant, ExportVariantPreset
-} from "../export/variants";
-import {
-  LOOP_CAROUSEL_FRAMES, type CarouselFrom
-} from "../postiz/accountRhythm";
-import type {
-  SlotSteer
-} from "../postiz/slotSteer";
+import type { ExportSize, ExportVariant, ExportVariantPreset } from "../export/variants";
+import { LOOP_CAROUSEL_FRAMES, type CarouselFrom } from "../postiz/accountRhythm";
+import type { SlotSteer } from "../postiz/slotSteer";
 
 const PRESET_OF_ASPECT: Record<string, string> = {
   "9:16": "reel",
   "4:5": "post",
   "1:1": "square",
-  "16:9": "landscape"
+  "16:9": "landscape",
 };
 
 export interface WantedVariant {
@@ -44,42 +38,47 @@ export interface WantedVariant {
 export function variantForFormat(
   format: string,
   from: CarouselFrom | undefined,
-  presets: ReadonlyArray<ExportVariantPreset>
+  presets: ReadonlyArray<ExportVariantPreset>,
 ): WantedVariant | null {
-  const match = /^(video|picture|pictures) (\d+:\d+)$/.exec( format );
-  const sized = match ? presets.find( ( p ) => p.key === PRESET_OF_ASPECT[ match[ 2 ] ] ) : undefined;
+  const match = /^(video|picture|pictures) (\d+:\d+)$/.exec(format);
+  const sized = match ? presets.find((p) => p.key === PRESET_OF_ASPECT[match[2]]) : undefined;
 
-  if ( !match || !sized?.size ) {
+  if (!match || !sized?.size) {
     return null;
   }
-  if ( match[ 1 ] === "pictures" ) {
+  if (match[1] === "pictures") {
     return {
       format,
       preset: sized.key,
-      patch: from === "slides" ? {
-        kind: "image",
-        slides: "all",
-        name: `Slides ${ match[ 2 ] }`
-      } : {
-        kind: "frames",
-        frameCount: LOOP_CAROUSEL_FRAMES,
-        name: `Carousel ${ match[ 2 ] }`
-      }
+      patch:
+        from === "slides"
+          ? {
+              kind: "image",
+              slides: "all",
+              name: `Slides ${match[2]}`,
+            }
+          : {
+              kind: "frames",
+              frameCount: LOOP_CAROUSEL_FRAMES,
+              name: `Carousel ${match[2]}`,
+            },
     };
   }
 
-  return match[ 1 ] === "video" ? {
-    format,
-    preset: sized.key,
-    patch: {}
-  } : {
-    format,
-    preset: "still",
-    patch: {
-      size: sized.size as ExportSize,
-      name: `Still ${ match[ 2 ] }`
-    }
-  };
+  return match[1] === "video"
+    ? {
+        format,
+        preset: sized.key,
+        patch: {},
+      }
+    : {
+        format,
+        preset: "still",
+        patch: {
+          size: sized.size as ExportSize,
+          name: `Still ${match[2]}`,
+        },
+      };
 }
 
 /**
@@ -93,23 +92,19 @@ export function wantedVariants(
   accountIds: readonly string[],
   formats: readonly string[],
   presets: ReadonlyArray<ExportVariantPreset>,
-  steer: SlotSteer | null = null
+  steer: SlotSteer | null = null,
 ): WantedVariant[] {
-  const have = new Set( formats );
+  const have = new Set(formats);
   const out: WantedVariant[] = [];
 
-  for ( const id of accountIds ) {
-    const format = steer?.want[ id ] ?? usual[ id ];
-    const from = steer?.from[ id ];
-    const wanted = format && from !== "ask" && !have.has( format ) ? variantForFormat(
-      format,
-      from,
-      presets
-    ) : null;
+  for (const id of accountIds) {
+    const format = steer?.want[id] ?? usual[id];
+    const from = steer?.from[id];
+    const wanted = format && from !== "ask" && !have.has(format) ? variantForFormat(format, from, presets) : null;
 
-    if ( wanted ) {
-      have.add( format );
-      out.push( wanted );
+    if (wanted) {
+      have.add(format);
+      out.push(wanted);
     }
   }
 

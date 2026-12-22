@@ -1,9 +1,5 @@
-import {
-  Page
-} from "playwright";
-import type {
-  ServerCaptureKind
-} from "@/engines/recording/types";
+import { Page } from "playwright";
+import type { ServerCaptureKind } from "@/engines/recording/types";
 
 /**
  * Engine-agnostic headless capture helpers.
@@ -26,29 +22,26 @@ export type CaptureSurfaceInfo = {
 const LEGACY_CANVAS_SELECTOR = "canvas.p5Canvas";
 
 /** Resolve how (and from which element) frames should be grabbed. */
-export async function detectCaptureSurface( page: Page ): Promise<CaptureSurfaceInfo> {
-  return page.evaluate(
-    ( fallbackSelector ) => {
-      const controller = window.__sketchCapture;
+export async function detectCaptureSurface(page: Page): Promise<CaptureSurfaceInfo> {
+  return page.evaluate((fallbackSelector) => {
+    const controller = window.__sketchCapture;
 
-      if ( controller?.surfaceSelector ) {
-        return {
-          kind: controller.captureKind ?? "canvas",
-          selector: controller.surfaceSelector
-        };
-      }
-
+    if (controller?.surfaceSelector) {
       return {
-        kind: "canvas" as const,
-        selector: fallbackSelector
+        kind: controller.captureKind ?? "canvas",
+        selector: controller.surfaceSelector,
       };
-    },
-    LEGACY_CANVAS_SELECTOR
-  );
+    }
+
+    return {
+      kind: "canvas" as const,
+      selector: fallbackSelector,
+    };
+  }, LEGACY_CANVAS_SELECTOR);
 }
 
 /** Put the active engine into deterministic, frame-stepped capture mode. */
-export async function prepareCapture( page: Page ): Promise<void> {
+export async function prepareCapture(page: Page): Promise<void> {
   // Let the interaction layer's vision pipeline warm up before we freeze the
   // timeline: load the video/image source, compile the first inference, emit a
   // first result. Otherwise the recording frame-steps from frame 0 while the
@@ -66,12 +59,12 @@ export async function prepareCapture( page: Page ): Promise<void> {
       undefined,
       {
         timeout: 20000,
-        polling: 100
-      }
+        polling: 100,
+      },
     )
-    .catch( () => {} );
+    .catch(() => {});
 
-  await page.evaluate( () => {
+  await page.evaluate(() => {
     // Sound-producing sketches register an audio bridge; switch it to
     // capture mode so triggers are logged against the deterministic
     // timeline instead of played. The log is rendered offline + muxed
@@ -80,81 +73,63 @@ export async function prepareCapture( page: Page ): Promise<void> {
 
     const controller = window.__sketchCapture;
 
-    if ( controller?.prepare ) {
+    if (controller?.prepare) {
       controller.prepare();
       return;
     }
 
     // Legacy p5 fallback (instance not driven by a controller).
-    if ( typeof window.noLoop === "function" ) {
+    if (typeof window.noLoop === "function") {
       window.noLoop();
     }
 
-    if ( typeof window.enableRecordingMode === "function" ) {
+    if (typeof window.enableRecordingMode === "function") {
       window.enableRecordingMode();
     }
-  } );
+  });
 }
 
 /** Render a single deterministic frame in the page. */
-export async function renderCaptureFrame(
-  page: Page,
-  frameIndex: number
-): Promise<void> {
-  await page.evaluate(
-    async( index ) => {
-      const controller = window.__sketchCapture;
+export async function renderCaptureFrame(page: Page, frameIndex: number): Promise<void> {
+  await page.evaluate(async (index) => {
+    const controller = window.__sketchCapture;
 
-      if ( controller?.renderFrame ) {
-        await controller.renderFrame( index );
-        return;
-      }
+    if (controller?.renderFrame) {
+      await controller.renderFrame(index);
+      return;
+    }
 
-      if ( typeof window.redraw === "function" ) {
-        window.redraw();
-      }
-    },
-    frameIndex
-  );
+    if (typeof window.redraw === "function") {
+      window.redraw();
+    }
+  }, frameIndex);
 }
 
 /** Grab the current frame as a PNG buffer using the right strategy. */
-export async function readCaptureFrame(
-  page: Page,
-  info: CaptureSurfaceInfo
-): Promise<Buffer> {
-  if ( info.kind === "dom" ) {
-    const element = await page.$( info.selector );
+export async function readCaptureFrame(page: Page, info: CaptureSurfaceInfo): Promise<Buffer> {
+  if (info.kind === "dom") {
+    const element = await page.$(info.selector);
 
-    if ( !element ) {
-      throw new Error( `Capture surface "${ info.selector }" not found.` );
+    if (!element) {
+      throw new Error(`Capture surface "${info.selector}" not found.`);
     }
 
-    return element.screenshot( {
-      type: "png"
-    } );
+    return element.screenshot({
+      type: "png",
+    });
   }
 
-  const dataUrl = await page.evaluate(
-    ( selector ) => {
-      const canvas = document.querySelector( selector ) as HTMLCanvasElement | null;
+  const dataUrl = await page.evaluate((selector) => {
+    const canvas = document.querySelector(selector) as HTMLCanvasElement | null;
 
-      if ( !canvas ) {
-        throw new Error( "Canvas element not found" );
-      }
+    if (!canvas) {
+      throw new Error("Canvas element not found");
+    }
 
-      return canvas.toDataURL( "image/png" );
-    },
-    info.selector
-  );
+    return canvas.toDataURL("image/png");
+  }, info.selector);
 
-  const base64Data = dataUrl.replace(
-    /^data:image\/png;base64,/,
-    ""
-  );
+  const base64Data = dataUrl.replace(/^data:image\/png;base64,/, "");
 
-  return Buffer.from(
-    base64Data,
-    "base64"
-  );
+  return Buffer.from(base64Data, "base64");
 }

@@ -1,23 +1,12 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import easing from "@/p5/utils/easing.js";
 import mappers from "@/p5/utils/mappers.js";
 import animation from "@/p5/utils/animation.js";
-import createNoiseFieldRenderer, {
-  computeFieldRange
-} from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_RAINBOW_GLSL
-} from "@/p5/utils/paletteGlsl.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import createNoiseFieldRenderer, { computeFieldRange } from "@/p5/utils/noiseFieldGpu.js";
+import { PALETTE_RAINBOW_GLSL } from "@/p5/utils/paletteGlsl.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GPU port of "noise grid v7 — pulse field".
@@ -40,7 +29,7 @@ const FRAGMENT = `
   uniform float uHueRange;
   uniform float uHueOffset;
 
-  ${ PALETTE_RAINBOW_GLSL }
+  ${PALETTE_RAINBOW_GLSL}
   uniform float uOpacityMax;
   uniform float uOpacityMin;
   uniform float uWeightTop;
@@ -119,26 +108,20 @@ const FRAGMENT = `
   }
 `;
 
-const field = createNoiseFieldRenderer( FRAGMENT );
+const field = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
 
   p.clear();
-  paintBackground( resolveBackground(
-    options.sketch.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: options.sketch.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(options.sketch.backgroundColor, {
+      fallback: [0],
+      palette: options.sketch.colors?.palette,
+    }),
+  );
 
   const t = animation.angle;
 
@@ -163,60 +146,39 @@ sketch.draw( () => {
   const cellWidth = p.width / columns;
   const cellHeight = p.height / rows;
 
-  const bassFor = ( frameT ) => mappers.fn(
-    p.sin( frameT * pulseSpeed ),
-    -1,
-    1,
-    0,
-    1,
-    easing.easeInOutSine
-  );
+  const bassFor = (frameT) => mappers.fn(p.sin(frameT * pulseSpeed), -1, 1, 0, 1, easing.easeInOutSine);
 
-  const bass = bassFor( t );
-  const falloff = p.map(
-    bass,
-    0,
-    1,
-    falloffMin,
-    falloffMax
-  );
-  const weightTop = cellWidth * ( 1 + bass * pulseWeightBoost );
+  const bass = bassFor(t);
+  const falloff = p.map(bass, 0, 1, falloffMin, falloffMax);
+  const weightTop = cellWidth * (1 + bass * pulseWeightBoost);
 
-  const range = computeFieldRange( {
-    key: `v7-${ seed }-${ detailLod }-${ falloffMin }-${ falloffMax }-${ columns }-${ rows }-${ angleCycles }-${ xTimeMult }-${ yTimeMult }-${ zTimeMult }-${ pulseSpeed }-${ p.width }-${ p.height }`,
+  const range = computeFieldRange({
+    key: `v7-${seed}-${detailLod}-${falloffMin}-${falloffMax}-${columns}-${rows}-${angleCycles}-${xTimeMult}-${yTimeMult}-${zTimeMult}-${pulseSpeed}-${p.width}-${p.height}`,
     columns,
     rows,
-    prepareFrame: ( u ) => {
-      const frameBass = bassFor( u * p.TAU );
+    prepareFrame: (u) => {
+      const frameBass = bassFor(u * p.TAU);
 
-      p.noiseSeed( seed );
-      p.noiseDetail(
-        detailLod,
-        p.map(
-          frameBass,
-          0,
-          1,
-          falloffMin,
-          falloffMax
-        )
-      );
+      p.noiseSeed(seed);
+      p.noiseDetail(detailLod, p.map(frameBass, 0, 1, falloffMin, falloffMax));
     },
-    sampleAt: (
-      col, row, u
-    ) => {
+    sampleAt: (col, row, u) => {
       const frameT = u * p.TAU;
 
-      return p.noise(
-        ( col * cellWidth ) / columns + frameT * xTimeMult,
-        ( row * cellHeight ) / rows + frameT * yTimeMult,
-        frameT * zTimeMult
-      ) * ( p.TAU * angleCycles );
-    }
-  } );
+      return (
+        p.noise(
+          (col * cellWidth) / columns + frameT * xTimeMult,
+          (row * cellHeight) / rows + frameT * yTimeMult,
+          frameT * zTimeMult,
+        ) *
+        (p.TAU * angleCycles)
+      );
+    },
+  });
 
-  const palette = shaderPalette( options.sketch.colors );
+  const palette = shaderPalette(options.sketch.colors);
 
-  field.render( {
+  field.render({
     textures: palette.textures,
     seed,
     octaves: detailLod,
@@ -236,7 +198,7 @@ sketch.draw( () => {
       uHueOffset: hueOffset,
       uOpacityMax: opacityMax,
       uOpacityMin: opacityMin,
-      uWeightTop: weightTop
-    }
-  } );
-} );
+      uWeightTop: weightTop,
+    },
+  });
+});

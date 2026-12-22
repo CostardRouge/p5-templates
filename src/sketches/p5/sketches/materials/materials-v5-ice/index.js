@@ -1,13 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // materials-v5-ice
@@ -40,9 +36,9 @@ const MAX_BOUNCES = 6;
 
 const FRAGMENT = `
   // ── The block (already turned: world space, centred on the block) ──
-  uniform vec4  uPlanes[${ MAX_PLANES }];     // xyz = outward normal, w = distance
+  uniform vec4  uPlanes[${MAX_PLANES}];     // xyz = outward normal, w = distance
   uniform float uPlaneCount;
-  uniform vec4  uCracks[${ MAX_CRACKS }];
+  uniform vec4  uCracks[${MAX_CRACKS}];
   uniform float uCrackCount;
   uniform vec3  uCentre;
   uniform vec3  uAxisX;                        // the block's own axes, in world space
@@ -138,7 +134,7 @@ const FRAGMENT = `
     tNear = -1e9;
     facet = vec3(0.0, 1.0, 0.0);
 
-    for (int i = 0; i < ${ MAX_PLANES }; i++) {
+    for (int i = 0; i < ${MAX_PLANES}; i++) {
       if (float(i) >= uPlaneCount) { break; }
 
       vec4 plane = uPlanes[i];
@@ -164,7 +160,7 @@ const FRAGMENT = `
     tFar = 1e9;
     facet = vec3(0.0, 1.0, 0.0);
 
-    for (int i = 0; i < ${ MAX_PLANES }; i++) {
+    for (int i = 0; i < ${MAX_PLANES}; i++) {
       if (float(i) >= uPlaneCount) { break; }
 
       vec4 plane = uPlanes[i];
@@ -184,7 +180,7 @@ const FRAGMENT = `
   float toEdge(vec3 p, vec3 facet) {
     float slack = 1e9;
 
-    for (int i = 0; i < ${ MAX_PLANES }; i++) {
+    for (int i = 0; i < ${MAX_PLANES}; i++) {
       if (float(i) >= uPlaneCount) { break; }
 
       vec4 plane = uPlanes[i];
@@ -229,7 +225,7 @@ const FRAGMENT = `
     float carried = 1.0 - mirror;
     vec3 filtered = vec3(1.0);
 
-    for (int b = 0; b < ${ MAX_BOUNCES }; b++) {
+    for (int b = 0; b < ${MAX_BOUNCES}; b++) {
       if (float(b) >= uBounces) { break; }
 
       float span;
@@ -251,7 +247,7 @@ const FRAGMENT = `
       filtered *= 1.0 - milk;
 
       // Fracture planes: seen edge-on they mirror the studio.
-      for (int k = 0; k < ${ MAX_CRACKS }; k++) {
+      for (int k = 0; k < ${MAX_CRACKS}; k++) {
         if (float(k) >= uCrackCount) { break; }
 
         vec4 crack = uCracks[k];
@@ -363,158 +359,108 @@ const FRAGMENT = `
   }
 `;
 
-const renderer = createNoiseFieldRenderer( FRAGMENT );
+const renderer = createNoiseFieldRenderer(FRAGMENT);
 
-const radians = ( degrees ) => degrees * Math.PI / 180;
+const radians = (degrees) => (degrees * Math.PI) / 180;
 
 // A screen colour as light.
-const linear = ( color ) => [
-  0,
-  1,
-  2
-].map( ( channel ) => Math.pow(
-  ( color?.[ channel ] ?? 0 ) / 255,
-  2.2
-) );
+const linear = (color) => [0, 1, 2].map((channel) => Math.pow((color?.[channel] ?? 0) / 255, 2.2));
 
 // A small seeded generator: the same seed is the same block, every frame.
-function seeded( seed ) {
-  let state = ( Math.round( seed ) + 1 ) * 2654435761 >>> 0;
+function seeded(seed) {
+  let state = ((Math.round(seed) + 1) * 2654435761) >>> 0;
 
   return () => {
-    state = state + 0x6D2B79F5 >>> 0;
+    state = (state + 0x6d2b79f5) >>> 0;
 
-    let t = Math.imul(
-      state ^ state >>> 15,
-      1 | state
-    );
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
 
-    t = t + Math.imul(
-      t ^ t >>> 7,
-      61 | t
-    ) ^ t;
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
 
-    return ( ( t ^ t >>> 14 ) >>> 0 ) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-const normalise = ( v ) => {
-  const length = Math.hypot( ...v ) || 1;
+const normalise = (v) => {
+  const length = Math.hypot(...v) || 1;
 
-  return v.map( ( c ) => c / length );
+  return v.map((c) => c / length);
 };
 
 // The block in its own frame: planes tangent to an ellipsoid, their
 // directions spread by the golden angle and nudged, their distances pulled
 // in unevenly — a chunk, not a gem. Fracture planes pass near the heart.
-function carve(
-  shape, inside
-) {
-  const random = seeded( shape.seed );
-  const count = Math.max(
-    4,
-    Math.min(
-      MAX_PLANES,
-      Math.round( shape.facets )
-    )
-  );
-  const extent = [
-    shape.size,
-    shape.size * shape.elongation,
-    shape.size * shape.depth
-  ];
+function carve(shape, inside) {
+  const random = seeded(shape.seed);
+  const count = Math.max(4, Math.min(MAX_PLANES, Math.round(shape.facets)));
+  const extent = [shape.size, shape.size * shape.elongation, shape.size * shape.depth];
   const planes = [];
 
-  for ( let i = 0; i < count; i++ ) {
-    const y = 1 - 2 * ( i + 0.5 ) / count;
-    const ring = Math.sqrt( Math.max(
-      0,
-      1 - y * y
-    ) );
+  for (let i = 0; i < count; i++) {
+    const y = 1 - (2 * (i + 0.5)) / count;
+    const ring = Math.sqrt(Math.max(0, 1 - y * y));
     const turn = i * 2.399963;
     const jitter = shape.irregularity * 0.9;
-    const normal = normalise( [
-      ring * Math.cos( turn ) + jitter * ( random() - 0.5 ),
-      y + jitter * ( random() - 0.5 ),
-      ring * Math.sin( turn ) + jitter * ( random() - 0.5 )
-    ] );
+    const normal = normalise([
+      ring * Math.cos(turn) + jitter * (random() - 0.5),
+      y + jitter * (random() - 0.5),
+      ring * Math.sin(turn) + jitter * (random() - 0.5),
+    ]);
     // The ellipsoid's support along that direction, then cut closer.
-    const support = Math.hypot(
-      normal[ 0 ] * extent[ 0 ],
-      normal[ 1 ] * extent[ 1 ],
-      normal[ 2 ] * extent[ 2 ]
-    );
+    const support = Math.hypot(normal[0] * extent[0], normal[1] * extent[1], normal[2] * extent[2]);
 
-    planes.push( {
+    planes.push({
       normal,
-      distance: support * ( 1 - shape.irregularity * 0.4 * random() )
-    } );
+      distance: support * (1 - shape.irregularity * 0.4 * random()),
+    });
   }
 
   const cracks = [];
-  const crackCount = Math.max(
-    0,
-    Math.min(
-      MAX_CRACKS,
-      Math.round( inside.crackCount )
-    )
-  );
+  const crackCount = Math.max(0, Math.min(MAX_CRACKS, Math.round(inside.crackCount)));
 
-  for ( let k = 0; k < crackCount; k++ ) {
-    cracks.push( {
-      normal: normalise( [
-        random() - 0.5,
-        ( random() - 0.5 ) * 0.6,
-        random() - 0.5
-      ] ),
-      distance: ( random() - 0.5 ) * 0.5 * shape.size
-    } );
+  for (let k = 0; k < crackCount; k++) {
+    cracks.push({
+      normal: normalise([random() - 0.5, (random() - 0.5) * 0.6, random() - 0.5]),
+      distance: (random() - 0.5) * 0.5 * shape.size,
+    });
   }
 
   return {
     planes,
     cracks,
-    extent
+    extent,
   };
 }
 
 let carved = {
   key: null,
-  block: null
+  block: null,
 };
 
-function blockFor(
-  shape, inside
-) {
-  const key = JSON.stringify( [
+function blockFor(shape, inside) {
+  const key = JSON.stringify([
     shape.seed,
     shape.facets,
     shape.size,
     shape.elongation,
     shape.depth,
     shape.irregularity,
-    inside.crackCount
-  ] );
+    inside.crackCount,
+  ]);
 
-  if ( carved.key !== key ) {
+  if (carved.key !== key) {
     carved = {
       key,
-      block: carve(
-        shape,
-        inside
-      )
+      block: carve(shape, inside),
     };
   }
 
   return carved.block;
 }
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
@@ -522,162 +468,101 @@ sketch.draw( () => {
 
   const shape = {
     ...defaults.shape,
-    ...o.shape
+    ...o.shape,
   };
   const motion = {
     ...defaults.motion,
-    ...o.motion
+    ...o.motion,
   };
   const material = {
     ...defaults.material,
-    ...o.material
+    ...o.material,
   };
   const inside = {
     ...defaults.inside,
-    ...o.inside
+    ...o.inside,
   };
   const light = {
     ...defaults.light,
-    ...o.light
+    ...o.light,
   };
   const backdrop = {
     ...defaults.backdrop,
-    ...o.backdrop
+    ...o.backdrop,
   };
   const camera = {
     ...defaults.camera,
-    ...o.camera
+    ...o.camera,
   };
 
   const angle = animation.angle;
-  const block = blockFor(
-    shape,
-    inside
-  );
+  const block = blockFor(shape, inside);
 
   // The block's turn: a spin about its own long axis, the axis tilted and
   // nodding. Whole turns and whole nods per loop.
-  const spin = Math.round( motion.spinTurns ) * angle + radians( motion.turn );
-  const nods = Math.round( motion.nodCycles );
-  const tilt = radians( motion.tilt ) + radians( motion.nod ) * Math.sin( angle * nods );
-  const lean = radians( motion.lean ) + radians( motion.nod ) * 0.6 * Math.cos( angle * nods );
+  const spin = Math.round(motion.spinTurns) * angle + radians(motion.turn);
+  const nods = Math.round(motion.nodCycles);
+  const tilt = radians(motion.tilt) + radians(motion.nod) * Math.sin(angle * nods);
+  const lean = radians(motion.lean) + radians(motion.nod) * 0.6 * Math.cos(angle * nods);
 
-  const cs = Math.cos( spin );
-  const ss = Math.sin( spin );
-  const ct = Math.cos( tilt );
-  const st = Math.sin( tilt );
-  const cl = Math.cos( lean );
-  const sl = Math.sin( lean );
+  const cs = Math.cos(spin);
+  const ss = Math.sin(spin);
+  const ct = Math.cos(tilt);
+  const st = Math.sin(tilt);
+  const cl = Math.cos(lean);
+  const sl = Math.sin(lean);
 
   // block → world: Rz( lean ) · Rx( tilt ) · Ry( spin ).
-  const toWorld = ( [
-    x,
-    y,
-    z
-  ] ) => {
+  const toWorld = ([x, y, z]) => {
     const x1 = cs * x + ss * z;
     const z1 = -ss * x + cs * z;
     const y2 = ct * y - st * z1;
     const z2 = st * y + ct * z1;
 
-    return [
-      cl * x1 - sl * y2,
-      sl * x1 + cl * y2,
-      z2
-    ];
+    return [cl * x1 - sl * y2, sl * x1 + cl * y2, z2];
   };
 
-  const planes = new Float32Array( MAX_PLANES * 4 );
+  const planes = new Float32Array(MAX_PLANES * 4);
 
-  block.planes.forEach( (
-    plane, i
-  ) => {
-    planes.set(
-      [
-        ...toWorld( plane.normal ),
-        plane.distance
-      ],
-      i * 4
-    );
-  } );
+  block.planes.forEach((plane, i) => {
+    planes.set([...toWorld(plane.normal), plane.distance], i * 4);
+  });
 
-  const cracks = new Float32Array( MAX_CRACKS * 4 );
+  const cracks = new Float32Array(MAX_CRACKS * 4);
 
-  block.cracks.forEach( (
-    crack, k
-  ) => {
-    cracks.set(
-      [
-        ...toWorld( crack.normal ),
-        crack.distance
-      ],
-      k * 4
-    );
-  } );
+  block.cracks.forEach((crack, k) => {
+    cracks.set([...toWorld(crack.normal), crack.distance], k * 4);
+  });
 
-  const direction = (
-    azimuth, elevation
-  ) => {
-    const a = radians( azimuth );
-    const e = radians( elevation );
+  const direction = (azimuth, elevation) => {
+    const a = radians(azimuth);
+    const e = radians(elevation);
 
-    return [
-      Math.sin( a ) * Math.cos( e ),
-      Math.sin( e ),
-      Math.cos( a ) * Math.cos( e )
-    ];
+    return [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
   };
 
-  renderer.render( {
+  renderer.render({
     columns: 1,
     rows: 1,
     resolutionScale: camera.renderScale,
     uniforms: {
       uPlanes: {
-        vec4v: planes
+        vec4v: planes,
       },
       uPlaneCount: block.planes.length,
       uCracks: {
-        vec4v: cracks
+        vec4v: cracks,
       },
       uCrackCount: block.cracks.length,
-      uCentre: [
-        0,
-        motion.bob * Math.sin( angle * Math.max(
-          1,
-          nods
-        ) + 0.7 ),
-        0
-      ],
-      uAxisX: toWorld( [
-        1,
-        0,
-        0
-      ] ),
-      uAxisY: toWorld( [
-        0,
-        1,
-        0
-      ] ),
-      uAxisZ: toWorld( [
-        0,
-        0,
-        1
-      ] ),
+      uCentre: [0, motion.bob * Math.sin(angle * Math.max(1, nods) + 0.7), 0],
+      uAxisX: toWorld([1, 0, 0]),
+      uAxisY: toWorld([0, 1, 0]),
+      uAxisZ: toWorld([0, 0, 1]),
       uExtent: block.extent,
-      uIor: Math.max(
-        material.index,
-        1.001
-      ),
+      uIor: Math.max(material.index, 1.001),
       uDispersion: material.dispersion,
-      uBounces: Math.max(
-        1,
-        Math.min(
-          MAX_BOUNCES,
-          Math.round( material.bounces )
-        )
-      ),
-      uTint: linear( material.tint ),
+      uBounces: Math.max(1, Math.min(MAX_BOUNCES, Math.round(material.bounces))),
+      uTint: linear(material.tint),
       uAbsorption: material.absorption,
       uWaviness: material.waviness,
       uWaveScale: material.waveScale,
@@ -688,36 +573,21 @@ sketch.draw( () => {
       uCloudScale: inside.cloudScale,
       uCrackLight: inside.cracks,
       uCrackScale: inside.crackScale,
-      uBackTop: linear( backdrop.top ),
-      uBackBottom: linear( backdrop.bottom ),
+      uBackTop: linear(backdrop.top),
+      uBackBottom: linear(backdrop.bottom),
       uBackGlow: backdrop.glow,
-      uKeyDir: direction(
-        light.keyAzimuth,
-        light.keyElevation
-      ),
-      uKeyColor: linear( light.keyColor ),
+      uKeyDir: direction(light.keyAzimuth, light.keyElevation),
+      uKeyColor: linear(light.keyColor),
       uKeyPower: light.keyPower,
-      uKeySize: radians( Math.max(
-        light.keySize,
-        1
-      ) ),
-      uRimDir: direction(
-        light.rimAzimuth,
-        light.rimElevation
-      ),
-      uRimColor: linear( light.rimColor ),
+      uKeySize: radians(Math.max(light.keySize, 1)),
+      uRimDir: direction(light.rimAzimuth, light.rimElevation),
+      uRimColor: linear(light.rimColor),
       uRimPower: light.rimPower,
       uBand: light.band,
       uExposure: light.exposure,
       uCamDist: camera.distance,
-      uFocal: 0.5 / Math.tan( radians( camera.fieldOfView ) / 2 ),
-      uSamples: Math.max(
-        1,
-        Math.min(
-          4,
-          Math.round( camera.antialiasing )
-        )
-      )
-    }
-  } );
-} );
+      uFocal: 0.5 / Math.tan(radians(camera.fieldOfView) / 2),
+      uSamples: Math.max(1, Math.min(4, Math.round(camera.antialiasing))),
+    },
+  });
+});

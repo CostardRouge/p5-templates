@@ -1,7 +1,4 @@
-import {
-  hash01,
-  valueNoise3
-} from "./_lattice.js";
+import { hash01, valueNoise3 } from "./_lattice.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The wave the sculpt category animates with, shared by every sketch in it.
@@ -35,25 +32,13 @@ export const WAVE_MODES = [
   "diagonal",
   "noise",
   "random",
-  "cursor"
+  "cursor",
 ];
 
-export const WAVE_EFFECTS = [
-  "grow-swell",
-  "grow",
-  "swell",
-  "reveal",
-  "none"
-];
+export const WAVE_EFFECTS = ["grow-swell", "grow", "swell", "reveal", "none"];
 
-function clamp01( value ) {
-  return Math.min(
-    1,
-    Math.max(
-      0,
-      value
-    )
-  );
+function clamp01(value) {
+  return Math.min(1, Math.max(0, value));
 }
 
 /**
@@ -71,116 +56,69 @@ function clamp01( value ) {
  *   at the centre, so an export with no pointer still has a source
  * @returns {number} rank in [0, 1]
  */
-export function rankAt(
-  pt, mode, {
-    id = 0,
-    seed = 0,
-    jitter = 0,
-    frequency = 1.5,
-    cursor = null
-  } = {}
-) {
+export function rankAt(pt, mode, { id = 0, seed = 0, jitter = 0, frequency = 1.5, cursor = null } = {}) {
   let rank;
 
-  switch ( mode ) {
+  switch (mode) {
     case "radial-in":
-      rank = 1 - Math.min(
-        1,
-        Math.hypot(
-          pt.x,
-          pt.y,
-          pt.z
-        )
-      );
+      rank = 1 - Math.min(1, Math.hypot(pt.x, pt.y, pt.z));
       break;
     case "left-right":
-      rank = ( pt.x + 1 ) / 2;
+      rank = (pt.x + 1) / 2;
       break;
     case "right-left":
-      rank = ( 1 - pt.x ) / 2;
+      rank = (1 - pt.x) / 2;
       break;
     case "top-down":
-      rank = ( 1 - pt.y ) / 2;
+      rank = (1 - pt.y) / 2;
       break;
     case "bottom-up":
-      rank = ( pt.y + 1 ) / 2;
+      rank = (pt.y + 1) / 2;
       break;
     case "front-back":
-      rank = ( pt.z + 1 ) / 2;
+      rank = (pt.z + 1) / 2;
       break;
     case "back-front":
-      rank = ( 1 - pt.z ) / 2;
+      rank = (1 - pt.z) / 2;
       break;
     case "diagonal":
-      rank = ( ( pt.x + 1 ) / 2 + ( pt.y + 1 ) / 2 ) / 2;
+      rank = ((pt.x + 1) / 2 + (pt.y + 1) / 2) / 2;
       break;
     case "noise":
-      rank = valueNoise3(
-        pt.x * frequency + 5.1,
-        pt.y * frequency + 9.7,
-        pt.z * frequency + 3.3,
-        seed
-      );
+      rank = valueNoise3(pt.x * frequency + 5.1, pt.y * frequency + 9.7, pt.z * frequency + 3.3, seed);
       break;
     case "random":
-      rank = hash01(
-        seed,
-        id,
-        23
-      );
+      rank = hash01(seed, id, 23);
       break;
     case "cursor": {
       const c = cursor ?? {
         x: 0,
         y: 0,
-        z: 0
+        z: 0,
       };
 
-      rank = Math.min(
-        1,
-        Math.hypot(
-          pt.x - c.x,
-          pt.y - c.y,
-          pt.z - c.z
-        ) / 2
-      );
+      rank = Math.min(1, Math.hypot(pt.x - c.x, pt.y - c.y, pt.z - c.z) / 2);
       break;
     }
     default:
-      rank = Math.min(
-        1,
-        Math.hypot(
-          pt.x,
-          pt.y,
-          pt.z
-        )
-      );
+      rank = Math.min(1, Math.hypot(pt.x, pt.y, pt.z));
   }
 
-  if ( jitter > 0 ) {
-    rank += ( hash01(
-      seed,
-      id,
-      29
-    ) - 0.5 ) * jitter * 1.6;
+  if (jitter > 0) {
+    rank += (hash01(seed, id, 29) - 0.5) * jitter * 1.6;
   }
 
-  return clamp01( rank );
+  return clamp01(rank);
 }
 
 /**
  * The link's own phase in its cycle for a loop phase, a wave count and a rank.
  * Positive modulo, so it is continuous across the loop wrap.
  */
-export function wavePhase(
-  loop, waves, rank, spread
-) {
-  const beat = loop * Math.max(
-    1,
-    Math.round( waves )
-  ) - rank * spread;
+export function wavePhase(loop, waves, rank, spread) {
+  const beat = loop * Math.max(1, Math.round(waves)) - rank * spread;
 
-  return ( ( beat % 1 ) + 1 ) % 1;
+  return ((beat % 1) + 1) % 1;
 }
 
 /**
@@ -189,32 +127,14 @@ export function wavePhase(
  * the sum would exceed the cycle. Anything past `active` is the dark part of
  * the cycle, where the link is absent.
  */
-export function envelopeTimings( {
-  rise,
-  hold
-} ) {
-  const r = Math.min(
-    0.5,
-    Math.max(
-      0.02,
-      rise
-    )
-  );
-  const h = Math.min(
-    Math.max(
-      0,
-      hold
-    ),
-    Math.max(
-      0,
-      1 - 2 * r
-    )
-  );
+export function envelopeTimings({ rise, hold }) {
+  const r = Math.min(0.5, Math.max(0.02, rise));
+  const h = Math.min(Math.max(0, hold), Math.max(0, 1 - 2 * r));
 
   return {
     rise: r,
     hold: h,
-    active: 2 * r + h
+    active: 2 * r + h,
   };
 }
 
@@ -223,22 +143,16 @@ export function envelopeTimings( {
  * link (0 → 1), `tail` how far the withdraw has followed it, `bump` a sine
  * crest over the active part of the cycle (0 outside it).
  */
-export function envelopeAt(
-  phase, timings, ease = ( x ) => x
-) {
-  const {
-    rise,
-    hold,
-    active
-  } = timings;
-  const head = ease( clamp01( phase / rise ) );
-  const tail = ease( clamp01( ( phase - rise - hold ) / rise ) );
-  const bump = phase < active ? Math.sin( Math.PI * phase / active ) : 0;
+export function envelopeAt(phase, timings, ease = (x) => x) {
+  const { rise, hold, active } = timings;
+  const head = ease(clamp01(phase / rise));
+  const tail = ease(clamp01((phase - rise - hold) / rise));
+  const bump = phase < active ? Math.sin((Math.PI * phase) / active) : 0;
 
   return {
     head,
     tail,
-    bump
+    bump,
   };
 }
 
@@ -247,48 +161,39 @@ export function envelopeAt(
  * link contributes nothing this frame; `head`/`tail` bound the drawn part
  * (fractions from the source end); `radius` scales the tube.
  */
-export function linkStateAt(
-  effect, envelope, swell
-) {
-  const {
-    head,
-    tail,
-    bump
-  } = envelope;
+export function linkStateAt(effect, envelope, swell) {
+  const { head, tail, bump } = envelope;
 
-  switch ( effect ) {
+  switch (effect) {
     case "none":
       return {
         present: true,
         head: 1,
         tail: 0,
-        radius: 1
+        radius: 1,
       };
     case "grow":
       return {
         present: head - tail > 0.002,
         head,
         tail,
-        radius: 1
+        radius: 1,
       };
     case "swell":
       return {
         present: true,
         head: 1,
         tail: 0,
-        radius: 1 + swell * bump
+        radius: 1 + swell * bump,
       };
     case "reveal": {
-      const radius = Math.min(
-        head,
-        1 - tail
-      );
+      const radius = Math.min(head, 1 - tail);
 
       return {
         present: radius > 0.01,
         head: 1,
         tail: 0,
-        radius
+        radius,
       };
     }
     default:
@@ -296,7 +201,7 @@ export function linkStateAt(
         present: head - tail > 0.002,
         head,
         tail,
-        radius: 1 + swell * bump
+        radius: 1 + swell * bump,
       };
   }
 }

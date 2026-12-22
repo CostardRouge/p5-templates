@@ -1,25 +1,13 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 
 import mappers from "@/p5/utils/mappers.js";
 import animation from "@/p5/utils/animation.js";
 
-import createPeaksFieldRenderer, {
-  easingId
-} from "@/p5/utils/peaksFieldGpu.js";
-import {
-  PALETTE_RAINBOW_GLSL
-} from "@/p5/utils/paletteGlsl.js";
-import {
-  HOUSE_PALETTE_IDS,
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import createPeaksFieldRenderer, { easingId } from "@/p5/utils/peaksFieldGpu.js";
+import { PALETTE_RAINBOW_GLSL } from "@/p5/utils/paletteGlsl.js";
+import { HOUSE_PALETTE_IDS, shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // peaks-sphere — shaders.
@@ -88,7 +76,7 @@ const POINT_BODY = `
   uniform int   uHueIndexEaseId;
   uniform float uHueOffset;
 
-  ${ PALETTE_RAINBOW_GLSL }
+  ${PALETTE_RAINBOW_GLSL}
 
   void computePoint(
     float col, float row, float layer,
@@ -181,29 +169,23 @@ const POINT_BODY = `
   }
 `;
 
-const peaks = createPeaksFieldRenderer( {
-  pointBody: POINT_BODY
-} );
+const peaks = createPeaksFieldRenderer({
+  pointBody: POINT_BODY,
+});
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   // ── Sphere shape ──────────────────────────────────────────────────────────
   const radiusX = o.sphere?.radiusX ?? 200;
@@ -229,38 +211,14 @@ sketch.draw( () => {
 
   // ── Rotation (same wobble as the CPU original) ──────────────────────────────
   const rotationEnabled = o.rotation?.enabled ?? true;
-  const angleMax = o.rotation?.angleMax ?? ( p.PI / 16 );
+  const angleMax = o.rotation?.angleMax ?? p.PI / 16;
   const xMultiplier = o.rotation?.xMultiplier ?? 1;
   const yMultiplier = o.rotation?.yMultiplier ?? 2;
   const zMultiplier = o.rotation?.zMultiplier ?? 0;
 
-  const rX = rotationEnabled
-    ? mappers.fn(
-      p.sin( animation.angle * xMultiplier ),
-      -1,
-      1,
-      -angleMax,
-      angleMax
-    )
-    : 0;
-  const rY = rotationEnabled
-    ? mappers.fn(
-      p.cos( animation.angle * yMultiplier ),
-      -1,
-      1,
-      -angleMax,
-      angleMax
-    )
-    : 0;
-  const rZ = rotationEnabled
-    ? mappers.fn(
-      p.sin( animation.angle * zMultiplier ),
-      -1,
-      1,
-      -angleMax,
-      angleMax
-    )
-    : 0;
+  const rX = rotationEnabled ? mappers.fn(p.sin(animation.angle * xMultiplier), -1, 1, -angleMax, angleMax) : 0;
+  const rY = rotationEnabled ? mappers.fn(p.cos(animation.angle * yMultiplier), -1, 1, -angleMax, angleMax) : 0;
+  const rZ = rotationEnabled ? mappers.fn(p.sin(animation.angle * zMultiplier), -1, 1, -angleMax, angleMax) : 0;
 
   // ── Noise ─────────────────────────────────────────────────────────────────
   const seed = o.noise?.seed ?? 42;
@@ -284,49 +242,42 @@ sketch.draw( () => {
   const lodEnabled = o.lod?.enabled ?? true;
   const lodMinLayers = o.lod?.minLayers ?? 3;
 
-  peaks.render( {
+  peaks.render({
     rotation: {
       x: rX,
       y: rY,
-      z: rZ
+      z: rZ,
     },
     grid: {
       meridians,
       parallels,
-      layers
+      layers,
     },
     seed,
     octaves: detail,
     falloff,
-    palette: shaderPalette(
-      o.colors,
-      {
-        own: HOUSE_PALETTE_IDS
-      }
-    ),
+    palette: shaderPalette(o.colors, {
+      own: HOUSE_PALETTE_IDS,
+    }),
     uniforms: {
       uMeridians: meridians,
       uParallels: parallels,
       uMaxLayers: layers,
-      uRadius: [
-        radiusX,
-        radiusY,
-        radiusZ
-      ],
+      uRadius: [radiusX, radiusY, radiusZ],
 
       uSpikeLenMin: spikeLengthMin,
       uSpikeLenMax: spikeLengthMax,
-      uDepthEaseId: easingId( o.peaks?.depthEasing ?? "easeOutQuad" ),
+      uDepthEaseId: easingId(o.peaks?.depthEasing ?? "easeOutQuad"),
 
       uStrokeMin: strokeWeightMin,
       uStrokeMax: strokeWeightMax,
-      uStrokeEaseId: easingId( o.peaks?.point?.strokeWeightEasing ?? "easeOutCirc" ),
+      uStrokeEaseId: easingId(o.peaks?.point?.strokeWeightEasing ?? "easeOutCirc"),
 
       uSurfNoiseScale: surfaceNoiseScale,
       uSurfOffset: surfaceOffset,
       uSurfTime: surfaceTime,
       uSurfContrast: surfaceContrast,
-      uSurfContrastEaseId: easingId( o.surface?.contrastEasing ?? "easeInQuad" ),
+      uSurfContrastEaseId: easingId(o.surface?.contrastEasing ?? "easeInQuad"),
 
       uLodEnabled: lodEnabled ? 1 : 0,
       uLodMinLayers: lodMinLayers,
@@ -342,14 +293,14 @@ sketch.draw( () => {
 
       uOpacityMax: opacityMax,
       uOpacityMin: opacityMin,
-      uOpacityEaseId: easingId( o.colors?.opacityEasing ?? "easeInCirc" ),
+      uOpacityEaseId: easingId(o.colors?.opacityEasing ?? "easeInCirc"),
       uProgMult: progressionMultiplier,
       uLayerProgMult: layerProgressionMultiplier,
 
       uHueIndexMult: hueIndexMultiplier,
       uHueSurfaceMix: hueSurfaceMixing,
-      uHueIndexEaseId: easingId( o.colors?.hueIndexEasing ?? "easeOutSine" ),
-      uHueOffset: hueOffset
-    }
-  } );
-} );
+      uHueIndexEaseId: easingId(o.colors?.hueIndexEasing ?? "easeOutSine"),
+      uHueOffset: hueOffset,
+    },
+  });
+});

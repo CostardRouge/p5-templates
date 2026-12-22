@@ -3,16 +3,14 @@
 // so it is unit-testable WITHOUT importing the heavy interaction handler module
 // (index.js → MediaPipe). channels.js imports these.
 
-import {
-  MIDI_CC_PREFIX, MIDI_CC_LAST_ID, MIDI_NOTE_PREFIX
-} from "./sources.js";
+import { MIDI_CC_PREFIX, MIDI_CC_LAST_ID, MIDI_NOTE_PREFIX } from "./sources.js";
 
-export function clamp01( v ) {
-  if ( v < 0 ) {
+export function clamp01(v) {
+  if (v < 0) {
     return 0;
   }
 
-  if ( v > 1 ) {
+  if (v > 1) {
     return 1;
   }
 
@@ -31,39 +29,37 @@ export function clamp01( v ) {
  * @param {number} height
  * @returns {Record<string, { type: "vector2d", x: number, y: number }>}
  */
-export function buildChannelsFromDebug(
-  tagged, width, height
-) {
+export function buildChannelsFromDebug(tagged, width, height) {
   const channels = {};
 
-  if ( !Array.isArray( tagged ) ) {
+  if (!Array.isArray(tagged)) {
     return channels;
   }
 
   const safe = width > 0 && height > 0;
 
-  for ( const item of tagged ) {
-    if ( !item || !item.source || channels[ item.source ] ) {
+  for (const item of tagged) {
+    if (!item || !item.source || channels[item.source]) {
       continue; // first vector per source wins
     }
 
     const v = item.vector;
 
-    if ( !v ) {
+    if (!v) {
       continue;
     }
 
-    channels[ item.source ] = safe
+    channels[item.source] = safe
       ? {
-        type: "vector2d",
-        x: clamp01( v.x / width ),
-        y: clamp01( v.y / height )
-      }
+          type: "vector2d",
+          x: clamp01(v.x / width),
+          y: clamp01(v.y / height),
+        }
       : {
-        type: "vector2d",
-        x: 0.5,
-        y: 0.5
-      };
+          type: "vector2d",
+          x: 0.5,
+          y: 0.5,
+        };
   }
 
   return channels;
@@ -91,34 +87,28 @@ export function buildChannelsFromDebug(
  * @param {number} [lastControl] - the most recently moved CC number (-1 = none)
  * @returns {Record<string, { type: "scalar", value: number }>}
  */
-export function midiControlChannels(
-  controls, lastControl
-) {
+export function midiControlChannels(controls, lastControl) {
   const channels = {};
 
-  if ( !controls || typeof controls.forEach !== "function" ) {
+  if (!controls || typeof controls.forEach !== "function") {
     return channels;
   }
 
-  controls.forEach( (
-    value, cc
-  ) => {
-    if ( typeof value === "number" ) {
-      channels[ `${ MIDI_CC_PREFIX }${ cc }` ] = {
+  controls.forEach((value, cc) => {
+    if (typeof value === "number") {
+      channels[`${MIDI_CC_PREFIX}${cc}`] = {
         type: "scalar",
-        value: clamp01( value / 127 )
+        value: clamp01(value / 127),
       };
     }
-  } );
+  });
 
-  const lastValue = typeof controls.get === "function"
-    ? controls.get( lastControl )
-    : undefined;
+  const lastValue = typeof controls.get === "function" ? controls.get(lastControl) : undefined;
 
-  if ( typeof lastValue === "number" ) {
-    channels[ MIDI_CC_LAST_ID ] = {
+  if (typeof lastValue === "number") {
+    channels[MIDI_CC_LAST_ID] = {
       type: "scalar",
-      value: clamp01( lastValue / 127 )
+      value: clamp01(lastValue / 127),
     };
   }
 
@@ -138,23 +128,21 @@ export function midiControlChannels(
  * @param {Map<number, number> | null | undefined} levels
  * @returns {Record<string, { type: "scalar", value: number }>}
  */
-export function midiNoteChannels( levels ) {
+export function midiNoteChannels(levels) {
   const channels = {};
 
-  if ( !levels || typeof levels.forEach !== "function" ) {
+  if (!levels || typeof levels.forEach !== "function") {
     return channels;
   }
 
-  levels.forEach( (
-    level, note
-  ) => {
-    if ( typeof level === "number" ) {
-      channels[ `${ MIDI_NOTE_PREFIX }${ note }` ] = {
+  levels.forEach((level, note) => {
+    if (typeof level === "number") {
+      channels[`${MIDI_NOTE_PREFIX}${note}`] = {
         type: "scalar",
-        value: clamp01( level / 127 )
+        value: clamp01(level / 127),
       };
     }
-  } );
+  });
 
   return channels;
 }

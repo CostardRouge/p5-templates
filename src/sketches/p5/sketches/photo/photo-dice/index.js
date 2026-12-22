@@ -4,82 +4,51 @@ import sketch from "@/p5/utils/sketch.js";
 import mappers from "@/p5/utils/mappers.js";
 import animation from "@/p5/utils/animation.js";
 import imageUtils from "@/p5/utils/imageUtils.js";
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { getP5 } from "@/p5/utils/sketch.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-const canvases = sketch.state( () => ( {} ) );
+const canvases = sketch.state(() => ({}));
 
-sketch.setup( () => {
+sketch.setup(() => {
   const p = getP5();
 
-  canvases.dice = p.createGraphics(
-    p.width,
-    p.height,
-    p.WEBGL
-  );
+  canvases.dice = p.createGraphics(p.width, p.height, p.WEBGL);
 
-  paintBackground( resolveBackground( options.sketch.backgroundColor ) );
-} );
+  paintBackground(resolveBackground(options.sketch.backgroundColor));
+});
 
-function dice(
-  size = p.width, render
-) {
+function dice(size = p.width, render) {
   const p = getP5();
 
   const rotations = [
     canvases.dice.createVector(), // face
-    canvases.dice.createVector(
-      0,
-      p.HALF_PI
-    ), // right
-    canvases.dice.createVector( p.HALF_PI ), // up
-    canvases.dice.createVector(
-      0,
-      -p.HALF_PI
-    ), // left
-    canvases.dice.createVector(
-      0,
-      p.PI
-    ), // back
-    canvases.dice.createVector( -p.HALF_PI ) // bottom
+    canvases.dice.createVector(0, p.HALF_PI), // right
+    canvases.dice.createVector(p.HALF_PI), // up
+    canvases.dice.createVector(0, -p.HALF_PI), // left
+    canvases.dice.createVector(0, p.PI), // back
+    canvases.dice.createVector(-p.HALF_PI), // bottom
   ];
 
-  for ( let i = 0; i < rotations.length; i++ ) {
-    const {
-      x: rX, y: rY, z: rZ
-    } = rotations[ i ];
+  for (let i = 0; i < rotations.length; i++) {
+    const { x: rX, y: rY, z: rZ } = rotations[i];
 
     canvases.dice.push();
-    canvases.dice.rotateX( rX );
-    canvases.dice.rotateY( rY );
-    canvases.dice.rotateZ( rZ );
-    canvases.dice.translate(
-      0,
-      0,
-      size / 2
-    );
+    canvases.dice.rotateX(rX);
+    canvases.dice.rotateY(rY);
+    canvases.dice.rotateZ(rZ);
+    canvases.dice.translate(0, 0, size / 2);
 
-    render(
-      i,
-      size
-    );
+    render(i, size);
 
     canvases.dice.pop();
   }
 }
 
-sketch.draw( (
-  time, center, favoriteColor
-) => {
+sketch.draw((time, center, favoriteColor) => {
   const p = getP5();
 
   p.clear();
-  paintBackground( resolveBackground( options.sketch.backgroundColor ) );
+  paintBackground(resolveBackground(options.sketch.backgroundColor));
 
   // Images from UI or cache
   const images = imageUtils.getImages();
@@ -88,99 +57,69 @@ sketch.draw( (
 
   // Motion controls
   const rotateSpeed = options.sketch?.rotateSpeed ?? 1;
-  const easeFn = easing?.[ options.sketch?.easing ] || easing.easeInOutExpo;
+  const easeFn = easing?.[options.sketch?.easing] || easing.easeInOutExpo;
 
   // Calculate current rotation target (6 faces in cycle)
   const {
-    x: rX, y: rY, z: rZ
-  } = animation.ease( {
+    x: rX,
+    y: rY,
+    z: rZ,
+  } = animation.ease({
     values: [
       canvases.dice.createVector(), // face
-      canvases.dice.createVector(
-        0,
-        -p.HALF_PI
-      ), // right
-      canvases.dice.createVector( -p.HALF_PI ), // up
-      canvases.dice.createVector(
-        0,
-        p.HALF_PI
-      ), // left
-      canvases.dice.createVector(
-        0,
-        p.PI
-      ), // back
-      canvases.dice.createVector( p.HALF_PI ) // bottom
+      canvases.dice.createVector(0, -p.HALF_PI), // right
+      canvases.dice.createVector(-p.HALF_PI), // up
+      canvases.dice.createVector(0, p.HALF_PI), // left
+      canvases.dice.createVector(0, p.PI), // back
+      canvases.dice.createVector(p.HALF_PI), // bottom
     ],
     currentTime: animation.progression * 6 * rotateSpeed,
     lerpFn: mappers.lerpVector,
-    easingFn: easeFn
-  } );
+    easingFn: easeFn,
+  });
 
   // Prepare p.WEBGL canvas
   canvases.dice.push();
-  paintBackground(
-    resolveBackground( options.sketch.backgroundColor ),
-    canvases.dice
-  );
+  paintBackground(resolveBackground(options.sketch.backgroundColor), canvases.dice);
 
-  canvases.dice.rotateX( rX );
-  canvases.dice.rotateY( rY );
-  canvases.dice.rotateZ( rZ );
+  canvases.dice.rotateX(rX);
+  canvases.dice.rotateY(rY);
+  canvases.dice.rotateZ(rZ);
 
   const diceSizeFactor = options.sketch?.diceSizeFactor ?? 1.5;
   const faceScale = options.sketch?.faceScale ?? 0.65;
 
-  dice(
-    p.width / diceSizeFactor,
-    (
-      index, size
-    ) => {
+  dice(p.width / diceSizeFactor, (index, size) => {
     // pick image for this face
-      let imgObj = null;
+    let imgObj = null;
 
-      if ( images.length > 0 ) {
-        const i = repeatImages ? index % images.length : index;
+    if (images.length > 0) {
+      const i = repeatImages ? index % images.length : index;
 
-        imgObj = images[ i ];
-      }
-
-      if ( imgObj?.img ) {
-        imageUtils.marginImage( {
-          position: p.createVector(
-            0,
-            0
-          ),
-          img: imgObj.img,
-          scale: faceScale,
-          center: true,
-          graphics: canvases.dice
-        } );
-      } else {
-      // fallback: draw a simple face label if no image
-        canvases.dice.push();
-        canvases.dice.noFill();
-        canvases.dice.stroke(
-          0,
-          50
-        );
-        canvases.dice.rectMode( p.CENTER );
-        canvases.dice.rect(
-          0,
-          0,
-          size * 0.9,
-          size * 0.9
-        );
-        canvases.dice.pop();
-      }
+      imgObj = images[i];
     }
-  );
+
+    if (imgObj?.img) {
+      imageUtils.marginImage({
+        position: p.createVector(0, 0),
+        img: imgObj.img,
+        scale: faceScale,
+        center: true,
+        graphics: canvases.dice,
+      });
+    } else {
+      // fallback: draw a simple face label if no image
+      canvases.dice.push();
+      canvases.dice.noFill();
+      canvases.dice.stroke(0, 50);
+      canvases.dice.rectMode(p.CENTER);
+      canvases.dice.rect(0, 0, size * 0.9, size * 0.9);
+      canvases.dice.pop();
+    }
+  });
 
   canvases.dice.pop();
 
   // Compose to main canvas
-  p.image(
-    canvases.dice,
-    0,
-    0
-  );
-} );
+  p.image(canvases.dice, 0, 0);
+});

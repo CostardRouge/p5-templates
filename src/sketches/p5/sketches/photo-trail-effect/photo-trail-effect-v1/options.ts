@@ -6,31 +6,30 @@ import getTestImagePaths from "@/utils/getTestImagePaths";
 
 const testImagePaths = await getTestImagePaths();
 
-type TrailPoint = {x: number;
-  y: number };
+type TrailPoint = { x: number; y: number };
 
 // One trail: `band` is the sampled cross-section (its length is the ribbon
 // width, so it can cover just the body of a bird), `guides` are the
 // spline-mode control points steering the ribbon toward the canvas edge,
 // `flip` picks which side of the band the ribbon leaves from (angles mode)
 // and `phase` (0..1) offsets the wave so trails don't oscillate in sync.
-type TrailItem = {band: {a: TrailPoint;
-  b: TrailPoint };
-guides: {a: TrailPoint;
-  b: TrailPoint };
-flip: boolean;
-phase: number };
+type TrailItem = {
+  band: { a: TrailPoint; b: TrailPoint };
+  guides: { a: TrailPoint; b: TrailPoint };
+  flip: boolean;
+  phase: number;
+};
 
 export const formValues = {
   photo: {
     // A repo-shipped test photo so the sketch renders out of the box (no
     // S3/MinIO dependency); pick any image from the asset picker.
-    image: testImagePaths[ 0 ] ?? "/assets/images/test/DSC02023%20Medium.jpeg",
+    image: testImagePaths[0] ?? "/assets/images/test/DSC02023%20Medium.jpeg",
     margin: 0.1,
     scale: 1.1,
     center: true,
     clip: false,
-    fill: false
+    fill: false,
   },
   segmentation: {
     // Normalized (0-1) focus points fed to the interactive segmenter — one
@@ -39,23 +38,19 @@ export const formValues = {
     points: [
       {
         x: 0.4720334741274328,
-        y: 0.2927933578609266
-      }
+        y: 0.2927933578609266,
+      },
     ],
     inverse: true,
     edgeSoftness: 0.25,
-    edgeExpand: 0
+    edgeExpand: 0,
   },
   background: {
     // transparent · original · color · blur · dim
     mode: "original",
-    color: [
-      246,
-      235,
-      225
-    ],
+    color: [246, 235, 225],
     blur: 12,
-    dim: 0.45
+    dim: 0.45,
   },
   trails: {
     // Number of trails. Growing appends freshly generated bands, shrinking
@@ -68,27 +63,27 @@ export const formValues = {
         band: {
           a: {
             x: 0.52,
-            y: 0.2
+            y: 0.2,
           },
           b: {
             x: 0.6255905214890259,
-            y: 0.30463631511733497
-          }
+            y: 0.30463631511733497,
+          },
         },
         guides: {
           a: {
             x: 0.68,
-            y: 0.3
+            y: 0.3,
           },
           b: {
             x: 0.9,
-            y: 0.52
-          }
+            y: 0.52,
+          },
         },
         flip: false,
-        phase: 0
-      }
-    ] as TrailItem[]
+        phase: 0,
+      },
+    ] as TrailItem[],
   },
   direction: {
     // angles → launch angle + bend, no control points; spline → the two
@@ -105,7 +100,7 @@ export const formValues = {
     // Also grow the ribbon the other way, mirrored through the band.
     bidirectional: true,
     // Chaikin iterations for the spline mode.
-    iterations: 4
+    iterations: 4,
   },
   wave: {
     // Sideways sine offset, as a fraction of the smaller canvas dimension.
@@ -116,7 +111,7 @@ export const formValues = {
     warp: 1,
     // Whole wave cycles per animation loop — 0 keeps the trails still,
     // integers keep the exported video seamless.
-    speed: 0
+    speed: 0,
   },
   ribbon: {
     // Colour samples across the band — low values read as bold stripes.
@@ -129,47 +124,34 @@ export const formValues = {
     widthEnd: 1,
     widthEasing: "easeInOutSine",
     // Length of one ribbon slice in pixels — smaller is smoother, slower.
-    sliceStep: 4
+    sliceStep: 4,
   },
   subject: {
     scale: 1,
     shadow: {
       enabled: true,
       blur: 28,
-      color: [
-        0,
-        0,
-        0,
-        90
-      ],
+      color: [0, 0, 0, 90],
       offsetX: 0,
-      offsetY: 18
-    }
+      offsetY: 18,
+    },
   },
   handles: {
     // Master switch for the on-canvas drag handles (band ends + guides).
     // Turn off for the final render / export.
     show: true,
     radius: 44,
-    size: 16
+    size: 16,
   },
   marker: {
     // Focus markers double as the unpick control (click the circle with
     // the minus to remove that zone), so they show by default.
     show: true,
-    color: [
-      255,
-      255,
-      255
-    ],
+    color: [255, 255, 255],
     radius: 61,
-    weight: 3
+    weight: 3,
   },
-  backgroundColor: [
-    246,
-    235,
-    225
-  ]
+  backgroundColor: [246, 235, 225],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -180,35 +162,35 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       image: {
         component: "image",
-        label: "Image"
+        label: "Image",
       },
       margin: {
         label: "Image margin",
         component: "slider",
         min: 0,
         max: 0.45,
-        step: 0.005
+        step: 0.005,
       },
       scale: {
         label: "Scale",
         component: "slider",
         min: 0.1,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       center: {
         label: "Center",
-        component: "checkbox"
+        component: "checkbox",
       },
       clip: {
         label: "Clip",
-        component: "checkbox"
+        component: "checkbox",
       },
       fill: {
         label: "Fill",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   segmentation: {
     label: "Segmentation",
@@ -224,28 +206,28 @@ export const formConfiguration: Record<string, any> = {
           min: 0,
           max: 1,
           step: 0.01,
-          yDown: true
-        }
+          yDown: true,
+        },
       },
       inverse: {
         label: "Inverse mask",
-        component: "checkbox"
+        component: "checkbox",
       },
       edgeSoftness: {
         label: "Edge softness",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       edgeExpand: {
         label: "Edge expand",
         component: "slider",
         min: -1,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   background: {
     label: "Background",
@@ -257,45 +239,45 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "transparent",
-            label: "Transparent"
+            label: "Transparent",
           },
           {
             value: "original",
-            label: "Original photo"
+            label: "Original photo",
           },
           {
             value: "color",
-            label: "Solid color"
+            label: "Solid color",
           },
           {
             value: "blur",
-            label: "Blurred photo"
+            label: "Blurred photo",
           },
           {
             value: "dim",
-            label: "Dimmed photo"
-          }
-        ]
+            label: "Dimmed photo",
+          },
+        ],
       },
       color: {
         label: "Color",
-        component: "color"
+        component: "color",
       },
       blur: {
         label: "Blur amount",
         component: "slider",
         min: 0,
         max: 40,
-        step: 1
+        step: 1,
       },
       dim: {
         label: "Dim amount",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   trails: {
     label: "Trails",
@@ -307,7 +289,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       items: {
         label: "Trail handles (normalized 0..1)",
@@ -327,7 +309,7 @@ export const formConfiguration: Record<string, any> = {
                   min: 0,
                   max: 1,
                   step: 0.001,
-                  yDown: true
+                  yDown: true,
                 },
                 b: {
                   label: "End",
@@ -335,9 +317,9 @@ export const formConfiguration: Record<string, any> = {
                   min: 0,
                   max: 1,
                   step: 0.001,
-                  yDown: true
-                }
-              }
+                  yDown: true,
+                },
+              },
             },
             guides: {
               label: "Direction guides (spline mode)",
@@ -349,7 +331,7 @@ export const formConfiguration: Record<string, any> = {
                   min: 0,
                   max: 1,
                   step: 0.001,
-                  yDown: true
+                  yDown: true,
                 },
                 b: {
                   label: "Guide 2",
@@ -357,25 +339,25 @@ export const formConfiguration: Record<string, any> = {
                   min: 0,
                   max: 1,
                   step: 0.001,
-                  yDown: true
-                }
-              }
+                  yDown: true,
+                },
+              },
             },
             flip: {
               label: "Flip side (angles mode)",
-              component: "checkbox"
+              component: "checkbox",
             },
             phase: {
               label: "Wave phase offset",
               component: "slider",
               min: 0,
               max: 1,
-              step: 0.01
-            }
-          }
-        }
-      }
-    }
+              step: 0.01,
+            },
+          },
+        },
+      },
+    },
   },
   direction: {
     label: "Direction",
@@ -388,51 +370,51 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "angles",
-            label: "Angles (launch + bend)"
+            label: "Angles (launch + bend)",
           },
           {
             value: "spline",
-            label: "Spline (drag the guides)"
-          }
-        ]
+            label: "Spline (drag the guides)",
+          },
+        ],
       },
       startAngle: {
         label: "Start angle (°, from the band perpendicular)",
         component: "slider",
         min: -90,
         max: 90,
-        step: 1
+        step: 1,
       },
       bend: {
         label: "End angle / bend (°)",
         component: "slider",
         min: -360,
         max: 360,
-        step: 1
+        step: 1,
       },
       easing: {
         label: "Bend easing",
-        component: "easing"
+        component: "easing",
       },
       length: {
         label: "Length (× canvas diagonal)",
         component: "slider",
         min: 0.1,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       bidirectional: {
         label: "Grow both ways",
-        component: "checkbox"
+        component: "checkbox",
       },
       iterations: {
         label: "Spline smoothing (Chaikin iterations)",
         component: "slider",
         min: 0,
         max: 6,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   wave: {
     label: "Wave",
@@ -443,30 +425,30 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.4,
-        step: 0.005
+        step: 0.005,
       },
       twists: {
         label: "Twists (oscillations)",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.25
+        step: 0.25,
       },
       warp: {
         label: "Warp (twist distribution)",
         component: "slider",
         min: 0.3,
         max: 3,
-        step: 0.05
+        step: 0.05,
       },
       speed: {
         label: "Animation (cycles per loop)",
         component: "slider",
         min: 0,
         max: 6,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   ribbon: {
     label: "Ribbon",
@@ -477,45 +459,45 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 4,
         max: 512,
-        step: 1
+        step: 1,
       },
       smoothing: {
         label: "Smooth stripes",
-        component: "checkbox"
+        component: "checkbox",
       },
       opacity: {
         label: "Opacity",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       widthStart: {
         label: "Width × at the band",
         component: "slider",
         min: 0.1,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       widthEnd: {
         label: "Width × at the end",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       widthEasing: {
         label: "Taper easing",
-        component: "easing"
+        component: "easing",
       },
       sliceStep: {
         label: "Slice length (px)",
         component: "slider",
         min: 2,
         max: 16,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   subject: {
     label: "Subject",
@@ -526,7 +508,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.5,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       shadow: {
         label: "Drop shadow",
@@ -534,36 +516,36 @@ export const formConfiguration: Record<string, any> = {
         fields: {
           enabled: {
             label: "Enabled",
-            component: "checkbox"
+            component: "checkbox",
           },
           blur: {
             label: "Blur",
             component: "slider",
             min: 0,
             max: 80,
-            step: 1
+            step: 1,
           },
           color: {
             label: "Color",
-            component: "color"
+            component: "color",
           },
           offsetX: {
             label: "Offset X",
             component: "slider",
             min: -80,
             max: 80,
-            step: 1
+            step: 1,
           },
           offsetY: {
             label: "Offset Y",
             component: "slider",
             min: -80,
             max: 80,
-            step: 1
-          }
-        }
-      }
-    }
+            step: 1,
+          },
+        },
+      },
+    },
   },
   handles: {
     label: "Drag handles",
@@ -571,23 +553,23 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show handles",
-        component: "checkbox"
+        component: "checkbox",
       },
       radius: {
         label: "Pick-up radius (px)",
         component: "slider",
         min: 10,
         max: 120,
-        step: 1
+        step: 1,
       },
       size: {
         label: "Handle size (px)",
         component: "slider",
         min: 6,
         max: 40,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   marker: {
     label: "Focus markers",
@@ -595,30 +577,30 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show markers (click one to unpick its zone)",
-        component: "checkbox"
+        component: "checkbox",
       },
       color: {
         label: "Color",
-        component: "color"
+        component: "color",
       },
       radius: {
         label: "Radius",
         component: "slider",
         min: 0,
         max: 100,
-        step: 1
+        step: 1,
       },
       weight: {
         label: "Stroke weight",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Canvas color"
-  }
+    label: "Canvas color",
+  },
 };

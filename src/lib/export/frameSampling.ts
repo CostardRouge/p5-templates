@@ -1,6 +1,4 @@
-import type {
-  ExportFrameCount
-} from "./variants";
+import type { ExportFrameCount } from "./variants";
 
 /**
  * The concrete, ordered frame indices a still-sequence export grabs.
@@ -10,31 +8,22 @@ import type {
  * clamped to the frames actually available, so a short loop cannot emit the
  * same still twice.
  */
-export function resolveFrameIndices(
-  count: ExportFrameCount, totalFrames: number
-): number[] {
-  if ( count === "all" ) {
+export function resolveFrameIndices(count: ExportFrameCount, totalFrames: number): number[] {
+  if (count === "all") {
     return Array.from(
       {
-        length: totalFrames
+        length: totalFrames,
       },
-      (
-        _unused, index
-      ) => index
+      (_unused, index) => index,
     );
   }
 
-  const sampleCount = Math.min(
-    count,
-    totalFrames
-  );
+  const sampleCount = Math.min(count, totalFrames);
 
   return Array.from(
     {
-      length: sampleCount
+      length: sampleCount,
     },
-    (
-      _unused, index
-    ) => Math.floor( ( index * totalFrames ) / sampleCount )
+    (_unused, index) => Math.floor((index * totalFrames) / sampleCount),
   );
 }

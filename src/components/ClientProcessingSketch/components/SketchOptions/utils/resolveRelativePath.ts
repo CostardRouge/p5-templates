@@ -8,21 +8,16 @@
  * sibling, `"../../background"` climbs two levels first. Returns null when the
  * path climbs past the root.
  */
-export function resolveRelativePath(
-  fieldName: string, relative: string
-): string | null {
-  const segments = fieldName.split( "." ).slice(
-    0,
-    -1
-  );
+export function resolveRelativePath(fieldName: string, relative: string): string | null {
+  const segments = fieldName.split(".").slice(0, -1);
 
-  for ( const part of relative.split( "/" ) ) {
-    if ( part === "" || part === "." ) {
+  for (const part of relative.split("/")) {
+    if (part === "" || part === ".") {
       continue;
     }
 
-    if ( part === ".." ) {
-      if ( segments.length === 0 ) {
+    if (part === "..") {
+      if (segments.length === 0) {
         return null;
       }
 
@@ -30,10 +25,10 @@ export function resolveRelativePath(
       continue;
     }
 
-    segments.push( part );
+    segments.push(part);
   }
 
-  return segments.length > 0 ? segments.join( "." ) : null;
+  return segments.length > 0 ? segments.join(".") : null;
 }
 
 export type InactiveUnless = {
@@ -50,12 +45,10 @@ export type InactiveUnless = {
  * value its deciding field holds. An absent value (a sketch saved before the
  * deciding field existed) never switches anything off.
  */
-export function isFieldInactive(
-  rule: InactiveUnless | undefined, decidingValue: unknown
-): boolean {
-  if ( !rule || decidingValue === undefined || decidingValue === null ) {
+export function isFieldInactive(rule: InactiveUnless | undefined, decidingValue: unknown): boolean {
+  if (!rule || decidingValue === undefined || decidingValue === null) {
     return false;
   }
 
-  return String( decidingValue ) !== String( rule.equals );
+  return String(decidingValue) !== String(rule.equals);
 }

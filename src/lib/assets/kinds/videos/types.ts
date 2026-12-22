@@ -47,7 +47,7 @@ export const defaultVideoParams: VideoParams = {
   scale: 0.5,
   posX: 0,
   posY: 0,
-  fit: "contain"
+  fit: "contain",
 };
 
 /**
@@ -56,22 +56,14 @@ export const defaultVideoParams: VideoParams = {
  * Returned phase is then multiplied by `videoDuration` to get a
  * `currentTime` value.
  */
-export function computeVideoPhase(
-  p: number, params: VideoParams
-): number {
+export function computeVideoPhase(p: number, params: VideoParams): number {
   const raw = p * params.repeat * params.speed + params.offset;
 
-  switch ( params.loopMode ) {
+  switch (params.loopMode) {
     case "clamp":
-      return Math.min(
-        1,
-        Math.max(
-          0,
-          raw
-        )
-      );
+      return Math.min(1, Math.max(0, raw));
     case "ping-pong": {
-      const mod = ( ( raw % 2 ) + 2 ) % 2;
+      const mod = ((raw % 2) + 2) % 2;
 
       return mod <= 1 ? mod : 2 - mod;
     }
@@ -106,14 +98,16 @@ export type Rect = {
 export function computeVideoLayout(
   params: Partial<VideoParams> | undefined,
   box: Rect,
-  natural: { width: number;
-    height: number }
+  natural: { width: number; height: number },
 ): Rect {
   const {
-    scale: rawScale, posX, posY, fit
+    scale: rawScale,
+    posX,
+    posY,
+    fit,
   } = {
     ...defaultVideoParams,
-    ...( params ?? {} )
+    ...(params ?? {}),
   };
   const scale = rawScale > 0 ? rawScale : 1;
 
@@ -123,15 +117,14 @@ export function computeVideoLayout(
 
   const hasNatural = natural.width > 0 && natural.height > 0;
 
-  if ( hasNatural && fit !== "stretch" ) {
+  if (hasNatural && fit !== "stretch") {
     const boxRatio = box.width / box.height;
     const videoRatio = natural.width / natural.height;
     // `contain` matches the more constraining axis (fit inside); `cover`
     // matches the less constraining one (fill, possibly overflowing).
-    const fitWidth =
-      fit === "cover" ? videoRatio < boxRatio : videoRatio > boxRatio;
+    const fitWidth = fit === "cover" ? videoRatio < boxRatio : videoRatio > boxRatio;
 
-    if ( fitWidth ) {
+    if (fitWidth) {
       baseWidth = box.width;
       baseHeight = box.width / videoRatio;
     } else {
@@ -147,7 +140,7 @@ export function computeVideoLayout(
     width,
     height,
     // Centered in the box, then offset by a fraction of the box size.
-    x: box.x + ( box.width - width ) / 2 + posX * box.width,
-    y: box.y + ( box.height - height ) / 2 + posY * box.height
+    x: box.x + (box.width - width) / 2 + posX * box.width,
+    y: box.y + (box.height - height) / 2 + posY * box.height,
   };
 }

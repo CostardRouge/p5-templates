@@ -10,204 +10,150 @@
  * progress 0 equals its value at progress 1 (for whole-number frequencies), so
  * the wave loops seamlessly and stays deterministic under frame scrubbing.
  */
-import {
-  useTimeline,
-  toCssColor,
-  resolveImages,
-  imageAt,
-  imageFilterCss,
-  boxShadowCss,
-  sineEase
-} from "@/gsap/utils";
+import { useTimeline, toCssColor, resolveImages, imageAt, imageFilterCss, boxShadowCss, sineEase } from "@/gsap/utils";
 
-export default function GridWave( {
-  options
-} ) {
+export default function GridWave({ options }) {
   const sketch = options?.sketch ?? {};
 
-  const rows = Math.max(
-    1,
-    Math.round( sketch.grid?.rows ?? 4 )
-  );
-  const columns = Math.max(
-    1,
-    Math.round( sketch.grid?.columns ?? 4 )
-  );
+  const rows = Math.max(1, Math.round(sketch.grid?.rows ?? 4));
+  const columns = Math.max(1, Math.round(sketch.grid?.columns ?? 4));
   const margin = sketch.margin ?? 64;
   const gap = sketch.gap ?? 16;
   const radius = sketch.cornerRadius ?? 16;
   const fit = sketch.imageFit ?? "cover";
-  const background = toCssColor(
-    sketch.backgroundColor,
-    "#0a0a0c"
-  );
-  const filter = imageFilterCss( sketch.imageEffect );
-  const shadow = boxShadowCss( sketch.shadow );
+  const background = toCssColor(sketch.backgroundColor, "#0a0a0c");
+  const filter = imageFilterCss(sketch.imageEffect);
+  const shadow = boxShadowCss(sketch.shadow);
 
   const amplitude = sketch.amplitude ?? 0.08;
   const depth = sketch.depth ?? 80;
-  const shadeMax = Math.max(
-    0,
-    Math.min(
-      0.8,
-      sketch.shade ?? 0.35
-    )
-  );
-  const cycles = Math.max(
-    1,
-    Math.round( sketch.cycles ?? 1 )
-  );
+  const shadeMax = Math.max(0, Math.min(0.8, sketch.shade ?? 0.35));
+  const cycles = Math.max(1, Math.round(sketch.cycles ?? 1));
   const freqRow = sketch.freqRow ?? 0.5;
   const freqCol = sketch.freqCol ?? 0.5;
   const perspective = sketch.perspective ?? 1400;
 
-  const urls = resolveImages( options );
+  const urls = resolveImages(options);
   const cellCount = rows * columns;
   const cells = Array.from(
     {
-      length: cellCount
+      length: cellCount,
     },
-    (
-      _, index
-    ) => imageAt(
-      urls,
-      index
-    )
+    (_, index) => imageAt(urls, index),
   );
 
   useTimeline(
-    ( {
-      tl, gsap, options: opts
-    } ) => {
+    ({ tl, gsap, options: opts }) => {
       const duration = opts?.animation?.duration ?? 12;
-      const cellEls = gsap.utils.toArray( ".gw-cell" );
-      const shadeEls = gsap.utils.toArray( ".gw-shade" );
+      const cellEls = gsap.utils.toArray(".gw-cell");
+      const shadeEls = gsap.utils.toArray(".gw-shade");
 
-      cellEls.forEach( (
-        el, index
-      ) => {
-        const row = Math.floor( index / columns );
+      cellEls.forEach((el, index) => {
+        const row = Math.floor(index / columns);
         const col = index % columns;
         const phase = row * freqRow + col * freqCol;
-        const ease = sineEase(
-          cycles,
-          phase
-        );
+        const ease = sineEase(cycles, phase);
 
         tl.fromTo(
           el,
           {
             scale: 1 - amplitude,
-            z: -depth
+            z: -depth,
           },
           {
             scale: 1 + amplitude,
             z: depth,
             duration,
             ease,
-            immediateRender: true
+            immediateRender: true,
           },
-          0
+          0,
         );
 
-        if ( shadeEls[ index ] ) {
+        if (shadeEls[index]) {
           tl.fromTo(
-            shadeEls[ index ],
+            shadeEls[index],
             {
-              opacity: shadeMax
+              opacity: shadeMax,
             },
             {
               opacity: 0,
               duration,
               ease,
-              immediateRender: true
+              immediateRender: true,
             },
-            0
+            0,
           );
         }
-      } );
+      });
     },
-    [
-      rows,
-      columns,
-      amplitude,
-      depth,
-      shadeMax,
-      cycles,
-      freqRow,
-      freqCol,
-      perspective
-    ]
+    [rows, columns, amplitude, depth, shadeMax, cycles, freqRow, freqCol, perspective],
   );
 
   return (
     <div
       className="gw-stage"
-      style={ {
+      style={{
         position: "relative",
         width: "100%",
         height: "100%",
         background,
         boxSizing: "border-box",
         padding: margin,
-        overflow: "hidden"
-      } }
+        overflow: "hidden",
+      }}
     >
       <div
         className="gw-grid"
-        style={ {
+        style={{
           width: "100%",
           height: "100%",
           display: "grid",
-          gridTemplateColumns: `repeat(${ columns }, 1fr)`,
-          gridTemplateRows: `repeat(${ rows }, 1fr)`,
+          gridTemplateColumns: `repeat(${columns}, 1fr)`,
+          gridTemplateRows: `repeat(${rows}, 1fr)`,
           gap,
-          perspective: `${ perspective }px`
-        } }
+          perspective: `${perspective}px`,
+        }}
       >
-        { cells.map( (
-          url, index
-        ) => (
+        {cells.map((url, index) => (
           <div
-            key={ index }
+            key={index}
             className="gw-cell"
-            style={ {
+            style={{
               position: "relative",
               overflow: "hidden",
               borderRadius: radius,
               boxShadow: shadow,
               background: "#15151a",
-              willChange: "transform"
-            } }
+              willChange: "transform",
+            }}
           >
-            { url
-              ? (
-                <img
-                  src={ url }
-                  alt=""
-                  style={ {
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    objectFit: fit,
-                    filter
-                  } }
-                />
-              )
-              : null }
+            {url ? (
+              <img
+                src={url}
+                alt=""
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: fit,
+                  filter,
+                }}
+              />
+            ) : null}
             <div
               className="gw-shade"
-              style={ {
+              style={{
                 position: "absolute",
                 inset: 0,
                 background: "#000",
                 opacity: 0,
-                pointerEvents: "none"
-              } }
+                pointerEvents: "none",
+              }}
             />
           </div>
-        ) ) }
+        ))}
       </div>
     </div>
   );

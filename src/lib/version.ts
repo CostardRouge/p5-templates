@@ -6,8 +6,6 @@
  * `CHANGELOG.md` says what each version brought; `release.yml` tags it on
  * `main` (CLAUDE.md rule 5).
  */
-import {
-  version
-} from "../../package.json";
+import { version } from "../../package.json";
 
 export const APP_VERSION: string = version;

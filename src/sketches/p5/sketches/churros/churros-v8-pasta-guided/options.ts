@@ -1,4 +1,3 @@
-
 export const formValues = {
   shape: {
     quality: 400,
@@ -8,25 +7,20 @@ export const formValues = {
     horizontalSwingFreq: 1.5,
     horizontalSwingSpeed: 2,
     verticalMargin: 150,
-    lineAngleMax: Math.PI
+    lineAngleMax: Math.PI,
   },
   guides: {
     enabled: true,
     showStart: true,
     showEnd: true,
     weight: 4,
-    color: [
-      128,
-      128,
-      255,
-      255
-    ]
+    color: [128, 128, 255, 255],
   },
   lines: {
     maxCount: 3,
     changeOverTime: true,
     length: 75,
-    weight: 80
+    weight: 80,
   },
   opacity: {
     pingPong: false,
@@ -34,24 +28,19 @@ export const formValues = {
     speed: 3,
     groupCount: 3,
     startFactor: 3,
-    endFactor: 1
+    endFactor: 1,
   },
   rotation: {
     count: 1,
     speed: 2,
     waveAmplitude: 1.5,
-    waveMultiplier: 2
+    waveMultiplier: 2,
   },
   colors: {
     hueSpeed: 2,
-    hueAngleMultiplier: 7
+    hueAngleMultiplier: 7,
   },
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ]
+  backgroundColor: [0, 0, 0, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -64,58 +53,58 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 1600,
-        step: 1
+        step: 1,
       },
       angleBoundMin: {
         label: "Angle bound min",
         component: "slider",
         min: 0.05,
         max: 3.14,
-        step: 0.01
+        step: 0.01,
       },
       angleBoundMax: {
         label: "Angle bound max",
         component: "slider",
         min: 0.5,
         max: 6.28,
-        step: 0.01
+        step: 0.01,
       },
       horizontalSwing: {
         label: "Horizontal swing",
         component: "slider",
         min: 0,
         max: 600,
-        step: 1
+        step: 1,
       },
       horizontalSwingFreq: {
         label: "Horizontal swing freq",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.1
+        step: 0.1,
       },
       horizontalSwingSpeed: {
         label: "Horizontal swing speed",
         component: "slider",
         min: 0,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       verticalMargin: {
         label: "Vertical margin",
         component: "slider",
         min: 0,
         max: 400,
-        step: 1
+        step: 1,
       },
       lineAngleMax: {
         label: "Line angle max",
         component: "slider",
         min: 0.1,
         max: 6.28,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   guides: {
     component: "nested-object",
@@ -123,28 +112,28 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Enabled?",
-        component: "checkbox"
+        component: "checkbox",
       },
       showStart: {
         label: "Show at start",
-        component: "checkbox"
+        component: "checkbox",
       },
       showEnd: {
         label: "Show at end",
-        component: "checkbox"
+        component: "checkbox",
       },
       weight: {
         label: "Guide weight",
         component: "slider",
         min: 1,
         max: 20,
-        step: 1
+        step: 1,
       },
       color: {
         label: "Guide color",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   lines: {
     component: "nested-object",
@@ -155,27 +144,27 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       changeOverTime: {
         label: "Change lines count over time",
-        component: "checkbox"
+        component: "checkbox",
       },
       length: {
         label: "Lines length",
         component: "slider",
         min: 1,
         max: 400,
-        step: 1
+        step: 1,
       },
       weight: {
         label: "Lines weight",
         component: "slider",
         min: 1,
         max: 300,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   opacity: {
     component: "nested-object",
@@ -183,44 +172,44 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       pingPong: {
         label: "Ping-pong opacity",
-        component: "checkbox"
+        component: "checkbox",
       },
       pingPongMax: {
         label: "Ping-pong max",
         component: "slider",
         min: 1,
         max: 100,
-        step: 1
+        step: 1,
       },
       speed: {
         label: "Opacity speed",
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       groupCount: {
         label: "Opacity group count",
         component: "slider",
         min: 1,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       startFactor: {
         label: "Start factor",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       endFactor: {
         label: "End factor",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   rotation: {
     component: "nested-object",
@@ -231,30 +220,30 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       speed: {
         label: "Rotation speed",
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       waveAmplitude: {
         label: "Wave amplitude",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       waveMultiplier: {
         label: "Wave multiplier",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -265,19 +254,19 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       hueAngleMultiplier: {
         label: "Hue angle multiplier",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

@@ -1,29 +1,17 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
-import createNoiseFieldRenderer, {
-  easingId
-} from "@/p5/utils/noiseFieldGpu.js";
+import createNoiseFieldRenderer, { easingId } from "@/p5/utils/noiseFieldGpu.js";
 import {
   BRAID_UNIFORMS_GLSL,
   PALETTE_IRIDESCENT_GLSL,
   braidShadingGlsl,
   lightDirFrom,
-  focalFromFov
+  focalFromFov,
 } from "@/p5/utils/braidShader.js";
-import {
-  getLetterField,
-  SEG_STRIDE
-} from "../_letterField.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { getLetterField, SEG_STRIDE } from "../_letterField.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // flip v3 — tube cascade.
@@ -81,17 +69,17 @@ const MAX_STEPS = 128; // higher than v1: the wall clamp shortens every step
 const MAX_SEG = MAX_FACES * SEG_STRIDE;
 
 const FRAGMENT = `
-  ${ BRAID_UNIFORMS_GLSL }
+  ${BRAID_UNIFORMS_GLSL}
 
   uniform vec3  uCamPos;
   uniform vec3  uCamFwd;
   uniform vec3  uCamRight;
   uniform vec3  uCamUp;
 
-  // ── The glyph bank: one face per cell, ${ SEG_STRIDE } capsules each ──
+  // ── The glyph bank: one face per cell, ${SEG_STRIDE} capsules each ──
   uniform int   uFaceCount;
-  uniform vec4  uSeg[${ MAX_SEG }];        // (ax, ay, bx, by), normalised
-  uniform int   uFaceSegCount[${ MAX_FACES }];
+  uniform vec4  uSeg[${MAX_SEG}];        // (ax, ay, bx, by), normalised
+  uniform int   uFaceSegCount[${MAX_FACES}];
   uniform float uFaceRad;                  // shared bounding radius, so every
                                            // glyph is drawn at one size
 
@@ -129,7 +117,7 @@ const FRAGMENT = `
   uniform int   uContentMode;              // 0 chorus, 1 spell, 2 scatter
   uniform float uContentOffset;
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   float smin(float a, float b, float k) {
     float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -250,7 +238,7 @@ const FRAGMENT = `
       return;
     }
 
-    for (int d = 0; d < ${ MAX_DEPTH }; d++) {
+    for (int d = 0; d < ${MAX_DEPTH}; d++) {
       vec2 c = (lo + hi) * 0.5;
       float idx;
       float turn;
@@ -286,17 +274,17 @@ const FRAGMENT = `
     float best = 1e9;
     float kn = max(uSmoothK, 1e-4);
 
-    for (int F = 0; F < ${ MAX_FACES }; F++) {
+    for (int F = 0; F < ${MAX_FACES}; F++) {
       if (F >= uFaceCount) { break; }
       if (abs(float(F) - faceIndex) > 0.5) { continue; }
 
       int cnt = uFaceSegCount[F];
       float d2 = 1e9;
 
-      for (int s = 0; s < ${ SEG_STRIDE }; s++) {
+      for (int s = 0; s < ${SEG_STRIDE}; s++) {
         if (s >= cnt) { break; }
 
-        vec4 seg = uSeg[F * ${ SEG_STRIDE } + s];
+        vec4 seg = uSeg[F * ${SEG_STRIDE} + s];
 
         d2 = smin(d2, segDist2D(q, seg.xy, seg.zw), kn);
       }
@@ -432,10 +420,10 @@ const FRAGMENT = `
     return rank * 4.0 + faceIndex;
   }
 
-  ${ braidShadingGlsl( {
+  ${braidShadingGlsl({
     maxSteps: MAX_STEPS,
-    surfEps: 0.0012
-  } ) }
+    surfEps: 0.0012,
+  })}
 
   void main() {
     vec2 frag = vec2(vUv.x * uResolution.x, vUv.y * uResolution.y);
@@ -447,60 +435,32 @@ const FRAGMENT = `
   }
 `;
 
-const boardRenderer = createNoiseFieldRenderer( FRAGMENT );
+const boardRenderer = createNoiseFieldRenderer(FRAGMENT);
 
-const ORDERS = [
-  "all",
-  "columns",
-  "rows",
-  "diagonal",
-  "radial",
-  "noise",
-  "random"
-];
-const AXES = [
-  "follow",
-  "y",
-  "x",
-  "checker",
-  "random"
-];
-const CONTENT = [
-  "chorus",
-  "spell",
-  "scatter"
-];
+const ORDERS = ["all", "columns", "rows", "diagonal", "radial", "noise", "random"];
+const AXES = ["follow", "y", "x", "checker", "random"];
+const CONTENT = ["chorus", "spell", "scatter"];
 
 // Per-instance scratch: the bank packed for the shader. Module-level typed
 // arrays would be one set shared by the page and every "sketch" layer.
-const state = sketch.state( () => ( {
-  seg: new Float32Array( MAX_SEG * 4 ),
-  segCount: new Int32Array( MAX_FACES )
-} ) );
+const state = sketch.state(() => ({
+  seg: new Float32Array(MAX_SEG * 4),
+  segCount: new Int32Array(MAX_FACES),
+}));
 
-function indexIn(
-  list, value, fallback
-) {
-  const at = list.indexOf( value );
+function indexIn(list, value, fallback) {
+  const at = list.indexOf(value);
 
   return at < 0 ? fallback : at;
 }
 
-function gcd(
-  a, b
-) {
-  return b === 0 ? a : gcd(
-    b,
-    a % b
-  );
+function gcd(a, b) {
+  return b === 0 ? a : gcd(b, a % b);
 }
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const textCfg = o.text ?? {};
@@ -516,44 +476,38 @@ sketch.draw( () => {
   const rendering = o.rendering ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   // ── The bank: one glyph per face ──────────────────────────────────────────
-  const glyphs = ( textCfg.glyphs ?? "abcd" )
+  const glyphs = (textCfg.glyphs ?? "abcd")
     .toString()
-    .split( "" )
-    .filter( ( char ) => char.trim().length > 0 )
-    .slice(
-      0,
-      MAX_FACES
-    );
+    .split("")
+    .filter((char) => char.trim().length > 0)
+    .slice(0, MAX_FACES);
 
-  if ( !glyphs.length ) {
+  if (!glyphs.length) {
     return;
   }
 
-  const fields = glyphs.map( ( char ) => getLetterField( {
-    text: char,
-    fontName: textCfg.font ?? "martian",
-    sampleFactor: textCfg.detail ?? 0.6,
-    simplifyThreshold: textCfg.simplify ?? 0,
-    contourBreak: 0.2,
-    spacing: textCfg.spacing ?? 0.06
-  } ) );
+  const fields = glyphs.map((char) =>
+    getLetterField({
+      text: char,
+      fontName: textCfg.font ?? "martian",
+      sampleFactor: textCfg.detail ?? 0.6,
+      simplifyThreshold: textCfg.simplify ?? 0,
+      contourBreak: 0.2,
+      spacing: textCfg.spacing ?? 0.06,
+    }),
+  );
 
   // Font still loading, or a character with no outline — wait rather than show
   // a board with holes in it.
-  if ( fields.some( ( field ) => !field ) ) {
+  if (fields.some((field) => !field)) {
     return;
   }
 
@@ -562,143 +516,78 @@ sketch.draw( () => {
 
   let faceRadius = 0;
 
-  for ( let f = 0; f < fields.length; f++ ) {
-    const field = fields[ f ];
-    const count = field.segCount[ 0 ];
+  for (let f = 0; f < fields.length; f++) {
+    const field = fields[f];
+    const count = field.segCount[0];
 
     // Every face is the field's first (and only) letter, already centred on
     // its own bounding box by the builder.
-    seg.set(
-      field.seg.subarray(
-        0,
-        count * 4
-      ),
-      f * SEG_STRIDE * 4
-    );
-    segCount[ f ] = count;
-    faceRadius = Math.max(
-      faceRadius,
-      field.radius[ 0 ]
-    );
+    seg.set(field.seg.subarray(0, count * 4), f * SEG_STRIDE * 4);
+    segCount[f] = count;
+    faceRadius = Math.max(faceRadius, field.radius[0]);
   }
 
-  for ( let f = fields.length; f < MAX_FACES; f++ ) {
-    segCount[ f ] = 0;
+  for (let f = fields.length; f < MAX_FACES; f++) {
+    segCount[f] = 0;
   }
 
   const faceCount = fields.length;
 
   // ── The clock ─────────────────────────────────────────────────────────────
   const t = animation.angle;
-  const loopProgress = ( ( t / p.TAU ) % 1 + 1 ) % 1;
-  const progress = ( wave.headMode ?? "clock" ) === "manual"
-    ? Math.max(
-      0,
-      Math.min(
-        wave.head ?? 0,
-        1
-      )
-    )
-    : loopProgress;
+  const loopProgress = (((t / p.TAU) % 1) + 1) % 1;
+  const progress = (wave.headMode ?? "clock") === "manual" ? Math.max(0, Math.min(wave.head ?? 0, 1)) : loopProgress;
 
-  const subdividing = ( layout.mode ?? "subdivide" ) === "subdivide";
-  const depth = Math.max(
-    0,
-    Math.min(
-      Math.round( layout.depth ?? 4 ),
-      MAX_DEPTH
-    )
-  );
-  const rate = Math.max(
-    1,
-    Math.round( layout.rate ?? 1 )
-  );
-  const grow = ( layout.schedule ?? "pingPong" ) === "grow";
+  const subdividing = (layout.mode ?? "subdivide") === "subdivide";
+  const depth = Math.max(0, Math.min(Math.round(layout.depth ?? 4), MAX_DEPTH));
+  const rate = Math.max(1, Math.round(layout.rate ?? 1));
+  const grow = (layout.schedule ?? "pingPong") === "grow";
 
   // Beats per loop: the generation returns to 0 every `period` beats and the
   // face cycle every `faceCount`, so the loop closes on their least common
   // multiple. Snapped here rather than left to the user.
-  const period = subdividing
-    ? rate * ( grow ? depth + 1 : Math.max(
-      1,
-      depth * 2
-    ) )
-    : 1;
-  const beatsPerPass = period * faceCount / gcd(
-    period,
-    faceCount
-  );
-  const cycles = Math.max(
-    1,
-    Math.round( flip.cycles ?? 1 )
-  );
+  const period = subdividing ? rate * (grow ? depth + 1 : Math.max(1, depth * 2)) : 1;
+  const beatsPerPass = (period * faceCount) / gcd(period, faceCount);
+  const cycles = Math.max(1, Math.round(flip.cycles ?? 1));
   const beats = progress * beatsPerPass * cycles;
 
   // ── Board and camera ──────────────────────────────────────────────────────
-  const aspect = p.width / Math.max(
-    p.height,
-    1
-  );
+  const aspect = p.width / Math.max(p.height, 1);
   const fov = camera.fov ?? 45;
-  const focal = focalFromFov( fov );
-  const margin = Math.max(
-    0,
-    Math.min(
-      camera.margin ?? 0.08,
-      0.6
-    )
-  );
+  const focal = focalFromFov(fov);
+  const margin = Math.max(0, Math.min(camera.margin ?? 0.08, 0.6));
   const boardHalfY = 1;
   const boardHalfX = aspect;
 
   // A plane of half-height 1 exactly fills the frame at 2 x focal.
-  const distance = 2 * focal * ( 1 + margin ) * ( camera.pullBack ?? 1 );
+  const distance = 2 * focal * (1 + margin) * (camera.pullBack ?? 1);
   const azimuth = camera.azimuth ?? 0;
   const elevation = camera.elevation ?? 0;
-  const cosE = Math.cos( elevation );
+  const cosE = Math.cos(elevation);
 
   const camPos = [
-    distance * cosE * Math.sin( azimuth ),
-    distance * Math.sin( elevation ),
-    -distance * cosE * Math.cos( azimuth )
+    distance * cosE * Math.sin(azimuth),
+    distance * Math.sin(elevation),
+    -distance * cosE * Math.cos(azimuth),
   ];
-  const len = Math.hypot(
-    camPos[ 0 ],
-    camPos[ 1 ],
-    camPos[ 2 ]
-  ) || 1;
-  const fwd = [
-    -camPos[ 0 ] / len,
-    -camPos[ 1 ] / len,
-    -camPos[ 2 ] / len
-  ];
-  const rightRaw = [
-    fwd[ 2 ],
-    0,
-    -fwd[ 0 ]
-  ];
-  const rightLen = Math.hypot(
-    rightRaw[ 0 ],
-    rightRaw[ 2 ]
-  ) || 1;
-  const right = [
-    rightRaw[ 0 ] / rightLen,
-    0,
-    rightRaw[ 2 ] / rightLen
-  ];
+  const len = Math.hypot(camPos[0], camPos[1], camPos[2]) || 1;
+  const fwd = [-camPos[0] / len, -camPos[1] / len, -camPos[2] / len];
+  const rightRaw = [fwd[2], 0, -fwd[0]];
+  const rightLen = Math.hypot(rightRaw[0], rightRaw[2]) || 1;
+  const right = [rightRaw[0] / rightLen, 0, rightRaw[2] / rightLen];
   const up = [
-    fwd[ 1 ] * right[ 2 ] - fwd[ 2 ] * right[ 1 ],
-    fwd[ 2 ] * right[ 0 ] - fwd[ 0 ] * right[ 2 ],
-    fwd[ 0 ] * right[ 1 ] - fwd[ 1 ] * right[ 0 ]
+    fwd[1] * right[2] - fwd[2] * right[1],
+    fwd[2] * right[0] - fwd[0] * right[2],
+    fwd[0] * right[1] - fwd[1] * right[0],
   ];
 
-  const cellDepth = ( cell.depth ?? 0 ) * boardHalfY;
+  const cellDepth = (cell.depth ?? 0) * boardHalfY;
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0 ) * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0) * hueSpread);
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  boardRenderer.render( {
+  boardRenderer.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -712,147 +601,57 @@ sketch.draw( () => {
       uFocal: focal,
 
       uFaceCount: {
-        int: faceCount
+        int: faceCount,
       },
       uSeg: {
-        vec4v: seg
+        vec4v: seg,
       },
       uFaceSegCount: {
-        intv: segCount
+        intv: segCount,
       },
       uFaceRad: faceRadius,
 
-      uBoardHalf: [
-        boardHalfX,
-        boardHalfY
-      ],
-      uGutter: Math.max(
-        0,
-        Math.min(
-          cell.gutter ?? 0.08,
-          0.9
-        )
-      ),
-      uFill: Math.max(
-        cell.fill ?? 0.86,
-        0.05
-      ),
-      uTubeR: Math.max(
-        material.tube ?? 0.05,
-        0.002
-      ),
-      uSmoothK: Math.max(
-        material.fusion ?? 0.03,
-        0.001
-      ),
+      uBoardHalf: [boardHalfX, boardHalfY],
+      uGutter: Math.max(0, Math.min(cell.gutter ?? 0.08, 0.9)),
+      uFill: Math.max(cell.fill ?? 0.86, 0.05),
+      uTubeR: Math.max(material.tube ?? 0.05, 0.002),
+      uSmoothK: Math.max(material.fusion ?? 0.03, 0.001),
       uCellDepth: cellDepth,
       // A tile turned 90° reaches half its own width in z, and the widest tile
       // is the whole board at generation 0.
-      uBoardDepth: Math.max(
-        boardHalfX,
-        boardHalfY
-      ) + Math.abs( cellDepth ) * 0.5 + 0.05,
+      uBoardDepth: Math.max(boardHalfX, boardHalfY) + Math.abs(cellDepth) * 0.5 + 0.05,
 
       uLayoutMode: {
-        int: subdividing ? 0 : 1
+        int: subdividing ? 0 : 1,
       },
-      uFixedGrid: [
-        Math.max(
-          1,
-          Math.round( layout.columns ?? 4 )
-        ),
-        Math.max(
-          1,
-          Math.round( layout.rows ?? 3 )
-        )
-      ],
+      uFixedGrid: [Math.max(1, Math.round(layout.columns ?? 4)), Math.max(1, Math.round(layout.rows ?? 3))],
       uMaxDepth: depth,
       uSchedule: {
-        int: grow ? 0 : 1
+        int: grow ? 0 : 1,
       },
       uRate: rate,
-      uScatter: Math.max(
-        0,
-        Math.min(
-          layout.scatter ?? 0.35,
-          1
-        )
-      ),
+      uScatter: Math.max(0, Math.min(layout.scatter ?? 0.35, 1)),
 
       uBeats: beats,
-      uHold: Math.max(
-        0,
-        Math.min(
-          flip.hold ?? 0.15,
-          0.95
-        )
-      ),
-      uFlipEasing: easingId( flip.easing ?? "easeInOutCubic" ),
-      uOvershoot: Math.max(
-        0,
-        Math.min(
-          flip.overshoot ?? 0.4,
-          1
-        )
-      ),
-      uSpread: Math.max(
-        0,
-        Math.min(
-          wave.spread ?? 0.55,
-          2
-        )
-      ),
-      uJitter: Math.max(
-        0,
-        Math.min(
-          wave.jitter ?? 0.2,
-          1
-        )
-      ),
+      uHold: Math.max(0, Math.min(flip.hold ?? 0.15, 0.95)),
+      uFlipEasing: easingId(flip.easing ?? "easeInOutCubic"),
+      uOvershoot: Math.max(0, Math.min(flip.overshoot ?? 0.4, 1)),
+      uSpread: Math.max(0, Math.min(wave.spread ?? 0.55, 2)),
+      uJitter: Math.max(0, Math.min(wave.jitter ?? 0.2, 1)),
       uOrder: {
-        int: indexIn(
-          ORDERS,
-          wave.order ?? "radial",
-          4
-        )
+        int: indexIn(ORDERS, wave.order ?? "radial", 4),
       },
-      uNoiseFreq: Math.max(
-        1,
-        Math.round( wave.frequency ?? 4 )
-      ),
-      uSeed: Math.round( wave.seed ?? 7 ),
+      uNoiseFreq: Math.max(1, Math.round(wave.frequency ?? 4)),
+      uSeed: Math.round(wave.seed ?? 7),
       uAxisMode: {
-        int: indexIn(
-          AXES,
-          flip.axis ?? "follow",
-          0
-        )
+        int: indexIn(AXES, flip.axis ?? "follow", 0),
       },
-      uCounterSpin: Math.max(
-        0,
-        Math.min(
-          flip.counterSpin ?? 0.2,
-          1
-        )
-      ),
-      uRogue: Math.max(
-        0,
-        Math.min(
-          flip.rogue ?? 0.06,
-          0.5
-        )
-      ),
+      uCounterSpin: Math.max(0, Math.min(flip.counterSpin ?? 0.2, 1)),
+      uRogue: Math.max(0, Math.min(flip.rogue ?? 0.06, 0.5)),
       uContentMode: {
-        int: indexIn(
-          CONTENT,
-          content.mode ?? "scatter",
-          2
-        )
+        int: indexIn(CONTENT, content.mode ?? "scatter", 2),
       },
-      uContentOffset: Math.max(
-        0,
-        content.offset ?? 1
-      ),
+      uContentOffset: Math.max(0, content.offset ?? 1),
 
       uHueSpeed: hueSpread ? hueCycles / hueSpread : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
@@ -864,10 +663,7 @@ sketch.draw( () => {
       uSaturation: colors.saturation ?? 0.9,
       uBrightness: colors.brightness ?? 1.25,
 
-      uLightDir: lightDirFrom(
-        light.azimuth ?? -1.1,
-        light.elevation ?? 0.45
-      ),
+      uLightDir: lightDirFrom(light.azimuth ?? -1.1, light.elevation ?? 0.45),
       uAmbient: light.ambient ?? 0.48,
       uDiffuse: light.diffuse ?? 0.56,
       uSpecular: light.specular ?? 1.52,
@@ -884,8 +680,8 @@ sketch.draw( () => {
       // braidShadingGlsl does not take.
       uShadowSoft: 0,
       uFogDensity: camera.fog ?? 0,
-      uFogStart: distance - boardHalfX - Math.abs( cellDepth ),
-      uMaxDist: distance + boardHalfX * 2 + Math.abs( cellDepth ) * 2 + 2
-    }
-  } );
-} );
+      uFogStart: distance - boardHalfX - Math.abs(cellDepth),
+      uMaxDist: distance + boardHalfX * 2 + Math.abs(cellDepth) * 2 + 2,
+    },
+  });
+});

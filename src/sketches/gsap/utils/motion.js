@@ -15,37 +15,24 @@
  *   cycles   how many copies scroll past per loop (integer ⇒ controls speed)
  *   reverse  scroll towards the positive direction (right / down)
  */
-export function seamlessScroll(
-  tl,
-  target,
-  {
-    axis = "x",
-    distance,
-    cycles = 1,
-    reverse = false,
-    duration
-  }
-) {
-  const safeCycles = Math.max(
-    1,
-    Math.round( cycles )
-  );
+export function seamlessScroll(tl, target, { axis = "x", distance, cycles = 1, reverse = false, duration }) {
+  const safeCycles = Math.max(1, Math.round(cycles));
   const from = reverse ? -distance : 0;
   const to = reverse ? 0 : -distance;
 
   tl.fromTo(
     target,
     {
-      [ axis ]: from
+      [axis]: from,
     },
     {
-      [ axis ]: to,
+      [axis]: to,
       duration: duration / safeCycles,
       ease: "none",
       repeat: safeCycles - 1,
-      immediateRender: true
+      immediateRender: true,
     },
-    0
+    0,
   );
 }
 
@@ -57,10 +44,8 @@ export function seamlessScroll(
  *
  * Maps progress → [0, 1]: 0.5 + 0.5·sin(2π·(cycles·p + phase)).
  */
-export function sineEase(
-  cycles = 1, phase = 0
-) {
-  return function ease( progress ) {
-    return 0.5 + 0.5 * Math.sin( 2 * Math.PI * ( cycles * progress + phase ) );
+export function sineEase(cycles = 1, phase = 0) {
+  return function ease(progress) {
+    return 0.5 + 0.5 * Math.sin(2 * Math.PI * (cycles * progress + phase));
   };
 }

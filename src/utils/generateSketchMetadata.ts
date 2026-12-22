@@ -1,28 +1,24 @@
-import type {
-  Metadata
-} from "next";
-import {
-  getBaseUrl, SITE_NAME
-} from "@/lib/seo";
+import type { Metadata } from "next";
+import { getBaseUrl, SITE_NAME } from "@/lib/seo";
 import getSketchThumbnailURL from "@/utils/getSketchThumbnailURL";
 
 /**
  * Formats a sketch name slug into a human-readable title.
  * e.g. "text-morphing-depth" -> "Text Morphing Depth"
  */
-function formatSketchTitle( sketchName: string ): string {
+function formatSketchTitle(sketchName: string): string {
   return sketchName
-    .split( "-" )
-    .map( ( word ) => word.charAt( 0 ).toUpperCase() + word.slice( 1 ) )
-    .join( " " );
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 /**
  * Derives a category keyword from the sketch name for SEO.
  * e.g. "photo-3d-cylinder" -> "photo", "text-morphing-depth" -> "text"
  */
-function deriveCategory( sketchName: string ): string {
-  const prefix = sketchName.split( "-" )[ 0 ];
+function deriveCategory(sketchName: string): string {
+  const prefix = sketchName.split("-")[0];
   const categoryMap: Record<string, string> = {
     photo: "photo effects",
     text: "text animation",
@@ -33,27 +29,22 @@ function deriveCategory( sketchName: string ): string {
     mask: "masking effects",
     dominant: "color analysis",
     hello: "starter sketch",
-    empty: "blank sketch"
+    empty: "blank sketch",
   };
 
-  return categoryMap[ prefix ] || "creative coding";
+  return categoryMap[prefix] || "creative coding";
 }
 
-export function generateSketchMetadata(
-  engine: string, sketchName: string
-): Metadata {
-  const sketchTitle = formatSketchTitle( sketchName );
-  const category = deriveCategory( sketchName );
+export function generateSketchMetadata(engine: string, sketchName: string): Metadata {
+  const sketchTitle = formatSketchTitle(sketchName);
+  const category = deriveCategory(sketchName);
   const baseUrl = getBaseUrl();
 
-  const description = `Create ${ sketchTitle } videos and images. A customizable ${ category } sketch for generating visual content.`;
+  const description = `Create ${sketchTitle} videos and images. A customizable ${category} sketch for generating visual content.`;
 
-  const thumbnailPath = getSketchThumbnailURL(
-    engine,
-    sketchName
-  );
-  const thumbnailUrl = `${ baseUrl }/${ thumbnailPath }`;
-  const pageUrl = `${ baseUrl }/${ engine }/${ sketchName }`;
+  const thumbnailPath = getSketchThumbnailURL(engine, sketchName);
+  const thumbnailUrl = `${baseUrl}/${thumbnailPath}`;
+  const pageUrl = `${baseUrl}/${engine}/${sketchName}`;
 
   return {
     title: sketchTitle,
@@ -66,13 +57,13 @@ export function generateSketchMetadata(
       "video generator",
       "creative coding",
       "generative art",
-      ...sketchName.split( "-" )
+      ...sketchName.split("-"),
     ],
     alternates: {
-      canonical: `/${ engine }/${ sketchName }`
+      canonical: `/${engine}/${sketchName}`,
     },
     openGraph: {
-      title: `${ sketchTitle } | ${ SITE_NAME }`,
+      title: `${sketchTitle} | ${SITE_NAME}`,
       description,
       url: pageUrl,
       siteName: SITE_NAME,
@@ -81,18 +72,16 @@ export function generateSketchMetadata(
           url: thumbnailUrl,
           width: 1200,
           height: 630,
-          alt: `${ sketchTitle } - ${ engine } sketch preview`
-        }
+          alt: `${sketchTitle} - ${engine} sketch preview`,
+        },
       ],
-      type: "website"
+      type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: `${ sketchTitle } | ${ SITE_NAME }`,
+      title: `${sketchTitle} | ${SITE_NAME}`,
       description,
-      images: [
-        thumbnailUrl
-      ]
-    }
+      images: [thumbnailUrl],
+    },
   };
 }

@@ -1,10 +1,5 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
-import {
-  housePaletteField
-} from "@/p5/utils/palettes.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
+import { housePaletteField } from "@/p5/utils/palettes.js";
 
 // Shared interaction defaults tuned for this sketch: six orbiting virtual
 // pointers drive the grid out of the box (matching the sketch's original
@@ -17,25 +12,25 @@ const interactionDefaults = {
     enabled: true,
     hands: {
       ...interactionFormValues.vision.hands,
-      enabled: true
-    }
+      enabled: true,
+    },
   },
   orbit: {
     ...interactionFormValues.orbit,
     enabled: true,
-    count: 6
+    count: 6,
   },
   visualization: {
     ...interactionFormValues.visualization,
-    enabled: false
-  }
+    enabled: false,
+  },
 };
 
 export const formValues = {
   grid: {
     gap: 3,
     depth: 10,
-    columns: 36
+    columns: 36,
   },
   // How the grid reacts to interaction pointers, plus the 3D sphere markers
   // rendered at each pointer.
@@ -43,7 +38,7 @@ export const formValues = {
     showSpheres: true,
     sphereSize: 30,
     maxInfluenceDistance: 150,
-    easing: "easeOutBack"
+    easing: "easeOutBack",
   },
   interaction: interactionDefaults,
   color: {
@@ -51,16 +46,12 @@ export const formValues = {
     fillAlphaStart: 230,
     fillAlphaEnd: 20,
     strokeAlpha: 200,
-    hueMultiplier: 2
+    hueMultiplier: 2,
   },
-  backgroundColor: [
-    246,
-    235,
-    225
-  ],
+  backgroundColor: [246, 235, 225],
   colors: {
-    palette: "rainbow"
-  }
+    palette: "rainbow",
+  },
 };
 
 // UI configuration only
@@ -74,21 +65,21 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 500,
-        step: 0.5
+        step: 0.5,
       },
       depth: {
         label: "Depth",
         component: "slider",
         min: 1,
-        max: 500
+        max: 500,
       },
       columns: {
         label: "Grid columns",
         component: "slider",
         min: 10,
-        max: 300
-      }
-    }
+        max: 300,
+      },
+    },
   },
   animation: {
     component: "nested-object",
@@ -96,26 +87,26 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       showSpheres: {
         label: "Show spheres",
-        component: "checkbox"
+        component: "checkbox",
       },
       sphereSize: {
         label: "Sphere size",
         component: "slider",
         min: 1,
-        max: 100
+        max: 100,
       },
       maxInfluenceDistance: {
         label: "Max influence distance",
         component: "slider",
         min: 0,
         max: 500,
-        step: 0.5
+        step: 0.5,
       },
       easing: {
         component: "easing",
-        label: "Depth easing"
-      }
-    }
+        label: "Depth easing",
+      },
+    },
   },
   interaction: interactionFormConfiguration,
   color: {
@@ -127,50 +118,48 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.1,
         max: 3,
-        step: 0.1
+        step: 0.1,
       },
       fillAlphaStart: {
         label: "Fill alpha (visible)",
         component: "slider",
         min: 0,
         max: 255,
-        step: 1
+        step: 1,
       },
       fillAlphaEnd: {
         label: "Fill alpha (hidden)",
         component: "slider",
         min: 0,
         max: 255,
-        step: 1
+        step: 1,
       },
       strokeAlpha: {
         label: "Stroke alpha",
         component: "slider",
         min: 0,
         max: 255,
-        step: 1
+        step: 1,
       },
       hueMultiplier: {
         label: "Hue range multiplier",
         component: "slider",
         min: 0.5,
         max: 5,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
+    label: "Background color",
   },
   colors: {
     component: "nested-object",
     label: "Colors",
     fields: {
-      palette: housePaletteField( [
-        "rainbow"
-      ] )
-    }
-  }
+      palette: housePaletteField(["rainbow"]),
+    },
+  },
 };

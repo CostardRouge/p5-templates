@@ -33,51 +33,39 @@
 // stops being written for longer is absent, never a frozen last value: same
 // rule as a live interaction channel (interaction-bindings.md).
 
-export const FOLD_MODES = [
-  "last",
-  "min",
-  "max",
-  "mean",
-  "sum",
-  "count"
-];
+export const FOLD_MODES = ["last", "min", "max", "mean", "sum", "count"];
 
-const FOLDS = new Set( FOLD_MODES );
+const FOLDS = new Set(FOLD_MODES);
 
 /**
  * The value shape a probe carries, as the pickers and widgets sort them: a
  * point widget can only read a point, the scalar pickers list the rest.
  */
-export function probeShape( value ) {
-  if ( typeof value === "number" ) {
+export function probeShape(value) {
+  if (typeof value === "number") {
     return "scalar";
   }
 
-  if ( typeof value === "boolean" ) {
+  if (typeof value === "boolean") {
     return "boolean";
   }
 
-  if ( typeof value === "string" ) {
+  if (typeof value === "string") {
     return "text";
   }
 
-  if ( Array.isArray( value ) ) {
+  if (Array.isArray(value)) {
     return "list";
   }
 
-  if (
-    value &&
-    typeof value === "object" &&
-    typeof value.x === "number" &&
-    typeof value.y === "number"
-  ) {
+  if (value && typeof value === "object" && typeof value.x === "number" && typeof value.y === "number") {
     return "point";
   }
 
   return "other";
 }
 
-function makeSlot( name ) {
+function makeSlot(name) {
   return {
     name,
     frame: -1,
@@ -88,25 +76,23 @@ function makeSlot( name ) {
     min: Infinity,
     max: -Infinity,
     sum: 0,
-    meta: null
+    meta: null,
   };
 }
 
 // A number goes through the fold accumulators; anything else is "last" only
 // (there is no min of a string), and its count still tells the inspector when
 // a name is written more than once a frame.
-function accumulate(
-  slot, value
-) {
+function accumulate(slot, value) {
   slot.count += 1;
   slot.value = value;
 
-  if ( typeof value === "number" && Number.isFinite( value ) ) {
-    if ( value < slot.min ) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    if (value < slot.min) {
       slot.min = value;
     }
 
-    if ( value > slot.max ) {
+    if (value > slot.max) {
       slot.max = value;
     }
 
@@ -115,14 +101,14 @@ function accumulate(
   }
 }
 
-function foldedValue( slot ) {
+function foldedValue(slot) {
   // There is no mean of a string: a non-numeric value reads as its last write
   // whatever mode the fold asked for.
-  if ( typeof slot.value !== "number" ) {
+  if (typeof slot.value !== "number") {
     return slot.value;
   }
 
-  switch ( slot.fold ) {
+  switch (slot.fold) {
     case "min":
       return slot.min === Infinity ? undefined : slot.min;
     case "max":
@@ -143,8 +129,8 @@ function foldedValue( slot ) {
  * @param {() => unknown} [options.getKey] - the instance drawing right now; a
  *   nullish key is the page. Defaults to "always the page".
  */
-export function createProbeRegistry( options = {} ) {
-  const getKey = options.getKey ?? ( () => null );
+export function createProbeRegistry(options = {}) {
+  const getKey = options.getKey ?? (() => null);
 
   // Records: one per instance. The page's record is held strongly (it outlives
   // any one p5 instance, like the page's sketch.state() record); a layer's is
@@ -156,39 +142,31 @@ export function createProbeRegistry( options = {} ) {
   const layerRecords = new WeakMap();
   let frame = 0;
 
-  function recordFor( key ) {
-    if ( !key ) {
+  function recordFor(key) {
+    if (!key) {
       return host;
     }
 
-    let record = layerRecords.get( key );
+    let record = layerRecords.get(key);
 
-    if ( !record ) {
+    if (!record) {
       record = new Map();
-      layerRecords.set(
-        key,
-        record
-      );
+      layerRecords.set(key, record);
     }
 
     return record;
   }
 
-  function slotFor(
-    record, name
-  ) {
-    let slot = record.get( name );
+  function slotFor(record, name) {
+    let slot = record.get(name);
 
-    if ( !slot ) {
-      slot = makeSlot( name );
-      record.set(
-        name,
-        slot
-      );
+    if (!slot) {
+      slot = makeSlot(name);
+      record.set(name, slot);
     }
 
     // First write of a frame: reset the per-frame accumulators in place.
-    if ( slot.frame !== frame ) {
+    if (slot.frame !== frame) {
       slot.frame = frame;
       slot.count = 0;
       slot.numbers = 0;
@@ -200,7 +178,7 @@ export function createProbeRegistry( options = {} ) {
     return slot;
   }
 
-  function isLive( slot ) {
+  function isLive(slot) {
     return frame - slot.frame <= 1;
   }
 
@@ -210,21 +188,13 @@ export function createProbeRegistry( options = {} ) {
    * max, decimals) is display-only and kept from the first call that passes
    * one.
    */
-  function write(
-    name, value, meta
-  ) {
-    const slot = slotFor(
-      recordFor( getKey() ),
-      String( name )
-    );
+  function write(name, value, meta) {
+    const slot = slotFor(recordFor(getKey()), String(name));
 
     slot.fold = "last";
-    accumulate(
-      slot,
-      value
-    );
+    accumulate(slot, value);
 
-    if ( meta && !slot.meta ) {
+    if (meta && !slot.meta) {
       slot.meta = meta;
     }
 
@@ -236,21 +206,13 @@ export function createProbeRegistry( options = {} ) {
    * fold of everything written this frame rather than whichever write came
    * last. Non-numeric values fold as "last" whatever the mode asks.
    */
-  function fold(
-    name, value, mode = "mean", meta
-  ) {
-    const slot = slotFor(
-      recordFor( getKey() ),
-      String( name )
-    );
+  function fold(name, value, mode = "mean", meta) {
+    const slot = slotFor(recordFor(getKey()), String(name));
 
-    slot.fold = FOLDS.has( mode ) ? mode : "last";
-    accumulate(
-      slot,
-      value
-    );
+    slot.fold = FOLDS.has(mode) ? mode : "last";
+    accumulate(slot, value);
 
-    if ( meta && !slot.meta ) {
+    if (meta && !slot.meta) {
       slot.meta = meta;
     }
 
@@ -262,19 +224,19 @@ export function createProbeRegistry( options = {} ) {
    * been written this frame or the previous one. Layer probes are not
    * addressable by name yet — see docs/probe-system.md, "layer addressing".
    */
-  function read( name ) {
-    const slot = host.get( String( name ) );
+  function read(name) {
+    const slot = host.get(String(name));
 
-    if ( !slot || !isLive( slot ) ) {
+    if (!slot || !isLive(slot)) {
       return undefined;
     }
 
-    return foldedValue( slot );
+    return foldedValue(slot);
   }
 
   /** Display metadata for a page probe, or null. */
-  function meta( name ) {
-    const slot = host.get( String( name ) );
+  function meta(name) {
+    const slot = host.get(String(name));
 
     return slot?.meta ?? null;
   }
@@ -284,20 +246,20 @@ export function createProbeRegistry( options = {} ) {
     frame += 1;
   }
 
-  function entryOf( slot ) {
-    const value = foldedValue( slot );
+  function entryOf(slot) {
+    const value = foldedValue(slot);
 
     return {
       name: slot.name,
       value,
-      shape: probeShape( value ),
+      shape: probeShape(value),
       count: slot.count,
       fold: slot.fold,
       label: slot.meta?.label ?? null,
       unit: slot.meta?.unit ?? null,
       min: typeof slot.meta?.min === "number" ? slot.meta.min : null,
       max: typeof slot.meta?.max === "number" ? slot.meta.max : null,
-      decimals: typeof slot.meta?.decimals === "number" ? slot.meta.decimals : null
+      decimals: typeof slot.meta?.decimals === "number" ? slot.meta.decimals : null,
     };
   }
 
@@ -308,9 +270,9 @@ export function createProbeRegistry( options = {} ) {
   function snapshot() {
     const entries = [];
 
-    for ( const slot of host.values() ) {
-      if ( isLive( slot ) ) {
-        entries.push( entryOf( slot ) );
+    for (const slot of host.values()) {
+      if (isLive(slot)) {
+        entries.push(entryOf(slot));
       }
     }
 
@@ -333,6 +295,6 @@ export function createProbeRegistry( options = {} ) {
     reset,
     get frame() {
       return frame;
-    }
+    },
   };
 }

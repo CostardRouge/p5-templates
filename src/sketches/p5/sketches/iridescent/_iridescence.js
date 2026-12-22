@@ -1,23 +1,11 @@
 import animation from "@/p5/utils/animation.js";
-import {
-  bakePaletteRamp
-} from "@/p5/utils/palettes.js";
+import { bakePaletteRamp } from "@/p5/utils/palettes.js";
 import mappers from "@/p5/utils/mappers.js";
 import easing from "@/p5/utils/easing.js";
-import {
-  EASING_IDS
-} from "@/p5/utils/easingGlsl.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { EASING_IDS } from "@/p5/utils/easingGlsl.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-import {
-  materialFormValues,
-  backgroundFormValues,
-  renderingFormValues,
-  PALETTES
-} from "./_form.js";
+import { materialFormValues, backgroundFormValues, renderingFormValues, PALETTES } from "./_form.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The iridescent material — the runtime half. The form half (values, control
@@ -44,36 +32,32 @@ import {
 // uniforms.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export {
-  materialFormValues,
-  backgroundFormValues,
-  renderingFormValues
-};
+export { materialFormValues, backgroundFormValues, renderingFormValues };
 
 export const RAMP_WIDTH = 256;
 
 const FOLDS = {
   wrap: 0,
-  mirror: 1
+  mirror: 1,
 };
 
 const COMBINES = {
   add: 0,
-  multiply: 1
+  multiply: 1,
 };
 
 // The easing keys of utils/easing.js are the GLSL function names of
 // easingGlsl.js; two have no function of their own.
-function easingCall( key ) {
-  if ( key === "smoothstep" ) {
+function easingCall(key) {
+  if (key === "smoothstep") {
     return "(u * u * (3.0 - 2.0 * u))";
   }
 
-  if ( !key || key === "linear" || !( key in EASING_IDS ) ) {
+  if (!key || key === "linear" || !(key in EASING_IDS)) {
     return "u";
   }
 
-  return `${ key }(u)`;
+  return `${key}(u)`;
 }
 
 const AXIS_GLSL = {
@@ -85,20 +69,20 @@ const AXIS_GLSL = {
   z: "(p.z + 0.5)",
   radial: "length(around)",
   distance: "length(p)",
-  angle: "(atan(around.y, around.x) / TAU + 0.5)"
+  angle: "(atan(around.y, around.x) / TAU + 0.5)",
 };
 
 const FACING_GLSL = {
   angle: "acos(cosine) / (PI * 0.5)",
   cosine: "1.0 - cosine",
   fresnel: "pow(1.0 - cosine, uFacingPower)",
-  inverse: "1.0 - acos(cosine) / (PI * 0.5)"
+  inverse: "1.0 - acos(cosine) / (PI * 0.5)",
 };
 
 const WAVE_GLSL = {
   sine: "0.5 + 0.5 * sin(TAU * phase)",
   triangle: "1.0 - abs(2.0 * fract(phase) - 1.0)",
-  saw: "fract(phase)"
+  saw: "fract(phase)",
 };
 
 /**
@@ -108,7 +92,7 @@ const WAVE_GLSL = {
  * whole material under software GL, and a shader permutation costs one
  * compile per change of a dropdown.
  */
-export function materialVariant( material ) {
+export function materialVariant(material) {
   const d = materialFormValues;
   const m = material ?? d;
   const ramp = m.ramp ?? d.ramp;
@@ -125,19 +109,19 @@ export function materialVariant( material ) {
     facingCurve: facing.curve ?? d.facing.curve,
     lightCurve: light.curve ?? d.light.curve,
     structureCurve: structure.curve ?? d.structure.curve,
-    stagger: ( stagger.weight ?? d.stagger.weight ) !== 0,
+    stagger: (stagger.weight ?? d.stagger.weight) !== 0,
     staggerAxis: stagger.axis in AXIS_GLSL ? stagger.axis : d.stagger.axis,
     staggerCurve: stagger.curve ?? d.stagger.curve,
-    wave: ( wave.weight ?? d.wave.weight ) !== 0,
+    wave: (wave.weight ?? d.wave.weight) !== 0,
     waveAxis: wave.axis in AXIS_GLSL ? wave.axis : d.wave.axis,
     waveShape: wave.shape in WAVE_GLSL ? wave.shape : d.wave.shape,
     waveCurve: wave.curve ?? d.wave.curve,
-    grain: ( m.finish?.grain ?? d.finish.grain ) > 0
+    grain: (m.finish?.grain ?? d.finish.grain) > 0,
   };
 
   return {
     ...variant,
-    key: Object.values( variant ).join( "|" )
+    key: Object.values(variant).join("|"),
   };
 }
 
@@ -147,20 +131,19 @@ export function materialVariant( material ) {
  * renderers inject). Defines `iridescentShade( n, v, dist, cell, pos,
  * structure )` and spikeMeshGpu's `shade( … )` entry point.
  */
-export function iridescentShadeGlsl( variant ) {
-  const v = variant ?? materialVariant( null );
-  const foldGlsl = v.fold === "mirror"
-    ? "u = 1.0 - abs(1.0 - 2.0 * u);"
-    : "";
-  const combineGlsl = v.combine === "multiply"
-    ? `float shape = mix(1.0, tFacing, uFacingWeight)
+export function iridescentShadeGlsl(variant) {
+  const v = variant ?? materialVariant(null);
+  const foldGlsl = v.fold === "mirror" ? "u = 1.0 - abs(1.0 - 2.0 * u);" : "";
+  const combineGlsl =
+    v.combine === "multiply"
+      ? `float shape = mix(1.0, tFacing, uFacingWeight)
       * mix(1.0, tLight, uLightWeight)
       * mix(1.0, tStructure, uStructureWeight);`
-    : "float shape = tFacing * uFacingWeight + tLight * uLightWeight + tStructure * uStructureWeight;";
+      : "float shape = tFacing * uFacingWeight + tLight * uLightWeight + tStructure * uStructureWeight;";
   const staggerGlsl = v.stagger
     ? `{
-      float u = fract(${ AXIS_GLSL[ v.staggerAxis ] } * uStaggerCycles);
-      offset += uStaggerWeight * ${ easingCall( v.staggerCurve ) };
+      float u = fract(${AXIS_GLSL[v.staggerAxis]} * uStaggerCycles);
+      offset += uStaggerWeight * ${easingCall(v.staggerCurve)};
     }`
     : "";
   // Print grain: a static per-pixel jitter of the ramp coordinate, so band
@@ -176,9 +159,9 @@ export function iridescentShadeGlsl( variant ) {
     : "";
   const waveGlsl = v.wave
     ? `{
-      float phase = ${ AXIS_GLSL[ v.waveAxis ] } * uWaveCycles - uWavePhase;
-      float u = ${ WAVE_GLSL[ v.waveShape ] };
-      offset += uWaveWeight * ${ easingCall( v.waveCurve ) };
+      float phase = ${AXIS_GLSL[v.waveAxis]} * uWaveCycles - uWavePhase;
+      float u = ${WAVE_GLSL[v.waveShape]};
+      offset += uWaveWeight * ${easingCall(v.waveCurve)};
     }`
     : "";
 
@@ -221,7 +204,7 @@ export function iridescentShadeGlsl( variant ) {
   vec3 rampColor(float x) {
     float u = fract(x);
 
-    ${ foldGlsl }
+    ${foldGlsl}
 
     float s  = u * uRampWidth - 0.5;
     float i0 = floor(s);
@@ -242,23 +225,23 @@ export function iridescentShadeGlsl( variant ) {
     vec2 around = uAxisMode == 1 ? p.xy : p.xz;
 
     float cosine = clamp(abs(dot(n, v)), 0.0, 1.0);
-    float facing = ${ FACING_GLSL[ v.facingFormula ] };
+    float facing = ${FACING_GLSL[v.facingFormula]};
 
     vec3  toLight = normalize(-uLightDir);
     float lambert = dot(n, toLight);
     float lit = clamp((lambert + uLightWrap) / (1.0 + uLightWrap), 0.0, 1.0);
 
     float tFacing, tLight, tStructure;
-    { float u = clamp(facing, 0.0, 1.0);    tFacing    = ${ easingCall( v.facingCurve ) }; }
-    { float u = lit;                         tLight     = ${ easingCall( v.lightCurve ) }; }
-    { float u = clamp(structure, 0.0, 1.0); tStructure = ${ easingCall( v.structureCurve ) }; }
+    { float u = clamp(facing, 0.0, 1.0);    tFacing    = ${easingCall(v.facingCurve)}; }
+    { float u = lit;                         tLight     = ${easingCall(v.lightCurve)}; }
+    { float u = clamp(structure, 0.0, 1.0); tStructure = ${easingCall(v.structureCurve)}; }
 
-    ${ combineGlsl }
+    ${combineGlsl}
 
     float offset = 0.0;
-    ${ staggerGlsl }
-    ${ waveGlsl }
-    ${ grainGlsl }
+    ${staggerGlsl}
+    ${waveGlsl}
+    ${grainGlsl}
 
     vec3 c = rampColor(shape * uBands + offset + uShift);
 
@@ -276,22 +259,14 @@ export function iridescentShadeGlsl( variant ) {
 `;
 }
 
-function channel(
-  color, index, fallback
-) {
-  const v = Array.isArray( color ) ? color[ index ] : undefined;
+function channel(color, index, fallback) {
+  const v = Array.isArray(color) ? color[index] : undefined;
 
-  return Number.isFinite( v ) ? v : fallback;
+  return Number.isFinite(v) ? v : fallback;
 }
 
-function clamp01( v ) {
-  return Math.max(
-    0,
-    Math.min(
-      1,
-      v
-    )
-  );
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
 }
 
 /**
@@ -303,61 +278,35 @@ function clamp01( v ) {
  * @param {number} hardness 0–1
  * @returns {{ key: string, width: number, bytes: Uint8Array }}
  */
-export function bakeRamp(
-  stops, hardness, formula
-) {
-  return bakePaletteRamp( {
-    stops: Array.isArray( stops ) && stops.length > 0
-      ? stops
-      : materialFormValues.ramp.stops,
+export function bakeRamp(stops, hardness, formula) {
+  return bakePaletteRamp({
+    stops: Array.isArray(stops) && stops.length > 0 ? stops : materialFormValues.ramp.stops,
     hardness,
-    formula
-  } );
+    formula,
+  });
 }
 
 const rampCache = {
   key: null,
-  ramp: null
+  ramp: null,
 };
 
-function rampFor( material ) {
+function rampFor(material) {
   const stops = material?.ramp?.stops;
   const hardness = material?.ramp?.hardness ?? materialFormValues.ramp.hardness;
   const formula = material?.ramp?.formula;
-  const key = formula
-    ? `formula:${ formula }`
-    : `${ hardness }|${ JSON.stringify( stops ?? null ) }`;
+  const key = formula ? `formula:${formula}` : `${hardness}|${JSON.stringify(stops ?? null)}`;
 
-  if ( rampCache.key !== key ) {
+  if (rampCache.key !== key) {
     rampCache.key = key;
-    rampCache.ramp = bakeRamp(
-      stops,
-      hardness,
-      formula
-    );
+    rampCache.ramp = bakeRamp(stops, hardness, formula);
   }
 
   return rampCache.ramp;
 }
 
-function rgb01( color ) {
-  return [
-    channel(
-      color,
-      0,
-      0
-    ) / 255,
-    channel(
-      color,
-      1,
-      0
-    ) / 255,
-    channel(
-      color,
-      2,
-      0
-    ) / 255
-  ];
+function rgb01(color) {
+  return [channel(color, 0, 0) / 255, channel(color, 1, 0) / 255, channel(color, 2, 0) / 255];
 }
 
 /**
@@ -367,20 +316,18 @@ function rgb01( color ) {
  * category always did: a preset's paper paints while one is picked, and the
  * form's own `top` / `bottom` paint on the custom look.
  */
-function resolveLookBackground(
-  background, palette
-) {
+function resolveLookBackground(background, palette) {
   return resolveBackground(
     {
       top: backgroundFormValues.top,
       bottom: backgroundFormValues.bottom,
       source: "palette",
-      ...background
+      ...background,
     },
     {
       palette,
-      presetsOnly: true
-    }
+      presetsOnly: true,
+    },
   );
 }
 
@@ -396,20 +343,15 @@ function resolveLookBackground(
  *   `background` is `resolveBackground`'s result: paint it with
  *   `drawBackground`, take the fog colour from it with `materialRender`.
  */
-export function resolveLook(
-  material, background
-) {
+export function resolveLook(material, background) {
   const m = material ?? materialFormValues;
-  const preset = PALETTES[ m.ramp?.palette ];
-  const resolved = resolveLookBackground(
-    background,
-    m.ramp?.palette
-  );
+  const preset = PALETTES[m.ramp?.palette];
+  const resolved = resolveLookBackground(background, m.ramp?.palette);
 
-  if ( !preset ) {
+  if (!preset) {
     return {
       material: m,
-      background: resolved
+      background: resolved,
     };
   }
 
@@ -417,14 +359,14 @@ export function resolveLook(
     material: {
       ...m,
       ramp: {
-        ...( m.ramp ?? materialFormValues.ramp ),
+        ...(m.ramp ?? materialFormValues.ramp),
         stops: preset.stops,
         hardness: preset.hardness,
         // A formula palette is baked from its function, not its swatch stops.
-        formula: preset.formula
-      }
+        formula: preset.formula,
+      },
     },
-    background: resolved
+    background: resolved,
   };
 }
 
@@ -444,13 +386,7 @@ export function resolveLook(
  *   selects and curves are baked in) with a key that changes with it, so a
  *   renderer rebuilds its program only when one of those changes.
  */
-export function materialRender(
-  material, background, {
-    scale = 500,
-    axis = "y",
-    pixelScale = 1
-  } = {}
-) {
+export function materialRender(material, background, { scale = 500, axis = "y", pixelScale = 1 } = {}) {
   const d = materialFormValues;
   const m = material ?? d;
   const ramp = m.ramp ?? d.ramp;
@@ -462,45 +398,24 @@ export function materialRender(
   const fog = m.fog ?? d.fog;
 
   const dir = light.direction ?? d.light.direction;
-  const len = Math.hypot(
-    dir.x ?? 0,
-    dir.y ?? 0,
-    dir.z ?? 0
-  );
-  const lightDir = len > 1e-6
-    ? [
-      dir.x / len,
-      dir.y / len,
-      dir.z / len
-    ]
-    : [
-      0,
-      0,
-      -1
-    ];
+  const len = Math.hypot(dir.x ?? 0, dir.y ?? 0, dir.z ?? 0);
+  const lightDir = len > 1e-6 ? [dir.x / len, dir.y / len, dir.z / len] : [0, 0, -1];
 
   // Whole cycles per loop, so the drift closes; its curve reshapes the
   // journey through the loop but still lands on the same phase.
   const phase = animation.progression;
-  const cycles = Math.round( ramp.cyclesPerLoop ?? d.ramp.cyclesPerLoop );
-  const driftFn = easing?.[ ramp.driftCurve ?? d.ramp.driftCurve ] ?? easing.linear ?? ( ( t ) => t );
-  const shift = ( ramp.offset ?? d.ramp.offset ) - cycles * mappers.fn(
-    phase,
-    0,
-    1,
-    0,
-    1,
-    driftFn
-  );
-  const waveSpeed = Math.round( wave.speed ?? d.wave.speed );
+  const cycles = Math.round(ramp.cyclesPerLoop ?? d.ramp.cyclesPerLoop);
+  const driftFn = easing?.[ramp.driftCurve ?? d.ramp.driftCurve] ?? easing.linear ?? ((t) => t);
+  const shift = (ramp.offset ?? d.ramp.offset) - cycles * mappers.fn(phase, 0, 1, 0, 1, driftFn);
+  const waveSpeed = Math.round(wave.speed ?? d.wave.speed);
 
-  const variant = materialVariant( m );
+  const variant = materialVariant(m);
 
   return {
-    ramp: rampFor( m ),
+    ramp: rampFor(m),
     shade: {
       key: variant.key,
-      glsl: iridescentShadeGlsl( variant )
+      glsl: iridescentShadeGlsl(variant),
     },
     uniforms: {
       uRampWidth: RAMP_WIDTH,
@@ -525,17 +440,17 @@ export function materialRender(
 
       uShading: m.shading ?? d.shading,
       uGrain: m.finish?.grain ?? d.finish.grain,
-      uGrainPx: ( m.finish?.grainSize ?? d.finish.grainSize ) * pixelScale,
-      uFogColor: rgb01( fogColor( background ) ),
+      uGrainPx: (m.finish?.grainSize ?? d.finish.grainSize) * pixelScale,
+      uFogColor: rgb01(fogColor(background)),
       uFogAmount: fog.amount ?? d.fog.amount,
       uFogStart: fog.start ?? d.fog.start,
       uFogEnd: fog.end ?? d.fog.end,
 
       uSceneScale: scale,
       uAxisMode: {
-        int: axis === "z" ? 1 : 0
-      }
-    }
+        int: axis === "z" ? 1 : 0,
+      },
+    },
   };
 }
 
@@ -543,26 +458,22 @@ export function materialRender(
  * The rendering block → spikeMeshGpu tessellation + supersampling.
  */
 export function renderingSettings(
-  rendering, {
-    spikeRings = 48,
-    spikeSegments = 24,
-    bodyRings = 48,
-    bodySegments = 64
-  } = {}
+  rendering,
+  { spikeRings = 48, spikeSegments = 24, bodyRings = 48, bodySegments = 64 } = {},
 ) {
   const detail = rendering?.detail ?? renderingFormValues.detail;
-  const scale = ( v ) => Math.round( v * detail );
+  const scale = (v) => Math.round(v * detail);
 
   return {
-    supersample: Number( rendering?.supersample ?? renderingFormValues.supersample ) || 1,
+    supersample: Number(rendering?.supersample ?? renderingFormValues.supersample) || 1,
     spikeMesh: {
-      rings: scale( spikeRings ),
-      segments: scale( spikeSegments )
+      rings: scale(spikeRings),
+      segments: scale(spikeSegments),
     },
     bodyMesh: {
-      rings: scale( bodyRings ),
-      segments: scale( bodySegments )
-    }
+      rings: scale(bodyRings),
+      segments: scale(bodySegments),
+    },
   };
 }
 
@@ -573,23 +484,18 @@ export function renderingSettings(
  * @param {object} p the p5 instance
  * @param {number[] & { spec?: object }} background `resolveLook`'s background
  */
-export function drawBackground(
-  p, background
-) {
-  paintBackground(
-    background,
-    p
-  );
+export function drawBackground(p, background) {
+  paintBackground(background, p);
 }
 
 /**
  * The colour the fog fades to: where the gradient ends (its second colour),
  * or the one colour of a solid background.
  */
-function fogColor( background ) {
+function fogColor(background) {
   const spec = background?.spec;
 
-  if ( !spec ) {
+  if (!spec) {
     return background ?? backgroundFormValues.bottom;
   }
 
@@ -600,28 +506,19 @@ function fogColor( background ) {
  * The peaks family's wobble (a sine per axis, scaled to ±angleMax), plus
  * whole turns per loop about y so a subject can also spin continuously.
  */
-export function wobbleRotation(
-  p, rotation, defaults
-) {
+export function wobbleRotation(p, rotation, defaults) {
   const enabled = rotation?.enabled ?? defaults.enabled ?? true;
   const angleMax = rotation?.angleMax ?? defaults.angleMax ?? 0;
   const xMultiplier = rotation?.xMultiplier ?? defaults.xMultiplier ?? 0;
   const yMultiplier = rotation?.yMultiplier ?? defaults.yMultiplier ?? 0;
   const zMultiplier = rotation?.zMultiplier ?? defaults.zMultiplier ?? 0;
-  const spinTurns = Math.round( rotation?.spinTurns ?? defaults.spinTurns ?? 0 );
+  const spinTurns = Math.round(rotation?.spinTurns ?? defaults.spinTurns ?? 0);
 
-  const wobble = ( value ) => mappers.fn(
-    value,
-    -1,
-    1,
-    -angleMax,
-    angleMax
-  );
+  const wobble = (value) => mappers.fn(value, -1, 1, -angleMax, angleMax);
 
   return {
-    x: enabled ? wobble( p.sin( animation.angle * xMultiplier ) ) : 0,
-    y: ( enabled ? wobble( p.cos( animation.angle * yMultiplier ) ) : 0 )
-      + spinTurns * animation.angle,
-    z: enabled ? wobble( p.sin( animation.angle * zMultiplier ) ) : 0
+    x: enabled ? wobble(p.sin(animation.angle * xMultiplier)) : 0,
+    y: (enabled ? wobble(p.cos(animation.angle * yMultiplier)) : 0) + spinTurns * animation.angle,
+    z: enabled ? wobble(p.sin(animation.angle * zMultiplier)) : 0,
   };
 }

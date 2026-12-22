@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  useCallback, useEffect, useRef, useState
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Tracks horizontal overflow of an element and how far it is scrolled.
@@ -18,76 +16,54 @@ import {
  * of `deps` changes (e.g. item count or layout mode). A 1px tolerance avoids
  * sub-pixel false positives.
  */
-export function useOverflowing<T extends HTMLElement>( deps: unknown[] = [] ) {
-  const ref = useRef<T | null>( null );
-  const [
-    overflowing,
-    setOverflowing
-  ] = useState( false );
-  const [
-    atEnd,
-    setAtEnd
-  ] = useState( true );
+export function useOverflowing<T extends HTMLElement>(deps: unknown[] = []) {
+  const ref = useRef<T | null>(null);
+  const [overflowing, setOverflowing] = useState(false);
+  const [atEnd, setAtEnd] = useState(true);
 
-  const measure = useCallback(
-    () => {
-      const el = ref.current;
+  const measure = useCallback(() => {
+    const el = ref.current;
 
-      if ( !el ) {
-        return;
-      }
+    if (!el) {
+      return;
+    }
 
-      const maxScroll = el.scrollWidth - el.clientWidth;
+    const maxScroll = el.scrollWidth - el.clientWidth;
 
-      setOverflowing( maxScroll > 1 );
-      setAtEnd( maxScroll <= 1 || el.scrollLeft >= maxScroll - 1 );
-    },
-    []
-  );
+    setOverflowing(maxScroll > 1);
+    setAtEnd(maxScroll <= 1 || el.scrollLeft >= maxScroll - 1);
+  }, []);
 
   useEffect(
     () => {
       const el = ref.current;
 
-      if ( !el ) {
+      if (!el) {
         return;
       }
 
       measure();
 
-      el.addEventListener(
-        "scroll",
-        measure,
-        {
-          passive: true
-        }
-      );
+      el.addEventListener("scroll", measure, {
+        passive: true,
+      });
 
-      const observer =
-        typeof ResizeObserver !== "undefined"
-          ? new ResizeObserver( measure )
-          : null;
+      const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
 
-      observer?.observe( el );
+      observer?.observe(el);
 
       return () => {
-        el.removeEventListener(
-          "scroll",
-          measure
-        );
+        el.removeEventListener("scroll", measure);
         observer?.disconnect();
       };
     },
     // measure is stable; the spread lets callers force a re-measure.
-    [
-      measure,
-      ...deps
-    ]
+    [measure, ...deps],
   );
 
   return {
     ref,
     overflowing,
-    atEnd
+    atEnd,
   };
 }

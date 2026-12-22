@@ -10,12 +10,8 @@
  * command's `run` in `handles.transaction` groups by REQUEST instead: flush
  * what is pending, pause auto-capture, run, resume, capture once.
  */
-import type {
-  CommandSpec
-} from "../../../scripts/mcp/registry.ts";
-import type {
-  StudioHandles
-} from "./handles";
+import type { CommandSpec } from "../../../scripts/mcp/registry.ts";
+import type { StudioHandles } from "./handles";
 
 /**
  * Commands that must not open a transaction: one leaves the page (its form,
@@ -23,24 +19,21 @@ import type {
  * that long would fold the person's own edits into the agent's step), and
  * undo/redo are the history's own moves, not writes.
  */
-export const UNGROUPED_COMMANDS: ReadonlySet<string> = new Set( [
+export const UNGROUPED_COMMANDS: ReadonlySet<string> = new Set([
   "studio.open",
   "export.run",
   "history.undo",
-  "history.redo"
-] );
+  "history.redo",
+]);
 
 /** Every spec's `run` inside a transaction named after the command, but the ungrouped ones. */
-export function withTransactions(
-  specs: CommandSpec[], h: Pick<StudioHandles, "transaction">
-): CommandSpec[] {
-  return specs.map( ( spec ) => UNGROUPED_COMMANDS.has( spec.id )
-    ? spec
-    : {
-      ...spec,
-      run: ( params ) => h.transaction(
-        spec.id,
-        async() => spec.run( params )
-      )
-    } );
+export function withTransactions(specs: CommandSpec[], h: Pick<StudioHandles, "transaction">): CommandSpec[] {
+  return specs.map((spec) =>
+    UNGROUPED_COMMANDS.has(spec.id)
+      ? spec
+      : {
+          ...spec,
+          run: (params) => h.transaction(spec.id, async () => spec.run(params)),
+        },
+  );
 }

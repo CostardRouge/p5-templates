@@ -1,9 +1,7 @@
 import animation from "../../animation.js";
 import time from "../../time.js";
 import resolveMontageSources from "./resolveMontageSources.js";
-import {
-  mapProgressionToSegment
-} from "./segmentMapper.js";
+import { mapProgressionToSegment } from "./segmentMapper.js";
 import montageSound from "./montageSound.js";
 
 /**
@@ -19,45 +17,28 @@ import montageSound from "./montageSound.js";
  * Named "draw*" to match its sibling overlays (drawMontageDip / drawMontage
  * Title), though it paints nothing — it schedules audio.
  */
-export default function drawMontageSound(
-  montageSlide, allSlides
-) {
+export default function drawMontageSound(montageSlide, allSlides) {
   const transition = montageSlide?.transition;
   const sound = transition?.sound;
 
-  if ( !transition?.enabled || !sound?.enabled ) {
+  if (!transition?.enabled || !sound?.enabled) {
     return;
   }
 
-  const sources = resolveMontageSources(
-    montageSlide,
-    allSlides
-  );
+  const sources = resolveMontageSources(montageSlide, allSlides);
 
-  if ( sources.length < 2 ) {
+  if (sources.length < 2) {
     return;
   }
 
-  const {
-    fromIndex,
-    toIndex,
-    localT
-  } = mapProgressionToSegment(
-    animation.progression,
-    sources.length,
-    transition
-  );
+  const { fromIndex, toIndex, localT } = mapProgressionToSegment(animation.progression, sources.length, transition);
 
   // The arriving variant flips at the segment midpoint — matching the dip's
   // param snap and the title's label switch, so the hit lands with the visual.
   const activeIndex = localT < 0.5 ? fromIndex : toIndex;
 
-  montageSound.update(
-    time.seconds(),
-    sound,
-    {
-      activeIndex,
-      count: sources.length
-    }
-  );
+  montageSound.update(time.seconds(), sound, {
+    activeIndex,
+    count: sources.length,
+  });
 }

@@ -41,20 +41,17 @@ export type ResolvedAnimation = {
 
 type AnimationLike =
   | {
-    duration?: unknown;
-    framerate?: unknown;
-  }
+      duration?: unknown;
+      framerate?: unknown;
+    }
   | null
   | undefined;
 
 /** Coerce a value to a positive finite number, or fall back to `fallback`. */
-function positiveOr(
-  value: unknown,
-  fallback: number
-): number {
-  const numeric = typeof value === "number" ? value : Number( value );
+function positiveOr(value: unknown, fallback: number): number {
+  const numeric = typeof value === "number" ? value : Number(value);
 
-  return Number.isFinite( numeric ) && numeric > 0 ? numeric : fallback;
+  return Number.isFinite(numeric) && numeric > 0 ? numeric : fallback;
 }
 
 /**
@@ -65,16 +62,10 @@ function positiveOr(
  * values. A present, positive number is returned as-is (coerced from string);
  * anything else becomes the shared default.
  */
-export function resolveAnimation( animation?: AnimationLike ): ResolvedAnimation {
+export function resolveAnimation(animation?: AnimationLike): ResolvedAnimation {
   return {
-    duration: positiveOr(
-      animation?.duration,
-      DURATION_DEFAULT
-    ),
-    framerate: positiveOr(
-      animation?.framerate,
-      FRAMERATE_DEFAULT
-    )
+    duration: positiveOr(animation?.duration, DURATION_DEFAULT),
+    framerate: positiveOr(animation?.framerate, FRAMERATE_DEFAULT),
   };
 }
 
@@ -86,14 +77,8 @@ export function resolveAnimation( animation?: AnimationLike ): ResolvedAnimation
  * they cannot disagree. Always `>= 1` so a degenerate config never produces a
  * zero-frame (empty) recording.
  */
-export function totalFramesFor( animation?: AnimationLike ): number {
-  const {
-    duration,
-    framerate
-  } = resolveAnimation( animation );
+export function totalFramesFor(animation?: AnimationLike): number {
+  const { duration, framerate } = resolveAnimation(animation);
 
-  return Math.max(
-    1,
-    Math.round( duration * framerate )
-  );
+  return Math.max(1, Math.round(duration * framerate));
 }

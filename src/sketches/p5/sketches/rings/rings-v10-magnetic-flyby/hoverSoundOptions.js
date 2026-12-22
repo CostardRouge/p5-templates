@@ -13,9 +13,7 @@
 // audio file is dropped on the field (or a synth preset is picked) — there
 // is no built-in default to fight against.
 
-import {
-  CLICK_PRESET_OPTIONS
-} from "@/p5/utils/interaction/dragClickOptions.js";
+import { CLICK_PRESET_OPTIONS } from "@/p5/utils/interaction/dragClickOptions.js";
 
 export const hoverSoundFormValues = {
   enabled: true,
@@ -30,7 +28,7 @@ export const hoverSoundFormValues = {
   // hits many points at once and must not stack into one loud comb).
   maxVoices: 4,
   // Deterministic per-voice detune, so those copies don't phase.
-  spread: 0.04
+  spread: 0.04,
 };
 
 export const hoverSoundFormConfiguration = {
@@ -39,38 +37,38 @@ export const hoverSoundFormConfiguration = {
   fields: {
     enabled: {
       label: "Enabled",
-      component: "checkbox"
+      component: "checkbox",
     },
     over: {
       label: "On over (a cursor reaches a point)",
       component: "asset",
-      kind: "audios"
+      kind: "audios",
     },
     volume: {
       label: "Volume",
       component: "slider",
       min: 0,
       max: 1,
-      step: 0.01
+      step: 0.01,
     },
     fallback: {
       label: "Synth sound (used when the field above is empty)",
       component: "select",
-      options: CLICK_PRESET_OPTIONS
+      options: CLICK_PRESET_OPTIONS,
     },
     maxVoices: {
       label: "Max simultaneous sounds",
       component: "slider",
       min: 1,
       max: 8,
-      step: 1
+      step: 1,
     },
     spread: {
       label: "Detune spread",
       component: "slider",
       min: 0,
       max: 0.3,
-      step: 0.01
-    }
-  }
+      step: 0.01,
+    },
+  },
 };

@@ -25,9 +25,7 @@
 // The noiseFieldGpu stdlib already provides `vUv`, `uResolution`, `PI`, `TAU`.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import {
-  PALETTE_RAMP_GLSL
-} from "./paletteGlsl.js";
+import { PALETTE_RAMP_GLSL } from "./paletteGlsl.js";
 
 // Every uniform the shared chunks read. `uRoll` is new relative to the v2-pipes
 // camera: it rotates the screen-space ray basis so the scene's vertical axis can
@@ -96,7 +94,7 @@ export const IRIDESCENT_GLSL = `
 // and brightness still grade it. The ramp is a noiseFieldGpu data texture
 // (NEAREST), interpolated by hand between texels. `shaderPalette()` supplies
 // both the texture and the switch.
-export const PALETTE_IRIDESCENT_GLSL = `${ PALETTE_RAMP_GLSL }
+export const PALETTE_IRIDESCENT_GLSL = `${PALETTE_RAMP_GLSL}
   vec3 iridescent(float t) {
     vec3 spectrum;
 
@@ -153,14 +151,10 @@ const FRINGE_BRANCH_GLSL = `
  *   shade() on them (see LOOK_UNIFORMS_GLSL); off, the chunk is unchanged
  * @returns {string} GLSL chunk
  */
-export function braidShadingGlsl( {
-  maxSteps = 96,
-  surfEps = 0.001,
-  look = false
-} = {} ) {
+export function braidShadingGlsl({ maxSteps = 96, surfEps = 0.001, look = false } = {}) {
   return `
-  const float SURF_EPS = ${ surfEps.toFixed( 4 ) }; // hit threshold (world units)
-  ${ look ? LOOK_UNIFORMS_GLSL : "" }
+  const float SURF_EPS = ${surfEps.toFixed(4)}; // hit threshold (world units)
+  ${look ? LOOK_UNIFORMS_GLSL : ""}
 
   float mapScene(vec3 p);
   float nearestPipe(vec3 p);
@@ -226,7 +220,7 @@ export function braidShadingGlsl( {
       + k * uPipeHueShift;
 
     vec3 base = iridescent(phase + uShimmer * fres);
-    ${ look ? FRINGE_BRANCH_GLSL : "" }
+    ${look ? FRINGE_BRANCH_GLSL : ""}
     // Lighting — diffuse + a glossy spec for the wet-tube sheen.
     float diff = max(dot(n, uLightDir), 0.0);
     vec3  hlf = normalize(uLightDir - rd);
@@ -252,7 +246,7 @@ export function braidShadingGlsl( {
     float t = 0.0;
     bool  hit = false;
 
-    for (int i = 0; i < ${ maxSteps }; i++) {
+    for (int i = 0; i < ${maxSteps}; i++) {
       vec3  pos = ro + rd * t;
       float d = mapScene(pos);
 
@@ -333,14 +327,8 @@ export const BRAID_CAMERA_MAIN_GLSL = `
  * @param {number} elevation radians above the horizon
  * @returns {number[]} [x, y, z] unit-ish direction for uLightDir
  */
-export function lightDirFrom(
-  azimuth, elevation
-) {
-  return [
-    Math.cos( elevation ) * Math.sin( azimuth ),
-    Math.sin( elevation ),
-    -Math.cos( elevation ) * Math.cos( azimuth )
-  ];
+export function lightDirFrom(azimuth, elevation) {
+  return [Math.cos(elevation) * Math.sin(azimuth), Math.sin(elevation), -Math.cos(elevation) * Math.cos(azimuth)];
 }
 
 /**
@@ -349,8 +337,8 @@ export function lightDirFrom(
  * @param {number} fovDegrees vertical field of view
  * @returns {number} uFocal
  */
-export function focalFromFov( fovDegrees ) {
-  return 1 / Math.tan( ( fovDegrees * Math.PI ) / 180 / 2 );
+export function focalFromFov(fovDegrees) {
+  return 1 / Math.tan((fovDegrees * Math.PI) / 180 / 2);
 }
 
 /**
@@ -364,8 +352,6 @@ export function focalFromFov( fovDegrees ) {
  * @param {number} [margin=1.15]  extra safety factor
  * @returns {number} divisor for the sketch's mapScene
  */
-export function lipschitzDivisor(
-  maxCentreSlope, margin = 1.15
-) {
-  return Math.sqrt( 1 + maxCentreSlope * maxCentreSlope ) * margin;
+export function lipschitzDivisor(maxCentreSlope, margin = 1.15) {
+  return Math.sqrt(1 + maxCentreSlope * maxCentreSlope) * margin;
 }

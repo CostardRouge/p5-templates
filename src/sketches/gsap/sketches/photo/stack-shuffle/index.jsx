@@ -19,35 +19,19 @@ import {
   imageAt,
   imageFilterCss,
   boxShadowCss,
-  jitterArray
+  jitterArray,
 } from "@/gsap/utils";
 
-export default function StackShuffle( {
-  options
-} ) {
+export default function StackShuffle({ options }) {
   const sketch = options?.sketch ?? {};
   const size = options?.size ?? {
     width: 1080,
-    height: 1350
+    height: 1350,
   };
 
-  const urls = resolveImages( options );
-  const maxCards = Math.max(
-    2,
-    Math.min(
-      12,
-      Math.round( sketch.maxCards ?? 6 )
-    )
-  );
-  const count = urls.length
-    ? Math.max(
-      2,
-      Math.min(
-        maxCards,
-        urls.length
-      )
-    )
-    : maxCards;
+  const urls = resolveImages(options);
+  const maxCards = Math.max(2, Math.min(12, Math.round(sketch.maxCards ?? 6)));
+  const count = urls.length ? Math.max(2, Math.min(maxCards, urls.length)) : maxCards;
 
   const cardWidthRatio = sketch.cardWidthRatio ?? 0.62;
   const cardAspect = sketch.cardAspect ?? 1.3;
@@ -58,107 +42,85 @@ export default function StackShuffle( {
   const depthStep = sketch.depthStep ?? 60;
   const dimStep = sketch.dimStep ?? 0.08;
   const perspective = sketch.perspective ?? 1600;
-  const seed = Math.round( sketch.seed ?? 7 );
+  const seed = Math.round(sketch.seed ?? 7);
   const direction = sketch.direction ?? "left";
 
   const radius = sketch.cornerRadius ?? 16;
   const fit = sketch.imageFit ?? "cover";
-  const background = toCssColor(
-    sketch.backgroundColor,
-    "#0a0a0c"
-  );
-  const filter = imageFilterCss( sketch.imageEffect );
-  const shadow = boxShadowCss( sketch.shadow );
+  const background = toCssColor(sketch.backgroundColor, "#0a0a0c");
+  const filter = imageFilterCss(sketch.imageEffect);
+  const shadow = boxShadowCss(sketch.shadow);
 
   const throwX = sketch.throw?.x ?? 0.7;
   const throwY = sketch.throw?.y ?? 0.4;
   const throwRotate = sketch.throw?.rotate ?? 18;
   const throwScale = sketch.throw?.scale ?? 0.08;
 
-  const minDim = Math.min(
-    size.width,
-    size.height
-  );
+  const minDim = Math.min(size.width, size.height);
   const cardWidth = minDim * cardWidthRatio;
   const cardHeight = cardWidth * cardAspect;
 
   const cards = Array.from(
     {
-      length: count
+      length: count,
     },
-    (
-      _, index
-    ) => imageAt(
-      urls,
-      index
-    )
+    (_, index) => imageAt(urls, index),
   );
 
   useTimeline(
-    ( {
-      tl, gsap, root, options: opts
-    } ) => {
+    ({ tl, gsap, root, options: opts }) => {
       const duration = opts?.animation?.duration ?? 12;
-      const ease = toGsapEase( opts?.sketch?.ease );
+      const ease = toGsapEase(opts?.sketch?.ease);
       const sign = direction === "right" ? 1 : -1;
-      const jitter = jitterArray(
-        count,
-        rotationJitter,
-        seed
-      );
+      const jitter = jitterArray(count, rotationJitter, seed);
 
-      const slot = ( s ) => ( {
+      const slot = (s) => ({
         x: s * offsetX,
         y: s * offsetY,
-        rotation: jitter[ s ] ?? 0,
+        rotation: jitter[s] ?? 0,
         scale: 1 - s * scaleStep,
-        z: -s * depthStep
-      } );
-      const shade = ( s ) => Math.min(
-        0.65,
-        s * dimStep
-      );
+        z: -s * depthStep,
+      });
+      const shade = (s) => Math.min(0.65, s * dimStep);
 
-      const cardEls = gsap.utils.toArray( ".ss-card" );
-      const shadeEls = gsap.utils.toArray( ".ss-shade" );
+      const cardEls = gsap.utils.toArray(".ss-card");
+      const shadeEls = gsap.utils.toArray(".ss-shade");
 
-      if ( !cardEls.length ) {
+      if (!cardEls.length) {
         return;
       }
 
       // Initial deck order: card i in slot i.
-      cardEls.forEach( (
-        el, i
-      ) => {
+      cardEls.forEach((el, i) => {
         tl.set(
           el,
           {
-            ...slot( i ),
-            transformOrigin: "50% 60%"
+            ...slot(i),
+            transformOrigin: "50% 60%",
           },
-          0
+          0,
         );
         tl.set(
-          shadeEls[ i ],
+          shadeEls[i],
           {
-            opacity: shade( i )
+            opacity: shade(i),
           },
-          0
+          0,
         );
-      } );
+      });
 
       const n = cardEls.length;
       const stepDuration = duration / n;
 
-      for ( let k = 0; k < n; k++ ) {
+      for (let k = 0; k < n; k++) {
         const start = k * stepDuration;
 
-        for ( let i = 0; i < n; i++ ) {
-          const startSlot = ( ( i - k ) % n + n ) % n;
-          const card = cardEls[ i ];
-          const sh = shadeEls[ i ];
+        for (let i = 0; i < n; i++) {
+          const startSlot = (((i - k) % n) + n) % n;
+          const card = cardEls[i];
+          const sh = shadeEls[i];
 
-          if ( startSlot === 0 ) {
+          if (startSlot === 0) {
             // Front card: throw out (stays in front), then drop to the back.
             tl.to(
               card,
@@ -168,36 +130,36 @@ export default function StackShuffle( {
                 rotation: sign * throwRotate,
                 scale: 1 + throwScale,
                 duration: stepDuration * 0.5,
-                ease
+                ease,
               },
-              start
+              start,
             );
             tl.to(
               sh,
               {
                 opacity: 0,
                 duration: stepDuration * 0.5,
-                ease
+                ease,
               },
-              start
+              start,
             );
             tl.to(
               card,
               {
-                ...slot( n - 1 ),
+                ...slot(n - 1),
                 duration: stepDuration * 0.5,
-                ease
+                ease,
               },
-              start + stepDuration * 0.5
+              start + stepDuration * 0.5,
             );
             tl.to(
               sh,
               {
-                opacity: shade( n - 1 ),
+                opacity: shade(n - 1),
                 duration: stepDuration * 0.5,
-                ease
+                ease,
               },
-              start + stepDuration * 0.5
+              start + stepDuration * 0.5,
             );
           } else {
             const endSlot = startSlot - 1;
@@ -205,20 +167,20 @@ export default function StackShuffle( {
             tl.to(
               card,
               {
-                ...slot( endSlot ),
+                ...slot(endSlot),
                 duration: stepDuration,
-                ease
+                ease,
               },
-              start
+              start,
             );
             tl.to(
               sh,
               {
-                opacity: shade( endSlot ),
+                opacity: shade(endSlot),
                 duration: stepDuration,
-                ease
+                ease,
               },
-              start
+              start,
             );
           }
         }
@@ -240,42 +202,40 @@ export default function StackShuffle( {
       throwX,
       throwY,
       throwRotate,
-      throwScale
-    ]
+      throwScale,
+    ],
   );
 
   return (
     <div
       className="ss-stage"
-      style={ {
+      style={{
         position: "relative",
         width: "100%",
         height: "100%",
         background,
         overflow: "hidden",
-        perspective: `${ perspective }px`,
-        perspectiveOrigin: "50% 50%"
-      } }
+        perspective: `${perspective}px`,
+        perspectiveOrigin: "50% 50%",
+      }}
     >
       <div
         className="ss-deck"
-        style={ {
+        style={{
           position: "absolute",
           left: "50%",
           top: "50%",
           width: 0,
           height: 0,
-          transformStyle: "preserve-3d"
-        } }
+          transformStyle: "preserve-3d",
+        }}
       >
-        { cards.map( (
-          url, index
-        ) => (
+        {cards.map((url, index) => (
           <div
-            key={ index }
+            key={index}
             className="ss-card"
-            data-index={ index }
-            style={ {
+            data-index={index}
+            style={{
               position: "absolute",
               width: cardWidth,
               height: cardHeight,
@@ -285,37 +245,35 @@ export default function StackShuffle( {
               overflow: "hidden",
               background: "#15151a",
               boxShadow: shadow,
-              willChange: "transform"
-            } }
+              willChange: "transform",
+            }}
           >
-            { url
-              ? (
-                <img
-                  src={ url }
-                  alt=""
-                  style={ {
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    objectFit: fit,
-                    filter
-                  } }
-                />
-              )
-              : null }
+            {url ? (
+              <img
+                src={url}
+                alt=""
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: fit,
+                  filter,
+                }}
+              />
+            ) : null}
             <div
               className="ss-shade"
-              style={ {
+              style={{
                 position: "absolute",
                 inset: 0,
                 background: "#000",
                 opacity: 0,
-                pointerEvents: "none"
-              } }
+                pointerEvents: "none",
+              }}
             />
           </div>
-        ) ) }
+        ))}
       </div>
     </div>
   );

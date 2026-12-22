@@ -10,12 +10,8 @@
  * goes stale, the next free slot is recomputed every time.
  */
 
-import type {
-  PostKind, TikTokPrivacy, YouTubeVisibility
-} from "./client";
-import {
-  sketchOfPostKey
-} from "./postKey";
+import type { PostKind, TikTokPrivacy, YouTubeVisibility } from "./client";
+import { sketchOfPostKey } from "./postKey";
 
 export type DeliverMode = "save" | "publish";
 
@@ -27,11 +23,13 @@ export type DeliverMode = "save" | "publish";
  */
 export type PostSound =
   | { source: "none" }
-  | { source: "file";
-    id: string;
-    /** Kept to say which sound it was when the file is gone from this browser. */
-    name: string;
-    start: number };
+  | {
+      source: "file";
+      id: string;
+      /** Kept to say which sound it was when the file is gone from this browser. */
+      name: string;
+      start: number;
+    };
 
 export interface PostDraft {
   /** Save or Publish, the footer's switch — Save whenever the page opens; Publish is asked for, never remembered. */
@@ -83,10 +81,12 @@ export interface PostDraft {
 
 export type When =
   | { kind: "next" }
-  | { kind: "at";
-    at: string;
-    /** A time of the person's own (Another time…), not a slot of the rhythm. */
-    custom?: boolean }
+  | {
+      kind: "at";
+      at: string;
+      /** A time of the person's own (Another time…), not a slot of the rhythm. */
+      custom?: boolean;
+    }
   | { kind: "now" }
   | { kind: "draft" };
 
@@ -140,17 +140,12 @@ export const DEFAULT_DRAFT: PostDraft = {
   tiktokPrivacy: "PUBLIC_TO_EVERYONE",
   youtubeTitle: null,
   youtubeVisibility: "public",
-  sound: null
+  sound: null,
 };
 
 const PREFIX = "sketchbook.publish.v1";
 const MAX_PUBLICATIONS = 20;
-const KINDS: PostKind[] = [
-  "reel",
-  "post",
-  "carousel",
-  "story"
-];
+const KINDS: PostKind[] = ["reel", "post", "carousel", "story"];
 
 interface Entry {
   draft: PostDraft;
@@ -161,7 +156,7 @@ interface Entry {
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 const NEXT: When = {
-  kind: "next"
+  kind: "next",
 };
 
 function storage(): Storage | null {
@@ -173,128 +168,75 @@ function storage(): Storage | null {
 }
 
 /** A stored draft, whatever an older or a hand-edited copy holds. */
-export function readDraft( raw: unknown ): PostDraft {
-  const r = ( raw && typeof raw === "object" ? raw : {} ) as Record<string, unknown>;
-  const pick = <T >( value: unknown, allowed: readonly T[], fallback: T ): T => allowed.includes( value as T ) ? value as T : fallback;
+export function readDraft(raw: unknown): PostDraft {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const pick = <T>(value: unknown, allowed: readonly T[], fallback: T): T =>
+    allowed.includes(value as T) ? (value as T) : fallback;
 
   return {
-    mode: pick(
-      r.mode,
-      [
-        "save",
-        "publish"
-      ] as const,
-      DEFAULT_DRAFT.mode
-    ),
+    mode: pick(r.mode, ["save", "publish"] as const, DEFAULT_DRAFT.mode),
     variantId: typeof r.variantId === "string" ? r.variantId : null,
-    kind: KINDS.includes( r.kind as PostKind ) ? r.kind as PostKind : null,
-    channelIds: Array.isArray( r.channelIds ) ? r.channelIds.filter( ( id ): id is string => typeof id === "string" ) : null,
-    caption: typeof r.caption === "string" ? r.caption.slice(
-      0,
-      6000
-    ) : null,
-    shortCaption: typeof r.shortCaption === "string" ? r.shortCaption.slice(
-      0,
-      2000
-    ) : null,
-    own: Object.fromEntries( Object.entries( stringRecord( r.own ) ).map( ( [
-      id,
-      t
-    ] ) => [
-      id,
-      t.slice(
-        0,
-        6000
-      )
-    ] ) ),
-    ownBase: stringRecord( r.ownBase ),
-    note: typeof r.note === "string" ? r.note.slice(
-      0,
-      1000
-    ) : "",
-    variantFor: stringRecord( r.variantFor ),
-    kindFor: Object.fromEntries( Object.entries( stringRecord( r.kindFor ) ).filter( ( [
-      , kind
-    ] ) => KINDS.includes( kind as PostKind ) ) ) as Record<string, PostKind>,
-    storyToo: Array.isArray( r.storyToo ) ? [
-      ...new Set( r.storyToo.filter( ( id ): id is string => typeof id === "string" ) )
-    ] : [],
+    kind: KINDS.includes(r.kind as PostKind) ? (r.kind as PostKind) : null,
+    channelIds: Array.isArray(r.channelIds) ? r.channelIds.filter((id): id is string => typeof id === "string") : null,
+    caption: typeof r.caption === "string" ? r.caption.slice(0, 6000) : null,
+    shortCaption: typeof r.shortCaption === "string" ? r.shortCaption.slice(0, 2000) : null,
+    own: Object.fromEntries(Object.entries(stringRecord(r.own)).map(([id, t]) => [id, t.slice(0, 6000)])),
+    ownBase: stringRecord(r.ownBase),
+    note: typeof r.note === "string" ? r.note.slice(0, 1000) : "",
+    variantFor: stringRecord(r.variantFor),
+    kindFor: Object.fromEntries(
+      Object.entries(stringRecord(r.kindFor)).filter(([, kind]) => KINDS.includes(kind as PostKind)),
+    ) as Record<string, PostKind>,
+    storyToo: Array.isArray(r.storyToo)
+      ? [...new Set(r.storyToo.filter((id): id is string => typeof id === "string"))]
+      : [],
     approved: r.approved === true,
     trial: r.trial === true,
-    graduate: pick(
-      r.graduate,
-      [
-        "auto",
-        "manual"
-      ] as const,
-      "auto"
-    ),
+    graduate: pick(r.graduate, ["auto", "manual"] as const, "auto"),
     collab: r.collab !== false,
-    collabAccounts: Array.isArray( r.collabAccounts ) ? [
-      ...new Set( r.collabAccounts.filter( ( id ): id is string => typeof id === "string" ) )
-    ] : [],
+    collabAccounts: Array.isArray(r.collabAccounts)
+      ? [...new Set(r.collabAccounts.filter((id): id is string => typeof id === "string"))]
+      : [],
     tiktokPrivacy: pick(
       r.tiktokPrivacy,
-      [
-        "PUBLIC_TO_EVERYONE",
-        "MUTUAL_FOLLOW_FRIENDS",
-        "FOLLOWER_OF_CREATOR",
-        "SELF_ONLY"
-      ] as const,
-      "PUBLIC_TO_EVERYONE"
+      ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"] as const,
+      "PUBLIC_TO_EVERYONE",
     ),
-    youtubeTitle: typeof r.youtubeTitle === "string" ? r.youtubeTitle.slice(
-      0,
-      100
-    ) : null,
-    youtubeVisibility: pick(
-      r.youtubeVisibility,
-      [
-        "public",
-        "unlisted",
-        "private"
-      ] as const,
-      "public"
-    ),
-    sound: readSound( r.sound )
+    youtubeTitle: typeof r.youtubeTitle === "string" ? r.youtubeTitle.slice(0, 100) : null,
+    youtubeVisibility: pick(r.youtubeVisibility, ["public", "unlisted", "private"] as const, "public"),
+    sound: readSound(r.sound),
   };
 }
 
 /** A stored sound choice, or null (the sketch's own) for anything unreadable. */
-export function readSound( raw: unknown ): PostSound | null {
-  const r = ( raw && typeof raw === "object" ? raw : {} ) as Record<string, unknown>;
+export function readSound(raw: unknown): PostSound | null {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
 
-  if ( r.source === "none" ) {
+  if (r.source === "none") {
     return {
-      source: "none"
+      source: "none",
     };
   }
 
-  if ( r.source === "file" && typeof r.id === "string" && r.id ) {
+  if (r.source === "file" && typeof r.id === "string" && r.id) {
     return {
       source: "file",
       id: r.id,
-      name: typeof r.name === "string" ? r.name.slice(
-        0,
-        200
-      ) : "",
-      start: typeof r.start === "number" && Number.isFinite( r.start ) && r.start > 0 ? r.start : 0
+      name: typeof r.name === "string" ? r.name.slice(0, 200) : "",
+      start: typeof r.start === "number" && Number.isFinite(r.start) && r.start > 0 ? r.start : 0,
     };
   }
 
   return null;
 }
 
-function stringRecord( raw: unknown ): Record<string, string> {
+function stringRecord(raw: unknown): Record<string, string> {
   const out: Record<string, string> = {};
 
-  if ( raw && typeof raw === "object" && !Array.isArray( raw ) ) {
-    for ( const [
-      key,
-      value
-    ] of Object.entries( raw as Record<string, unknown> ) ) {
-      if ( typeof value === "string" ) {
-        out[ key ] = value;
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof value === "string") {
+        out[key] = value;
       }
     }
   }
@@ -303,39 +245,46 @@ function stringRecord( raw: unknown ): Record<string, string> {
 }
 
 /** A patch applied to a draft: new words take the approval back unless the patch sets it. */
-export function patchedDraft(
-  draft: PostDraft, patch: Partial<PostDraft>
-): PostDraft {
+export function patchedDraft(draft: PostDraft, patch: Partial<PostDraft>): PostDraft {
   const next = {
     ...draft,
-    ...patch
+    ...patch,
   };
 
-  const newWords = ( "caption" in patch && patch.caption !== draft.caption ) || ( "shortCaption" in patch && patch.shortCaption !== draft.shortCaption ) || ( "own" in patch && JSON.stringify( patch.own ) !== JSON.stringify( draft.own ) ) || ( "note" in patch && patch.note !== draft.note ) || ( "sound" in patch && JSON.stringify( patch.sound ?? null ) !== JSON.stringify( draft.sound ?? null ) );
+  const newWords =
+    ("caption" in patch && patch.caption !== draft.caption) ||
+    ("shortCaption" in patch && patch.shortCaption !== draft.shortCaption) ||
+    ("own" in patch && JSON.stringify(patch.own) !== JSON.stringify(draft.own)) ||
+    ("note" in patch && patch.note !== draft.note) ||
+    ("sound" in patch && JSON.stringify(patch.sound ?? null) !== JSON.stringify(draft.sound ?? null));
 
-  if ( newWords && !( "approved" in patch ) ) {
+  if (newWords && !("approved" in patch)) {
     next.approved = false;
   }
 
   return next;
 }
 
-function load( key: string ): Entry {
+function load(key: string): Entry {
   let draft = DEFAULT_DRAFT;
   let publications: Publication[] = [];
 
   try {
-    const raw = JSON.parse( storage()?.getItem( `${ PREFIX }:${ key }` ) ?? "null" ) as { draft?: unknown;
-      publications?: unknown } | null;
+    const raw = JSON.parse(storage()?.getItem(`${PREFIX}:${key}`) ?? "null") as {
+      draft?: unknown;
+      publications?: unknown;
+    } | null;
 
     // The words and the accounts are kept, the switch is not: Export opens on
     // Save, whatever this sketch last did (drafts stored before 2026-12-22 all
     // say "publish", which was then the default and not a choice).
     draft = {
-      ...readDraft( raw?.draft ),
-      mode: DEFAULT_DRAFT.mode
+      ...readDraft(raw?.draft),
+      mode: DEFAULT_DRAFT.mode,
     };
-    publications = Array.isArray( raw?.publications ) ? ( raw.publications as Publication[] ).filter( ( p ) => p && Array.isArray( p.postIds ) ) : [];
+    publications = Array.isArray(raw?.publications)
+      ? (raw.publications as Publication[]).filter((p) => p && Array.isArray(p.postIds))
+      : [];
   } catch {
     // Unreadable: start over.
   }
@@ -343,87 +292,66 @@ function load( key: string ): Entry {
   return {
     draft,
     when: NEXT,
-    publications
+    publications,
   };
 }
 
-function entry( key: string ): Entry {
-  let found = entries.get( key );
+function entry(key: string): Entry {
+  let found = entries.get(key);
 
-  if ( !found ) {
-    found = load( key );
-    entries.set(
-      key,
-      found
-    );
+  if (!found) {
+    found = load(key);
+    entries.set(key, found);
   }
 
   return found;
 }
 
-function commit(
-  key: string, next: Entry
-): void {
-  entries.set(
-    key,
-    next
-  );
+function commit(key: string, next: Entry): void {
+  entries.set(key, next);
 
   try {
     storage()?.setItem(
-      `${ PREFIX }:${ key }`,
-      JSON.stringify( {
+      `${PREFIX}:${key}`,
+      JSON.stringify({
         draft: next.draft,
-        publications: next.publications
-      } )
+        publications: next.publications,
+      }),
     );
   } catch {
     // Private mode / quota: kept for this visit.
   }
 
-  for ( const listener of listeners ) {
+  for (const listener of listeners) {
     listener();
   }
 }
 
-export function getDraft( key: string ): PostDraft {
-  return entry( key ).draft;
+export function getDraft(key: string): PostDraft {
+  return entry(key).draft;
 }
 
-export function patchDraft(
-  key: string, patch: Partial<PostDraft>
-): PostDraft {
-  const current = entry( key );
-  const draft = patchedDraft(
-    current.draft,
-    patch
-  );
+export function patchDraft(key: string, patch: Partial<PostDraft>): PostDraft {
+  const current = entry(key);
+  const draft = patchedDraft(current.draft, patch);
 
-  commit(
-    key,
-    {
-      ...current,
-      draft
-    }
-  );
+  commit(key, {
+    ...current,
+    draft,
+  });
 
   return draft;
 }
 
-export function getWhen( key: string ): When {
-  return entry( key ).when;
+export function getWhen(key: string): When {
+  return entry(key).when;
 }
 
-export function setWhen(
-  key: string, when: When
-): void {
-  commit(
-    key,
-    {
-      ...entry( key ),
-      when
-    }
-  );
+export function setWhen(key: string, when: When): void {
+  commit(key, {
+    ...entry(key),
+    when,
+  });
 }
 
 /*
@@ -431,42 +359,29 @@ export function setWhen(
  * (`postKey.ts`), but its sends are the host sketch's, where the gallery, the
  * counters and the plan look for them. Every function below takes either key.
  */
-export function getPublications( postKey: string ): Publication[] {
-  return entry( sketchOfPostKey( postKey ) ).publications;
+export function getPublications(postKey: string): Publication[] {
+  return entry(sketchOfPostKey(postKey)).publications;
 }
 
-export function addPublication(
-  postKey: string, publication: Publication
-): void {
-  const key = sketchOfPostKey( postKey );
-  const current = entry( key );
+export function addPublication(postKey: string, publication: Publication): void {
+  const key = sketchOfPostKey(postKey);
+  const current = entry(key);
 
-  commit(
-    key,
-    {
-      ...current,
-      publications: [
-        ...current.publications,
-        publication
-      ].slice( -MAX_PUBLICATIONS )
-    }
-  );
+  commit(key, {
+    ...current,
+    publications: [...current.publications, publication].slice(-MAX_PUBLICATIONS),
+  });
 }
 
 /** A post taken back: forgotten here once Postiz deleted it. */
-export function dropPublication(
-  postKey: string, postId: string
-): void {
-  const key = sketchOfPostKey( postKey );
-  const current = entry( key );
+export function dropPublication(postKey: string, postId: string): void {
+  const key = sketchOfPostKey(postKey);
+  const current = entry(key);
 
-  commit(
-    key,
-    {
-      ...current,
-      publications: current.publications.filter( ( p ) => !p.postIds.includes( postId ) )
-    }
-  );
+  commit(key, {
+    ...current,
+    publications: current.publications.filter((p) => !p.postIds.includes(postId)),
+  });
 }
 
 /**
@@ -474,43 +389,39 @@ export function dropPublication(
  * out): those ids leave their publication, and a publication left with none
  * is forgotten.
  */
-export function forgetPosts(
-  postKey: string, postIds: readonly string[]
-): void {
-  const gone = new Set( postIds );
-  const key = sketchOfPostKey( postKey );
-  const current = entry( key );
+export function forgetPosts(postKey: string, postIds: readonly string[]): void {
+  const gone = new Set(postIds);
+  const key = sketchOfPostKey(postKey);
+  const current = entry(key);
 
-  commit(
-    key,
-    {
-      ...current,
-      publications: current.publications.flatMap( ( p ) => {
-        if ( !p.postIds.some( ( id ) => gone.has( id ) ) ) {
-          return [
-            p
-          ];
-        }
+  commit(key, {
+    ...current,
+    publications: current.publications.flatMap((p) => {
+      if (!p.postIds.some((id) => gone.has(id))) {
+        return [p];
+      }
 
-        const postIds = p.postIds.filter( ( id ) => !gone.has( id ) );
+      const postIds = p.postIds.filter((id) => !gone.has(id));
 
-        return postIds.length ? [
-          {
-            ...p,
-            postIds,
-            // An older send's accounts are known by order only: write them down before the order breaks.
-            posts: ( p.posts ?? p.postIds.map( (
-              postId, i
-            ) => ( {
-              postId,
-              channelId: p.channelIds[ i ] ?? "",
-              story: false
-            } ) ) ).filter( ( post ) => !gone.has( post.postId ) )
-          }
-        ] : [];
-      } )
-    }
-  );
+      return postIds.length
+        ? [
+            {
+              ...p,
+              postIds,
+              // An older send's accounts are known by order only: write them down before the order breaks.
+              posts: (
+                p.posts ??
+                p.postIds.map((postId, i) => ({
+                  postId,
+                  channelId: p.channelIds[i] ?? "",
+                  story: false,
+                }))
+              ).filter((post) => !gone.has(post.postId)),
+            },
+          ]
+        : [];
+    }),
+  });
 }
 
 /**
@@ -521,27 +432,27 @@ export function forgetPosts(
  */
 export function keptPostIds(): Set<string> {
   const ids = new Set<string>();
-  const add = ( publications: readonly Publication[] ) => {
-    for ( const p of publications ) {
-      for ( const id of p.postIds ) {
-        ids.add( id );
+  const add = (publications: readonly Publication[]) => {
+    for (const p of publications) {
+      for (const id of p.postIds) {
+        ids.add(id);
       }
     }
   };
   const store = storage();
 
-  if ( store ) {
-    for ( let i = 0; i < store.length; i++ ) {
-      const name = store.key( i );
+  if (store) {
+    for (let i = 0; i < store.length; i++) {
+      const name = store.key(i);
 
-      if ( name?.startsWith( `${ PREFIX }:` ) && !entries.has( name.slice( PREFIX.length + 1 ) ) ) {
-        add( load( name.slice( PREFIX.length + 1 ) ).publications );
+      if (name?.startsWith(`${PREFIX}:`) && !entries.has(name.slice(PREFIX.length + 1))) {
+        add(load(name.slice(PREFIX.length + 1)).publications);
       }
     }
   }
 
-  for ( const entry of entries.values() ) {
-    add( entry.publications );
+  for (const entry of entries.values()) {
+    add(entry.publications);
   }
 
   return ids;
@@ -552,27 +463,26 @@ export function keptPostIds(): Set<string> {
  * them (`<engine>/<name>`) — what the gallery lays out by piece and by day.
  * Kept stores are read from `localStorage`; one loaded in this tab wins.
  */
-export function allPublications(): { key: string;
-  publication: Publication }[] {
-  const keys = new Set( entries.keys() );
+export function allPublications(): { key: string; publication: Publication }[] {
+  const keys = new Set(entries.keys());
   const store = storage();
 
-  if ( store ) {
-    for ( let i = 0; i < store.length; i++ ) {
-      const name = store.key( i );
+  if (store) {
+    for (let i = 0; i < store.length; i++) {
+      const name = store.key(i);
 
-      if ( name?.startsWith( `${ PREFIX }:` ) ) {
-        keys.add( name.slice( PREFIX.length + 1 ) );
+      if (name?.startsWith(`${PREFIX}:`)) {
+        keys.add(name.slice(PREFIX.length + 1));
       }
     }
   }
 
-  return [
-    ...keys
-  ].flatMap( ( key ) => ( entries.get( key ) ?? load( key ) ).publications.map( ( publication ) => ( {
-    key,
-    publication
-  } ) ) );
+  return [...keys].flatMap((key) =>
+    (entries.get(key) ?? load(key)).publications.map((publication) => ({
+      key,
+      publication,
+    })),
+  );
 }
 
 /**
@@ -580,47 +490,38 @@ export function allPublications(): { key: string;
  * while the gallery's Plan shows it): the copy held here is stale. Its draft
  * and sends are read again; the WHEN, which is this tab's alone, stays.
  */
-function onStorage( event: StorageEvent ): void {
-  if ( event.key === null ) {
+function onStorage(event: StorageEvent): void {
+  if (event.key === null) {
     entries.clear();
-  } else if ( event.key.startsWith( `${ PREFIX }:` ) ) {
-    const key = event.key.slice( PREFIX.length + 1 );
-    const held = entries.get( key );
+  } else if (event.key.startsWith(`${PREFIX}:`)) {
+    const key = event.key.slice(PREFIX.length + 1);
+    const held = entries.get(key);
 
-    if ( held ) {
-      entries.set(
-        key,
-        {
-          ...load( key ),
-          when: held.when
-        }
-      );
+    if (held) {
+      entries.set(key, {
+        ...load(key),
+        when: held.when,
+      });
     }
   } else {
     return;
   }
 
-  for ( const listener of listeners ) {
+  for (const listener of listeners) {
     listener();
   }
 }
 
-export function subscribePublish( listener: () => void ): () => void {
-  if ( listeners.size === 0 && typeof window !== "undefined" ) {
-    window.addEventListener(
-      "storage",
-      onStorage
-    );
+export function subscribePublish(listener: () => void): () => void {
+  if (listeners.size === 0 && typeof window !== "undefined") {
+    window.addEventListener("storage", onStorage);
   }
-  listeners.add( listener );
+  listeners.add(listener);
 
   return () => {
-    listeners.delete( listener );
-    if ( listeners.size === 0 && typeof window !== "undefined" ) {
-      window.removeEventListener(
-        "storage",
-        onStorage
-      );
+    listeners.delete(listener);
+    if (listeners.size === 0 && typeof window !== "undefined") {
+      window.removeEventListener("storage", onStorage);
     }
   };
 }

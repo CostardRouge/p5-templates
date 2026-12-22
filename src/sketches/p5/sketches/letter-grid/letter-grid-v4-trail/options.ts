@@ -1,24 +1,22 @@
-import {
-  fontSelectOptions
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { fontSelectOptions } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
 
 const ALPHABET_OPTIONS = [
   {
     label: "Letters (A–Z)",
-    value: "letters"
+    value: "letters",
   },
   {
     label: "Letters + digits",
-    value: "lettersDigits"
+    value: "lettersDigits",
   },
   {
     label: "Digits (0–9)",
-    value: "digits"
+    value: "digits",
   },
   {
     label: "Custom",
-    value: "custom"
-  }
+    value: "custom",
+  },
 ];
 
 export const formValues = {
@@ -26,7 +24,7 @@ export const formValues = {
     value: "TRON",
     seed: 1,
     alphabet: "letters" as "letters" | "lettersDigits" | "digits" | "custom",
-    customAlphabet: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    customAlphabet: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
   },
   grid: {
     font: "martian",
@@ -36,12 +34,12 @@ export const formValues = {
     gridRadius: 6,
     // The next letter is searched for ~this many cells away — small = short hops
     // that keep the trail mostly on-screen.
-    leapReach: 2.6
+    leapReach: 2.6,
   },
   motion: {
     // Fraction of each step the letter rests grounded before springing off.
     dwell: 0.35,
-    easing: "easeInOutCubic"
+    easing: "easeInOutCubic",
   },
   leap: {
     // Peak height of the arc, in cells.
@@ -59,7 +57,7 @@ export const formValues = {
     // Hero size relative to the terrain letters.
     heroScale: 1.5,
     // Emissive glow that keeps the hero brighter than the (unlit) terrain.
-    glow: 0.5
+    glow: 0.5,
   },
   trail: {
     // How many steps (letters) the trail persists before fully fading.
@@ -75,31 +73,18 @@ export const formValues = {
     // How much the ribbon narrows toward the tail (0 = constant width).
     taper: 1,
     // Ribbon tint.
-    color: [
-      90,
-      230,
-      255,
-      255
-    ] as number[]
+    color: [90, 230, 255, 255] as number[],
   },
   light: {
     azimuth: 235,
     elevation: 50,
     intensity: 0.85,
     ambient: 0.45,
-    color: [
-      255,
-      250,
-      240
-    ] as number[]
+    color: [255, 250, 240] as number[],
   },
   shadow: {
     opacity: 0.4,
-    color: [
-      0,
-      0,
-      0
-    ] as number[]
+    color: [0, 0, 0] as number[],
   },
   camera: {
     // Scene rotation around each axis, degrees (full 0–360 turn on every axis).
@@ -108,57 +93,27 @@ export const formValues = {
     rotateZ: 0,
     distance: 1300,
     lift: 0,
-    fov: 36
+    fov: 36,
   },
   colors: {
     // The leaping letter's material.
-    letter: [
-      120,
-      210,
-      255,
-      255
-    ] as number[],
+    letter: [120, 210, 255, 255] as number[],
     // Dim glyphs of the surrounding terrain.
-    grid: [
-      58,
-      58,
-      74,
-      255
-    ] as number[],
+    grid: [58, 58, 74, 255] as number[],
     // Terrain glyph under the centre of the screen.
-    focus: [
-      110,
-      110,
-      135,
-      255
-    ] as number[],
+    focus: [110, 110, 135, 255] as number[],
     focusRadius: 2,
     focusEasing: "easeOutQuad",
     // The ground between the letters.
-    ground: [
-      18,
-      18,
-      26,
-      255
-    ] as number[]
+    ground: [18, 18, 26, 255] as number[],
   },
   vignette: {
     amount: 0.55,
     radius: 0.5,
     softness: 0.6,
-    color: [
-      8,
-      8,
-      12,
-      255
-    ] as number[]
+    color: [8, 8, 12, 255] as number[],
   },
-  backgroundColor: [
-    8,
-    8,
-    12,
-    255
-  ] as number[]
+  backgroundColor: [8, 8, 12, 255] as number[],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -169,25 +124,25 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       value: {
         label: "Word to spell",
-        component: "textarea"
+        component: "textarea",
       },
       seed: {
         label: "Seed",
         component: "slider",
         min: 0,
         max: 9999,
-        step: 1
+        step: 1,
       },
       alphabet: {
         label: "Grid alphabet",
         component: "select",
-        options: ALPHABET_OPTIONS
+        options: ALPHABET_OPTIONS,
       },
       customAlphabet: {
-        label: "Custom alphabet (when \"Custom\")",
-        component: "textarea"
-      }
-    }
+        label: 'Custom alphabet (when "Custom")',
+        component: "textarea",
+      },
+    },
   },
   grid: {
     label: "Grid",
@@ -196,37 +151,37 @@ export const formConfiguration: Record<string, any> = {
       font: {
         label: "Font",
         component: "select",
-        options: fontSelectOptions
+        options: fontSelectOptions,
       },
       letterScale: {
         label: "Letter size (× cell)",
         component: "slider",
         min: 0.1,
         max: 1.4,
-        step: 0.01
+        step: 0.01,
       },
       sampleFactor: {
         label: "Outline precision",
         component: "slider",
         min: 0.05,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       gridRadius: {
         label: "Terrain radius (cells)",
         component: "slider",
         min: 3,
         max: 12,
-        step: 1
+        step: 1,
       },
       leapReach: {
         label: "Leap reach (cells)",
         component: "slider",
         min: 1.5,
         max: 8,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   motion: {
     label: "Motion",
@@ -237,13 +192,13 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.01
+        step: 0.01,
       },
       easing: {
         label: "Travel easing",
-        component: "easing"
-      }
-    }
+        component: "easing",
+      },
+    },
   },
   leap: {
     label: "Leap",
@@ -255,52 +210,52 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.1
+        step: 0.1,
       },
       spins: {
         label: "Tumble turns per leap",
         component: "slider",
         min: 0,
         max: 4,
-        step: 0.25
+        step: 0.25,
       },
       tumbleEasing: {
         label: "Tumble easing",
-        component: "easing"
+        component: "easing",
       },
       settle: {
         label: "Settle (finish before landing)",
         component: "slider",
         min: 0.3,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       morphEasing: {
         label: "Morph easing",
-        component: "easing"
+        component: "easing",
       },
       extrudeHeight: {
         label: "Letter thickness (cells)",
         component: "slider",
         min: 0.02,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       heroScale: {
         label: "Hero size (× terrain)",
         component: "slider",
         min: 0.5,
         max: 3,
-        step: 0.05
+        step: 0.05,
       },
       glow: {
         label: "Hero glow",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   trail: {
     label: "Trail",
@@ -312,45 +267,45 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.25,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       samples: {
         label: "Smoothness (sections / letter)",
         component: "slider",
         min: 6,
         max: 48,
-        step: 1
+        step: 1,
       },
       fadeEasing: {
         label: "Fade easing",
-        component: "easing"
+        component: "easing",
       },
       opacity: {
         label: "Opacity",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       glow: {
         label: "Glow",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       taper: {
         label: "Tail taper",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       color: {
         label: "Trail color",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   light: {
     label: "Light",
@@ -361,34 +316,34 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 360,
-        step: 1
+        step: 1,
       },
       elevation: {
         label: "Elevation (°)",
         component: "slider",
         min: 5,
         max: 89,
-        step: 1
+        step: 1,
       },
       intensity: {
         label: "Intensity",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       ambient: {
         label: "Ambient",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       color: {
         label: "Light color",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   shadow: {
     label: "Shadow",
@@ -399,13 +354,13 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       color: {
         label: "Shadow color",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   camera: {
     label: "Camera",
@@ -416,44 +371,44 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 360,
-        step: 1
+        step: 1,
       },
       rotateY: {
         label: "Rotate Y / spin (°)",
         component: "slider",
         min: 0,
         max: 360,
-        step: 1
+        step: 1,
       },
       rotateZ: {
         label: "Rotate Z / roll (°)",
         component: "slider",
         min: 0,
         max: 360,
-        step: 1
+        step: 1,
       },
       distance: {
         label: "Distance",
         component: "slider",
         min: 200,
         max: 2500,
-        step: 10
+        step: 10,
       },
       lift: {
         label: "Vertical framing",
         component: "slider",
         min: -600,
         max: 600,
-        step: 10
+        step: 10,
       },
       fov: {
         label: "Field of view (°)",
         component: "slider",
         min: 10,
         max: 90,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   colors: {
     label: "Colors",
@@ -461,32 +416,32 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       letter: {
         label: "Leaping letter",
-        component: "color"
+        component: "color",
       },
       grid: {
         label: "Terrain glyphs",
-        component: "color"
+        component: "color",
       },
       focus: {
         label: "Centred glyph",
-        component: "color"
+        component: "color",
       },
       focusRadius: {
         label: "Focus radius (cells)",
         component: "slider",
         min: 0.3,
         max: 6,
-        step: 0.05
+        step: 0.05,
       },
       focusEasing: {
         label: "Focus falloff easing",
-        component: "easing"
+        component: "easing",
       },
       ground: {
         label: "Ground",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   vignette: {
     label: "Vignette",
@@ -497,30 +452,30 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       radius: {
         label: "Clear radius",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       softness: {
         label: "Softness",
         component: "slider",
         min: 0.01,
         max: 1.5,
-        step: 0.01
+        step: 0.01,
       },
       color: {
         label: "Vignette color",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

@@ -25,14 +25,11 @@ const LONGEST_WAIT_MS = 100;
 const FALLBACK_WAIT_MS = 16;
 
 /** Run `next` once the page has nothing more urgent to do. */
-function afterThePage( next ) {
+function afterThePage(next) {
   const scheduler = globalThis.scheduler;
 
-  if ( typeof scheduler?.postTask !== "function" ) {
-    setTimeout(
-      next,
-      FALLBACK_WAIT_MS
-    );
+  if (typeof scheduler?.postTask !== "function") {
+    setTimeout(next, FALLBACK_WAIT_MS);
 
     return;
   }
@@ -40,49 +37,41 @@ function afterThePage( next ) {
   let done = false;
 
   const once = () => {
-    if ( !done ) {
+    if (!done) {
       done = true;
-      clearTimeout( timer );
+      clearTimeout(timer);
       next();
     }
   };
-  const timer = setTimeout(
-    once,
-    LONGEST_WAIT_MS
-  );
+  const timer = setTimeout(once, LONGEST_WAIT_MS);
 
-  scheduler.postTask(
-    once,
-    {
-      priority: "background"
-    }
-  );
+  scheduler.postTask(once, {
+    priority: "background",
+  });
 }
 
 /**
  * Drop the frame waiting to be drawn, whether it already has its animation
  * frame or is still behind the page's work.
  */
-export function cancelNextFrame( p ) {
-  if ( p._requestAnimId && typeof cancelAnimationFrame === "function" ) {
-    cancelAnimationFrame( p._requestAnimId );
+export function cancelNextFrame(p) {
+  if (p._requestAnimId && typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(p._requestAnimId);
   }
 
   p._requestAnimId = 0;
-  p._frameTurn = ( p._frameTurn ?? 0 ) + 1;
+  p._frameTurn = (p._frameTurn ?? 0) + 1;
 }
 
-function requestNextFrame(
-  p, makeRoom
-) {
+function requestNextFrame(p, makeRoom) {
   const request = () => {
-    p._requestAnimId = requestAnimationFrame( ( now ) => p._draw( now ) );
+    p._requestAnimId = requestAnimationFrame((now) => p._draw(now));
   };
 
   // Any earlier frame still waiting gives way to this one.
-  const turn = p._frameTurn = ( p._frameTurn ?? 0 ) + 1;
+  const turn = (p._frameTurn = (p._frameTurn ?? 0) + 1);
 
-  if ( !makeRoom ) {
+  if (!makeRoom) {
     request();
 
     return;
@@ -91,20 +80,20 @@ function requestNextFrame(
   // Nothing to cancel by its handle while it waits.
   p._requestAnimId = 0;
 
-  afterThePage( () => {
+  afterThePage(() => {
     // Paused, removed, or already restarted by `loop()` in the meantime.
-    if ( p._loop && p._frameTurn === turn ) {
+    if (p._loop && p._frameTurn === turn) {
       request();
     }
-  } );
+  });
 }
 
 /**
  * p5's `_draw`, line for line but for the last one. It needs no `await`: the
  * `redraw()` of p5Compat.js has drawn the frame when it returns.
  */
-function drawAndRequestNext( frameTime ) {
-  if ( this.hitCriticalError ) {
+function drawAndRequestNext(frameTime) {
+  if (this.hitCriticalError) {
     return;
   }
 
@@ -112,19 +101,16 @@ function drawAndRequestNext( frameTime ) {
   const frameDuration = 1000 / this._targetFrameRate;
   let makeRoom = false;
 
-  if ( !this._loop || now - this._lastTargetFrameTime >= frameDuration - 5 ) {
+  if (!this._loop || now - this._lastTargetFrameTime >= frameDuration - 5) {
     const startedAt = performance.now();
 
     this.deltaTime = now - this._lastRealFrameTime;
     this._frameRate = 1000 / this.deltaTime;
     this.redraw();
-    this._lastTargetFrameTime = Math.max(
-      this._lastTargetFrameTime + frameDuration,
-      now
-    );
+    this._lastTargetFrameTime = Math.max(this._lastTargetFrameTime + frameDuration, now);
     this._lastRealFrameTime = now;
 
-    if ( typeof this._updateMouseCoords !== "undefined" ) {
+    if (typeof this._updateMouseCoords !== "undefined") {
       this._updateMouseCoords();
       this.movedX = 0;
       this.movedY = 0;
@@ -132,22 +118,19 @@ function drawAndRequestNext( frameTime ) {
 
     const endedAt = performance.now();
 
-    makeRoom = endedAt - startedAt > frameDuration * BUSY_SHARE &&
-      endedAt - ( this._lastRoomAt ?? -Infinity ) >= ROOM_INTERVAL_MS;
+    makeRoom =
+      endedAt - startedAt > frameDuration * BUSY_SHARE && endedAt - (this._lastRoomAt ?? -Infinity) >= ROOM_INTERVAL_MS;
 
-    if ( makeRoom ) {
+    if (makeRoom) {
       this._lastRoomAt = endedAt;
     }
   }
 
-  if ( this._loop ) {
-    requestNextFrame(
-      this,
-      makeRoom
-    );
+  if (this._loop) {
+    requestNextFrame(this, makeRoom);
   }
 }
 
-export function installLoop( P5 ) {
+export function installLoop(P5) {
   P5.prototype._draw = drawAndRequestNext;
 }

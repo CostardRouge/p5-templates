@@ -125,7 +125,7 @@ export interface RecorderHost {
    * reflects frame index by the time the promise resolves.
    * Only required for async-loop mode.
    */
-  seekAndDraw( frame: number ): Promise<void>;
+  seekAndDraw(frame: number): Promise<void>;
   /**
    * Reset progression to frame 0 (frame counter + animation bridge).
    * Called before every recording so loops start from the beginning.
@@ -169,18 +169,12 @@ export interface Recorder {
   readonly format: RecordingFormat;
   readonly isRecording: boolean;
 
-  start( options?: RecorderStartOptions ): Promise<void>;
+  start(options?: RecorderStartOptions): Promise<void>;
   stop(): Promise<RecorderResult>;
   cancel(): void;
 
-  on<E extends RecorderEventName>(
-    event: E,
-    handler: ( payload: RecorderEventMap[ E ] ) => void,
-  ): void;
-  off<E extends RecorderEventName>(
-    event: E,
-    handler: ( payload: RecorderEventMap[ E ] ) => void,
-  ): void;
+  on<E extends RecorderEventName>(event: E, handler: (payload: RecorderEventMap[E]) => void): void;
+  off<E extends RecorderEventName>(event: E, handler: (payload: RecorderEventMap[E]) => void): void;
 }
 
 /**
@@ -192,7 +186,7 @@ export interface RecordingSoundtrack {
   /** Channels of the buffer `render` returns (1 or 2). */
   numberOfChannels: number;
   /** One clip of sound, `duration` seconds at 48 kHz. */
-  render( duration: number ): Promise<AudioBuffer>;
+  render(duration: number): Promise<AudioBuffer>;
 }
 
 /**
@@ -211,25 +205,25 @@ export interface FrameEncoder {
    */
   readonly hasAudioTrack?: boolean;
   /** Push one frame in deterministic mode. No-op in realtime mode. */
-  addFrame( source: CanvasImageSource ): Promise<void>;
+  addFrame(source: CanvasImageSource): Promise<void>;
   /**
    * Add the pre-rendered audio buffer. Called once between the last
    * frame and `finalize()`. No-op if the encoder has no audio track.
    */
-  addAudioBuffer?( buffer: AudioBuffer ): Promise<void>;
+  addAudioBuffer?(buffer: AudioBuffer): Promise<void>;
   /** Finalize and return the produced blob. */
   finalize(): Promise<Blob>;
   /** Discard buffered data + free workers. */
   dispose(): void;
 }
 
-export type FrameEncoderFactory = ( params: {
+export type FrameEncoderFactory = (params: {
   width: number;
   height: number;
   frameRate: number;
   totalFrames: number;
   videoBitsPerSecond?: number;
-} ) => FrameEncoder;
+}) => FrameEncoder;
 
 /* ------------------------------------------------------------------ */
 /*  Server-side (Playwright) capture                                   */
@@ -265,7 +259,7 @@ export interface ServerCaptureController {
    * a layout/paint). Implementations that auto-advance time can ignore the
    * argument.
    */
-  renderFrame( index: number ): void | Promise<void>;
+  renderFrame(index: number): void | Promise<void>;
   /**
    * The loop `renderFrame` indices count in, read from the live option store
    * at call time: frame `i` is drawn at `i / frameRate` seconds and the loop

@@ -1,52 +1,44 @@
-import {
-  textForm,
-  textStyleForm,
-  gridForm,
-  tracedForm,
-  colorsForm,
-  loopForm,
-  baseDefaults
-} from "../_form";
+import { textForm, textStyleForm, gridForm, tracedForm, colorsForm, loopForm, baseDefaults } from "../_form";
 
 export const formValues = {
   ...baseDefaults,
   text: {
     mode: "single",
-    value: "123"
+    value: "123",
   },
   textStyle: {
     ...baseDefaults.textStyle,
     size: 0.3,
-    sampleFactor: 0.05
+    sampleFactor: 0.05,
   },
   grid: {
     show: true,
     columns: 3,
     rows: 3,
-    weight: 0.5
+    weight: 0.5,
   },
   traced: {
     steps: 95,
-    weight: 7.9
+    weight: 7.9,
   },
   sway: {
-    amplitude: 350
+    amplitude: 350,
   },
   extremes: {
     show: true,
-    weight: 10.6
+    weight: 10.6,
   },
   colors: {
     palette: "test",
     hueIndexMultiplier: 16,
     hueOffset: 2.98840734641021,
     opacityMin: 1.5,
-    opacityMax: 5
+    opacityMax: 5,
   },
   loop: {
     timeScale: 16,
-    timeOffset: 11.4
-  }
+    timeOffset: 11.4,
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -63,9 +55,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 800,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   extremes: {
     component: "nested-object",
@@ -73,22 +65,22 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show?",
-        component: "checkbox"
+        component: "checkbox",
       },
       weight: {
         label: "Stroke weight",
         component: "slider",
         min: 0.5,
         max: 16,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   colors: colorsForm,
   loop: loopForm,
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

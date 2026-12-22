@@ -1,30 +1,22 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 
 import converters from "@/p5/utils/converters.js";
 import mappers from "@/p5/utils/mappers.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-sketch.setup( () => {} );
+sketch.setup(() => {});
 
-sketch.draw( ( time ) => {
+sketch.draw((time) => {
   const p = getP5();
   const o = options.sketch;
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0
-      ]
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0],
+    }),
+  );
 
   const quality = o.shape?.quality ?? 600;
   const lerpMin = -p.PI;
@@ -54,129 +46,61 @@ sketch.draw( ( time ) => {
   const hueSpeedOption = o.colors?.hueSpeed ?? 2;
   const hueAngleMult = o.colors?.hueAngleMultiplier ?? 5;
 
-  for ( let lerpIndex = lerpMin; lerpIndex <= lerpMax; lerpIndex += lerpStep ) {
+  for (let lerpIndex = lerpMin; lerpIndex <= lerpMax; lerpIndex += lerpStep) {
     p.push();
 
-    const wave = p.map(
-      p.cos( lerpIndex - time ),
-      -1,
-      1,
-      -serpentAmp,
-      serpentAmp
-    );
+    const wave = p.map(p.cos(lerpIndex - time), -1, 1, -serpentAmp, serpentAmp);
 
     p.translate(
-      p.map(
-        lerpIndex,
-        lerpMin,
-        lerpMax,
-        horizontalMargin,
-        p.width - horizontalMargin
-      ),
-      p.map(
-        p.sin( -lerpIndex * wave + time ),
-        -1,
-        1,
-        verticalMargin,
-        p.height - verticalMargin
-      )
+      p.map(lerpIndex, lerpMin, lerpMax, horizontalMargin, p.width - horizontalMargin),
+      p.map(p.sin(-lerpIndex * wave + time), -1, 1, verticalMargin, p.height - verticalMargin),
     );
 
-    p.rotate( time * rotationSpeed + lerpIndex * rotationCount );
+    p.rotate(time * rotationSpeed + lerpIndex * rotationCount);
 
     let opacityFactor = mappers.circularMap(
       lerpIndex,
       lerpMax * 4,
-      p.map(
-        p.sin( -time * opacitySpeed + lerpIndex * opacityCount ),
-        -1,
-        1,
-        startOpacity,
-        endOpacity
-      ),
-      endOpacity
+      p.map(p.sin(-time * opacitySpeed + lerpIndex * opacityCount), -1, 1, startOpacity, endOpacity),
+      endOpacity,
     );
 
-    if ( pingPong ) {
+    if (pingPong) {
       opacityFactor = p.map(
-        p.map(
-          p.sin( lerpIndex * opacityCount - time * opacitySpeed ),
-          -1,
-          1,
-          -1,
-          1
-        ),
+        p.map(p.sin(lerpIndex * opacityCount - time * opacitySpeed), -1, 1, -1, 1),
         -1,
         1,
-        p.map(
-          p.cos( lerpIndex * opacityCount + time * opacitySpeed ),
-          -1,
-          1,
-          1,
-          pingPongMax
-        ),
-        1
+        p.map(p.cos(lerpIndex * opacityCount + time * opacitySpeed), -1, 1, 1, pingPongMax),
+        1,
       );
     }
 
     let linesCount = maxLinesCount;
 
-    if ( changeLinesCount ) {
-      linesCount = p.map(
-        p.cos( lerpIndex / 2 - time * 3 ),
-        0,
-        1,
-        1,
-        maxLinesCount,
-        true
-      );
+    if (changeLinesCount) {
+      linesCount = p.map(p.cos(lerpIndex / 2 - time * 3), 0, 1, 1, maxLinesCount, true);
     }
 
     const lineStep = lineAngleSpan / linesCount;
     const hueSpeed = -time * hueSpeedOption;
 
-    for ( let lineIndex = 0; lineIndex < lineAngleSpan; lineIndex += lineStep ) {
-      const vector = converters.polar.vector(
-        lineIndex,
-        linesLength
-      );
+    for (let lineIndex = 0; lineIndex < lineAngleSpan; lineIndex += lineStep) {
+      const vector = converters.polar.vector(lineIndex, linesLength);
 
       p.push();
       p.beginShape();
-      p.strokeWeight( linesWeight );
+      p.strokeWeight(linesWeight);
 
-      p.stroke( p.color(
-        p.map(
-          p.sin( hueSpeed + lerpIndex * hueAngleMult ),
-          -1,
-          1,
-          0,
-          360
-        ) / opacityFactor,
-        p.map(
-          p.sin( hueSpeed - lerpIndex * hueAngleMult ),
-          -1,
-          1,
-          360,
-          0
-        ) / opacityFactor,
-        p.map(
-          p.sin( hueSpeed + lerpIndex * hueAngleMult ),
-          -1,
-          1,
-          360,
-          0
-        ) / opacityFactor
-      ) );
+      p.stroke(
+        p.color(
+          p.map(p.sin(hueSpeed + lerpIndex * hueAngleMult), -1, 1, 0, 360) / opacityFactor,
+          p.map(p.sin(hueSpeed - lerpIndex * hueAngleMult), -1, 1, 360, 0) / opacityFactor,
+          p.map(p.sin(hueSpeed + lerpIndex * hueAngleMult), -1, 1, 360, 0) / opacityFactor,
+        ),
+      );
 
-      p.vertex(
-        vector.x,
-        vector.y
-      );
-      p.vertex(
-        -vector.x,
-        -vector.y
-      );
+      p.vertex(vector.x, vector.y);
+      p.vertex(-vector.x, -vector.y);
 
       p.endShape();
       p.pop();
@@ -184,4 +108,4 @@ sketch.draw( ( time ) => {
 
     p.pop();
   }
-} );
+});

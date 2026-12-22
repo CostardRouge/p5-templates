@@ -6,23 +6,23 @@ import {
   colorsForm,
   loopForm,
   lettersForm,
-  baseDefaults
+  baseDefaults,
 } from "../_form";
 
 export const formValues = {
   ...baseDefaults,
   text: {
     mode: "single",
-    value: "0123456789"
+    value: "0123456789",
   },
   textStyle: {
     ...baseDefaults.textStyle,
     size: 0.66,
-    sampleFactor: 0.1
+    sampleFactor: 0.1,
   },
   traced: {
     steps: 60,
-    weight: 4
+    weight: 4,
   },
   hud: {
     showWaveform: true,
@@ -31,28 +31,28 @@ export const formValues = {
     letterSize: 36,
     margin: 50,
     waveformSteps: 150,
-    waveformWeight: 4
+    waveformWeight: 4,
   },
   wave: {
-    amplitudeDivisor: 5
+    amplitudeDivisor: 5,
   },
   colors: {
     palette: "rainbow",
     hueIndexMultiplier: 6,
     hueOffset: 0,
     opacityMin: 1.5,
-    opacityMax: 4
+    opacityMax: 4,
   },
   grid: {
     show: true,
     columns: 20,
     rows: 26,
-    weight: 0.5
+    weight: 0.5,
   },
   loop: {
     timeScale: 2,
-    timeOffset: 0
-  }
+    timeOffset: 0,
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -65,48 +65,48 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       showWaveform: {
         label: "Show waveform?",
-        component: "checkbox"
+        component: "checkbox",
       },
       showLetters: {
         label: "Show letters?",
-        component: "checkbox"
+        component: "checkbox",
       },
       letterRange: {
         label: "Letter range",
         component: "slider",
         min: 1,
         max: 9,
-        step: 1
+        step: 1,
       },
       letterSize: {
         label: "Letter size",
         component: "slider",
         min: 10,
         max: 200,
-        step: 1
+        step: 1,
       },
       margin: {
         label: "HUD margin",
         component: "slider",
         min: 0,
         max: 200,
-        step: 1
+        step: 1,
       },
       waveformSteps: {
         label: "Waveform steps",
         component: "slider",
         min: 10,
         max: 400,
-        step: 1
+        step: 1,
       },
       waveformWeight: {
         label: "Waveform stroke weight",
         component: "slider",
         min: 0.5,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   wave: {
     component: "nested-object",
@@ -117,9 +117,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 20,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   grid: gridForm,
   traced: tracedForm,
@@ -128,6 +128,6 @@ export const formConfiguration: Record<string, any> = {
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

@@ -14,27 +14,11 @@
  * page). That is why the engine listings (`/sketches/<engine>`), absent from
  * the sitemap, are absent here too.
  */
-import {
-  HOME_DESCRIPTION,
-  SITE_AUTHOR,
-  SITE_DESCRIPTION,
-  SITE_NAME,
-  SOURCE_URL
-} from "@/config/site";
-import {
-  ENGINE_CATALOG,
-  getEngineLabel
-} from "@/engines/engineCatalog";
-import type {
-  SketchMetadata
-} from "@/engines/types";
-import type {
-  StudioFeature
-} from "@/components/StudioFeatures/features";
-import {
-  buildCanonicalPath,
-  formatSketchTitle
-} from "@/lib/seo";
+import { HOME_DESCRIPTION, SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME, SOURCE_URL } from "@/config/site";
+import { ENGINE_CATALOG, getEngineLabel } from "@/engines/engineCatalog";
+import type { SketchMetadata } from "@/engines/types";
+import type { StudioFeature } from "@/components/StudioFeatures/features";
+import { buildCanonicalPath, formatSketchTitle } from "@/lib/seo";
 
 export type LlmsTxtInput = {
   /** Absolute origin, no trailing slash (`getBaseUrl()`). */
@@ -46,109 +30,83 @@ export type LlmsTxtInput = {
 };
 
 /** One `- [Title](url): note` line; the note is dropped when empty. */
-function entry(
-  title: string,
-  url: string,
-  note?: string
-): string {
-  const clean = note?.replace(
-    /\s+/g,
-    " "
-  ).trim();
+function entry(title: string, url: string, note?: string): string {
+  const clean = note?.replace(/\s+/g, " ").trim();
 
-  return clean ? `- [${ title }](${ url }): ${ clean }` : `- [${ title }](${ url })`;
+  return clean ? `- [${title}](${url}): ${clean}` : `- [${title}](${url})`;
 }
 
 /** Engine catalogue order first, then series, then name. */
-function compareSketches(
-  a: SketchMetadata,
-  b: SketchMetadata
-): number {
-  const order = ( engine: string ) => {
-    const index = ENGINE_CATALOG.findIndex( ( e ) => e.id === engine );
+function compareSketches(a: SketchMetadata, b: SketchMetadata): number {
+  const order = (engine: string) => {
+    const index = ENGINE_CATALOG.findIndex((e) => e.id === engine);
 
     return index === -1 ? ENGINE_CATALOG.length : index;
   };
 
-  return order( a.engine ) - order( b.engine ) ||
-    ( a.category ?? "" ).localeCompare( b.category ?? "" ) ||
-    a.name.localeCompare( b.name );
+  return (
+    order(a.engine) - order(b.engine) ||
+    (a.category ?? "").localeCompare(b.category ?? "") ||
+    a.name.localeCompare(b.name)
+  );
 }
 
 /** What a sketch is: its own `sketch.json` description when it has one. */
-function sketchNote( sketch: SketchMetadata ): string {
-  if ( sketch.description ) {
+function sketchNote(sketch: SketchMetadata): string {
+  if (sketch.description) {
     return sketch.description;
   }
 
-  const engine = getEngineLabel( sketch.engine );
+  const engine = getEngineLabel(sketch.engine);
 
-  return sketch.category
-    ? `${ engine } sketch, series ${ formatSketchTitle( sketch.category ) }.`
-    : `${ engine } sketch.`;
+  return sketch.category ? `${engine} sketch, series ${formatSketchTitle(sketch.category)}.` : `${engine} sketch.`;
 }
 
-export function buildLlmsTxt( {
-  baseUrl, sketches, features
-}: LlmsTxtInput ): string {
+export function buildLlmsTxt({ baseUrl, sketches, features }: LlmsTxtInput): string {
   const lines: string[] = [
-    `# ${ SITE_NAME }`,
+    `# ${SITE_NAME}`,
     "",
-    `> ${ SITE_DESCRIPTION }`,
+    `> ${SITE_DESCRIPTION}`,
     "",
-    `${ HOME_DESCRIPTION } Made by ${ SITE_AUTHOR }; the source is open at ${ SOURCE_URL }. Every sketch page opens the studio on that sketch, with its parameters in a generated form.`,
+    `${HOME_DESCRIPTION} Made by ${SITE_AUTHOR}; the source is open at ${SOURCE_URL}. Every sketch page opens the studio on that sketch, with its parameters in a generated form.`,
     "",
     "## Pages",
     "",
-    entry(
-      "Home",
-      `${ baseUrl }/`,
-      "What the studio does, surface by surface, with screenshots of each."
-    ),
+    entry("Home", `${baseUrl}/`, "What the studio does, surface by surface, with screenshots of each."),
     entry(
       "Sketch library",
-      `${ baseUrl }/sketches`,
-      `Every sketch, by engine (${ ENGINE_CATALOG.map( ( e ) => e.label ).join( ", " ) }).`
+      `${baseUrl}/sketches`,
+      `Every sketch, by engine (${ENGINE_CATALOG.map((e) => e.label).join(", ")}).`,
     ),
     entry(
       "Timeline",
-      `${ baseUrl }/timeline`,
-      "Every sketch on the day it was made: series born, iterated, forked and ported."
+      `${baseUrl}/timeline`,
+      "Every sketch on the day it was made: series born, iterated, forked and ported.",
     ),
-    entry(
-      "Site map",
-      `${ baseUrl }/sitemap`,
-      "Every page in one list, sketches grouped by series."
-    ),
+    entry("Site map", `${baseUrl}/sitemap`, "Every page in one list, sketches grouped by series."),
     entry(
       "Legal notice",
-      `${ baseUrl }/legal`,
-      "Who publishes and hosts the site, what stays in the browser, what a recording sends, what the audience measurement counts."
+      `${baseUrl}/legal`,
+      "Who publishes and hosts the site, what stays in the browser, what a recording sends, what the audience measurement counts.",
     ),
     "",
     "## The studio",
     "",
-    ...features.map( ( feature ) => entry(
-      feature.title,
-      `${ baseUrl }/#${ feature.id }`,
-      feature.summary
-    ) ),
+    ...features.map((feature) => entry(feature.title, `${baseUrl}/#${feature.id}`, feature.summary)),
     "",
-    `## Sketches (${ sketches.length })`,
+    `## Sketches (${sketches.length})`,
     "",
-    ...[
-      ...sketches
-    ].sort( compareSketches ).map( ( sketch ) => entry(
-      formatSketchTitle( sketch.name ),
-      `${ baseUrl }${ buildCanonicalPath(
-        sketch.engine,
-        sketch.name,
-        sketch.category
-      ) }`,
-      sketchNote( sketch )
-    ) ),
-    ""
+    ...[...sketches]
+      .sort(compareSketches)
+      .map((sketch) =>
+        entry(
+          formatSketchTitle(sketch.name),
+          `${baseUrl}${buildCanonicalPath(sketch.engine, sketch.name, sketch.category)}`,
+          sketchNote(sketch),
+        ),
+      ),
+    "",
   ];
 
-  return lines.join( "\n" );
+  return lines.join("\n");
 }

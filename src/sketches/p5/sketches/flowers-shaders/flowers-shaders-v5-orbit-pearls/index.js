@@ -1,19 +1,10 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // flowers-shaders v5 — orbit pearls.
@@ -63,7 +54,7 @@ const MAX_STEPS = 160; // sphere-trace iterations per ray
 const SURF_EPS = 0.001; // hit threshold (world units)
 
 const FRAGMENT = `
-  const float SURF_EPS = ${ SURF_EPS.toFixed( 4 ) }; // hit threshold (world units)
+  const float SURF_EPS = ${SURF_EPS.toFixed(4)}; // hit threshold (world units)
 
   uniform float uT;
 
@@ -80,7 +71,7 @@ const FRAGMENT = `
 
   // ── Pearls (orbiting OUTSIDE the funnel) ──
   uniform float uPearlCount;              // pearls corkscrewing around the braid
-  uniform vec4  uPearl[${ MAX_PEARLS }];  // xyz = world position (CPU-side motion)
+  uniform vec4  uPearl[${MAX_PEARLS}];  // xyz = world position (CPU-side motion)
   uniform float uPearlRadius;             // pearl size
   uniform float uDeform;                  // displacement: >0 repel, <0 attract
   uniform float uDeformWidth;             // reach (world units) of the warp
@@ -120,7 +111,7 @@ const FRAGMENT = `
   // v1/v2/v4: a cosine (IQ) spectrum with the RGB channels phase-shifted so
   // the hue sweeps cleanly through the rainbow, desaturated toward luma and
   // scaled by brightness.
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // The pearls' Gaussian displacement field (see header): sampling the braid
   // at the warped point makes its surface dent away from (deform > 0) or lean
@@ -130,7 +121,7 @@ const FRAGMENT = `
 
     vec3 q = p;
 
-    for (int k = 0; k < ${ MAX_PEARLS }; k++) {
+    for (int k = 0; k < ${MAX_PEARLS}; k++) {
       if (float(k) >= uPearlCount) { break; }
 
       vec3 u = (p - uPearl[k].xyz) / uDeformWidth;
@@ -159,7 +150,7 @@ const FRAGMENT = `
     float br = braidRadiusAt(p.y);
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -177,7 +168,7 @@ const FRAGMENT = `
   float mapPearls(vec3 p) {
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_PEARLS }; k++) {
+    for (int k = 0; k < ${MAX_PEARLS}; k++) {
       if (float(k) >= uPearlCount) { break; }
 
       best = min(best, length(p - uPearl[k].xyz) - uPearlRadius);
@@ -191,7 +182,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PEARLS }; k++) {
+    for (int k = 0; k < ${MAX_PEARLS}; k++) {
       if (float(k) >= uPearlCount) { break; }
 
       float d = length(p - uPearl[k].xyz);
@@ -220,7 +211,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -307,7 +298,7 @@ const FRAGMENT = `
     bool  hit = false;
     bool  escaped = false;
 
-    for (int i = 0; i < ${ MAX_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_STEPS}; i++) {
       vec3  pos = ro + rd * t;
       d = mapScene(pos);
 
@@ -364,14 +355,11 @@ const FRAGMENT = `
   }
 `;
 
-const orbitPearls = createNoiseFieldRenderer( FRAGMENT );
+const orbitPearls = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const braid = o.braid ?? {};
@@ -382,15 +370,12 @@ sketch.draw( () => {
   const light = o.light ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const timeScale = o.timeScale ?? 1;
 
@@ -401,18 +386,15 @@ sketch.draw( () => {
   // cycles below — including the pearls' falls and their swirl.
   const t = animation.angle;
 
-  const spinTurns = Math.round( ( braid.spin ?? 0.6 ) * timeScale );
-  const pulseCycles = Math.round( ( braid.pulseSpeed ?? 1 ) * timeScale );
-  const orbitTurns = Math.round( ( camera.orbitSpeed ?? 0.15 ) * timeScale );
+  const spinTurns = Math.round((braid.spin ?? 0.6) * timeScale);
+  const pulseCycles = Math.round((braid.pulseSpeed ?? 1) * timeScale);
+  const orbitTurns = Math.round((camera.orbitSpeed ?? 0.15) * timeScale);
 
   // Hue scroll — whole palette periods (one period = 1 / hueSpread) per loop.
   const hueSpread = colors.hueSpread ?? 1.4;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0.05 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0.05) * timeScale * p.TAU * hueSpread);
 
-  const pipeCount = Math.min(
-    braid.pipeCount ?? 3,
-    MAX_PIPES
-  );
+  const pipeCount = Math.min(braid.pipeCount ?? 3, MAX_PIPES);
   const pipeRadius = braid.pipeRadius ?? 0.28;
   const braidRadius = braid.braidRadius ?? 0.85;
   const twist = braid.twist ?? 2.2;
@@ -433,12 +415,9 @@ sketch.draw( () => {
   // fall phase feeds its swirl), so some count/swirl combinations collapse
   // onto one vertical column — e.g. 2 pearls with 1 swirl turn line up
   // exactly. Spread breaks (or deliberately creates) that alignment.
-  const pearlCount = Math.min(
-    pearl.count ?? 3,
-    MAX_PEARLS
-  );
-  const fallCycles = Math.round( ( pearl.speed ?? 1 ) * timeScale );
-  const swirlTurns = Math.round( pearl.swirl ?? 1 );
+  const pearlCount = Math.min(pearl.count ?? 3, MAX_PEARLS);
+  const fallCycles = Math.round((pearl.speed ?? 1) * timeScale);
+  const swirlTurns = Math.round(pearl.swirl ?? 1);
   const gravity = pearl.gravity ?? 0.35;
   const span = pearl.span ?? 6;
   const orbitRadius = pearl.orbitRadius ?? 1.25;
@@ -446,23 +425,19 @@ sketch.draw( () => {
   const phaseTurns = pearl.phase ?? 0;
   const spreadTurns = pearl.spread ?? 0.5;
   const deform = pearl.deform ?? 0.8;
-  const deformWidth = Math.max(
-    pearl.deformRadius ?? 0.8,
-    0.05
-  );
+  const deformWidth = Math.max(pearl.deformRadius ?? 0.8, 0.05);
 
-  const pearlData = new Float32Array( MAX_PEARLS * 4 );
+  const pearlData = new Float32Array(MAX_PEARLS * 4);
 
-  for ( let k = 0; k < pearlCount; k++ ) {
-    const raw = ( t / p.TAU ) * fallCycles + k / pearlCount;
-    const u = ( ( raw % 1 ) + 1 ) % 1;
-    const shaped = u + gravity * ( u * u - u );
-    const theta = p.TAU * ( phaseTurns + ( spreadTurns * k ) / pearlCount )
-      + p.TAU * swirlTurns * shaped;
+  for (let k = 0; k < pearlCount; k++) {
+    const raw = (t / p.TAU) * fallCycles + k / pearlCount;
+    const u = ((raw % 1) + 1) % 1;
+    const shaped = u + gravity * (u * u - u);
+    const theta = p.TAU * (phaseTurns + (spreadTurns * k) / pearlCount) + p.TAU * swirlTurns * shaped;
 
-    pearlData[ k * 4 ] = orbitRadius * Math.cos( theta );
-    pearlData[ k * 4 + 1 ] = span * ( 0.5 - shaped );
-    pearlData[ k * 4 + 2 ] = orbitRadius * Math.sin( theta );
+    pearlData[k * 4] = orbitRadius * Math.cos(theta);
+    pearlData[k * 4 + 1] = span * (0.5 - shaped);
+    pearlData[k * 4 + 2] = orbitRadius * Math.sin(theta);
   }
 
   // Conservative Lipschitz bound for the march, in two factors (see header):
@@ -470,29 +445,25 @@ sketch.draw( () => {
   // 1.213 is the maximum Jacobian norm of u·exp(−|u|²), and every pearl is
   // summed as if their fields overlapped. A 10% margin on the twist factor
   // keeps the march from overshooting.
-  const maxR = braidRadius * ( 1 + radiusPulse ) + pipeRadius;
+  const maxR = braidRadius * (1 + radiusPulse) + pipeRadius;
   const pulseSlope = braidRadius * radiusPulse * pulseFreq;
-  const twistLipschitz = Math.sqrt( 1 + ( maxR * twist + pulseSlope ) ** 2 ) * 1.1;
-  const warpLipschitz = 1 + ( 1.213 * Math.abs( deform ) * pearlCount ) / deformWidth;
+  const twistLipschitz = Math.sqrt(1 + (maxR * twist + pulseSlope) ** 2) * 1.1;
+  const warpLipschitz = 1 + (1.213 * Math.abs(deform) * pearlCount) / deformWidth;
   const marchLipschitz = twistLipschitz * warpLipschitz;
 
   // Field of view (degrees) → focal length of the pinhole camera.
   const fov = camera.fov ?? 45;
-  const focal = 1 / Math.tan( ( fov * Math.PI ) / 180 / 2 );
+  const focal = 1 / Math.tan((fov * Math.PI) / 180 / 2);
   const camDist = camera.distance ?? 4.2;
 
   // Light direction from azimuth/elevation sliders (kept off the GLSL form).
   const az = light.azimuth ?? -0.6;
   const el = light.elevation ?? 0.8;
-  const lightDir = [
-    Math.cos( el ) * Math.sin( az ),
-    Math.sin( el ),
-    -Math.cos( el ) * Math.cos( az )
-  ];
+  const lightDir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  orbitPearls.render( {
+  orbitPearls.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -510,7 +481,7 @@ sketch.draw( () => {
       uMarchLipschitz: marchLipschitz,
       uPearlCount: pearlCount,
       uPearl: {
-        vec4v: pearlData
+        vec4v: pearlData,
       },
       uPearlRadius: pearlRadius,
       uDeform: deform,
@@ -521,8 +492,8 @@ sketch.draw( () => {
       uCamDist: camDist,
       uFocal: focal,
       uPitch: camera.pitch ?? 0.18,
-      uYaw: ( camera.yaw ?? 0.5 ) + t * orbitTurns,
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uYaw: (camera.yaw ?? 0.5) + t * orbitTurns,
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 0,
@@ -540,7 +511,7 @@ sketch.draw( () => {
       uRimStrength: light.rimStrength ?? 0.7,
       uFogDensity: camera.fogDensity ?? 0.14,
       uFogStart: camDist,
-      uMaxDist: camDist + 10
-    }
-  } );
-} );
+      uMaxDist: camDist + 10,
+    },
+  });
+});

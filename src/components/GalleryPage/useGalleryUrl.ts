@@ -1,15 +1,9 @@
 "use client";
 
-import {
-  useCallback, useMemo
-} from "react";
-import {
-  useSearchParams
-} from "next/navigation";
+import { useCallback, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 
-import {
-  galleryPlaceQuery, readGalleryPlace, type GalleryPlace, type GallerySheet
-} from "@/lib/gallery/sheetUrl";
+import { galleryPlaceQuery, readGalleryPlace, type GalleryPlace, type GallerySheet } from "@/lib/gallery/sheetUrl";
 
 /** Marks a history entry that opening a sheet added, so closing it can step back over it. */
 const SHEET_ENTRY = "gallerySheet";
@@ -22,79 +16,65 @@ const SHEET_ENTRY = "gallerySheet";
  */
 export function useGalleryUrl() {
   const params = useSearchParams();
-  const place = useMemo(
-    () => readGalleryPlace( params ),
-    [
-      params
-    ]
-  );
+  const place = useMemo(() => readGalleryPlace(params), [params]);
 
   const openSheet = useCallback(
-    ( sheet: GallerySheet ) => write(
-      {
-        sheet
-      },
-      true
-    ),
-    []
+    (sheet: GallerySheet) =>
+      write(
+        {
+          sheet,
+        },
+        true,
+      ),
+    [],
   );
 
-  const closeSheet = useCallback(
-    () => {
-      if ( window.history.state?.[ SHEET_ENTRY ] ) {
-        window.history.back();
-      } else {
-        // The address was opened or shared with its sheet: nothing of ours is behind it.
-        write( {
-          sheet: null
-        } );
-      }
-    },
-    []
-  );
+  const closeSheet = useCallback(() => {
+    if (window.history.state?.[SHEET_ENTRY]) {
+      window.history.back();
+    } else {
+      // The address was opened or shared with its sheet: nothing of ours is behind it.
+      write({
+        sheet: null,
+      });
+    }
+  }, []);
 
   /** From the address as it is NOW: two quick clicks both count, before React has rendered the first. */
-  const page = useCallback(
-    ( change: ( now: GalleryPlace ) => Partial<GalleryPlace> ) => write( change( here() ) ),
-    []
-  );
+  const page = useCallback((change: (now: GalleryPlace) => Partial<GalleryPlace>) => write(change(here())), []);
 
   return {
     place,
     openSheet,
     closeSheet,
-    page
+    page,
   };
 }
 
 function here(): GalleryPlace {
-  return readGalleryPlace( new URLSearchParams( window.location.search ) );
+  return readGalleryPlace(new URLSearchParams(window.location.search));
 }
 
-function write(
-  change: Partial<GalleryPlace>, push = false
-): void {
-  const url = window.location.pathname + galleryPlaceQuery(
-    {
-      ...here(),
-      ...change
-    },
-    new URLSearchParams( window.location.search )
-  );
+function write(change: Partial<GalleryPlace>, push = false): void {
+  const url =
+    window.location.pathname +
+    galleryPlaceQuery(
+      {
+        ...here(),
+        ...change,
+      },
+      new URLSearchParams(window.location.search),
+    );
 
-  if ( push ) {
+  if (push) {
     window.history.pushState(
       {
-        [ SHEET_ENTRY ]: true
+        [SHEET_ENTRY]: true,
       },
       "",
-      url
+      url,
     );
   } else {
-    window.history.replaceState(
-      null,
-      "",
-      url
-    );
+    window.history.replaceState(null, "", url);
   }
 }

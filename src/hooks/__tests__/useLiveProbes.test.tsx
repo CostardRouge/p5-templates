@@ -6,19 +6,11 @@
  * The probe list re-renders when a probe appears or disappears — and not on
  * the snapshot that lands every frame with the same names.
  */
-import {
-  act, renderHook
-} from "@testing-library/react";
-import {
-  publishProbes, type ProbeEntry
-} from "@/lib/probeBridge";
-import {
-  useLiveProbes
-} from "../useLiveProbes";
+import { act, renderHook } from "@testing-library/react";
+import { publishProbes, type ProbeEntry } from "@/lib/probeBridge";
+import { useLiveProbes } from "../useLiveProbes";
 
-function entry(
-  name: string, value: number
-): ProbeEntry {
+function entry(name: string, value: number): ProbeEntry {
   return {
     name,
     value,
@@ -29,117 +21,60 @@ function entry(
     unit: null,
     min: null,
     max: null,
-    decimals: null
+    decimals: null,
   };
 }
 
-function publish( snapshot: ProbeEntry[] ) {
-  act( () => {
-    publishProbes( snapshot );
-  } );
+function publish(snapshot: ProbeEntry[]) {
+  act(() => {
+    publishProbes(snapshot);
+  });
 }
 
-describe(
-  "useLiveProbes",
-  () => {
-    beforeEach( () => {
-      publishProbes( [] );
-    } );
+describe("useLiveProbes", () => {
+  beforeEach(() => {
+    publishProbes([]);
+  });
 
-    it(
-      "lists the probes the engine is publishing, without their values",
-      () => {
-        publishProbes( [
-          entry(
-            "head",
-            1
-          )
-        ] );
+  it("lists the probes the engine is publishing, without their values", () => {
+    publishProbes([entry("head", 1)]);
 
-        const {
-          result
-        } = renderHook( () => useLiveProbes() );
+    const { result } = renderHook(() => useLiveProbes());
 
-        expect( result.current ).toEqual( [
-          {
-            name: "head",
-            shape: "scalar",
-            label: null,
-            unit: null,
-            fold: "last"
-          }
-        ] );
-      }
-    );
+    expect(result.current).toEqual([
+      {
+        name: "head",
+        shape: "scalar",
+        label: null,
+        unit: null,
+        fold: "last",
+      },
+    ]);
+  });
 
-    it(
-      "keeps the same list object while only values change frame to frame",
-      () => {
-        publishProbes( [
-          entry(
-            "head",
-            1
-          )
-        ] );
+  it("keeps the same list object while only values change frame to frame", () => {
+    publishProbes([entry("head", 1)]);
 
-        const {
-          result
-        } = renderHook( () => useLiveProbes() );
-        const first = result.current;
+    const { result } = renderHook(() => useLiveProbes());
+    const first = result.current;
 
-        publish( [
-          entry(
-            "head",
-            2
-          )
-        ] );
-        publish( [
-          entry(
-            "head",
-            3
-          )
-        ] );
+    publish([entry("head", 2)]);
+    publish([entry("head", 3)]);
 
-        expect( result.current ).toBe( first );
-      }
-    );
+    expect(result.current).toBe(first);
+  });
 
-    it(
-      "re-renders when a probe appears, and when one disappears",
-      () => {
-        const {
-          result
-        } = renderHook( () => useLiveProbes() );
+  it("re-renders when a probe appears, and when one disappears", () => {
+    const { result } = renderHook(() => useLiveProbes());
 
-        expect( result.current ).toEqual( [] );
+    expect(result.current).toEqual([]);
 
-        publish( [
-          entry(
-            "head",
-            1
-          ),
-          entry(
-            "arc.t",
-            0.5
-          )
-        ] );
+    publish([entry("head", 1), entry("arc.t", 0.5)]);
 
-        expect( result.current.map( ( probe ) => probe.name ) ).toEqual( [
-          "head",
-          "arc.t"
-        ] );
+    expect(result.current.map((probe) => probe.name)).toEqual(["head", "arc.t"]);
 
-        publish( [
-          entry(
-            "head",
-            1
-          )
-        ] );
+    publish([entry("head", 1)]);
 
-        expect( result.current.map( ( probe ) => probe.name ) ).toEqual( [
-          "head"
-        ] );
-      }
-    );
-  }
-);
+    expect(result.current.map((probe) => probe.name)).toEqual(["head"]);
+  });
+});

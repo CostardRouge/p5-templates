@@ -1,12 +1,6 @@
-import {
-  artifactToFile, shareFiles, type ShareOutcome
-} from "@/lib/export/share";
-import {
-  ensureSlideFrame
-} from "@/lib/slideFrame";
-import type {
-  SketchEngine
-} from "@/engines/types";
+import { artifactToFile, shareFiles, type ShareOutcome } from "@/lib/export/share";
+import { ensureSlideFrame } from "@/lib/slideFrame";
+import type { SketchEngine } from "@/engines/types";
 
 /**
  * Read the current frame off the engine's capture surface.
@@ -16,18 +10,18 @@ import type {
  * only refreshed on redraw, and reading it straight during playback yields a
  * stale — or blank — frame. The live canvas is the fallback.
  */
-async function readSurface( engine: SketchEngine | null | undefined ): Promise<HTMLCanvasElement | null> {
-  if ( !engine ) {
+async function readSurface(engine: SketchEngine | null | undefined): Promise<HTMLCanvasElement | null> {
+  if (!engine) {
     return null;
   }
 
   // A paused slide just switched to has a blank canvas until it is drawn.
-  await ensureSlideFrame( engine );
+  await ensureSlideFrame(engine);
 
   try {
     const frame = await engine.getCaptureSource().readFrame();
 
-    if ( frame instanceof HTMLCanvasElement ) {
+    if (frame instanceof HTMLCanvasElement) {
       return frame;
     }
   } catch {
@@ -45,23 +39,20 @@ async function readSurface( engine: SketchEngine | null | undefined ): Promise<H
  * (an `<a href>`, a `fetch()` back into a blob) is a size limit waiting to be
  * hit. `toBlob` produces the bytes directly.
  */
-export async function captureFreshPngBlob( engine: SketchEngine | null | undefined ): Promise<Blob | null> {
-  const canvas = await readSurface( engine );
+export async function captureFreshPngBlob(engine: SketchEngine | null | undefined): Promise<Blob | null> {
+  const canvas = await readSurface(engine);
 
-  if ( !canvas ) {
+  if (!canvas) {
     return null;
   }
 
-  return new Promise( ( resolve ) => {
+  return new Promise((resolve) => {
     try {
-      canvas.toBlob(
-        ( blob ) => resolve( blob ),
-        "image/png"
-      );
+      canvas.toBlob((blob) => resolve(blob), "image/png");
     } catch {
-      resolve( null );
+      resolve(null);
     }
-  } );
+  });
 }
 
 /**
@@ -71,10 +62,10 @@ export async function captureFreshPngBlob( engine: SketchEngine | null | undefin
  * posts the string as JSON. Anything producing a file wants
  * `captureFreshPngBlob` instead.
  */
-export async function captureFreshPng( engine: SketchEngine | null | undefined ): Promise<string | null> {
-  const canvas = await readSurface( engine );
+export async function captureFreshPng(engine: SketchEngine | null | undefined): Promise<string | null> {
+  const canvas = await readSurface(engine);
 
-  return canvas ? canvas.toDataURL( "image/png" ) : null;
+  return canvas ? canvas.toDataURL("image/png") : null;
 }
 
 /**
@@ -91,21 +82,13 @@ export async function captureFreshPng( engine: SketchEngine | null | undefined )
  */
 export async function downloadCanvasPng(
   engine: SketchEngine | null | undefined,
-  fileName: string
+  fileName: string,
 ): Promise<ShareOutcome | null> {
-  const blob = await captureFreshPngBlob( engine );
+  const blob = await captureFreshPngBlob(engine);
 
-  if ( !blob ) {
+  if (!blob) {
     return null;
   }
 
-  return shareFiles(
-    [
-      artifactToFile(
-        blob,
-        `${ fileName }.png`
-      )
-    ],
-    fileName
-  );
+  return shareFiles([artifactToFile(blob, `${fileName}.png`)], fileName);
 }

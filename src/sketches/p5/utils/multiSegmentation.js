@@ -1,6 +1,4 @@
-import mediapipe, {
-  interact
-} from "./mediapipe/mediapipe.js";
+import mediapipe, { interact } from "./mediapipe/mediapipe.js";
 
 // ── Multi-point interactive segmentation ────────────────────────────────────
 // Manages several focus points on one photo for MediaPipe's interactive
@@ -15,8 +13,8 @@ import mediapipe, {
 // is retried after this long.
 const IN_FLIGHT_TIMEOUT_MS = 4000;
 
-function pointKey( pt ) {
-  return `${ pt.x.toFixed( 5 ) },${ pt.y.toFixed( 5 ) }`;
+function pointKey(pt) {
+  return `${pt.x.toFixed(5)},${pt.y.toFixed(5)}`;
 }
 
 /**
@@ -29,9 +27,7 @@ function pointKey( pt ) {
  *   result was always shown. Multi-point sketches must keep it off — an
  *   unpicked zone's mask must never be attributed to another point.
  */
-export function createMultiMaskSegmenter( {
-  adoptLatest = false
-} = {} ) {
+export function createMultiMaskSegmenter({ adoptLatest = false } = {}) {
   const state = {
     // Focus points, normalized (0-1) image space.
     points: [],
@@ -44,7 +40,7 @@ export function createMultiMaskSegmenter( {
     // Bumped whenever the mask set changes, so callers can cheaply detect
     // that the combined subject needs a rebuild.
     version: 0,
-    combinedCache: null
+    combinedCache: null,
   };
 
   return {
@@ -73,8 +69,8 @@ export function createMultiMaskSegmenter( {
 
     // A new photo invalidates every cached mask (they belong to the old
     // pixels).
-    setImage( path ) {
-      if ( path === state.imagePath ) {
+    setImage(path) {
+      if (path === state.imagePath) {
         return;
       }
 
@@ -86,29 +82,27 @@ export function createMultiMaskSegmenter( {
 
     // Adopt the working point list. Masks of removed points are pruned;
     // points without a mask get segmented by the next update() calls.
-    setPoints( points ) {
-      state.points = points.map( ( pt ) => ( {
+    setPoints(points) {
+      state.points = points.map((pt) => ({
         x: pt.x,
-        y: pt.y
-      } ) );
+        y: pt.y,
+      }));
 
-      const keys = new Set( state.points.map( pointKey ) );
+      const keys = new Set(state.points.map(pointKey));
       let changed = false;
 
-      for ( const key of [
-        ...state.masks.keys()
-      ] ) {
-        if ( !keys.has( key ) ) {
-          state.masks.delete( key );
+      for (const key of [...state.masks.keys()]) {
+        if (!keys.has(key)) {
+          state.masks.delete(key);
           changed = true;
         }
       }
 
-      if ( state.inFlightKey && !keys.has( state.inFlightKey ) ) {
+      if (state.inFlightKey && !keys.has(state.inFlightKey)) {
         state.inFlightKey = null;
       }
 
-      if ( changed ) {
+      if (changed) {
         state.version++;
       }
     },
@@ -116,33 +110,27 @@ export function createMultiMaskSegmenter( {
     // Per-frame pump: adopt a landed inference, then fire the next missing
     // one. Strictly one at a time — the interactive task has a single
     // result slot, so a second request would clobber the first.
-    update( photo ) {
+    update(photo) {
       const result = mediapipe.tasks.interactive;
 
-      if ( result?.result && result.updatedAt !== state.lastResultAt ) {
+      if (result?.result && result.updatedAt !== state.lastResultAt) {
         state.lastResultAt = result.updatedAt;
 
         // The point may have been unpicked while its inference ran; with
         // adoptLatest the orphaned result goes to the next maskless point
         // (old racing semantics), otherwise it is discarded.
         let targetKey =
-          state.inFlightKey &&
-          state.points.some( ( pt ) => pointKey( pt ) === state.inFlightKey )
-            ? state.inFlightKey
-            : null;
+          state.inFlightKey && state.points.some((pt) => pointKey(pt) === state.inFlightKey) ? state.inFlightKey : null;
 
-        if ( !targetKey && adoptLatest ) {
-          const orphanTarget = state.points.find( ( pt ) => !state.masks.has( pointKey( pt ) ) );
+        if (!targetKey && adoptLatest) {
+          const orphanTarget = state.points.find((pt) => !state.masks.has(pointKey(pt)));
 
-          targetKey = orphanTarget ? pointKey( orphanTarget ) : null;
+          targetKey = orphanTarget ? pointKey(orphanTarget) : null;
         }
 
-        if ( state.inFlightKey || adoptLatest ) {
-          if ( targetKey ) {
-            state.masks.set(
-              targetKey,
-              result.result
-            );
+        if (state.inFlightKey || adoptLatest) {
+          if (targetKey) {
+            state.masks.set(targetKey, result.result);
             state.version++;
           }
 
@@ -150,52 +138,40 @@ export function createMultiMaskSegmenter( {
         }
       }
 
-      if (
-        state.inFlightKey &&
-        performance.now() - state.inFlightAt > IN_FLIGHT_TIMEOUT_MS
-      ) {
+      if (state.inFlightKey && performance.now() - state.inFlightAt > IN_FLIGHT_TIMEOUT_MS) {
         state.inFlightKey = null;
       }
 
-      if (
-        state.inFlightKey ||
-        !photo?.img?.width ||
-        !mediapipe.processor.ready ||
-        mediapipe.processor.busy
-      ) {
+      if (state.inFlightKey || !photo?.img?.width || !mediapipe.processor.ready || mediapipe.processor.busy) {
         return;
       }
 
-      const next = state.points.find( ( pt ) => !state.masks.has( pointKey( pt ) ) );
+      const next = state.points.find((pt) => !state.masks.has(pointKey(pt)));
 
-      if ( !next ) {
+      if (!next) {
         return;
       }
 
-      state.inFlightKey = pointKey( next );
+      state.inFlightKey = pointKey(next);
       state.inFlightAt = performance.now();
 
       const imageElement = photo.img.canvas || photo.img.elt || photo.img;
 
-      interact(
-        next.x * photo.img.width,
-        next.y * photo.img.height,
-        imageElement
-      );
+      interact(next.x * photo.img.width, next.y * photo.img.height, imageElement);
     },
 
     // Union of every cached mask: data[i] = 1 where any mask marks the
     // pixel as subject. `inverse` mirrors the sketches' checkbox (with it
     // on, the model's category mask marks the clicked object with 0).
     // Cached until the mask set or the flag changes.
-    combined( inverse ) {
-      if ( state.masks.size === 0 ) {
+    combined(inverse) {
+      if (state.masks.size === 0) {
         return null;
       }
 
       const cache = state.combinedCache;
 
-      if ( cache && cache.version === state.version && cache.inverse === inverse ) {
+      if (cache && cache.version === state.version && cache.inverse === inverse) {
         return cache;
       }
 
@@ -203,36 +179,33 @@ export function createMultiMaskSegmenter( {
       let height = 0;
       let out = null;
 
-      state.masks.forEach( ( raw ) => {
-        if ( !raw?.data ) {
+      state.masks.forEach((raw) => {
+        if (!raw?.data) {
           return;
         }
 
-        if ( !out ) {
+        if (!out) {
           width = raw.width;
           height = raw.height;
-          out = new Uint8Array( width * height );
+          out = new Uint8Array(width * height);
         }
 
         // A mask with other dimensions is stale (previous photo) — skip it.
-        if ( raw.width !== width || raw.height !== height ) {
+        if (raw.width !== width || raw.height !== height) {
           return;
         }
 
         const data = raw.data;
-        const length = Math.min(
-          data.length,
-          out.length
-        );
+        const length = Math.min(data.length, out.length);
 
-        for ( let i = 0; i < length; i++ ) {
-          if ( inverse ? data[ i ] === 0 : data[ i ] > 0 ) {
-            out[ i ] = 1;
+        for (let i = 0; i < length; i++) {
+          if (inverse ? data[i] === 0 : data[i] > 0) {
+            out[i] = 1;
           }
         }
-      } );
+      });
 
-      if ( !out ) {
+      if (!out) {
         return null;
       }
 
@@ -241,11 +214,11 @@ export function createMultiMaskSegmenter( {
         inverse,
         data: out,
         width,
-        height
+        height,
       };
 
       return state.combinedCache;
-    }
+    },
   };
 }
 
@@ -257,21 +230,16 @@ export function createMultiMaskSegmenter( {
  * Index of the focus point whose marker contains the canvas-space `point`,
  * or -1. `rect` is the photo rectangle on the canvas ({x, y, w, h}).
  */
-export function hitFocusMarker(
-  points, rect, point, radius
-) {
-  if ( !rect || rect.w <= 0 || rect.h <= 0 ) {
+export function hitFocusMarker(points, rect, point, radius) {
+  if (!rect || rect.w <= 0 || rect.h <= 0) {
     return -1;
   }
 
-  for ( let i = 0; i < points.length; i++ ) {
-    const cx = rect.x + points[ i ].x * rect.w;
-    const cy = rect.y + points[ i ].y * rect.h;
+  for (let i = 0; i < points.length; i++) {
+    const cx = rect.x + points[i].x * rect.w;
+    const cy = rect.y + points[i].y * rect.h;
 
-    if ( Math.hypot(
-      point.x - cx,
-      point.y - cy
-    ) <= radius ) {
+    if (Math.hypot(point.x - cx, point.y - cy) <= radius) {
       return i;
     }
   }
@@ -283,42 +251,29 @@ export function hitFocusMarker(
  * Draw one circle + minus per focus point. `cfg` mirrors the sketches'
  * marker option block ({ color, radius, weight }).
  */
-export function drawFocusMarkers(
-  p, points, rect, cfg
-) {
-  if ( !rect || rect.w <= 0 || rect.h <= 0 || points.length === 0 ) {
+export function drawFocusMarkers(p, points, rect, cfg) {
+  if (!rect || rect.w <= 0 || rect.h <= 0 || points.length === 0) {
     return;
   }
 
   const radius = cfg.radius ?? 16;
   const weight = cfg.weight ?? 3;
-  const color = cfg.color ?? [
-    255
-  ];
+  const color = cfg.color ?? [255];
 
   p.push();
   p.noFill();
-  p.stroke( ...color );
-  p.strokeWeight( weight );
+  p.stroke(...color);
+  p.strokeWeight(weight);
 
-  points.forEach( ( pt ) => {
+  points.forEach((pt) => {
     const cx = rect.x + pt.x * rect.w;
     const cy = rect.y + pt.y * rect.h;
 
-    p.circle(
-      cx,
-      cy,
-      radius * 2
-    );
+    p.circle(cx, cy, radius * 2);
 
     // The "minus" inside the circle: click here to unpick this zone.
-    p.line(
-      cx - radius * 0.45,
-      cy,
-      cx + radius * 0.45,
-      cy
-    );
-  } );
+    p.line(cx - radius * 0.45, cy, cx + radius * 0.45, cy);
+  });
 
   p.pop();
 }

@@ -1,16 +1,8 @@
-import {
-  resolveAnimation, totalFramesFor
-} from "@/lib/animationConfig";
-import {
-  getEffectiveSlideSettings
-} from "@/lib/effectiveSlideSettings";
-import {
-  getSketchOptions
-} from "@/lib/syncSketchOptions";
+import { resolveAnimation, totalFramesFor } from "@/lib/animationConfig";
+import { getEffectiveSlideSettings } from "@/lib/effectiveSlideSettings";
+import { getSketchOptions } from "@/lib/syncSketchOptions";
 
-import type {
-  CaptureTiming, ServerCaptureController
-} from "./types";
+import type { CaptureTiming, ServerCaptureController } from "./types";
 
 /**
  * Shared registry for the headless (Playwright) capture controller.
@@ -34,24 +26,14 @@ declare global {
  * (global settings when undefined) — the same resolution the recorders use
  * (`BaseSketchEngine.getFrameRate` / `getTotalFrames`).
  */
-export function captureTiming(
-  options: Record<string, any>,
-  slideIndex?: number
-): CaptureTiming {
-  const {
-    animation
-  } = getEffectiveSlideSettings(
-    options,
-    slideIndex
-  );
-  const {
-    framerate, duration
-  } = resolveAnimation( animation );
+export function captureTiming(options: Record<string, any>, slideIndex?: number): CaptureTiming {
+  const { animation } = getEffectiveSlideSettings(options, slideIndex);
+  const { framerate, duration } = resolveAnimation(animation);
 
   return {
     frameRate: framerate,
     duration,
-    totalFrames: totalFramesFor( animation )
+    totalFrames: totalFramesFor(animation),
   };
 }
 
@@ -61,22 +43,19 @@ function currentSlideIndex(): number | undefined {
   return typeof index === "number" ? index : undefined;
 }
 
-export function registerServerCaptureController( controller: ServerCaptureController ): void {
-  if ( typeof window === "undefined" ) {
+export function registerServerCaptureController(controller: ServerCaptureController): void {
+  if (typeof window === "undefined") {
     return;
   }
 
   window.__sketchCapture = {
-    timing: () => captureTiming(
-      getSketchOptions(),
-      currentSlideIndex()
-    ),
-    ...controller
+    timing: () => captureTiming(getSketchOptions(), currentSlideIndex()),
+    ...controller,
   };
 }
 
 export function unregisterServerCaptureController(): void {
-  if ( typeof window === "undefined" ) {
+  if (typeof window === "undefined") {
     return;
   }
 

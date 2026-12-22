@@ -6,16 +6,12 @@ export const formValues = {
   images: await getTestImagePaths(),
 
   // Colors
-  backgroundColor: [
-    246,
-    235,
-    225
-  ],
+  backgroundColor: [246, 235, 225],
 
   // Grid
   rows: 4,
   columns: 3,
-  blur: 9
+  blur: 9,
 };
 
 // UI configuration only
@@ -23,7 +19,7 @@ export const formConfiguration: Record<string, any> = {
   // Assets
   images: {
     component: "images-stack",
-    label: "Images"
+    label: "Images",
   },
 
   // Grid
@@ -32,21 +28,21 @@ export const formConfiguration: Record<string, any> = {
     label: "Rows",
     min: 1,
     max: 12,
-    step: 1
+    step: 1,
   },
   columns: {
     component: "slider",
     label: "Columns",
     min: 1,
     max: 12,
-    step: 1
+    step: 1,
   },
   blur: {
     component: "slider",
     label: "Background blur",
     min: 0,
     max: 40,
-    step: 1
+    step: 1,
   },
 
   posterize: {
@@ -54,12 +50,12 @@ export const formConfiguration: Record<string, any> = {
     label: "Background posterize",
     min: 0,
     max: 40,
-    step: 1
+    step: 1,
   },
 
   // Colors
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

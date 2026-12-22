@@ -1,16 +1,12 @@
 "use client";
 
-import {
-  useSyncExternalStore
-} from "react";
+import { useSyncExternalStore } from "react";
 import {
   getPresentationState,
   isFullscreenSupported,
-  subscribePresentation
+  subscribePresentation,
 } from "@/lib/presentation/presentationMode";
-import type {
-  PresentationState
-} from "@/lib/presentation/presentationMode";
+import type { PresentationState } from "@/lib/presentation/presentationMode";
 
 export type PresentationModeState = PresentationState & {
   /** The browser exposes (and permits) the Fullscreen API. */
@@ -22,7 +18,7 @@ export type PresentationModeState = PresentationState & {
 const serverState: PresentationState = {
   fullscreen: false,
   hideInterface: false,
-  stretchCanvas: false
+  stretchCanvas: false,
 };
 
 /**
@@ -31,20 +27,12 @@ const serverState: PresentationState = {
  * than rendering it and correcting on hydration.
  */
 export default function usePresentationMode(): PresentationModeState {
-  const state = useSyncExternalStore(
-    subscribePresentation,
-    getPresentationState,
-    () => serverState
-  );
-  const fullscreenSupported = useSyncExternalStore(
-    subscribePresentation,
-    isFullscreenSupported,
-    () => false
-  );
+  const state = useSyncExternalStore(subscribePresentation, getPresentationState, () => serverState);
+  const fullscreenSupported = useSyncExternalStore(subscribePresentation, isFullscreenSupported, () => false);
 
   return {
     ...state,
     isFullscreenSupported: fullscreenSupported,
-    isPresenting: state.fullscreen || state.hideInterface || state.stretchCanvas
+    isPresenting: state.fullscreen || state.hideInterface || state.stretchCanvas,
   };
 }

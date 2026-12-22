@@ -24,7 +24,7 @@ import {
   renderingFormValues,
   renderingFormConfiguration,
   backgroundColorFormConfiguration,
-  timeScaleFormConfiguration
+  timeScaleFormConfiguration,
 } from "../_form";
 
 // A grid of dots, one per cell, each sized by the ink under its cell: a
@@ -36,14 +36,14 @@ export const formValues = {
   timeScale: 1,
 
   text: {
-    ...textFormValues
+    ...textFormValues,
   },
 
   field: {
     ...fieldFormValues,
     density: 16,
     jitter: 0.03,
-    drift: 0
+    drift: 0,
   },
 
   dots: {
@@ -70,69 +70,65 @@ export const formValues = {
     // A slow up-and-down of the dots (fraction of a cell), whole cycles.
     bob: 0.06,
     bobScale: 2.5,
-    bobCycles: 1
+    bobCycles: 1,
   },
 
   relief: {
     // Lift of the dots with their coverage (world units, 0 = flat).
-    height: 0
+    height: 0,
   },
 
   rhythm: {
     ...rhythmFormValues,
-    hold: 0.45
+    hold: 0.45,
   },
 
   rise: {
     ...riseFormValues,
     order: "sweep",
     spread: 0.7,
-    easing: "easeOutBack"
+    easing: "easeOutBack",
   },
 
   fall: {
     ...fallFormValues,
     spread: 0.7,
-    easing: "easeInCubic"
+    easing: "easeInCubic",
   },
 
   material: {
     ...lookFormValues,
     // Smooth-union fillet between touching dots (fraction of a cell).
-    fusion: 0.35
+    fusion: 0.35,
   },
 
   cursor: {
     // off · swell: dots grow under the finger · attract: they slide toward it.
     mode: "swell" as "off" | "swell" | "attract",
-    ...cursorFormValues
+    ...cursorFormValues,
   },
 
   interaction: {
-    ...sheetInteractionFormValues
+    ...sheetInteractionFormValues,
   },
 
   camera: {
-    ...sheetCameraFormValues
+    ...sheetCameraFormValues,
   },
 
   colors: {
-    ...colorsFormValues
+    ...colorsFormValues,
   },
 
   light: {
-    ...lightFormValues
+    ...lightFormValues,
   },
 
   rendering: {
-    ...renderingFormValues
+    ...renderingFormValues,
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ] as number[]
+  backgroundColor: [0, 0, 0] as number[],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -143,7 +139,7 @@ export const formConfiguration: Record<string, any> = {
   field: {
     component: "nested-object",
     label: "Grid of dots",
-    fields: fieldFormFields
+    fields: fieldFormFields,
   },
 
   dots: {
@@ -156,99 +152,99 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "sphere",
-            label: "Sphere"
+            label: "Sphere",
           },
           {
             value: "box",
-            label: "Rounded box"
-          }
-        ]
+            label: "Rounded box",
+          },
+        ],
       },
       rest: {
         label: "Rest radius, off the ink (fraction of a cell)",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       gain: {
         label: "Radius gained on the ink (fraction of a cell)",
         component: "slider",
         min: 0,
         max: 0.9,
-        step: 0.01
+        step: 0.01,
       },
       gamma: {
         label: "Halftone curve (coverage ^ gamma)",
         component: "slider",
         min: 0.2,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       samples: {
         label: "Coverage samples per side",
         component: "slider",
         min: 1,
         max: 8,
-        step: 1
+        step: 1,
       },
       rounding: {
         label: "Box rounding (1 = a pill)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       elongation: {
         label: "Elongation along the angle (cells)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       spin: {
         label: "Spin (whole turns per loop)",
         component: "slider",
         min: -4,
         max: 4,
-        step: 1
+        step: 1,
       },
       twist: {
         label: "Twist across the sheet (radians)",
         component: "slider",
         min: -6.2832,
         max: 6.2832,
-        step: 0.01
+        step: 0.01,
       },
       flip: {
         label: "Flip on handover (half-turns)",
         component: "slider",
         min: 0,
         max: 4,
-        step: 1
+        step: 1,
       },
       bob: {
         label: "Bob (fraction of a cell)",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       bobScale: {
         label: "Bob scale (spatial)",
         component: "slider",
         min: 0.5,
         max: 8,
-        step: 0.1
+        step: 0.1,
       },
       bobCycles: {
         label: "Bob cycles per loop",
         component: "slider",
         min: 1,
         max: 6,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
 
   relief: {
@@ -260,9 +256,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1.5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   rhythm: rhythmFormConfiguration,
@@ -279,9 +275,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.02,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   cursor: {
@@ -294,20 +290,20 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "off",
-            label: "Off"
+            label: "Off",
           },
           {
             value: "swell",
-            label: "Swell (dots grow under it)"
+            label: "Swell (dots grow under it)",
           },
           {
             value: "attract",
-            label: "Attract (dots slide toward it)"
-          }
-        ]
+            label: "Attract (dots slide toward it)",
+          },
+        ],
       },
-      ...cursorFormFields
-    }
+      ...cursorFormFields,
+    },
   },
 
   interaction: sheetInteractionFormConfiguration,
@@ -315,5 +311,5 @@ export const formConfiguration: Record<string, any> = {
   colors: colorsFormConfiguration,
   light: lightFormConfiguration,
   rendering: renderingFormConfiguration,
-  backgroundColor: backgroundColorFormConfiguration
+  backgroundColor: backgroundColorFormConfiguration,
 };

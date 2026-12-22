@@ -8,7 +8,7 @@ import PanelSection from "../PanelSection";
 type RootSettingsProps = {
   activeSlideIndex?: number;
   expanded?: boolean;
-  onToggle?: ( expanded: boolean ) => void;
+  onToggle?: (expanded: boolean) => void;
   /** Horizontal padding of the section, matched to the host panel (the mobile
    *  drawer already pads its own body). */
   paddingClassName?: string;
@@ -22,28 +22,23 @@ type RootSettingsProps = {
  * selected — the same contextual targeting as the sketch form, so the two
  * never disagree about which object is being edited.
  */
-export default function RootSettings( {
-  activeSlideIndex,
-  expanded,
-  onToggle,
-  paddingClassName
-}: RootSettingsProps ) {
+export default function RootSettings({ activeSlideIndex, expanded, onToggle, paddingClassName }: RootSettingsProps) {
   const isSlideContext = activeSlideIndex !== undefined;
-  const basePath = isSlideContext ? `slides.${ activeSlideIndex }` : "";
+  const basePath = isSlideContext ? `slides.${activeSlideIndex}` : "";
 
   return (
     <PanelSection
-      key={ basePath }
+      key={basePath}
       label="canvas & animation"
-      expanded={ expanded ?? true }
-      onToggle={ onToggle }
-      paddingClassName={ paddingClassName }
+      expanded={expanded ?? true}
+      onToggle={onToggle}
+      paddingClassName={paddingClassName}
       bodyPaddingClassName="px-0 pt-0.5"
     >
       <GenericObjectForm
-        basePath={ basePath }
-        config={ rootFormConfig }
-        leafPaddingClassName={ paddingClassName ?? "px-3" }
+        basePath={basePath}
+        config={rootFormConfig}
+        leafPaddingClassName={paddingClassName ?? "px-3"}
       />
     </PanelSection>
   );

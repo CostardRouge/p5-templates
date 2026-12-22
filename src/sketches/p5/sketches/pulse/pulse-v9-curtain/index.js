@@ -1,34 +1,23 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import converters from "@/p5/utils/converters.js";
-import {
-  SpiralBase, rebuildGrid
-} from "../_shared.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { SpiralBase, rebuildGrid } from "../_shared.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-const sketchState = sketch.state( () => ( {
+const sketchState = sketch.state(() => ({
   shapes: [],
-  lastLayout: ""
-} ) );
+  lastLayout: "",
+}));
 
 class GroundLine extends SpiralBase {
-  draw(
-    time, index
-  ) {
+  draw(time, index) {
     const p = getP5();
     const o = options.sketch ?? {};
     const lineOpts = o.line ?? {};
     const motion = o.motion ?? {};
     const colorOpts = o.colors ?? {};
 
-    const {
-      position, size
-    } = this;
+    const { position, size } = this;
 
     const weightStart = lineOpts.weightStart ?? 150;
     const weightEnd = lineOpts.weightEnd ?? 20;
@@ -56,106 +45,54 @@ class GroundLine extends SpiralBase {
     const hueCadence = index + time * hueSpeed;
 
     p.push();
-    p.translate(
-      position.x,
-      p.height / 2 - position.y + yAnchorOffset
-    );
+    p.translate(position.x, p.height / 2 - position.y + yAnchorOffset);
 
-    for (
-      let shadowIndex = 0;
-      shadowIndex <= shadowsCount;
-      shadowIndex += shadowIndexStep
-    ) {
-      const w = p.map(
-        shadowIndex,
-        0,
-        shadowsCount,
-        widthMin,
-        widthMax
-      );
-      const h = ( ( size * 10 ) / shadowsCount ) * shadowIndexStep;
+    for (let shadowIndex = 0; shadowIndex <= shadowsCount; shadowIndex += shadowIndexStep) {
+      const w = p.map(shadowIndex, 0, shadowsCount, widthMin, widthMax);
+      const h = ((size * 10) / shadowsCount) * shadowIndexStep;
 
       p.translate(
         p.map(
-          p.sin( time * driftSpeed +
-              index / driftIndexDivisor +
-              shadowIndex / driftShadowDivisor +
-              index / driftIndexPhase ),
+          p.sin(
+            time * driftSpeed + index / driftIndexDivisor + shadowIndex / driftShadowDivisor + index / driftIndexPhase,
+          ),
           -1,
           1,
           -w,
-          w
+          w,
         ),
-        h * heightFactor
+        h * heightFactor,
       );
 
       p.push();
       const vector = converters.polar.vector(
         0,
-        size / p.map(
-          shadowIndex,
-          0,
-          shadowsCount,
-          sizeDivisorNear,
-          sizeDivisorFar
-        )
+        size / p.map(shadowIndex, 0, shadowsCount, sizeDivisorNear, sizeDivisorFar),
       );
 
-      const f = p.map(
-        shadowIndex,
-        0,
-        shadowsCount,
-        opacityFalloffMin,
-        opacityFalloffMax
-      );
+      const f = p.map(shadowIndex, 0, shadowsCount, opacityFalloffMin, opacityFalloffMax);
       const opacityFactor = p.map(
-        p.sin( shadowIndex / f - time * opacityPulseSpeed + index / 2 ),
+        p.sin(shadowIndex / f - time * opacityPulseSpeed + index / 2),
         -1,
         1,
         opacityPulseMin,
-        opacityPulseMax
+        opacityPulseMax,
       );
 
       p.beginShape();
-      p.strokeWeight( p.map(
-        p.sin( time * weightPulseSpeed + shadowIndex / weightPulseShadowDivisor ),
-        -1,
-        1,
-        weightStart,
-        weightEnd
-      ) );
-      p.stroke( p.color(
-        p.map(
-          p.sin( hueCadence ),
-          -1,
-          1,
-          0,
-          360
-        ) / opacityFactor,
-        p.map(
-          p.cos( hueCadence ),
-          -1,
-          1,
-          0,
-          360
-        ) / opacityFactor,
-        p.map(
-          p.sin( hueCadence ),
-          -1,
-          1,
-          360,
-          0
-        ) / opacityFactor
-      ) );
+      p.strokeWeight(
+        p.map(p.sin(time * weightPulseSpeed + shadowIndex / weightPulseShadowDivisor), -1, 1, weightStart, weightEnd),
+      );
+      p.stroke(
+        p.color(
+          p.map(p.sin(hueCadence), -1, 1, 0, 360) / opacityFactor,
+          p.map(p.cos(hueCadence), -1, 1, 0, 360) / opacityFactor,
+          p.map(p.sin(hueCadence), -1, 1, 360, 0) / opacityFactor,
+        ),
+      );
 
-      p.vertex(
-        vector.x,
-        vector.y
-      );
-      p.vertex(
-        vector.x,
-        vector.y
-      );
+      p.vertex(vector.x, vector.y);
+      p.vertex(vector.x, vector.y);
 
       p.endShape();
       p.pop();
@@ -165,37 +102,29 @@ class GroundLine extends SpiralBase {
   }
 }
 
-sketch.setup( () => {
-  rebuildGrid( {
+sketch.setup(() => {
+  rebuildGrid({
     state: sketchState,
     options: options.sketch,
-    SpiralClass: GroundLine
-  } );
-} );
+    SpiralClass: GroundLine,
+  });
+});
 
-sketch.draw( ( time ) => {
+sketch.draw((time) => {
   const p = getP5();
 
-  rebuildGrid( {
+  rebuildGrid({
     state: sketchState,
     options: options.sketch,
-    SpiralClass: GroundLine
-  } );
+    SpiralClass: GroundLine,
+  });
 
   p.clear();
-  paintBackground( resolveBackground(
-    options.sketch?.background?.color,
-    {
-      fallback: [
-        0
-      ]
-    }
-  ) );
+  paintBackground(
+    resolveBackground(options.sketch?.background?.color, {
+      fallback: [0],
+    }),
+  );
 
-  sketchState.shapes.forEach( (
-    shape, index
-  ) => shape.draw(
-    time,
-    index
-  ) );
-} );
+  sketchState.shapes.forEach((shape, index) => shape.draw(time, index));
+});

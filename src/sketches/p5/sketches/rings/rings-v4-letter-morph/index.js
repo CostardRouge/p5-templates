@@ -1,31 +1,20 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 import string from "@/p5/utils/string.js";
-import {
-  splitContours,
-  resampleContour,
-  distance
-} from "@/p5/utils/letterPaths.js";
+import { splitContours, resampleContour, distance } from "@/p5/utils/letterPaths.js";
 import {
   BRAID_UNIFORMS_GLSL,
   PALETTE_IRIDESCENT_GLSL,
   braidShadingGlsl,
   BRAID_CAMERA_MAIN_GLSL,
   lightDirFrom,
-  focalFromFov
+  focalFromFov,
 } from "@/p5/utils/braidShader.js";
 import easing from "@/p5/utils/easing.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // rings v4 — letter morph.
@@ -66,34 +55,25 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const MAX_MORPH_LETTERS = 16; // letters kept from the word (CPU-side only)
-const SLOT_POINTS = [
-  32,
-  16,
-  16
-]; // samples per contour slot (slot 0 = outer outline, then counters)
+const SLOT_POINTS = [32, 16, 16]; // samples per contour slot (slot 0 = outer outline, then counters)
 const MORPH_SLOTS = SLOT_POINTS.length;
-const SEG_TOTAL = SLOT_POINTS.reduce(
-  (
-    sum, n
-  ) => sum + n,
-  0
-); // capsule uniform array size (one capsule per sample, closed rings)
+const SEG_TOTAL = SLOT_POINTS.reduce((sum, n) => sum + n, 0); // capsule uniform array size (one capsule per sample, closed rings)
 const MAX_STEPS = 96; // sphere-trace iterations per ray
 const BUILD_SIZE = 100; // glyph sampling size; geometry normalised by it
 
 const FRAGMENT = `
-  ${ BRAID_UNIFORMS_GLSL }
+  ${BRAID_UNIFORMS_GLSL}
 
   // ── Morphing letter field (normalised glyph space, one plane at origin) ──
   uniform int   uSegCount;              // capsules active this frame
-  uniform vec4  uSeg[${ SEG_TOTAL }];   // (ax, ay, bx, by) normalised capsules
+  uniform vec4  uSeg[${SEG_TOTAL}];   // (ax, ay, bx, by) normalised capsules
   uniform float uRad;                   // bounding radius (normalised)
   uniform float uScale;                 // world size of one glyph unit
   uniform float uTubeR;                 // tube radius (world)
   uniform float uSmoothK;               // smooth-union fillet (world)
   uniform float uPipeId;                // letter index + morph progress (hue)
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Polynomial smooth-minimum (iq): melts nearby capsules into a rounded fillet.
   float smin(float a, float b, float k) {
@@ -134,7 +114,7 @@ const FRAGMENT = `
 
     float d2 = 1e9;
 
-    for (int s = 0; s < ${ SEG_TOTAL }; s++) {
+    for (int s = 0; s < ${SEG_TOTAL}; s++) {
       if (s >= uSegCount) { break; }
 
       vec4 seg = uSeg[s];
@@ -151,27 +131,24 @@ const FRAGMENT = `
     return uPipeId;
   }
 
-  ${ braidShadingGlsl( {
-    maxSteps: MAX_STEPS
-  } ) }
+  ${braidShadingGlsl({
+    maxSteps: MAX_STEPS,
+  })}
 
-  ${ BRAID_CAMERA_MAIN_GLSL }
+  ${BRAID_CAMERA_MAIN_GLSL}
 `;
 
-const morphRenderer = createNoiseFieldRenderer( FRAGMENT );
+const morphRenderer = createNoiseFieldRenderer(FRAGMENT);
 
 // ── Letter geometry (built once per text/font/detail, memoised) ──────────────
 const geometryMemo = new Map();
 const GEOMETRY_MEMO_MAX = 8;
 
-function perimeterOf( points ) {
+function perimeterOf(points) {
   let total = 0;
 
-  for ( let i = 0; i < points.length; i++ ) {
-    total += distance(
-      points[ i ],
-      points[ ( i + 1 ) % points.length ]
-    );
+  for (let i = 0; i < points.length; i++) {
+    total += distance(points[i], points[(i + 1) % points.length]);
   }
 
   return total;
@@ -182,69 +159,50 @@ function perimeterOf( points ) {
 // y up, CCW winding), plus the glyph's bounding radius. Slots a glyph doesn't
 // fill (an "l" has no counters) stay null — the pair aligner melts them into
 // the outline of whichever letter does have them.
-function buildLetters( {
-  text,
-  fontName,
-  sampleFactor,
-  simplifyThreshold
-} ) {
+function buildLetters({ text, fontName, sampleFactor, simplifyThreshold }) {
   const p = getP5();
-  const font = string.fonts[ fontName ] ?? string.fonts.sans;
+  const font = string.fonts[fontName] ?? string.fonts.sans;
 
-  if ( !font?.font || !text.length ) {
+  if (!font?.font || !text.length) {
     return null;
   }
 
   p.push();
-  p.textFont( font );
-  p.textSize( BUILD_SIZE );
+  p.textFont(font);
+  p.textSize(BUILD_SIZE);
 
   const letters = [];
   let truncated = false;
 
-  for ( const char of text ) {
-    if ( letters.length >= MAX_MORPH_LETTERS ) {
+  for (const char of text) {
+    if (letters.length >= MAX_MORPH_LETTERS) {
       truncated = true;
       break;
     }
 
-    if ( char.trim() === "" ) {
+    if (char.trim() === "") {
       continue;
     }
 
-    const raw = font.textToPoints(
-      char,
-      0,
-      0,
-      BUILD_SIZE,
-      {
-        sampleFactor,
-        simplifyThreshold
-      }
-    );
+    const raw = font.textToPoints(char, 0, 0, BUILD_SIZE, {
+      sampleFactor,
+      simplifyThreshold,
+    });
 
-    if ( !raw.length ) {
+    if (!raw.length) {
       continue;
     }
 
-    const contours = splitContours(
-      raw,
-      0.2 * BUILD_SIZE
-    )
-      .filter( ( pts ) => pts.length >= 3 )
-      .map( ( pts ) => ( {
+    const contours = splitContours(raw, 0.2 * BUILD_SIZE)
+      .filter((pts) => pts.length >= 3)
+      .map((pts) => ({
         pts,
-        perimeter: perimeterOf( pts )
-      } ) )
-      .sort( (
-        a, b
-      ) => b.perimeter - a.perimeter )
-      .slice(
-        0,
-        MORPH_SLOTS
-      );
+        perimeter: perimeterOf(pts),
+      }))
+      .sort((a, b) => b.perimeter - a.perimeter)
+      .slice(0, MORPH_SLOTS);
 
-    if ( !contours.length ) {
+    if (!contours.length) {
       continue;
     }
 
@@ -254,196 +212,159 @@ function buildLetters( {
     let minY = Infinity;
     let maxY = -Infinity;
 
-    for ( const contour of contours ) {
-      for ( const pt of contour.pts ) {
-        minX = Math.min(
-          minX,
-          pt.x
-        );
-        maxX = Math.max(
-          maxX,
-          pt.x
-        );
-        minY = Math.min(
-          minY,
-          pt.y
-        );
-        maxY = Math.max(
-          maxY,
-          pt.y
-        );
+    for (const contour of contours) {
+      for (const pt of contour.pts) {
+        minX = Math.min(minX, pt.x);
+        maxX = Math.max(maxX, pt.x);
+        minY = Math.min(minY, pt.y);
+        maxY = Math.max(maxY, pt.y);
       }
     }
 
-    const ctrX = ( minX + maxX ) / 2;
-    const ctrY = ( minY + maxY ) / 2;
-    const slots = new Array( MORPH_SLOTS ).fill( null );
+    const ctrX = (minX + maxX) / 2;
+    const ctrY = (minY + maxY) / 2;
+    const slots = new Array(MORPH_SLOTS).fill(null);
     let radius = 0;
 
-    contours.forEach( (
-      contour, slotIndex
-    ) => {
-      const count = SLOT_POINTS[ slotIndex ];
+    contours.forEach((contour, slotIndex) => {
+      const count = SLOT_POINTS[slotIndex];
       // resampleContour spaces by arc length; perimeter / count yields exactly
       // `count` ring samples (the closing duplicate is dropped by the util).
-      const samples = resampleContour(
-        contour.pts,
-        contour.perimeter / count,
-        true
-      );
+      const samples = resampleContour(contour.pts, contour.perimeter / count, true);
 
-      if ( samples.length !== count ) {
+      if (samples.length !== count) {
         return;
       }
 
-      const ring = new Float32Array( count * 2 );
+      const ring = new Float32Array(count * 2);
 
-      for ( let i = 0; i < count; i++ ) {
-        const x = ( samples[ i ].x - ctrX ) / BUILD_SIZE;
-        const y = -( samples[ i ].y - ctrY ) / BUILD_SIZE;
+      for (let i = 0; i < count; i++) {
+        const x = (samples[i].x - ctrX) / BUILD_SIZE;
+        const y = -(samples[i].y - ctrY) / BUILD_SIZE;
 
-        ring[ i * 2 ] = x;
-        ring[ i * 2 + 1 ] = y;
-        radius = Math.max(
-          radius,
-          Math.hypot(
-            x,
-            y
-          )
-        );
+        ring[i * 2] = x;
+        ring[i * 2 + 1] = y;
+        radius = Math.max(radius, Math.hypot(x, y));
       }
 
       // Normalise winding to CCW (shoelace) so pair alignment never has to
       // consider reversed orientations.
       let area = 0;
 
-      for ( let i = 0; i < count; i++ ) {
-        const j = ( i + 1 ) % count;
+      for (let i = 0; i < count; i++) {
+        const j = (i + 1) % count;
 
-        area += ring[ i * 2 ] * ring[ j * 2 + 1 ] - ring[ j * 2 ] * ring[ i * 2 + 1 ];
+        area += ring[i * 2] * ring[j * 2 + 1] - ring[j * 2] * ring[i * 2 + 1];
       }
 
-      if ( area < 0 ) {
-        for ( let i = 0, j = count - 1; i < j; i++, j-- ) {
-          const xi = ring[ i * 2 ];
-          const yi = ring[ i * 2 + 1 ];
+      if (area < 0) {
+        for (let i = 0, j = count - 1; i < j; i++, j--) {
+          const xi = ring[i * 2];
+          const yi = ring[i * 2 + 1];
 
-          ring[ i * 2 ] = ring[ j * 2 ];
-          ring[ i * 2 + 1 ] = ring[ j * 2 + 1 ];
-          ring[ j * 2 ] = xi;
-          ring[ j * 2 + 1 ] = yi;
+          ring[i * 2] = ring[j * 2];
+          ring[i * 2 + 1] = ring[j * 2 + 1];
+          ring[j * 2] = xi;
+          ring[j * 2 + 1] = yi;
         }
       }
 
-      slots[ slotIndex ] = ring;
-    } );
+      slots[slotIndex] = ring;
+    });
 
-    if ( !slots[ 0 ] ) {
+    if (!slots[0]) {
       continue;
     }
 
-    letters.push( {
+    letters.push({
       slots,
-      radius
-    } );
+      radius,
+    });
   }
 
   p.pop();
 
-  if ( !letters.length ) {
+  if (!letters.length) {
     return null;
   }
 
-  if ( truncated ) {
-    console.warn( `rings-v4-letter-morph: word truncated to ${ letters.length } letters (max ${ MAX_MORPH_LETTERS }).` );
+  if (truncated) {
+    console.warn(`rings-v4-letter-morph: word truncated to ${letters.length} letters (max ${MAX_MORPH_LETTERS}).`);
   }
 
   return {
     count: letters.length,
     letters,
-    pairs: new Map()
+    pairs: new Map(),
   };
 }
 
-function getLetters( cfg ) {
-  const font = string.fonts[ cfg.fontName ] ?? string.fonts.sans;
+function getLetters(cfg) {
+  const font = string.fonts[cfg.fontName] ?? string.fonts.sans;
   const fontFamily = font?.font?.names?.fontFamily?.en || "unknown";
-  const key = [
-    cfg.text,
-    fontFamily,
-    cfg.sampleFactor,
-    cfg.simplifyThreshold
-  ].join( "|" );
+  const key = [cfg.text, fontFamily, cfg.sampleFactor, cfg.simplifyThreshold].join("|");
 
-  const cached = geometryMemo.get( key );
+  const cached = geometryMemo.get(key);
 
-  if ( cached ) {
+  if (cached) {
     return cached;
   }
 
-  const field = buildLetters( cfg );
+  const field = buildLetters(cfg);
 
   // Font still loading → don't cache the null, retry next frame.
-  if ( !field ) {
+  if (!field) {
     return null;
   }
 
-  geometryMemo.set(
-    key,
-    field
-  );
+  geometryMemo.set(key, field);
 
-  if ( geometryMemo.size > GEOMETRY_MEMO_MAX ) {
-    geometryMemo.delete( geometryMemo.keys().next().value );
+  if (geometryMemo.size > GEOMETRY_MEMO_MAX) {
+    geometryMemo.delete(geometryMemo.keys().next().value);
   }
 
   return field;
 }
 
 // ── Pair alignment (memoised per letter pair) ────────────────────────────────
-function ringCentroid( ring ) {
+function ringCentroid(ring) {
   const count = ring.length / 2;
   let cx = 0;
   let cy = 0;
 
-  for ( let i = 0; i < count; i++ ) {
-    cx += ring[ i * 2 ];
-    cy += ring[ i * 2 + 1 ];
+  for (let i = 0; i < count; i++) {
+    cx += ring[i * 2];
+    cy += ring[i * 2 + 1];
   }
 
-  return [
-    cx / count,
-    cy / count
-  ];
+  return [cx / count, cy / count];
 }
 
 // Fill a ring with one repeated point: the collapse/grow anchor. It sits ON the
 // polyline of the host outline, so the degenerate ring hides inside the tube.
-function anchorRing(
-  hostRing, count, nearX, nearY
-) {
+function anchorRing(hostRing, count, nearX, nearY) {
   const hostCount = hostRing.length / 2;
-  let bestX = hostRing[ 0 ];
-  let bestY = hostRing[ 1 ];
+  let bestX = hostRing[0];
+  let bestY = hostRing[1];
   let best = Infinity;
 
-  for ( let i = 0; i < hostCount; i++ ) {
-    const dx = hostRing[ i * 2 ] - nearX;
-    const dy = hostRing[ i * 2 + 1 ] - nearY;
+  for (let i = 0; i < hostCount; i++) {
+    const dx = hostRing[i * 2] - nearX;
+    const dy = hostRing[i * 2 + 1] - nearY;
     const d = dx * dx + dy * dy;
 
-    if ( d < best ) {
+    if (d < best) {
       best = d;
-      bestX = hostRing[ i * 2 ];
-      bestY = hostRing[ i * 2 + 1 ];
+      bestX = hostRing[i * 2];
+      bestY = hostRing[i * 2 + 1];
     }
   }
 
-  const ring = new Float32Array( count * 2 );
+  const ring = new Float32Array(count * 2);
 
-  for ( let i = 0; i < count; i++ ) {
-    ring[ i * 2 ] = bestX;
-    ring[ i * 2 + 1 ] = bestY;
+  for (let i = 0; i < count; i++) {
+    ring[i * 2] = bestX;
+    ring[i * 2 + 1] = bestY;
   }
 
   return ring;
@@ -451,134 +372,105 @@ function anchorRing(
 
 // Cyclically shift ringB so its points travel the least total distance to
 // ringA's — the seam alignment that keeps the morph from spiralling.
-function alignRing(
-  ringA, ringB
-) {
+function alignRing(ringA, ringB) {
   const count = ringA.length / 2;
   let bestShift = 0;
   let bestCost = Infinity;
 
-  for ( let shift = 0; shift < count; shift++ ) {
+  for (let shift = 0; shift < count; shift++) {
     let cost = 0;
 
-    for ( let i = 0; i < count; i++ ) {
-      const j = ( i + shift ) % count;
-      const dx = ringA[ i * 2 ] - ringB[ j * 2 ];
-      const dy = ringA[ i * 2 + 1 ] - ringB[ j * 2 + 1 ];
+    for (let i = 0; i < count; i++) {
+      const j = (i + shift) % count;
+      const dx = ringA[i * 2] - ringB[j * 2];
+      const dy = ringA[i * 2 + 1] - ringB[j * 2 + 1];
 
       cost += dx * dx + dy * dy;
 
-      if ( cost >= bestCost ) {
+      if (cost >= bestCost) {
         break;
       }
     }
 
-    if ( cost < bestCost ) {
+    if (cost < bestCost) {
       bestCost = cost;
       bestShift = shift;
     }
   }
 
-  if ( bestShift === 0 ) {
+  if (bestShift === 0) {
     return ringB;
   }
 
-  const out = new Float32Array( count * 2 );
+  const out = new Float32Array(count * 2);
 
-  for ( let i = 0; i < count; i++ ) {
-    const j = ( i + bestShift ) % count;
+  for (let i = 0; i < count; i++) {
+    const j = (i + bestShift) % count;
 
-    out[ i * 2 ] = ringB[ j * 2 ];
-    out[ i * 2 + 1 ] = ringB[ j * 2 + 1 ];
+    out[i * 2] = ringB[j * 2];
+    out[i * 2 + 1] = ringB[j * 2 + 1];
   }
 
   return out;
 }
 
-function getPair(
-  field, a, b
-) {
-  const key = `${ a }|${ b }`;
-  const cached = field.pairs.get( key );
+function getPair(field, a, b) {
+  const key = `${a}|${b}`;
+  const cached = field.pairs.get(key);
 
-  if ( cached ) {
+  if (cached) {
     return cached;
   }
 
-  const src = field.letters[ a ];
-  const dst = field.letters[ b ];
+  const src = field.letters[a];
+  const dst = field.letters[b];
   const slots = [];
 
-  for ( let s = 0; s < MORPH_SLOTS; s++ ) {
-    const ringA = src.slots[ s ];
-    const ringB = dst.slots[ s ];
+  for (let s = 0; s < MORPH_SLOTS; s++) {
+    const ringA = src.slots[s];
+    const ringB = dst.slots[s];
 
-    if ( ringA && ringB ) {
-      slots.push( {
+    if (ringA && ringB) {
+      slots.push({
         a: ringA,
-        b: alignRing(
-          ringA,
-          ringB
-        )
-      } );
-    } else if ( ringA ) {
-      const [
-        cx,
-        cy
-      ] = ringCentroid( ringA );
+        b: alignRing(ringA, ringB),
+      });
+    } else if (ringA) {
+      const [cx, cy] = ringCentroid(ringA);
 
-      slots.push( {
+      slots.push({
         a: ringA,
-        b: anchorRing(
-          dst.slots[ 0 ],
-          SLOT_POINTS[ s ],
-          cx,
-          cy
-        )
-      } );
-    } else if ( ringB ) {
-      const [
-        cx,
-        cy
-      ] = ringCentroid( ringB );
+        b: anchorRing(dst.slots[0], SLOT_POINTS[s], cx, cy),
+      });
+    } else if (ringB) {
+      const [cx, cy] = ringCentroid(ringB);
 
-      slots.push( {
-        a: anchorRing(
-          src.slots[ 0 ],
-          SLOT_POINTS[ s ],
-          cx,
-          cy
-        ),
-        b: ringB
-      } );
+      slots.push({
+        a: anchorRing(src.slots[0], SLOT_POINTS[s], cx, cy),
+        b: ringB,
+      });
     } else {
-      slots.push( null );
+      slots.push(null);
     }
   }
 
   const pair = {
-    slots
+    slots,
   };
 
-  field.pairs.set(
-    key,
-    pair
-  );
+  field.pairs.set(key, pair);
 
   return pair;
 }
 
 // Per-frame scratch (SEG_TOTAL capsules + one slot's lerped ring) — reused to
 // avoid per-frame garbage.
-const segScratch = new Float32Array( SEG_TOTAL * 4 );
-const ptsScratch = new Float32Array( Math.max( ...SLOT_POINTS ) * 2 );
+const segScratch = new Float32Array(SEG_TOTAL * 4);
+const ptsScratch = new Float32Array(Math.max(...SLOT_POINTS) * 2);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const textCfg = o.text ?? {};
@@ -590,27 +482,22 @@ sketch.draw( () => {
   const rendering = o.rendering ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
-  const field = getLetters( {
-    text: ( textCfg.value ?? "morph" ).toString(),
+  const field = getLetters({
+    text: (textCfg.value ?? "morph").toString(),
     fontName: textCfg.font ?? "martian",
     sampleFactor: textCfg.detail ?? 1,
-    simplifyThreshold: textCfg.simplify ?? 0
-  } );
+    simplifyThreshold: textCfg.simplify ?? 0,
+  });
 
   // Font still loading (or empty text) — background only until it resolves.
-  if ( !field ) {
+  if (!field) {
     return;
   }
 
@@ -619,185 +506,114 @@ sketch.draw( () => {
   const count = field.count;
 
   // ── Loop position: one beat per letter, hold then morph ────────────────────
-  const progress = ( ( t / p.TAU ) % 1 + 1 ) % 1;
+  const progress = (((t / p.TAU) % 1) + 1) % 1;
   const s = progress * count;
-  const k = Math.min(
-    Math.floor( s ),
-    count - 1
-  );
+  const k = Math.min(Math.floor(s), count - 1);
   const u = s - k;
 
-  const hold = Math.max(
-    0,
-    Math.min(
-      morph.hold ?? 0.35,
-      0.95
-    )
-  );
-  const stagger = Math.max(
-    0,
-    Math.min(
-      morph.stagger ?? 0.4,
-      0.9
-    )
-  );
+  const hold = Math.max(0, Math.min(morph.hold ?? 0.35, 0.95));
+  const stagger = Math.max(0, Math.min(morph.stagger ?? 0.4, 0.9));
   const easeKey = morph.easing ?? "easeInOutCubic";
-  const easeFn = typeof easing[ easeKey ] === "function" ? easing[ easeKey ] : ( x ) => x;
+  const easeFn = typeof easing[easeKey] === "function" ? easing[easeKey] : (x) => x;
 
-  const tmRaw = count > 1 && u > hold ? ( u - hold ) / ( 1 - hold ) : 0;
+  const tmRaw = count > 1 && u > hold ? (u - hold) / (1 - hold) : 0;
 
   // ── Lerp the capsule field on the CPU (a few dozen points) ─────────────────
-  const pair = getPair(
-    field,
-    k,
-    ( k + 1 ) % count
-  );
+  const pair = getPair(field, k, (k + 1) % count);
 
   let written = 0;
   let radius = 0;
 
-  for ( let slot = 0; slot < MORPH_SLOTS; slot++ ) {
-    const rings = pair.slots[ slot ];
+  for (let slot = 0; slot < MORPH_SLOTS; slot++) {
+    const rings = pair.slots[slot];
 
-    if ( !rings ) {
+    if (!rings) {
       continue;
     }
 
-    const pointCount = SLOT_POINTS[ slot ];
+    const pointCount = SLOT_POINTS[slot];
 
-    for ( let i = 0; i < pointCount; i++ ) {
+    for (let i = 0; i < pointCount; i++) {
       // Stagger: each point's morph phase lags by its contour position, so a
       // ripple runs round the outline carrying the new letter with it. The
       // window is normalised so the last point still lands exactly at 1.
-      const lag = ( stagger * i ) / pointCount;
-      const tp = Math.max(
-        0,
-        Math.min(
-          ( tmRaw - lag ) / ( 1 - stagger ),
-          1
-        )
-      );
-      const e = easeFn( tp );
-      const x = rings.a[ i * 2 ] + ( rings.b[ i * 2 ] - rings.a[ i * 2 ] ) * e;
-      const y = rings.a[ i * 2 + 1 ] + ( rings.b[ i * 2 + 1 ] - rings.a[ i * 2 + 1 ] ) * e;
+      const lag = (stagger * i) / pointCount;
+      const tp = Math.max(0, Math.min((tmRaw - lag) / (1 - stagger), 1));
+      const e = easeFn(tp);
+      const x = rings.a[i * 2] + (rings.b[i * 2] - rings.a[i * 2]) * e;
+      const y = rings.a[i * 2 + 1] + (rings.b[i * 2 + 1] - rings.a[i * 2 + 1]) * e;
 
-      ptsScratch[ i * 2 ] = x;
-      ptsScratch[ i * 2 + 1 ] = y;
-      radius = Math.max(
-        radius,
-        Math.hypot(
-          x,
-          y
-        )
-      );
+      ptsScratch[i * 2] = x;
+      ptsScratch[i * 2 + 1] = y;
+      radius = Math.max(radius, Math.hypot(x, y));
     }
 
-    for ( let i = 0; i < pointCount; i++ ) {
-      const j = ( i + 1 ) % pointCount;
+    for (let i = 0; i < pointCount; i++) {
+      const j = (i + 1) % pointCount;
       const w = written * 4;
 
-      segScratch[ w ] = ptsScratch[ i * 2 ];
-      segScratch[ w + 1 ] = ptsScratch[ i * 2 + 1 ];
-      segScratch[ w + 2 ] = ptsScratch[ j * 2 ];
-      segScratch[ w + 3 ] = ptsScratch[ j * 2 + 1 ];
+      segScratch[w] = ptsScratch[i * 2];
+      segScratch[w + 1] = ptsScratch[i * 2 + 1];
+      segScratch[w + 2] = ptsScratch[j * 2];
+      segScratch[w + 3] = ptsScratch[j * 2 + 1];
       written++;
     }
   }
 
   // ── Material (tube) ────────────────────────────────────────────────────────
-  const letterScale = Math.max(
-    material.size ?? 2.1,
-    0.1
-  );
-  const tubeR = Math.max(
-    material.thickness ?? 0.08,
-    0.005
-  );
-  const smoothK = Math.max(
-    material.fusion ?? 0.1,
-    0.001
-  );
+  const letterScale = Math.max(material.size ?? 2.1, 0.1);
+  const tubeR = Math.max(material.thickness ?? 0.08, 0.005);
+  const smoothK = Math.max(material.fusion ?? 0.1, 0.001);
 
   // ── Orbit camera (shared braidShader chunk): whole turns per loop ──────────
-  const camDistance = Math.max(
-    camera.distance ?? 4,
-    0.5
-  );
-  const orbitTurns = Math.round( camera.orbit ?? 1 ); // 0 = static camera
+  const camDistance = Math.max(camera.distance ?? 4, 0.5);
+  const orbitTurns = Math.round(camera.orbit ?? 1); // 0 = static camera
   const phase = camera.phase ?? 0;
-  const elevation = Math.max(
-    -1.4,
-    Math.min(
-      camera.elevation ?? 0.15,
-      1.4
-    )
-  );
+  const elevation = Math.max(-1.4, Math.min(camera.elevation ?? 0.15, 1.4));
   const sway = camera.sway ?? 0;
-  const swayCycles = Math.round( camera.swayCycles ?? 1 );
+  const swayCycles = Math.round(camera.swayCycles ?? 1);
   const motion = camera.motion ?? "ease";
 
   let yaw = phase;
 
-  if ( orbitTurns !== 0 ) {
-    if ( motion === "flow" ) {
+  if (orbitTurns !== 0) {
+    if (motion === "flow") {
       yaw = phase + progress * orbitTurns * p.TAU;
     } else {
       // Ease: one stop per LETTER — the camera settles while the glyph holds
       // legible and swings during the melt (the swing's slow ends line up with
       // the hold windows at each beat boundary).
-      const glide = Math.max(
-        0,
-        Math.min(
-          camera.glide ?? 0.6,
-          1
-        )
-      );
+      const glide = Math.max(0, Math.min(camera.glide ?? 0.6, 1));
       const camEaseKey = camera.easing ?? "easeInOutCubic";
-      const camEase = typeof easing[ camEaseKey ] === "function" ? easing[ camEaseKey ] : ( x ) => x;
-      const ue = u + ( camEase( u ) - u ) * glide;
+      const camEase = typeof easing[camEaseKey] === "function" ? easing[camEaseKey] : (x) => x;
+      const ue = u + (camEase(u) - u) * glide;
 
-      yaw = phase + ( ( k + ue ) / count ) * orbitTurns * p.TAU;
+      yaw = phase + ((k + ue) / count) * orbitTurns * p.TAU;
     }
   }
 
-  const pitch = Math.max(
-    -1.5,
-    Math.min(
-      elevation + sway * Math.sin( swayCycles * t ),
-      1.5
-    )
-  );
+  const pitch = Math.max(-1.5, Math.min(elevation + sway * Math.sin(swayCycles * t), 1.5));
 
   // ── Palette / lighting ─────────────────────────────────────────────────────
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 1 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 1) * timeScale * p.TAU * hueSpread);
 
   // uPipeId sweeps 0 → N over the loop, so the per-letter hue shift snaps to
   // whole palette periods across the word — the wrap back to letter 0 lands on
   // the same colour (the pipe-id analogue of the hue-speed snap).
   const pipeShiftUser = colors.pipeHueShift ?? 0.3;
-  const pipeShift = count > 1 && hueSpread
-    ? Math.round( pipeShiftUser * count * hueSpread ) / ( count * hueSpread )
-    : pipeShiftUser;
-  const pipeId = k + ( count > 1 ? easeFn( Math.max(
-    0,
-    Math.min(
-      tmRaw,
-      1
-    )
-  ) ) : 0 );
+  const pipeShift =
+    count > 1 && hueSpread ? Math.round(pipeShiftUser * count * hueSpread) / (count * hueSpread) : pipeShiftUser;
+  const pipeId = k + (count > 1 ? easeFn(Math.max(0, Math.min(tmRaw, 1))) : 0);
 
   const fov = camera.fov ?? 60;
   const maxDist = camDistance + radius * letterScale + 2;
 
-  const lightDir = lightDirFrom(
-    light.azimuth ?? -1.1,
-    light.elevation ?? 0.45
-  );
+  const lightDir = lightDirFrom(light.azimuth ?? -1.1, light.elevation ?? 0.45);
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  morphRenderer.render( {
+  morphRenderer.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -805,10 +621,10 @@ sketch.draw( () => {
     uniforms: {
       uT: t,
       uSegCount: {
-        int: written
+        int: written,
       },
       uSeg: {
-        vec4v: segScratch
+        vec4v: segScratch,
       },
       uRad: radius,
       uScale: letterScale,
@@ -819,8 +635,8 @@ sketch.draw( () => {
       uYaw: yaw,
       uPitch: pitch,
       uRoll: 0,
-      uFocal: focalFromFov( fov ),
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uFocal: focalFromFov(fov),
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 2.6,
@@ -838,7 +654,7 @@ sketch.draw( () => {
       uRimStrength: light.rimStrength ?? 0.8,
       uShadowSoft: light.shadowSoftness ?? 0,
       uMaxDist: maxDist,
-      uAberration: 0
-    }
-  } );
-} );
+      uAberration: 0,
+    },
+  });
+});

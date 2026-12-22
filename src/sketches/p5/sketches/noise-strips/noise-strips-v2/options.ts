@@ -1,20 +1,11 @@
-import {
-  housePaletteOptions
-} from "@/p5/utils/palettes.js";
+import { housePaletteOptions } from "@/p5/utils/palettes.js";
 
-const PALETTE_OPTIONS = housePaletteOptions( [
-  "rainbow",
-  "rainbowCrazy",
-  "purple",
-  "darkBlueYellow",
-  "black",
-  "green"
-] );
+const PALETTE_OPTIONS = housePaletteOptions(["rainbow", "rainbowCrazy", "purple", "darkBlueYellow", "black", "green"]);
 
 export const formValues = {
   grid: {
     rows: 24,
-    columns: 202
+    columns: 202,
   },
   noise: {
     seed: 42,
@@ -23,23 +14,23 @@ export const formValues = {
     xMultiplier: 0.43,
     yMultiplier: 0.04,
     timeXMultiplier: 0.2,
-    timeZMultiplier: 0.1
+    timeZMultiplier: 0.1,
   },
   angle: {
-    cycles: 4
+    cycles: 4,
   },
   displacement: {
     zScale: 10,
-    yPatternSpeed: 0.5
+    yPatternSpeed: 0.5,
   },
   motion: {
     enabled: true,
     speedX: 0.77,
-    speedY: 0.33
+    speedY: 0.33,
   },
   stroke: {
     weightMin: 84,
-    weightMax: 35
+    weightMax: 35,
   },
   colors: {
     paletteA: "rainbow",
@@ -50,14 +41,9 @@ export const formValues = {
     opacityMin: 1,
     opacityEasing: "linear",
     hueIndexEasing: "linear",
-    hueOffset: 0
+    hueOffset: 0,
   },
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ]
+  backgroundColor: [0, 0, 0, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -70,16 +56,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 600,
-        step: 1
+        step: 1,
       },
       columns: {
         label: "Columns",
         component: "slider",
         min: 1,
         max: 600,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   noise: {
     component: "nested-object",
@@ -90,51 +76,51 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 9999,
-        step: 1
+        step: 1,
       },
       detail: {
         label: "Detail (octaves)",
         component: "slider",
         min: 1,
         max: 8,
-        step: 1
+        step: 1,
       },
       falloff: {
         label: "Falloff",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       xMultiplier: {
         label: "X scale",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       yMultiplier: {
         label: "Y scale",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       timeXMultiplier: {
         label: "Time scroll (X)",
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       timeZMultiplier: {
         label: "Time scroll (Z)",
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   angle: {
     component: "nested-object",
@@ -145,9 +131,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 16,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   motion: {
     component: "nested-object",
@@ -155,23 +141,23 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Animated drift?",
-        component: "checkbox"
+        component: "checkbox",
       },
       speedX: {
         label: "X drift speed",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       speedY: {
         label: "Y drift speed",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   displacement: {
     component: "nested-object",
@@ -182,16 +168,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 80,
-        step: 0.1
+        step: 0.1,
       },
       yPatternSpeed: {
         label: "Y warp pattern speed",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   stroke: {
     component: "nested-object",
@@ -202,16 +188,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 200,
-        step: 0.5
+        step: 0.5,
       },
       weightMax: {
         label: "Weight max",
         component: "slider",
         min: 0,
         max: 200,
-        step: 0.5
-      }
-    }
+        step: 0.5,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -220,60 +206,60 @@ export const formConfiguration: Record<string, any> = {
       paletteA: {
         label: "Palette A",
         component: "palette-picker",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       paletteB: {
         label: "Palette B",
         component: "palette-picker",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       paletteSwitchSpeed: {
         label: "Palette swap speed",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       precisionSpeed: {
         label: "Hue precision speed",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       opacityMax: {
         label: "Opacity max",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       opacityMin: {
         label: "Opacity min",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       opacityEasing: {
         component: "easing",
-        label: "Opacity easing"
+        label: "Opacity easing",
       },
       hueIndexEasing: {
         component: "easing",
-        label: "Hue index easing"
+        label: "Hue index easing",
       },
       hueOffset: {
         label: "Hue offset",
         component: "slider",
         min: -Math.PI,
         max: Math.PI,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

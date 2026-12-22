@@ -49,7 +49,7 @@ export const EASING_IDS = {
   easeInBounce: 28,
   easeOutBounce: 29,
   easeInOutBounce: 30,
-  smoothstep: 31
+  smoothstep: 31,
 };
 
 /**
@@ -59,9 +59,9 @@ export const EASING_IDS = {
  * @param {string} key easing key (e.g. "easeOutQuart"), as stored by the form
  * @returns {{ int: number }}
  */
-export function easingId( key ) {
+export function easingId(key) {
   return {
-    int: EASING_IDS[ key ] ?? 0
+    int: EASING_IDS[key] ?? 0,
   };
 }
 

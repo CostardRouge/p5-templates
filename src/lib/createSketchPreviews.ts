@@ -1,23 +1,15 @@
 import createBrowserPage from "@/utils/createBrowserPage";
 import getSketchList from "@/utils/getSketchList";
-import {
-  captureFramesServerSide
-} from "@/utils/captureFramesServerSide";
+import { captureFramesServerSide } from "@/utils/captureFramesServerSide";
 import encodePreviewFromFrames from "@/lib/encodePreviewFromFrames";
-import {
-  ASSETS_DIRECTORY
-} from "@/constants";
-import {
-  PREVIEW_FPS, PREVIEW_SECS, PREVIEW_VARIANTS
-} from "@/lib/previewConfig";
+import { ASSETS_DIRECTORY } from "@/constants";
+import { PREVIEW_FPS, PREVIEW_SECS, PREVIEW_VARIANTS } from "@/lib/previewConfig";
 import fileExists from "@/utils/fileExists";
 
 import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
-import {
-  Browser, Page
-} from "playwright";
+import { Browser, Page } from "playwright";
 
 // Preview capture + output. We pass previewFramerate + previewDuration as URL
 // params so the sketch itself is told to run its full animation within this
@@ -36,154 +28,114 @@ type CreateSketchPreviewsOptions = {
   overwrite?: boolean;
 };
 
-async function createSketchPreviews( options: CreateSketchPreviewsOptions = {} ) {
-  const {
-    targetSketch, overwrite = false
-  } = options;
-  const state: { browser?: Browser;
-    page?: Page } = {};
+async function createSketchPreviews(options: CreateSketchPreviewsOptions = {}) {
+  const { targetSketch, overwrite = false } = options;
+  const state: { browser?: Browser; page?: Page } = {};
 
   try {
-    const sketches = ( await getSketchList() ) ?? [];
+    const sketches = (await getSketchList()) ?? [];
 
     const filtered = targetSketch
-      ? sketches.filter( ( s ) => s.name === targetSketch.name && s.engine === targetSketch.engineId )
+      ? sketches.filter((s) => s.name === targetSketch.name && s.engine === targetSketch.engineId)
       : sketches;
 
-    const templates = filtered.map( ( {
-      name, engine, category
-    } ) => ( {
-      href: category
-        ? `sketches/${ engine }/${ category }/${ name }`
-        : `sketches/${ engine }/${ name }`,
+    const templates = filtered.map(({ name, engine, category }) => ({
+      href: category ? `sketches/${engine}/${category}/${name}` : `sketches/${engine}/${name}`,
       name,
-      engine
-    } ) );
+      engine,
+    }));
 
-    const {
-      browser, createPage
-    } = await createBrowserPage( {
+    const { browser, createPage } = await createBrowserPage({
       headless: true,
-      deviceScaleFactor: 1
-    } );
+      deviceScaleFactor: 1,
+    });
 
     state.browser = browser;
-    state.page = await createPage( {
+    state.page = await createPage({
       viewportSize: {
         width: 1080,
-        height: 1350
-      }
-    } );
+        height: 1350,
+      },
+    });
 
-    const metadataPath = path.join(
-      process.cwd(),
-      "src/sketches/metadata.json"
-    );
+    const metadataPath = path.join(process.cwd(), "src/sketches/metadata.json");
 
-    for ( const {
-      href, name, engine
-    } of templates ) {
-      const outputDir = `${ ASSETS_DIRECTORY }/images/templates/${ engine }/${ name }`;
-      const variants = PREVIEW_VARIANTS.map( ( v ) => ( {
+    for (const { href, name, engine } of templates) {
+      const outputDir = `${ASSETS_DIRECTORY}/images/templates/${engine}/${name}`;
+      const variants = PREVIEW_VARIANTS.map((v) => ({
         ...v,
-        outputPath: `${ outputDir }/${ v.filename }`
-      } ) );
+        outputPath: `${outputDir}/${v.filename}`,
+      }));
 
       const variantsToBuild = overwrite
         ? variants
-        : ( await Promise.all( variants.map( async( v ) => ( {
-          variant: v,
-          exists: await fileExists( v.outputPath )
-        } ) ) ) )
-          .filter( ( {
-            exists
-          } ) => !exists )
-          .map( ( {
-            variant
-          } ) => variant );
+        : (
+            await Promise.all(
+              variants.map(async (v) => ({
+                variant: v,
+                exists: await fileExists(v.outputPath),
+              })),
+            )
+          )
+            .filter(({ exists }) => !exists)
+            .map(({ variant }) => variant);
 
-      if ( variantsToBuild.length === 0 ) {
-        console.log( `✅ ${ name } previews already exist` );
+      if (variantsToBuild.length === 0) {
+        console.log(`✅ ${name} previews already exist`);
         continue;
       }
 
-      console.log( `🎬 ${ name } — capturing ${ TOTAL_FRAMES } frames` +
-        ` (${ PREVIEW_FPS }fps × ${ PREVIEW_SECS }s, full loop)` );
+      console.log(
+        `🎬 ${name} — capturing ${TOTAL_FRAMES} frames` + ` (${PREVIEW_FPS}fps × ${PREVIEW_SECS}s, full loop)`,
+      );
 
-      const tmpDir = await fs.mkdtemp( path.join(
-        os.tmpdir(),
-        `preview-${ name }-`
-      ) );
+      const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `preview-${name}-`));
 
       try {
         await state.page.goto(
-          `http://localhost:3000/${ href }?capturing&previewFramerate=${ PREVIEW_FPS }&previewDuration=${ PREVIEW_SECS }`,
+          `http://localhost:3000/${href}?capturing&previewFramerate=${PREVIEW_FPS}&previewDuration=${PREVIEW_SECS}`,
           {
-            waitUntil: "networkidle"
-          }
+            waitUntil: "networkidle",
+          },
         );
 
-        await state.page.waitForSelector(
-          "[data-engine-ready], canvas.p5Canvas.loaded",
-          {
-            timeout: 30000
-          }
-        );
+        await state.page.waitForSelector("[data-engine-ready], canvas.p5Canvas.loaded", {
+          timeout: 30000,
+        });
 
-        await captureFramesServerSide( {
+        await captureFramesServerSide({
           page: state.page,
           framesDirectory: tmpDir,
-          totalFrames: TOTAL_FRAMES
-        } );
+          totalFrames: TOTAL_FRAMES,
+        });
 
-        await fs.mkdir(
-          outputDir,
-          {
-            recursive: true
-          }
-        );
+        await fs.mkdir(outputDir, {
+          recursive: true,
+        });
 
-        for ( const v of variantsToBuild ) {
-          await encodePreviewFromFrames(
-            tmpDir,
-            v.outputPath,
-            PREVIEW_SECS,
-            PREVIEW_FPS,
-            {
-              width: v.width,
-              height: v.height
-            }
-          );
-          console.log( `💾 ${ name }/${ v.filename } generated` );
+        for (const v of variantsToBuild) {
+          await encodePreviewFromFrames(tmpDir, v.outputPath, PREVIEW_SECS, PREVIEW_FPS, {
+            width: v.width,
+            height: v.height,
+          });
+          console.log(`💾 ${name}/${v.filename} generated`);
         }
 
-        const raw = await fs.readFile(
-          metadataPath,
-          "utf-8"
-        );
-        const entries = JSON.parse( raw ) as Array<Record<string, unknown>>;
-        const entry = entries.find( ( e ) => e.name === name );
+        const raw = await fs.readFile(metadataPath, "utf-8");
+        const entries = JSON.parse(raw) as Array<Record<string, unknown>>;
+        const entry = entries.find((e) => e.name === name);
 
-        if ( entry ) {
+        if (entry) {
           entry.hasPreview = true;
-          await fs.writeFile(
-            metadataPath,
-            JSON.stringify(
-              entries,
-              null,
-              2
-            ),
-            "utf-8"
-          );
+          await fs.writeFile(metadataPath, JSON.stringify(entries, null, 2), "utf-8");
         }
       } finally {
-        await fs.rm(
-          tmpDir,
-          {
+        await fs
+          .rm(tmpDir, {
             recursive: true,
-            force: true
-          }
-        ).catch( () => {} );
+            force: true,
+          })
+          .catch(() => {});
       }
     }
   } finally {

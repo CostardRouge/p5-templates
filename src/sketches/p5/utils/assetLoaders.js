@@ -14,28 +14,23 @@
 // return value and a failure no longer rejects — which would turn a missing
 // asset into a silently "loaded" one.
 
-import {
-  beginLoadingStep
-} from "@/lib/assets/loadingProgress";
-import {
-  getHostP5, getP5
-} from "./sketch.js";
+import { beginLoadingStep } from "@/lib/assets/loadingProgress";
+import { getHostP5, getP5 } from "./sketch.js";
 
-function labelFromURL( url ) {
-  if ( typeof url !== "string" || !url ) {
+function labelFromURL(url) {
+  if (typeof url !== "string" || !url) {
     return "asset";
   }
-  if ( url.startsWith( "blob:" ) ) {
+  if (url.startsWith("blob:")) {
     return "blob";
   }
 
-  const file = url.split( "/" ).pop()
-    ?.split( "?" )[ 0 ] || url;
+  const file = url.split("/").pop()?.split("?")[0] || url;
 
   // Asset paths are URL-encoded, and these labels are read by humans on the
   // loading screen: "DSC02023%20Medium.jpeg" should show as a real filename.
   try {
-    return decodeURIComponent( file );
+    return decodeURIComponent(file);
   } catch {
     // A stray "%" makes decodeURIComponent throw — the raw name still reads.
     return file;
@@ -46,28 +41,20 @@ function labelFromURL( url ) {
 // getP5() may be an embedded sketch's p5.Graphics surface, whose constructor
 // is p5.Graphics rather than p5.
 function p5Class() {
-  return ( getHostP5() ?? getP5() )?.constructor;
+  return (getHostP5() ?? getP5())?.constructor;
 }
 
 // Make `placeholder` become `loaded`: adopt its class and own state. Any own
 // property that pointed back at `loaded` (p5.Image keeps `_pixelsState = this`)
 // is re-pointed at the placeholder, so pixel reads/writes stay on the object
 // callers actually hold.
-function graft(
-  placeholder, loaded
-) {
-  Object.setPrototypeOf(
-    placeholder,
-    Object.getPrototypeOf( loaded )
-  );
-  Object.assign(
-    placeholder,
-    loaded
-  );
+function graft(placeholder, loaded) {
+  Object.setPrototypeOf(placeholder, Object.getPrototypeOf(loaded));
+  Object.assign(placeholder, loaded);
 
-  for ( const key of Object.keys( placeholder ) ) {
-    if ( placeholder[ key ] === loaded ) {
-      placeholder[ key ] = placeholder;
+  for (const key of Object.keys(placeholder)) {
+    if (placeholder[key] === loaded) {
+      placeholder[key] = placeholder;
     }
   }
 
@@ -82,43 +69,30 @@ function graft(
  * once decoded, or with `null` if the load failed. `onError` runs on
  * failure so callers can drop their own reference to the broken asset.
  */
-export function loadImageAsset(
-  url, {
-    label = labelFromURL( url ), onError
-  } = {}
-) {
-  const step = beginLoadingStep(
-    "image",
-    label
-  );
+export function loadImageAsset(url, { label = labelFromURL(url), onError } = {}) {
+  const step = beginLoadingStep("image", label);
 
-  const img = new ( p5Class().Image )(
-    1,
-    1
-  );
+  const img = new (p5Class().Image)(1, 1);
 
-  const ready = Promise.resolve( getP5().loadImage( url ) )
-    .then( ( loaded ) => {
-      graft(
-        img,
-        loaded
-      );
+  const ready = Promise.resolve(getP5().loadImage(url))
+    .then((loaded) => {
+      graft(img, loaded);
       // Force a WebGL texture re-upload for anyone who bound the placeholder.
-      img.setModified( true );
+      img.setModified(true);
       step.loaded();
 
       return img;
-    } )
-    .catch( ( error ) => {
-      step.failed( error );
-      onError?.( error );
+    })
+    .catch((error) => {
+      step.failed(error);
+      onError?.(error);
 
       return null;
-    } );
+    });
 
   return {
     img,
-    ready
+    ready,
   };
 }
 
@@ -129,43 +103,33 @@ export function loadImageAsset(
  * glyph geometry is `font.font`), and `ready` resolves with the font, or
  * `null` when the load failed.
  */
-export function loadFontAsset(
-  path, {
-    label = labelFromURL( path ), onError
-  } = {}
-) {
-  const step = beginLoadingStep(
-    "font",
-    label
-  );
+export function loadFontAsset(path, { label = labelFromURL(path), onError } = {}) {
+  const step = beginLoadingStep("font", label);
 
-  const font = Object.create( p5Class().Font.prototype );
+  const font = Object.create(p5Class().Font.prototype);
 
   // p5 2 textFont() reads `face.family` off a p5.Font, so this keeps
   // textFont( font ) valid in the frames before the real font arrives.
   font.face = {
-    family: "sans-serif"
+    family: "sans-serif",
   };
 
-  const ready = Promise.resolve( getP5().loadFont( path ) )
-    .then( ( loaded ) => {
-      graft(
-        font,
-        loaded
-      );
+  const ready = Promise.resolve(getP5().loadFont(path))
+    .then((loaded) => {
+      graft(font, loaded);
       step.loaded();
 
       return font;
-    } )
-    .catch( ( error ) => {
-      step.failed( error );
-      onError?.( error );
+    })
+    .catch((error) => {
+      step.failed(error);
+      onError?.(error);
 
       return null;
-    } );
+    });
 
   return {
     font,
-    ready
+    ready,
   };
 }

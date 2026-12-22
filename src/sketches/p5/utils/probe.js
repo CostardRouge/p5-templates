@@ -36,36 +36,22 @@
 // probeRegistry.js, liveness).
 
 import events from "./events.js";
-import {
-  getSurfaceOverride
-} from "./sketch.js";
-import {
-  createProbeRegistry
-} from "./probeRegistry.js";
-import {
-  PROBE_SOURCE_PREFIX, probeSourceName
-} from "./hud/keyPaths.js";
-import {
-  publishProbes
-} from "@/lib/probeBridge";
+import { getSurfaceOverride } from "./sketch.js";
+import { createProbeRegistry } from "./probeRegistry.js";
+import { PROBE_SOURCE_PREFIX, probeSourceName } from "./hud/keyPaths.js";
+import { publishProbes } from "@/lib/probeBridge";
 
 // Keyed like sketch.state(): the layer's surface proxy, or the page when none
 // is drawing — so two layers of one sketch never write into each other's
 // slots. Wrapped rather than passed, so this module's top level touches
 // nothing of sketch.js while the two are still evaluating (it sits inside the
 // existing sketch ↔ options import cycle).
-const registry = createProbeRegistry( {
-  getKey: () => getSurfaceOverride()
-} );
+const registry = createProbeRegistry({
+  getKey: () => getSurfaceOverride(),
+});
 
-function probe(
-  name, value, meta
-) {
-  return registry.write(
-    name,
-    value,
-    meta
-  );
+function probe(name, value, meta) {
+  return registry.write(name, value, meta);
 }
 
 /**
@@ -74,32 +60,23 @@ function probe(
  * `"min"`, `"max"`, `"sum"`, `"count"`, or `"last"`) instead of whichever
  * write happened to come last.
  */
-probe.fold = (
-  name, value, mode, meta
-) => registry.fold(
-  name,
-  value,
-  mode,
-  meta
-);
+probe.fold = (name, value, mode, meta) => registry.fold(name, value, mode, meta);
 
 export default probe;
 
-export {
-  PROBE_SOURCE_PREFIX
-};
+export { PROBE_SOURCE_PREFIX };
 
 /**
  * Resolve a HUD source of the form "probe:<name>" to the probe's current
  * value on the page, or undefined when no such probe is live.
  */
-export function readProbeSource( source ) {
-  return registry.read( probeSourceName( source ) );
+export function readProbeSource(source) {
+  return registry.read(probeSourceName(source));
 }
 
 /** The probe's display metadata ({ label, unit, … }) for a "probe:<name>" source, or null. */
-export function probeSourceMeta( source ) {
-  return registry.meta( probeSourceName( source ) );
+export function probeSourceMeta(source) {
+  return registry.meta(probeSourceName(source));
 }
 
 /** Test seam: the registry behind the default probe. */
@@ -115,12 +92,12 @@ function publishFrame() {
   // A sketch with no probes must not cost the studio a subscriber call per
   // frame: publish the empty snapshot once, then stay quiet until a probe
   // appears.
-  if ( entries.length === 0 && _lastPublishedCount === 0 ) {
+  if (entries.length === 0 && _lastPublishedCount === 0) {
     return;
   }
 
   _lastPublishedCount = entries.length;
-  publishProbes( entries );
+  publishProbes(entries);
 }
 
 /**
@@ -130,7 +107,7 @@ function publishFrame() {
 export function resetProbes() {
   registry.reset();
   _lastPublishedCount = -1;
-  publishProbes( [] );
+  publishProbes([]);
 }
 
 /**
@@ -139,16 +116,7 @@ export function resetProbes() {
  * the registry of handlers.
  */
 export function registerProbeEvents() {
-  events.register(
-    "pre-setup",
-    resetProbes
-  );
-  events.register(
-    "pre-draw",
-    registry.beginFrame
-  );
-  events.register(
-    "post-draw",
-    publishFrame
-  );
+  events.register("pre-setup", resetProbes);
+  events.register("pre-draw", registry.beginFrame);
+  events.register("post-draw", publishFrame);
 }

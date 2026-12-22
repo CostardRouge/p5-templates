@@ -20,12 +20,10 @@ import {
   SketchLayerItemSchema,
   SequenceItemSchema,
   QrCodeItemSchema,
-  TitleItemSchema
+  TitleItemSchema,
 } from "@/types/sketch.types";
 
-import {
-  ItemKind
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/AddItemControls/components/ItemPalette/types/item-kinds";
+import { ItemKind } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/AddItemControls/components/ItemPalette/types/item-kinds";
 
 /**
  * A fresh content item of the given kind, parsed through its schema so every
@@ -33,123 +31,121 @@ import {
  * (the HUD quick-add uses it to bind a new element's `source` to the control
  * it was created from); the discriminant always wins over a seeded `type`.
  */
-export default function makeDefaultItem(
-  type: ItemKind, seed: Record<string, unknown> = {}
-): ContentItem {
-  switch ( type ) {
+export default function makeDefaultItem(type: ItemKind, seed: Record<string, unknown> = {}): ContentItem {
+  switch (type) {
     case "text":
-      return TextItemSchema.parse( {
+      return TextItemSchema.parse({
         content: "new text",
         ...seed,
-        type
-      } );
+        type,
+      });
     case "title":
-      return TitleItemSchema.parse( {
+      return TitleItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "image":
-      return ImageItemSchema.parse( {
+      return ImageItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "images-stack":
-      return ImagesStackItemSchema.parse( {
+      return ImagesStackItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "meta":
-      return MetaItemSchema.parse( {
+      return MetaItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "specs":
-      return SpecsItemSchema.parse( {
+      return SpecsItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "breakdown":
-      return BreakdownItemSchema.parse( {
+      return BreakdownItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "hud-badge":
-      return HudBadgeItemSchema.parse( {
+      return HudBadgeItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "hud-gauge":
-      return HudGaugeItemSchema.parse( {
+      return HudGaugeItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "hud-sparkline":
-      return HudSparklineItemSchema.parse( {
+      return HudSparklineItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "hud-counter":
-      return HudCounterItemSchema.parse( {
+      return HudCounterItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "hud-crosshairs":
-      return HudCrosshairsItemSchema.parse( {
+      return HudCrosshairsItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "hud-swatch":
-      return HudSwatchItemSchema.parse( {
+      return HudSwatchItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "hud-readout":
-      return HudReadoutItemSchema.parse( {
+      return HudReadoutItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "hud-vector":
-      return HudVectorItemSchema.parse( {
+      return HudVectorItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "hud-vector3d":
-      return HudVector3dItemSchema.parse( {
+      return HudVector3dItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "hud-bounding-box":
-      return HudBoundingBoxItemSchema.parse( {
+      return HudBoundingBoxItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "background":
-      return BackgroundItemSchema.parse( {
+      return BackgroundItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     // The picker seeds `sketch` (the catalogue path) and `settings` (that
     // sketch's own formValues) — a sketch layer with neither renders nothing,
     // which is why the palette tile opens the picker instead of adding blind.
     case "sketch":
-      return SketchLayerItemSchema.parse( {
+      return SketchLayerItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     // The palette tile seeds `scenes` (a splash card cutting into the picked
     // sketch) the way the sketch tile seeds its path: a reel with no scene
     // draws nothing.
     case "sequence":
-      return SequenceItemSchema.parse( {
+      return SequenceItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     case "qrcode":
-      return QrCodeItemSchema.parse( {
+      return QrCodeItemSchema.parse({
         ...seed,
-        type
-      } );
+        type,
+      });
     default:
-      throw new Error( `Unsupported kind: ${ type }` );
+      throw new Error(`Unsupported kind: ${type}`);
   }
 }

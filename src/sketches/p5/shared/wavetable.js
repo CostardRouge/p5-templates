@@ -35,39 +35,31 @@ const TAU = Math.PI * 2;
  * spec, and sketches reuse it for anything else that must replay identically
  * (e.g. seeded note patterns).
  */
-export function createSeededRandom( seed ) {
+export function createSeededRandom(seed) {
   let t = seed >>> 0;
 
   return () => {
-    t = ( t + 0x6d2b79f5 ) >>> 0;
+    t = (t + 0x6d2b79f5) >>> 0;
 
-    let r = Math.imul(
-      t ^ ( t >>> 15 ),
-      1 | t
-    );
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
 
-    r ^= r + Math.imul(
-      r ^ ( r >>> 7 ),
-      61 | r
-    );
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
 
-    return ( ( r ^ ( r >>> 14 ) ) >>> 0 ) / 4294967296;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
   };
 }
 
 /** Sum a list of { n, amp, phase } partials into one single-cycle frame. */
-function additiveFrame(
-  frameSize, partials
-) {
-  const out = new Float32Array( frameSize );
+function additiveFrame(frameSize, partials) {
+  const out = new Float32Array(frameSize);
 
-  for ( const partial of partials ) {
-    if ( !partial.amp ) {
+  for (const partial of partials) {
+    if (!partial.amp) {
       continue;
     }
 
-    for ( let k = 0; k < frameSize; k++ ) {
-      out[ k ] += partial.amp * Math.sin( TAU * partial.n * ( k / frameSize ) + ( partial.phase ?? 0 ) );
+    for (let k = 0; k < frameSize; k++) {
+      out[k] += partial.amp * Math.sin(TAU * partial.n * (k / frameSize) + (partial.phase ?? 0));
     }
   }
 
@@ -75,28 +67,25 @@ function additiveFrame(
 }
 
 /** Remove DC offset and normalise the frame to a safe peak. */
-function finishFrame( frame ) {
+function finishFrame(frame) {
   let mean = 0;
 
-  for ( let k = 0; k < frame.length; k++ ) {
-    mean += frame[ k ];
+  for (let k = 0; k < frame.length; k++) {
+    mean += frame[k];
   }
 
   mean /= frame.length;
 
   let peak = 0;
 
-  for ( let k = 0; k < frame.length; k++ ) {
-    frame[ k ] -= mean;
-    peak = Math.max(
-      peak,
-      Math.abs( frame[ k ] )
-    );
+  for (let k = 0; k < frame.length; k++) {
+    frame[k] -= mean;
+    peak = Math.max(peak, Math.abs(frame[k]));
   }
 
-  if ( peak > 0 ) {
-    for ( let k = 0; k < frame.length; k++ ) {
-      frame[ k ] *= 0.95 / peak;
+  if (peak > 0) {
+    for (let k = 0; k < frame.length; k++) {
+      frame[k] *= 0.95 / peak;
     }
   }
 
@@ -107,64 +96,40 @@ function finishFrame( frame ) {
  * Fourier amplitude of harmonic `n` for the classic analog shapes. `character`
  * only matters for "pulse", where it sets the duty cycle.
  */
-function shapeAmp(
-  shape, n, character
-) {
-  switch ( shape ) {
+function shapeAmp(shape, n, character) {
+  switch (shape) {
     case "sine":
       return n === 1 ? 1 : 0;
     case "triangle":
-      return n % 2 === 1
-        ? ( 8 / ( Math.PI * Math.PI ) ) * ( ( n % 4 === 1 ? 1 : -1 ) / ( n * n ) )
-        : 0;
+      return n % 2 === 1 ? (8 / (Math.PI * Math.PI)) * ((n % 4 === 1 ? 1 : -1) / (n * n)) : 0;
     case "saw":
-      return ( 2 / Math.PI ) / n;
+      return 2 / Math.PI / n;
     case "square":
-      return n % 2 === 1 ? ( 4 / Math.PI ) / n : 0;
+      return n % 2 === 1 ? 4 / Math.PI / n : 0;
     case "pulse": {
       const duty = 0.12 + 0.38 * character;
 
-      return ( 2 / ( n * Math.PI ) ) * Math.sin( Math.PI * n * duty );
+      return (2 / (n * Math.PI)) * Math.sin(Math.PI * n * duty);
     }
     default:
       return 0;
   }
 }
 
-const SHAPE_SEQUENCE = [
-  "sine",
-  "triangle",
-  "saw",
-  "square",
-  "pulse"
-];
+const SHAPE_SEQUENCE = ["sine", "triangle", "saw", "square", "pulse"];
 
 /**
  * Build the per-frame partial lists for one generator mode. Every mode is a
  * pure function of the spec (all randomness goes through the seeded PRNG), so
  * regeneration is exact.
  */
-function buildPartialFrames( {
-  mode,
-  frames,
-  frameSize,
-  harmonics,
-  brightness,
-  character,
-  seed
-} ) {
-  const rng = createSeededRandom( seed );
-  const partialCount = Math.max(
-    1,
-    Math.min(
-      harmonics,
-      Math.floor( frameSize / 2 ) - 1
-    )
-  );
-  const rolloff = ( n ) => Math.exp( -( 1 - brightness ) * 0.22 * ( n - 1 ) );
+function buildPartialFrames({ mode, frames, frameSize, harmonics, brightness, character, seed }) {
+  const rng = createSeededRandom(seed);
+  const partialCount = Math.max(1, Math.min(harmonics, Math.floor(frameSize / 2) - 1));
+  const rolloff = (n) => Math.exp(-(1 - brightness) * 0.22 * (n - 1));
   const result = [];
 
-  if ( mode === "harmonics" ) {
+  if (mode === "harmonics") {
     // Seeded harmonic amplitudes that random-walk from frame to frame; the
     // phases stay fixed so the morph reads as one evolving timbre rather
     // than unrelated snapshots.
@@ -172,80 +137,74 @@ function buildPartialFrames( {
     const amps = [];
     const tilt = 2.2 - 1.6 * brightness;
 
-    for ( let n = 1; n <= partialCount; n++ ) {
-      phases.push( rng() * TAU );
-      amps.push( Math.pow(
-        rng(),
-        1.5
-      ) / Math.pow(
-        n,
-        tilt
-      ) );
+    for (let n = 1; n <= partialCount; n++) {
+      phases.push(rng() * TAU);
+      amps.push(Math.pow(rng(), 1.5) / Math.pow(n, tilt));
     }
 
-    for ( let fi = 0; fi < frames; fi++ ) {
+    for (let fi = 0; fi < frames; fi++) {
       const partials = [];
 
-      for ( let n = 1; n <= partialCount; n++ ) {
-        if ( fi > 0 ) {
-          amps[ n - 1 ] *= Math.exp( ( rng() - 0.5 ) * character * 1.6 );
+      for (let n = 1; n <= partialCount; n++) {
+        if (fi > 0) {
+          amps[n - 1] *= Math.exp((rng() - 0.5) * character * 1.6);
         }
 
-        partials.push( {
+        partials.push({
           n,
-          amp: amps[ n - 1 ],
-          phase: phases[ n - 1 ]
-        } );
+          amp: amps[n - 1],
+          phase: phases[n - 1],
+        });
       }
 
-      result.push( partials );
+      result.push(partials);
     }
 
     return result;
   }
 
-  if ( mode === "formant" ) {
+  if (mode === "formant") {
     // A few gaussian resonance bands over the harmonic series, drifting
     // upward/downward across frames — vowel-ish, pad-friendly spectra.
     const bands = [];
 
-    for ( let b = 0; b < 3; b++ ) {
-      bands.push( {
+    for (let b = 0; b < 3; b++) {
+      bands.push({
         center: 1 + rng() * partialCount * 0.8,
         width: 1 + rng() * partialCount * 0.12,
         gain: 0.4 + rng() * 0.6,
-        drift: ( rng() - 0.5 ) * character * partialCount * 1.2
-      } );
+        drift: (rng() - 0.5) * character * partialCount * 1.2,
+      });
     }
 
     const phases = [];
 
-    for ( let n = 1; n <= partialCount; n++ ) {
-      phases.push( rng() * TAU );
+    for (let n = 1; n <= partialCount; n++) {
+      phases.push(rng() * TAU);
     }
 
-    for ( let fi = 0; fi < frames; fi++ ) {
-      const t = frames > 1 ? fi / ( frames - 1 ) : 0;
+    for (let fi = 0; fi < frames; fi++) {
+      const t = frames > 1 ? fi / (frames - 1) : 0;
       const partials = [];
 
-      for ( let n = 1; n <= partialCount; n++ ) {
+      for (let n = 1; n <= partialCount; n++) {
         let amp = 0;
 
-        for ( const band of bands ) {
+        for (const band of bands) {
           const center = band.center + band.drift * t;
-          const distance = ( n - center ) / band.width;
+          const distance = (n - center) / band.width;
 
-          amp += band.gain * Math.exp( -0.5 * distance * distance );
+          amp += band.gain * Math.exp(-0.5 * distance * distance);
         }
 
-        partials.push( {
+        partials.push({
           n,
-          amp: ( amp / Math.sqrt( n ) ) * rolloff( n ),
-          phase: phases[ n - 1 ]
-        } );
+          amp: (amp / Math.sqrt(n)) * rolloff(n),
+          phase: phases[n - 1],
+        });
       }
 
-      result.push( partials );
+      result.push(partials);
     }
 
     return result;
@@ -254,36 +213,25 @@ function buildPartialFrames( {
   // Default: "shapes" — crossfade through the classic analog shapes so the
   // morph axis reads sine → triangle → saw → square → pulse, with brightness
   // acting as a spectral low-pass tilt.
-  for ( let fi = 0; fi < frames; fi++ ) {
-    const t = frames > 1 ? fi / ( frames - 1 ) : 0;
-    const position = t * ( SHAPE_SEQUENCE.length - 1 );
-    const lower = SHAPE_SEQUENCE[ Math.floor( position ) ];
-    const upper = SHAPE_SEQUENCE[ Math.min(
-      Math.ceil( position ),
-      SHAPE_SEQUENCE.length - 1
-    ) ];
-    const blend = position - Math.floor( position );
+  for (let fi = 0; fi < frames; fi++) {
+    const t = frames > 1 ? fi / (frames - 1) : 0;
+    const position = t * (SHAPE_SEQUENCE.length - 1);
+    const lower = SHAPE_SEQUENCE[Math.floor(position)];
+    const upper = SHAPE_SEQUENCE[Math.min(Math.ceil(position), SHAPE_SEQUENCE.length - 1)];
+    const blend = position - Math.floor(position);
     const partials = [];
 
-    for ( let n = 1; n <= partialCount; n++ ) {
-      const amp = ( shapeAmp(
-        lower,
-        n,
-        character
-      ) * ( 1 - blend ) + shapeAmp(
-        upper,
-        n,
-        character
-      ) * blend ) * rolloff( n );
+    for (let n = 1; n <= partialCount; n++) {
+      const amp = (shapeAmp(lower, n, character) * (1 - blend) + shapeAmp(upper, n, character) * blend) * rolloff(n);
 
-      partials.push( {
+      partials.push({
         n,
         amp,
-        phase: 0
-      } );
+        phase: 0,
+      });
     }
 
-    result.push( partials );
+    result.push(partials);
   }
 
   return result;
@@ -293,39 +241,27 @@ function buildPartialFrames( {
  * FM frames are cheaper to compute directly in the time domain than as
  * partials: a 2-operator stack whose modulation index sweeps across frames.
  */
-function buildFmFrames( {
-  frames,
-  frameSize,
-  brightness,
-  character,
-  seed
-} ) {
-  const rng = createSeededRandom( seed );
-  const ratios = [
-    1,
-    2,
-    3,
-    1.5,
-    0.5
-  ];
-  const ratio = ratios[ Math.floor( rng() * ratios.length ) ];
+function buildFmFrames({ frames, frameSize, brightness, character, seed }) {
+  const rng = createSeededRandom(seed);
+  const ratios = [1, 2, 3, 1.5, 0.5];
+  const ratio = ratios[Math.floor(rng() * ratios.length)];
   const modPhase = rng() * TAU;
   const indexStart = character * 1.5;
   const indexEnd = 0.5 + brightness * 8;
   const result = [];
 
-  for ( let fi = 0; fi < frames; fi++ ) {
-    const t = frames > 1 ? fi / ( frames - 1 ) : 0;
-    const index = indexStart + ( indexEnd - indexStart ) * t;
-    const frame = new Float32Array( frameSize );
+  for (let fi = 0; fi < frames; fi++) {
+    const t = frames > 1 ? fi / (frames - 1) : 0;
+    const index = indexStart + (indexEnd - indexStart) * t;
+    const frame = new Float32Array(frameSize);
 
-    for ( let k = 0; k < frameSize; k++ ) {
+    for (let k = 0; k < frameSize; k++) {
       const phase = k / frameSize;
 
-      frame[ k ] = Math.sin( TAU * phase + index * Math.sin( TAU * ratio * phase + modPhase ) );
+      frame[k] = Math.sin(TAU * phase + index * Math.sin(TAU * ratio * phase + modPhase));
     }
 
-    result.push( finishFrame( frame ) );
+    result.push(finishFrame(frame));
   }
 
   return result;
@@ -338,54 +274,28 @@ function buildFmFrames( {
  *
  * @returns {{ name, frameSize, frames: Float32Array[], spec }}
  */
-export function generateWavetable( spec = {} ) {
+export function generateWavetable(spec = {}) {
   const resolved = {
     mode: spec.mode ?? "shapes",
-    frames: Math.max(
-      1,
-      Math.round( spec.frames ?? 8 )
-    ),
-    frameSize: Math.max(
-      16,
-      Math.round( spec.frameSize ?? 256 )
-    ),
-    harmonics: Math.max(
-      1,
-      Math.round( spec.harmonics ?? 32 )
-    ),
-    brightness: Math.min(
-      1,
-      Math.max(
-        0,
-        spec.brightness ?? 0.7
-      )
-    ),
-    character: Math.min(
-      1,
-      Math.max(
-        0,
-        spec.character ?? 0.5
-      )
-    ),
-    seed: Math.max(
-      1,
-      Math.round( spec.seed ?? 1 )
-    ),
-    name: spec.name || "untitled"
+    frames: Math.max(1, Math.round(spec.frames ?? 8)),
+    frameSize: Math.max(16, Math.round(spec.frameSize ?? 256)),
+    harmonics: Math.max(1, Math.round(spec.harmonics ?? 32)),
+    brightness: Math.min(1, Math.max(0, spec.brightness ?? 0.7)),
+    character: Math.min(1, Math.max(0, spec.character ?? 0.5)),
+    seed: Math.max(1, Math.round(spec.seed ?? 1)),
+    name: spec.name || "untitled",
   };
 
-  const frames = resolved.mode === "fm"
-    ? buildFmFrames( resolved )
-    : buildPartialFrames( resolved ).map( ( partials ) => finishFrame( additiveFrame(
-      resolved.frameSize,
-      partials
-    ) ) );
+  const frames =
+    resolved.mode === "fm"
+      ? buildFmFrames(resolved)
+      : buildPartialFrames(resolved).map((partials) => finishFrame(additiveFrame(resolved.frameSize, partials)));
 
   return {
     name: resolved.name,
     frameSize: resolved.frameSize,
     frames,
-    spec: resolved
+    spec: resolved,
   };
 }
 
@@ -395,35 +305,24 @@ export function generateWavetable( spec = {} ) {
  * two nearest samples (wrapping) inside each frame. This is the single
  * sampling routine shared by the visual display and the PCM renderer.
  */
-export function sampleWavetable(
-  table, morph, phase
-) {
+export function sampleWavetable(table, morph, phase) {
   const frames = table.frames;
   const lastFrame = frames.length - 1;
-  const position = Math.min(
-    1,
-    Math.max(
-      0,
-      morph
-    )
-  ) * lastFrame;
-  const lowIndex = Math.floor( position );
-  const highIndex = Math.min(
-    lowIndex + 1,
-    lastFrame
-  );
+  const position = Math.min(1, Math.max(0, morph)) * lastFrame;
+  const lowIndex = Math.floor(position);
+  const highIndex = Math.min(lowIndex + 1, lastFrame);
   const frameBlend = position - lowIndex;
 
   const size = table.frameSize;
-  const scaled = ( ( phase % 1 ) + 1 ) % 1 * size;
-  const k0 = Math.floor( scaled ) % size;
-  const k1 = ( k0 + 1 ) % size;
-  const sampleBlend = scaled - Math.floor( scaled );
+  const scaled = (((phase % 1) + 1) % 1) * size;
+  const k0 = Math.floor(scaled) % size;
+  const k1 = (k0 + 1) % size;
+  const sampleBlend = scaled - Math.floor(scaled);
 
-  const low = frames[ lowIndex ][ k0 ] * ( 1 - sampleBlend ) + frames[ lowIndex ][ k1 ] * sampleBlend;
-  const high = frames[ highIndex ][ k0 ] * ( 1 - sampleBlend ) + frames[ highIndex ][ k1 ] * sampleBlend;
+  const low = frames[lowIndex][k0] * (1 - sampleBlend) + frames[lowIndex][k1] * sampleBlend;
+  const high = frames[highIndex][k0] * (1 - sampleBlend) + frames[highIndex][k1] * sampleBlend;
 
-  return low * ( 1 - frameBlend ) + high * frameBlend;
+  return low * (1 - frameBlend) + high * frameBlend;
 }
 
 /**
@@ -436,7 +335,8 @@ export function sampleWavetable(
  * render — the buffer IS the sound.
  */
 export function renderNotePcm(
-  table, {
+  table,
+  {
     freq = 220,
     duration = 0.5,
     sampleRate = 48000,
@@ -445,43 +345,29 @@ export function renderNotePcm(
     attack = 0.01,
     release = 0.15,
     gain = 0.5,
-    drive = 0
-  } = {}
+    drive = 0,
+  } = {},
 ) {
-  const length = Math.max(
-    1,
-    Math.ceil( duration * sampleRate )
-  );
-  const out = new Float32Array( length );
+  const length = Math.max(1, Math.ceil(duration * sampleRate));
+  const out = new Float32Array(length);
   const driveAmount = 1 + drive * 4;
-  const driveNorm = drive > 0 ? Math.tanh( driveAmount ) : 1;
+  const driveNorm = drive > 0 ? Math.tanh(driveAmount) : 1;
   let phase = 0;
 
-  for ( let i = 0; i < length; i++ ) {
+  for (let i = 0; i < length; i++) {
     const t = i / sampleRate;
     const progress = duration > 0 ? t / duration : 0;
-    const morph = morphFrom + ( morphTo - morphFrom ) * progress;
+    const morph = morphFrom + (morphTo - morphFrom) * progress;
 
-    let sample = sampleWavetable(
-      table,
-      morph,
-      phase
-    );
+    let sample = sampleWavetable(table, morph, phase);
 
-    if ( drive > 0 ) {
-      sample = Math.tanh( sample * driveAmount ) / driveNorm;
+    if (drive > 0) {
+      sample = Math.tanh(sample * driveAmount) / driveNorm;
     }
 
-    const envelope = Math.min(
-      1,
-      attack > 0 ? t / attack : 1,
-      release > 0 ? ( duration - t ) / release : 1
-    );
+    const envelope = Math.min(1, attack > 0 ? t / attack : 1, release > 0 ? (duration - t) / release : 1);
 
-    out[ i ] = sample * Math.max(
-      0,
-      envelope
-    ) * gain;
+    out[i] = sample * Math.max(0, envelope) * gain;
     phase += freq / sampleRate;
   }
 
@@ -493,7 +379,7 @@ export function renderNotePcm(
  * decimals — inaudible, and it keeps the files small enough to paste into a
  * textarea or commit next to a sketch.
  */
-export function serializeWavetable( table ) {
+export function serializeWavetable(table) {
   return JSON.stringify(
     {
       format: WAVETABLE_FORMAT,
@@ -502,13 +388,10 @@ export function serializeWavetable( table ) {
       frameSize: table.frameSize,
       frameCount: table.frames.length,
       spec: table.spec ?? null,
-      frames: table.frames.map( ( frame ) => Array.from(
-        frame,
-        ( value ) => Math.round( value * 10000 ) / 10000
-      ) )
+      frames: table.frames.map((frame) => Array.from(frame, (value) => Math.round(value * 10000) / 10000)),
     },
     null,
-    1
+    1,
   );
 }
 
@@ -518,65 +401,53 @@ export function serializeWavetable( table ) {
  * along so a sketch can also regenerate/tweak the table from its recipe.
  * Throws on anything that is not a valid table, so callers can fall back.
  */
-export function parseWavetable( source ) {
-  const data = typeof source === "string" ? JSON.parse( source ) : source;
+export function parseWavetable(source) {
+  const data = typeof source === "string" ? JSON.parse(source) : source;
 
-  if ( !data || data.format !== WAVETABLE_FORMAT || !Array.isArray( data.frames ) || data.frames.length === 0 ) {
-    throw new Error( "parseWavetable: not a valid wavetable .json payload." );
+  if (!data || data.format !== WAVETABLE_FORMAT || !Array.isArray(data.frames) || data.frames.length === 0) {
+    throw new Error("parseWavetable: not a valid wavetable .json payload.");
   }
 
-  const frameSize = data.frameSize ?? data.frames[ 0 ].length;
-  const frames = data.frames.map( ( frame ) => {
-    const out = new Float32Array( frameSize );
+  const frameSize = data.frameSize ?? data.frames[0].length;
+  const frames = data.frames.map((frame) => {
+    const out = new Float32Array(frameSize);
 
-    for ( let k = 0; k < frameSize; k++ ) {
-      out[ k ] = Number( frame[ k ] ) || 0;
+    for (let k = 0; k < frameSize; k++) {
+      out[k] = Number(frame[k]) || 0;
     }
 
     return out;
-  } );
+  });
 
   return {
     name: data.name ?? "untitled",
     frameSize,
     frames,
-    spec: data.spec ?? null
+    spec: data.spec ?? null,
   };
 }
 
 /** Trigger a browser download of the table as a `.json` file. */
-export function downloadWavetable(
-  table, filename
-) {
-  if ( typeof document === "undefined" ) {
+export function downloadWavetable(table, filename) {
+  if (typeof document === "undefined") {
     return;
   }
 
-  const slug = ( table.name ?? "wavetable" )
-    .toLowerCase()
-    .replace(
-      /[^a-z0-9]+/g,
-      "-"
-    )
-    .replace(
-      /^-+|-+$/g,
-      ""
-    ) || "wavetable";
-  const blob = new Blob(
-    [
-      serializeWavetable( table )
-    ],
-    {
-      type: "application/json"
-    }
-  );
-  const url = URL.createObjectURL( blob );
-  const anchor = document.createElement( "a" );
+  const slug =
+    (table.name ?? "wavetable")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "wavetable";
+  const blob = new Blob([serializeWavetable(table)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
 
   anchor.href = url;
-  anchor.download = filename ?? `${ slug }.wavetable.json`;
-  document.body.appendChild( anchor );
+  anchor.download = filename ?? `${slug}.wavetable.json`;
+  document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL( url );
+  URL.revokeObjectURL(url);
 }

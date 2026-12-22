@@ -11,49 +11,29 @@ type Message = { data: number[] };
 export class FakeAccess {
   inputs = new Map<string, FakeInput>();
   outputs = new Map<string, FakeOutput>();
-  onstatechange: ( () => void ) | null = null;
+  onstatechange: (() => void) | null = null;
 
-  plug(
-    name: string, id = name
-  ): { input: FakeInput;
-    output: FakeOutput } {
-    const input = new FakeInput(
-      this,
-      id,
-      name
-    );
-    const output = new FakeOutput(
-      this,
-      `${ id }-out`,
-      name
-    );
+  plug(name: string, id = name): { input: FakeInput; output: FakeOutput } {
+    const input = new FakeInput(this, id, name);
+    const output = new FakeOutput(this, `${id}-out`, name);
 
-    this.inputs.set(
-      input.id,
-      input
-    );
+    this.inputs.set(input.id, input);
     this.changed();
-    this.outputs.set(
-      output.id,
-      output
-    );
+    this.outputs.set(output.id, output);
     this.changed();
 
     return {
       input,
-      output
+      output,
     };
   }
 
-  unplug( {
-    input, output
-  }: { input: FakeInput;
-    output: FakeOutput } ): void {
+  unplug({ input, output }: { input: FakeInput; output: FakeOutput }): void {
     input.state = "disconnected";
-    this.inputs.delete( input.id );
+    this.inputs.delete(input.id);
     this.changed();
     output.state = "disconnected";
-    this.outputs.delete( output.id );
+    this.outputs.delete(output.id);
     this.changed();
   }
 
@@ -67,7 +47,9 @@ class FakePort {
   closed = false;
 
   constructor(
-    protected access: FakeAccess, readonly id: string, readonly name: string
+    protected access: FakeAccess,
+    readonly id: string,
+    readonly name: string,
   ) {}
 
   close(): void {
@@ -79,43 +61,41 @@ class FakePort {
 export class FakeInput extends FakePort {
   /** How many times a handler was assigned: a rewire must not do it again. */
   assigned = 0;
-  private handler: ( ( message: Message ) => void ) | null = null;
+  private handler: ((message: Message) => void) | null = null;
 
   get onmidimessage() {
     return this.handler;
   }
 
-  set onmidimessage( handler ) {
+  set onmidimessage(handler) {
     this.handler = handler;
 
-    if ( handler ) {
+    if (handler) {
       this.assigned += 1;
       this.access.changed();
     }
   }
 
-  emit( ...data: number[] ): void {
-    this.handler?.( {
-      data
-    } );
+  emit(...data: number[]): void {
+    this.handler?.({
+      data,
+    });
   }
 }
 
 export class FakeOutput extends FakePort {
   sent: number[][] = [];
 
-  send( bytes: number[] ): void {
-    if ( this.state === "disconnected" ) {
-      throw new Error( "InvalidStateError" );
+  send(bytes: number[]): void {
+    if (this.state === "disconnected") {
+      throw new Error("InvalidStateError");
     }
 
-    this.sent.push( [
-      ...bytes
-    ] );
+    this.sent.push([...bytes]);
   }
 
   /** What was sent since the last call. */
   take(): number[][] {
-    return this.sent.splice( 0 );
+    return this.sent.splice(0);
   }
 }

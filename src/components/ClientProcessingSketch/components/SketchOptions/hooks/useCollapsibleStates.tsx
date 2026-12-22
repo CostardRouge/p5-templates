@@ -7,19 +7,12 @@ import {
   useMemo,
   type Dispatch,
   type ReactNode,
-  type SetStateAction
+  type SetStateAction,
 } from "react";
 
-import {
-  isPanelSectionKey, readSketchPanelState, saveCollapsibleKeys
-} from "@/hooks/usePanelState";
+import { isPanelSectionKey, readSketchPanelState, saveCollapsibleKeys } from "@/hooks/usePanelState";
 
-export type CollapsibleSection =
-  | "rootSettings"
-  | "content"
-  | "transition"
-  | "sketchSettings"
-  | "sketchSection";
+export type CollapsibleSection = "rootSettings" | "content" | "transition" | "sketchSettings" | "sketchSection";
 
 export type CollapsibleStates = Record<CollapsibleSection, boolean>;
 
@@ -39,17 +32,17 @@ const DEFAULT_STATES: CollapsibleStates = {
   // The panel itself (floating card / mobile drawer) and the sketch's own
   // "N options" band inside it.
   sketchSettings: true,
-  sketchSection: true
+  sketchSection: true,
 };
 
 type CollapsibleContextValue = {
   states: AllCollapsibleStates;
-  getExpanded: ( key: string, defaultValue?: boolean ) => boolean;
-  setExpanded: ( key: string, expanded: boolean ) => void;
-  toggleExpanded: ( key: string ) => void;
+  getExpanded: (key: string, defaultValue?: boolean) => boolean;
+  setExpanded: (key: string, expanded: boolean) => void;
+  toggleExpanded: (key: string) => void;
 };
 
-const CollapsibleContext = createContext<CollapsibleContextValue | null>( null );
+const CollapsibleContext = createContext<CollapsibleContextValue | null>(null);
 
 /**
  * Hydrate a collapsible store from the sketch's persisted record once, then
@@ -74,154 +67,104 @@ function usePersistedCollapsibles(
   storageKey: string | undefined,
   states: Record<string, boolean>,
   setStates: Dispatch<SetStateAction<Record<string, boolean>>>,
-  owns: ( key: string ) => boolean
+  owns: (key: string) => boolean,
 ) {
-  const [
-    hydratedKey,
-    setHydratedKey
-  ] = useState<string | null>( null );
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
   useEffect(
     () => {
-      if ( !storageKey ) {
+      if (!storageKey) {
         return;
       }
 
-      const stored = readSketchPanelState( storageKey );
-      const restored = Object.fromEntries( Object.entries( stored?.keys ?? {} )
-        .filter( ( [
-          key
-        ] ) => owns( key ) ) );
+      const stored = readSketchPanelState(storageKey);
+      const restored = Object.fromEntries(Object.entries(stored?.keys ?? {}).filter(([key]) => owns(key)));
 
-      if ( Object.keys( restored ).length > 0 ) {
-        setStates( ( previous ) => ( {
+      if (Object.keys(restored).length > 0) {
+        setStates((previous) => ({
           ...previous,
-          ...restored
-        } ) );
+          ...restored,
+        }));
       }
 
-      setHydratedKey( storageKey );
+      setHydratedKey(storageKey);
     },
     // `owns` is a module-level predicate; re-running on a new sketch is what
     // storageKey is for.
-    [
-      storageKey,
-      setStates
-    ]
+    [storageKey, setStates],
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
-  useEffect(
-    () => {
-      if ( !storageKey || hydratedKey !== storageKey ) {
-        return;
-      }
+  useEffect(() => {
+    if (!storageKey || hydratedKey !== storageKey) {
+      return;
+    }
 
-      saveCollapsibleKeys(
-        storageKey,
-        Object.fromEntries( Object.entries( states ).filter( ( [
-          key
-        ] ) => owns( key ) ) )
-      );
-    },
-    [
-      storageKey,
-      hydratedKey,
-      states
-    ]
-  );
+    saveCollapsibleKeys(storageKey, Object.fromEntries(Object.entries(states).filter(([key]) => owns(key))));
+  }, [storageKey, hydratedKey, states]);
 }
 
 /** The provider owns every key that is not one of the named sections. */
-const ownsDynamicKey = ( key: string ) => !isPanelSectionKey( key );
+const ownsDynamicKey = (key: string) => !isPanelSectionKey(key);
 
-export function CollapsibleProvider( {
+export function CollapsibleProvider({
   children,
   initialStates,
-  storageKey
+  storageKey,
 }: {
   children: ReactNode;
   initialStates?: Partial<CollapsibleStates>;
   /** `<engineId>:<name>` to remember this sketch's groups; omit to stay
    *  ephemeral (see usePersistedCollapsibles). */
   storageKey?: string;
-} ) {
-  const [
-    states,
-    setStates
-  ] = useState<AllCollapsibleStates>( {
+}) {
+  const [states, setStates] = useState<AllCollapsibleStates>({
     ...DEFAULT_STATES,
-    ...initialStates
-  } );
+    ...initialStates,
+  });
 
-  usePersistedCollapsibles(
-    storageKey,
-    states,
-    setStates,
-    ownsDynamicKey
-  );
+  usePersistedCollapsibles(storageKey, states, setStates, ownsDynamicKey);
 
   const getExpanded = useCallback(
-    (
-      key: string, defaultValue = false
-    ) => {
-      return states[ key ] ?? defaultValue;
+    (key: string, defaultValue = false) => {
+      return states[key] ?? defaultValue;
     },
-    [
-      states
-    ]
+    [states],
   );
 
-  const setExpanded = useCallback(
-    (
-      key: string, expanded: boolean
-    ) => {
-      setStates( ( prev ) => ( {
-        ...prev,
-        [ key ]: expanded
-      } ) );
-    },
-    []
-  );
+  const setExpanded = useCallback((key: string, expanded: boolean) => {
+    setStates((prev) => ({
+      ...prev,
+      [key]: expanded,
+    }));
+  }, []);
 
-  const toggleExpanded = useCallback(
-    ( key: string ) => {
-      setStates( ( prev ) => ( {
-        ...prev,
-        [ key ]: !( prev[ key ] ?? false )
-      } ) );
-    },
-    []
-  );
+  const toggleExpanded = useCallback((key: string) => {
+    setStates((prev) => ({
+      ...prev,
+      [key]: !(prev[key] ?? false),
+    }));
+  }, []);
 
   const value = useMemo(
-    () => ( {
+    () => ({
       states,
       getExpanded,
       setExpanded,
-      toggleExpanded
-    } ),
-    [
-      states,
-      getExpanded,
-      setExpanded,
-      toggleExpanded
-    ]
+      toggleExpanded,
+    }),
+    [states, getExpanded, setExpanded, toggleExpanded],
   );
 
-  return (
-    <CollapsibleContext.Provider value={ value }>
-      {children}
-    </CollapsibleContext.Provider>
-  );
+  return <CollapsibleContext.Provider value={value}>{children}</CollapsibleContext.Provider>;
 }
 
 export function useCollapsibleContext() {
-  const context = useContext( CollapsibleContext );
+  const context = useContext(CollapsibleContext);
 
-  if ( !context ) {
-    throw new Error( "useCollapsibleContext must be used within CollapsibleProvider" );
+  if (!context) {
+    throw new Error("useCollapsibleContext must be used within CollapsibleProvider");
   }
 
   return context;
@@ -235,50 +178,36 @@ export function useCollapsibleContext() {
  * matters most on the small screen, so that is the last place the default
  * should keep winning.
  */
-export function useCollapsibleStates(
-  initialStates?: Partial<CollapsibleStates>,
-  storageKey?: string
-) {
-  const [
-    states,
-    setStates
-  ] = useState<CollapsibleStates>( {
+export function useCollapsibleStates(initialStates?: Partial<CollapsibleStates>, storageKey?: string) {
+  const [states, setStates] = useState<CollapsibleStates>({
     ...DEFAULT_STATES,
-    ...initialStates
-  } );
+    ...initialStates,
+  });
 
   usePersistedCollapsibles(
     storageKey,
     states,
     setStates as Dispatch<SetStateAction<Record<string, boolean>>>,
-    isPanelSectionKey
+    isPanelSectionKey,
   );
 
-  const toggleSection = useCallback(
-    ( section: CollapsibleSection ) => {
-      setStates( ( prev ) => ( {
-        ...prev,
-        [ section ]: !prev[ section ]
-      } ) );
-    },
-    []
-  );
+  const toggleSection = useCallback((section: CollapsibleSection) => {
+    setStates((prev) => ({
+      ...prev,
+      [section]: !prev[section],
+    }));
+  }, []);
 
-  const setSection = useCallback(
-    (
-      section: CollapsibleSection, expanded: boolean
-    ) => {
-      setStates( ( prev ) => ( {
-        ...prev,
-        [ section ]: expanded
-      } ) );
-    },
-    []
-  );
+  const setSection = useCallback((section: CollapsibleSection, expanded: boolean) => {
+    setStates((prev) => ({
+      ...prev,
+      [section]: expanded,
+    }));
+  }, []);
 
   return {
     states,
     toggleSection,
-    setSection
+    setSection,
   };
 }

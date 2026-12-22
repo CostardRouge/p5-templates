@@ -20,48 +20,32 @@ const tracker = new Map();
  *   the seam the sound feedback hangs off.
  * @returns {Map<string, number>} label -> heat (0..1)
  */
-export default function computeSpecsHeats(
-  lines, durationSeconds, onChange
-) {
+export default function computeSpecsHeats(lines, durationSeconds, onChange) {
   const now = performance.now();
-  const durationMs = Math.max(
-    1,
-    durationSeconds * 1000
-  );
+  const durationMs = Math.max(1, durationSeconds * 1000);
   const heats = new Map();
 
-  for ( let index = 0; index < lines.length; index++ ) {
-    const {
-      label, value
-    } = lines[ index ];
-    const previous = tracker.get( label );
+  for (let index = 0; index < lines.length; index++) {
+    const { label, value } = lines[index];
+    const previous = tracker.get(label);
 
-    if ( previous === undefined ) {
+    if (previous === undefined) {
       // First sighting: remember the value but don't treat it as a change.
-      tracker.set(
-        label,
-        {
-          value,
-          changedAt: -Infinity
-        }
-      );
-    } else if ( previous.value !== value ) {
+      tracker.set(label, {
+        value,
+        changedAt: -Infinity,
+      });
+    } else if (previous.value !== value) {
       previous.value = value;
       previous.changedAt = now;
-      onChange?.(
-        label,
-        index
-      );
+      onChange?.(label, index);
     }
 
-    const entry = tracker.get( label );
+    const entry = tracker.get(label);
     const age = now - entry.changedAt;
     const heat = age >= durationMs ? 0 : 1 - age / durationMs;
 
-    heats.set(
-      label,
-      heat
-    );
+    heats.set(label, heat);
   }
 
   return heats;

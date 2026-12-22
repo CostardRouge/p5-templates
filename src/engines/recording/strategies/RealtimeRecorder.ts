@@ -1,56 +1,27 @@
-import {
-  BaseRecorder
-} from "../BaseRecorder";
-import {
-  getAudioBridge
-} from "@/lib/audioBridge";
-import type {
-  CaptureSource,
-  RecorderHost,
-  RecorderResult,
-  RecorderStartOptions,
-  RecordingFormat
-} from "../types";
+import { BaseRecorder } from "../BaseRecorder";
+import { getAudioBridge } from "@/lib/audioBridge";
+import type { CaptureSource, RecorderHost, RecorderResult, RecorderStartOptions, RecordingFormat } from "../types";
 
-const WEBM_CODECS = [
-  "video/webm;codecs=vp9",
-  "video/webm;codecs=vp8",
-  "video/webm"
-];
+const WEBM_CODECS = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 
-const WEBM_AV_CODECS = [
-  "video/webm;codecs=vp9,opus",
-  "video/webm;codecs=vp8,opus",
-  ...WEBM_CODECS
-];
+const WEBM_AV_CODECS = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", ...WEBM_CODECS];
 
-const MP4_CODECS = [
-  "video/mp4;codecs=avc1.42E01E",
-  "video/mp4"
-];
+const MP4_CODECS = ["video/mp4;codecs=avc1.42E01E", "video/mp4"];
 
-const MP4_AV_CODECS = [
-  "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-  ...MP4_CODECS
-];
+const MP4_AV_CODECS = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", ...MP4_CODECS];
 
-function pickMimeType(
-  format: RecordingFormat, withAudio: boolean
-): string {
-  if ( format === "mp4" ) {
-    const supported = ( withAudio ? MP4_AV_CODECS : MP4_CODECS ).find( ( type ) => MediaRecorder.isTypeSupported( type ) );
+function pickMimeType(format: RecordingFormat, withAudio: boolean): string {
+  if (format === "mp4") {
+    const supported = (withAudio ? MP4_AV_CODECS : MP4_CODECS).find((type) => MediaRecorder.isTypeSupported(type));
 
-    if ( supported ) {
+    if (supported) {
       return supported;
     }
   }
 
   const webmCodecs = withAudio ? WEBM_AV_CODECS : WEBM_CODECS;
 
-  return (
-    webmCodecs.find( ( type ) => MediaRecorder.isTypeSupported( type ) ) ||
-      "video/webm"
-  );
+  return webmCodecs.find((type) => MediaRecorder.isTypeSupported(type)) || "video/webm";
 }
 
 /**
@@ -75,21 +46,21 @@ export class RealtimeRecorder extends BaseRecorder {
   private chunks: Blob[] = [];
   private mimeType = "";
   private resultPromise: Promise<RecorderResult> | null = null;
-  private resolveResult: ( ( r: RecorderResult ) => void ) | null = null;
-  private rejectResult: ( ( e: Error ) => void ) | null = null;
+  private resolveResult: ((r: RecorderResult) => void) | null = null;
+  private rejectResult: ((e: Error) => void) | null = null;
   private autoStopTimer: ReturnType<typeof setTimeout> | null = null;
   private hostPaused = false;
   private mirrorStarted = false;
 
   constructor(
     private host: RecorderHost,
-    public readonly format: RecordingFormat
+    public readonly format: RecordingFormat,
   ) {
     super();
   }
 
-  async start( options: RecorderStartOptions = {} ): Promise<void> {
-    if ( this._isRecording ) {
+  async start(options: RecorderStartOptions = {}): Promise<void> {
+    if (this._isRecording) {
       return;
     }
 
@@ -106,11 +77,11 @@ export class RealtimeRecorder extends BaseRecorder {
 
       const canvas = source.getStreamCanvas();
 
-      if ( !canvas ) {
-        throw new Error( "RealtimeRecorder: capture source has no stream canvas." );
+      if (!canvas) {
+        throw new Error("RealtimeRecorder: capture source has no stream canvas.");
       }
 
-      const stream = canvas.captureStream( this.host.frameRate );
+      const stream = canvas.captureStream(this.host.frameRate);
 
       // Mix the sketch's audio output (if any) into the recording. The
       // bridge is only registered once a sketch actually produces sound,
@@ -118,7 +89,7 @@ export class RealtimeRecorder extends BaseRecorder {
       const audioBridge = getAudioBridge();
       let audioTracks: MediaStreamTrack[] = [];
 
-      if ( audioBridge ) {
+      if (audioBridge) {
         // Resume *before* grabbing the stream — a track created on a
         // suspended context anchors its timestamps wrong and the whole
         // recording ends up with a constant A/V offset. We're inside the
@@ -129,69 +100,52 @@ export class RealtimeRecorder extends BaseRecorder {
 
         audioTracks = audioStream?.getAudioTracks() ?? [];
 
-        for ( const track of audioTracks ) {
-          stream.addTrack( track );
+        for (const track of audioTracks) {
+          stream.addTrack(track);
         }
       }
 
-      this.mimeType = pickMimeType(
-        this.format,
-        audioTracks.length > 0
-      );
+      this.mimeType = pickMimeType(this.format, audioTracks.length > 0);
 
-      this.mediaRecorder = new MediaRecorder(
-        stream,
-        {
-          mimeType: this.mimeType,
-          videoBitsPerSecond: options.videoBitsPerSecond ?? 15_000_000
-        }
-      );
+      this.mediaRecorder = new MediaRecorder(stream, {
+        mimeType: this.mimeType,
+        videoBitsPerSecond: options.videoBitsPerSecond ?? 15_000_000,
+      });
 
       this.chunks = [];
 
-      this.mediaRecorder.ondataavailable = ( event ) => {
-        if ( event.data.size > 0 ) {
-          this.chunks.push( event.data );
+      this.mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          this.chunks.push(event.data);
         }
       };
 
-      this.resultPromise = new Promise<RecorderResult>( (
-        resolve, reject
-      ) => {
+      this.resultPromise = new Promise<RecorderResult>((resolve, reject) => {
         this.resolveResult = resolve;
         this.rejectResult = reject;
-      } );
+      });
 
       this.mediaRecorder.onstop = () => {
-        const blob = new Blob(
-          this.chunks,
-          {
-            type: this.mimeType
-          }
-        );
+        const blob = new Blob(this.chunks, {
+          type: this.mimeType,
+        });
         const result: RecorderResult = {
           blob,
           mimeType: this.mimeType,
-          fileExtension: this.format === "mp4" ? "mp4" : "webm"
+          fileExtension: this.format === "mp4" ? "mp4" : "webm",
         };
 
         this.teardown();
-        this.emit(
-          "stop",
-          result
-        );
-        this.resolveResult?.( result );
+        this.emit("stop", result);
+        this.resolveResult?.(result);
       };
 
-      this.mediaRecorder.onerror = ( event: Event ) => {
-        const error = new Error( `MediaRecorder error: ${ event.type }` );
+      this.mediaRecorder.onerror = (event: Event) => {
+        const error = new Error(`MediaRecorder error: ${event.type}`);
 
         this.teardown();
-        this.emit(
-          "error",
-          error
-        );
-        this.rejectResult?.( error );
+        this.emit("error", error);
+        this.rejectResult?.(error);
       };
 
       // Pause the draw loop, jump to frame 0 + zero the time bridge, then
@@ -202,44 +156,38 @@ export class RealtimeRecorder extends BaseRecorder {
       await this.host.resetToStart();
 
       this._isRecording = true;
-      this.mediaRecorder.start( 16 );
+      this.mediaRecorder.start(16);
       this.host.resume();
       this.hostPaused = false;
-      this.emit(
-        "start",
-        undefined as never
-      );
+      this.emit("start", undefined as never);
 
-      if ( options.maxDurationMs && options.maxDurationMs > 0 ) {
-        this.autoStopTimer = setTimeout(
-          () => this.stop().catch( () => undefined ),
-          options.maxDurationMs
-        );
+      if (options.maxDurationMs && options.maxDurationMs > 0) {
+        this.autoStopTimer = setTimeout(() => this.stop().catch(() => undefined), options.maxDurationMs);
       }
-    } catch( error ) {
+    } catch (error) {
       // Any failure during setup must leave the host as we found it: no
       // mirror loop spinning, no paused engine, no stale MediaRecorder.
       this.teardown();
-      throw error instanceof Error ? error : new Error( String( error ) );
+      throw error instanceof Error ? error : new Error(String(error));
     }
   }
 
   async stop(): Promise<RecorderResult> {
-    if ( !this._isRecording ) {
+    if (!this._isRecording) {
       // Already settled — return the existing promise (or a clean reject).
-      if ( this.resultPromise ) {
+      if (this.resultPromise) {
         return this.resultPromise;
       }
 
-      throw new Error( "RealtimeRecorder: not recording." );
+      throw new Error("RealtimeRecorder: not recording.");
     }
 
-    if ( this.autoStopTimer ) {
-      clearTimeout( this.autoStopTimer );
+    if (this.autoStopTimer) {
+      clearTimeout(this.autoStopTimer);
       this.autoStopTimer = null;
     }
 
-    if ( this.mediaRecorder && this.mediaRecorder.state !== "inactive" ) {
+    if (this.mediaRecorder && this.mediaRecorder.state !== "inactive") {
       this.mediaRecorder.stop();
     }
 
@@ -247,13 +195,13 @@ export class RealtimeRecorder extends BaseRecorder {
   }
 
   cancel(): void {
-    if ( !this._isRecording ) {
+    if (!this._isRecording) {
       return;
     }
 
     const recorder = this.mediaRecorder;
 
-    if ( recorder && recorder.state !== "inactive" ) {
+    if (recorder && recorder.state !== "inactive") {
       // Drop the natural stop path so we don't surface a partial blob to
       // the caller.
       recorder.ondataavailable = null;
@@ -267,11 +215,8 @@ export class RealtimeRecorder extends BaseRecorder {
 
     this.chunks = [];
     this.teardown();
-    this.emit(
-      "cancel",
-      undefined as never
-    );
-    this.rejectResult?.( new Error( "Recording cancelled." ) );
+    this.emit("cancel", undefined as never);
+    this.rejectResult?.(new Error("Recording cancelled."));
   }
 
   /**
@@ -282,12 +227,12 @@ export class RealtimeRecorder extends BaseRecorder {
   private teardown(): void {
     this._isRecording = false;
 
-    if ( this.autoStopTimer ) {
-      clearTimeout( this.autoStopTimer );
+    if (this.autoStopTimer) {
+      clearTimeout(this.autoStopTimer);
       this.autoStopTimer = null;
     }
 
-    if ( this.mirrorStarted ) {
+    if (this.mirrorStarted) {
       try {
         this.source?.endRealtime();
       } catch {
@@ -296,7 +241,7 @@ export class RealtimeRecorder extends BaseRecorder {
       this.mirrorStarted = false;
     }
 
-    if ( this.hostPaused ) {
+    if (this.hostPaused) {
       try {
         this.host.resume();
       } catch {

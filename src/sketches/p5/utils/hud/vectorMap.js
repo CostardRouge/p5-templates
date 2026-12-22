@@ -15,20 +15,12 @@
 /**
  * Format a number with a fixed number of decimals, without float noise.
  */
-function formatNumber(
-  value, decimals
-) {
-  if ( !Number.isFinite( value ) ) {
+function formatNumber(value, decimals) {
+  if (!Number.isFinite(value)) {
     return "—";
   }
 
-  return value.toFixed( Math.max(
-    0,
-    Math.min(
-      4,
-      decimals ?? 0
-    )
-  ) );
+  return value.toFixed(Math.max(0, Math.min(4, decimals ?? 0)));
 }
 
 /**
@@ -40,13 +32,11 @@ function formatNumber(
  * @param { { space?: string, min?: number, max?: number } } cfg
  * @param { { width: number, height: number } } canvas
  */
-export function vectorFractions(
-  point, cfg, canvas
-) {
-  if ( ( cfg?.space ?? "canvas" ) === "canvas" ) {
+export function vectorFractions(point, cfg, canvas) {
+  if ((cfg?.space ?? "canvas") === "canvas") {
     return {
-      fx: point.x / ( canvas?.width || 1 ),
-      fy: point.y / ( canvas?.height || 1 )
+      fx: point.x / (canvas?.width || 1),
+      fy: point.y / (canvas?.height || 1),
     };
   }
 
@@ -56,8 +46,8 @@ export function vectorFractions(
   const span = max - min || 1;
 
   return {
-    fx: ( point.x - min ) / span,
-    fy: ( point.y - min ) / span
+    fx: (point.x - min) / span,
+    fy: (point.y - min) / span,
   };
 }
 
@@ -66,42 +56,28 @@ export function vectorFractions(
  * "relative" reads in parameter units, "absolute" in canvas pixels — and the
  * two describe the same dot.
  */
-export function vectorCoordinatesText(
-  point, cfg, canvas
-) {
+export function vectorCoordinatesText(point, cfg, canvas) {
   const coordinates = cfg?.coordinates ?? "relative";
 
-  if ( coordinates === "none" ) {
+  if (coordinates === "none") {
     return null;
   }
 
-  const canvasSpace = ( cfg?.space ?? "canvas" ) === "canvas";
+  const canvasSpace = (cfg?.space ?? "canvas") === "canvas";
   const width = canvas?.width || 1;
   const height = canvas?.height || 1;
 
-  if ( coordinates === "absolute" ) {
-    const {
-      fx, fy
-    } = vectorFractions(
-      point,
-      cfg,
-      canvas
-    );
+  if (coordinates === "absolute") {
+    const { fx, fy } = vectorFractions(point, cfg, canvas);
     const x = canvasSpace ? point.x : fx * width;
     const y = canvasSpace ? point.y : fy * height;
 
-    return `${ Math.round( x ) }, ${ Math.round( y ) }`;
+    return `${Math.round(x)}, ${Math.round(y)}`;
   }
 
   const decimals = cfg?.decimals ?? 2;
   const x = canvasSpace ? point.x / width : point.x;
   const y = canvasSpace ? point.y / height : point.y;
 
-  return `${ formatNumber(
-    x,
-    decimals
-  ) }, ${ formatNumber(
-    y,
-    decimals
-  ) }`;
+  return `${formatNumber(x, decimals)}, ${formatNumber(y, decimals)}`;
 }

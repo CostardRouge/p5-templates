@@ -1,6 +1,4 @@
-import {
-  interactionFormConfiguration, interactionFormValues
-} from "@/p5/utils/interaction/defaults.js";
+import { interactionFormConfiguration, interactionFormValues } from "@/p5/utils/interaction/defaults.js";
 
 // Default values only — exposed at runtime as `options.sketch.*`
 export const formValues = {
@@ -9,7 +7,7 @@ export const formValues = {
     ...interactionFormValues,
     orbit: {
       ...interactionFormValues.orbit,
-      enabled: false
+      enabled: false,
     },
     vision: {
       ...interactionFormValues.vision,
@@ -19,51 +17,47 @@ export const formValues = {
         enabled: false,
         landmarks: {
           fingertips: true,
-          palm: true
-        }
+          palm: true,
+        },
       },
       fingers: {
         ...interactionFormValues.vision.fingers,
-        enabled: true
-      }
-    }
+        enabled: true,
+      },
+    },
   },
 
   // Background
-  backgroundColor: [
-    246,
-    235,
-    225
-  ],
+  backgroundColor: [246, 235, 225],
 
   // How the tracked hands / pointers are drawn (neon strokes + dots)
   hands: {
     size: 30,
     glow: 2,
-    resolution: 0.08
+    resolution: 0.08,
   },
 
   physics: {
     ballCount: 50,
     ballSizeMin: 40,
     ballSizeMax: 60,
-    handRadius: 75
+    handRadius: 75,
   },
 
   // Springs that pull each dot back to its birthplace once the hands move on.
   restore: {
     strength: 0.01,
-    maxForce: 0.003
+    maxForce: 0.003,
   },
 
   visuals: {
     shadowsCount: 3,
-    dotScale: 1
+    dotScale: 1,
   },
 
   // Legacy centred splash (rendered by @/p5/utils/title/renderLegacyTitle.js)
   title: "restore",
-  subtitle: "hand tracking v3"
+  subtitle: "hand tracking v3",
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -71,7 +65,7 @@ export const formConfiguration: Record<string, any> = {
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
+    label: "Background color",
   },
 
   hands: {
@@ -83,23 +77,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 5,
         max: 200,
-        step: 1
+        step: 1,
       },
       glow: {
         label: "Glow layers",
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       resolution: {
         label: "Stroke resolution (lower = denser)",
         component: "slider",
         min: 0.01,
         max: 0.3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   physics: {
@@ -112,30 +106,30 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
+        step: 1,
       },
       ballSizeMin: {
         label: "Ball size (min)",
         component: "slider",
         min: 5,
         max: 200,
-        step: 1
+        step: 1,
       },
       ballSizeMax: {
         label: "Ball size (max)",
         component: "slider",
         min: 5,
         max: 300,
-        step: 1
+        step: 1,
       },
       handRadius: {
         label: "Hand touch radius",
         component: "slider",
         min: 10,
         max: 250,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
 
   restore: {
@@ -148,16 +142,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.05,
-        step: 0.001
+        step: 0.001,
       },
       maxForce: {
         label: "Max force (return speed cap)",
         component: "slider",
         min: 0.0005,
         max: 0.02,
-        step: 0.0005
-      }
-    }
+        step: 0.0005,
+      },
+    },
   },
 
   visuals: {
@@ -169,25 +163,25 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       dotScale: {
         label: "Dot scale",
         component: "slider",
         min: 0.2,
         max: 3,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   title: {
     label: "Title",
-    component: "text"
+    component: "text",
   },
 
   subtitle: {
     label: "Subtitle",
-    component: "text"
-  }
+    component: "text",
+  },
 };

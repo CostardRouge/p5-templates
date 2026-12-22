@@ -1,19 +1,19 @@
+import { hasIndexedDB, idbBackend } from "./idbBackend";
+import { memoryBackend } from "./memoryBackend";
 import {
-  hasIndexedDB, idbBackend
-} from "./idbBackend";
-import {
-  memoryBackend
-} from "./memoryBackend";
-import {
-  summarize, type GalleryEntry, type GalleryEntrySummary, type GalleryFilter, type VariationMark
+  summarize,
+  type GalleryEntry,
+  type GalleryEntrySummary,
+  type GalleryFilter,
+  type VariationMark,
 } from "./types";
 
 /** The five operations a backend provides; the store does the rest. */
 export interface GalleryBackend {
   all: () => Promise<GalleryEntry[]>;
-  get: ( id: string ) => Promise<GalleryEntry | undefined>;
-  put: ( entry: GalleryEntry ) => Promise<void>;
-  delete: ( id: string ) => Promise<void>;
+  get: (id: string) => Promise<GalleryEntry | undefined>;
+  put: (entry: GalleryEntry) => Promise<void>;
+  delete: (id: string) => Promise<void>;
   clear: () => Promise<void>;
 }
 
@@ -25,28 +25,21 @@ export interface GalleryBackend {
  */
 export const GALLERY_CAP = 500;
 
-function newest(
-  a: GalleryEntry, b: GalleryEntry
-): number {
-  return b.at - a.at || b.id.localeCompare( a.id );
+function newest(a: GalleryEntry, b: GalleryEntry): number {
+  return b.at - a.at || b.id.localeCompare(a.id);
 }
 
-export function applyFilter(
-  entries: GalleryEntry[], filter: GalleryFilter = {}
-): GalleryEntry[] {
+export function applyFilter(entries: GalleryEntry[], filter: GalleryFilter = {}): GalleryEntry[] {
   const sorted = entries
-    .filter( ( entry ) => ( filter.sketch === undefined || entry.sketch === filter.sketch ) &&
-      ( filter.since === undefined || entry.at >= filter.since ) &&
-      ( filter.until === undefined || entry.at <= filter.until ) )
-    .sort( newest );
-
-  return filter.limit === undefined ? sorted : sorted.slice(
-    0,
-    Math.max(
-      0,
-      filter.limit
+    .filter(
+      (entry) =>
+        (filter.sketch === undefined || entry.sketch === filter.sketch) &&
+        (filter.since === undefined || entry.at >= filter.since) &&
+        (filter.until === undefined || entry.at <= filter.until),
     )
-  );
+    .sort(newest);
+
+  return filter.limit === undefined ? sorted : sorted.slice(0, Math.max(0, filter.limit));
 }
 
 /**
@@ -58,106 +51,90 @@ export class GalleryStore {
   private readonly listeners = new Set<() => void>();
 
   constructor(
-    private readonly backend: GalleryBackend, private readonly cap: number = GALLERY_CAP
+    private readonly backend: GalleryBackend,
+    private readonly cap: number = GALLERY_CAP,
   ) {}
 
-  async list( filter: GalleryFilter = {} ): Promise<GalleryEntrySummary[]> {
-    return applyFilter(
-      await this.backend.all(),
-      filter
-    ).map( summarize );
+  async list(filter: GalleryFilter = {}): Promise<GalleryEntrySummary[]> {
+    return applyFilter(await this.backend.all(), filter).map(summarize);
   }
 
   /** The entries themselves — documents and thumbnails included. */
-  async entries( filter: GalleryFilter = {} ): Promise<GalleryEntry[]> {
-    return applyFilter(
-      await this.backend.all(),
-      filter
-    );
+  async entries(filter: GalleryFilter = {}): Promise<GalleryEntry[]> {
+    return applyFilter(await this.backend.all(), filter);
   }
 
-  get( id: string ): Promise<GalleryEntry | undefined> {
-    return this.backend.get( id );
+  get(id: string): Promise<GalleryEntry | undefined> {
+    return this.backend.get(id);
   }
 
   /** The newest entry of a sketch, what a keep dedupes against. */
-  async latestOf( sketch: string ): Promise<GalleryEntry | undefined> {
-    return applyFilter(
-      await this.backend.all(),
-      {
-        sketch,
-        limit: 1
-      }
-    )[ 0 ];
+  async latestOf(sketch: string): Promise<GalleryEntry | undefined> {
+    return applyFilter(await this.backend.all(), {
+      sketch,
+      limit: 1,
+    })[0];
   }
 
   /** Store an entry, then prune the oldest past the cap. Answers what was pruned. */
-  add( entry: GalleryEntry ): Promise<string[]> {
-    return this.addMany( [
-      entry
-    ] );
+  add(entry: GalleryEntry): Promise<string[]> {
+    return this.addMany([entry]);
   }
 
   /** Store several entries (an archive import), pruning once at the end. */
-  async addMany( entries: GalleryEntry[] ): Promise<string[]> {
-    for ( const entry of entries ) {
-      await this.backend.put( entry );
+  async addMany(entries: GalleryEntry[]): Promise<string[]> {
+    for (const entry of entries) {
+      await this.backend.put(entry);
     }
 
-    const pruned = ( await this.backend.all() )
-      .sort( newest )
-      .slice( this.cap )
-      .map( ( old ) => old.id );
+    const pruned = (await this.backend.all())
+      .sort(newest)
+      .slice(this.cap)
+      .map((old) => old.id);
 
-    for ( const id of pruned ) {
-      await this.backend.delete( id );
+    for (const id of pruned) {
+      await this.backend.delete(id);
     }
     this.notify();
 
     return pruned;
   }
 
-  async rename(
-    id: string, title: string
-  ): Promise<GalleryEntry | undefined> {
-    const entry = await this.backend.get( id );
+  async rename(id: string, title: string): Promise<GalleryEntry | undefined> {
+    const entry = await this.backend.get(id);
 
-    if ( !entry ) {
+    if (!entry) {
       return undefined;
     }
 
     const renamed = {
       ...entry,
-      title: title.trim()
+      title: title.trim(),
     };
 
-    await this.backend.put( renamed );
+    await this.backend.put(renamed);
     this.notify();
 
     return renamed;
   }
 
   /** Mark an entry as a variation of its sketch — a candidate, or accepted — or take the mark back (null). */
-  async mark(
-    id: string, variation: VariationMark | null
-  ): Promise<GalleryEntry | undefined> {
-    const entry = await this.backend.get( id );
+  async mark(id: string, variation: VariationMark | null): Promise<GalleryEntry | undefined> {
+    const entry = await this.backend.get(id);
 
-    if ( !entry ) {
+    if (!entry) {
       return undefined;
     }
 
-    const {
-      variation: _old, ...rest
-    } = entry;
+    const { variation: _old, ...rest } = entry;
     const marked: GalleryEntry = variation
       ? {
-        ...rest,
-        variation
-      }
+          ...rest,
+          variation,
+        }
       : rest;
 
-    await this.backend.put( marked );
+    await this.backend.put(marked);
     this.notify();
 
     return marked;
@@ -169,41 +146,35 @@ export class GalleryStore {
    * when a slide gains its FIRST miniature: a refreshed picture changes nothing
    * they draw, and each notice costs a cloud sync.
    */
-  async setSlideThumbnails(
-    id: string, thumbnails: ( Blob | null )[]
-  ): Promise<GalleryEntry | undefined> {
-    const entry = await this.backend.get( id );
+  async setSlideThumbnails(id: string, thumbnails: (Blob | null)[]): Promise<GalleryEntry | undefined> {
+    const entry = await this.backend.get(id);
 
-    if ( !entry || !thumbnails.some( Boolean ) ) {
+    if (!entry || !thumbnails.some(Boolean)) {
       return entry;
     }
 
     const before = entry.slideThumbnails ?? [];
     const updated: GalleryEntry = {
       ...entry,
-      slideThumbnails: thumbnails.map( (
-        thumbnail, index
-      ) => thumbnail ?? before[ index ] ?? null )
+      slideThumbnails: thumbnails.map((thumbnail, index) => thumbnail ?? before[index] ?? null),
     };
 
-    await this.backend.put( updated );
-    if ( thumbnails.some( (
-      thumbnail, index
-    ) => thumbnail && !before[ index ] ) ) {
+    await this.backend.put(updated);
+    if (thumbnails.some((thumbnail, index) => thumbnail && !before[index])) {
       this.notify();
     }
 
     return updated;
   }
 
-  async remove( id: string ): Promise<boolean> {
-    const entry = await this.backend.get( id );
+  async remove(id: string): Promise<boolean> {
+    const entry = await this.backend.get(id);
 
-    if ( !entry ) {
+    if (!entry) {
       return false;
     }
 
-    await this.backend.delete( id );
+    await this.backend.delete(id);
     this.notify();
 
     return true;
@@ -215,20 +186,20 @@ export class GalleryStore {
   }
 
   async count(): Promise<number> {
-    return ( await this.backend.all() ).length;
+    return (await this.backend.all()).length;
   }
 
-  subscribe( listener: () => void ): () => void {
-    this.listeners.add( listener );
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
 
     return () => {
-      this.listeners.delete( listener );
+      this.listeners.delete(listener);
     };
   }
 
   /** Tell the listeners something changed outside `add`/`rename`/`remove` (an archive import). */
   notify(): void {
-    for ( const listener of this.listeners ) {
+    for (const listener of this.listeners) {
       listener();
     }
   }
@@ -241,8 +212,8 @@ let shared: GalleryStore | null = null;
  * none (server rendering, a test) so nothing has to check first.
  */
 export function getGalleryStore(): GalleryStore {
-  if ( !shared ) {
-    shared = new GalleryStore( hasIndexedDB() ? idbBackend() : memoryBackend() );
+  if (!shared) {
+    shared = new GalleryStore(hasIndexedDB() ? idbBackend() : memoryBackend());
   }
 
   return shared;
@@ -250,10 +221,9 @@ export function getGalleryStore(): GalleryStore {
 
 /** A unique id: the platform's UUID, or time plus randomness where it has none. */
 export function galleryId(): string {
-  if ( typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ) {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
 
-  return `${ Date.now().toString( 36 ) }-${ Math.random().toString( 36 )
-    .slice( 2 ) }`;
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }

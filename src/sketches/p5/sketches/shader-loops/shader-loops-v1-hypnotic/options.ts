@@ -1,20 +1,18 @@
-import {
-  PALETTE_PRESET_OPTIONS, formulaStops
-} from "@/p5/utils/palettes.js";
+import { PALETTE_PRESET_OPTIONS, formulaStops } from "@/p5/utils/palettes.js";
 
 const PATTERN_OPTIONS = [
   {
     label: "Tunnel (infinite zoom)",
-    value: "tunnel"
+    value: "tunnel",
   },
   {
     label: "Kaleidoscope (mandala)",
-    value: "kaleido"
+    value: "kaleido",
   },
   {
     label: "Moiré (interference)",
-    value: "moire"
-  }
+    value: "moire",
+  },
 ];
 
 // The four house formulas this sketch has always drawn itself (their ids are
@@ -27,39 +25,33 @@ const OWN_PALETTES = [
   {
     value: "iridescent",
     label: "Iridescent (oil-slick)",
-    formula: "oil-slick"
+    formula: "oil-slick",
   },
   {
     value: "rainbow",
     label: "Rainbow",
-    formula: "rainbow"
+    formula: "rainbow",
   },
   {
     value: "purple",
     label: "Purple",
-    formula: "purple"
+    formula: "purple",
   },
   {
     value: "darkBlueYellow",
     label: "Dark blue / yellow",
-    formula: "dark-blue-yellow"
-  }
+    formula: "dark-blue-yellow",
+  },
 ];
 
 const PALETTE_OPTIONS = [
-  ...OWN_PALETTES.map( ( {
-    formula, ...option
-  } ) => ( {
+  ...OWN_PALETTES.map(({ formula, ...option }) => ({
     ...option,
     group: "Built in",
-    stops: formulaStops( formula ),
-    hardness: 0
-  } ) ),
-  ...PALETTE_PRESET_OPTIONS.filter( ( option ) => ![
-    "rainbow",
-    "oil-slick",
-    "iridescent"
-  ].includes( option.value ) )
+    stops: formulaStops(formula),
+    hardness: 0,
+  })),
+  ...PALETTE_PRESET_OPTIONS.filter((option) => !["rainbow", "oil-slick", "iridescent"].includes(option.value)),
 ];
 
 // Default values only — exposed at runtime as `options.sketch.*`.
@@ -75,7 +67,7 @@ export const formValues = {
     bands: 6,
     zoomCycles: 1,
     spin: 1,
-    warp: 1.5
+    warp: 1.5,
   },
 
   // Colour. `hueCycles` is the number of full spectrum sweeps per loop — the
@@ -87,19 +79,15 @@ export const formValues = {
     huePhase: 0,
     saturation: 1,
     brightness: 1,
-    contrast: 1.3
+    contrast: 1.3,
   },
 
   scene: {
-    backgroundColor: [
-      0,
-      0,
-      0
-    ],
+    backgroundColor: [0, 0, 0],
     vignette: 0.6,
     breath: 0.08,
-    resolutionScale: 1
-  }
+    resolutionScale: 1,
+  },
 };
 
 // UI configuration only.
@@ -107,7 +95,7 @@ export const formConfiguration: Record<string, any> = {
   pattern: {
     component: "select",
     label: "Pattern",
-    options: PATTERN_OPTIONS
+    options: PATTERN_OPTIONS,
   },
 
   geometry: {
@@ -120,44 +108,44 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 2,
         max: 24,
-        step: 1
+        step: 1,
       },
       arms: {
         label: "Arms / angular frequency",
         component: "slider",
         min: 0,
         max: 24,
-        step: 1
+        step: 1,
       },
       bands: {
         label: "Rings (radial frequency)",
         component: "slider",
         min: 1,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       zoomCycles: {
         label: "Zoom cycles per loop",
         component: "slider",
         min: 0,
         max: 12,
-        step: 1
+        step: 1,
       },
       spin: {
         label: "Rotations per loop",
         component: "slider",
         min: 0,
         max: 12,
-        step: 1
+        step: 1,
       },
       warp: {
         label: "Warp depth",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
 
   colors: {
@@ -168,51 +156,51 @@ export const formConfiguration: Record<string, any> = {
       palette: {
         label: "Palette",
         component: "palette-picker",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       hueCycles: {
         label: "Colour cycles per loop",
         component: "slider",
         min: 0,
         max: 8,
-        step: 1
+        step: 1,
       },
       hueSpread: {
         label: "Hue spread",
         component: "slider",
         min: 0,
         max: 6,
-        step: 0.1
+        step: 0.1,
       },
       huePhase: {
         label: "Hue phase",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       saturation: {
         label: "Saturation",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       brightness: {
         label: "Brightness",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       contrast: {
         label: "Contrast",
         component: "slider",
         min: 0.2,
         max: 4,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   scene: {
@@ -222,29 +210,29 @@ export const formConfiguration: Record<string, any> = {
       backgroundColor: {
         component: "background",
         palette: "../colors/palette",
-        label: "Background color"
+        label: "Background color",
       },
       vignette: {
         label: "Vignette",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.05
+        step: 0.05,
       },
       breath: {
         label: "Brightness breath",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       resolutionScale: {
         label: "Render resolution scale",
         component: "slider",
         min: 0.25,
         max: 1,
-        step: 0.05
-      }
-    }
-  }
+        step: 0.05,
+      },
+    },
+  },
 };

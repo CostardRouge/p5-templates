@@ -2,14 +2,8 @@
 const config = {
   testEnvironment: "node",
   rootDir: ".",
-  roots: [
-    "<rootDir>/src",
-    "<rootDir>/scripts"
-  ],
-  testMatch: [
-    "**/__tests__/**/*.test.ts",
-    "**/__tests__/**/*.test.tsx"
-  ],
+  roots: ["<rootDir>/src", "<rootDir>/scripts"],
+  testMatch: ["**/__tests__/**/*.test.ts", "**/__tests__/**/*.test.tsx"],
   transform: {
     "^.+\\.(ts|tsx|js|jsx)$": [
       "ts-jest",
@@ -23,11 +17,11 @@ const config = {
           esModuleInterop: true,
           isolatedModules: true,
           allowJs: true,
-          target: "ES2022"
+          target: "ES2022",
         },
-        diagnostics: false
-      }
-    ]
+        diagnostics: false,
+      },
+    ],
   },
   moduleNameMapper: {
     "^@/p5/(.*)$": "<rootDir>/src/sketches/p5/$1",
@@ -36,21 +30,12 @@ const config = {
     "^@/threejs/(.*)$": "<rootDir>/src/sketches/threejs/$1",
     "^@/public/(.*)$": "<rootDir>/public/$1",
     "^@/(.*)$": "<rootDir>/src/$1",
-    "\\.(css|less|scss|sass)$": "<rootDir>/src/__mocks__/styleMock.js"
+    "\\.(css|less|scss|sass)$": "<rootDir>/src/__mocks__/styleMock.js",
   },
-  moduleFileExtensions: [
-    "ts",
-    "tsx",
-    "js",
-    "jsx",
-    "json"
-  ],
+  moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json"],
   // Sketch index.js files use the global p5 API at module top-level and
   // pull in browser-only assets — never load them through the resolver.
-  modulePathIgnorePatterns: [
-    "<rootDir>/.next",
-    "<rootDir>/src/generated"
-  ]
+  modulePathIgnorePatterns: ["<rootDir>/.next", "<rootDir>/src/generated"],
 };
 
 module.exports = config;

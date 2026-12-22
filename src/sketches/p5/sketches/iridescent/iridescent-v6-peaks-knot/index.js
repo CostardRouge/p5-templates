@@ -1,24 +1,12 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createSpikeMeshRenderer from "@/p5/utils/spikeMeshGpu.js";
-import {
-  easingId
-} from "@/p5/utils/easingGlsl.js";
+import { easingId } from "@/p5/utils/easingGlsl.js";
 
-import {
-  resolveLook,
-  materialRender,
-  renderingSettings,
-  drawBackground,
-  wobbleRotation
-} from "../_iridescence.js";
+import { resolveLook, materialRender, renderingSettings, drawBackground, wobbleRotation } from "../_iridescence.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // iridescent-v6-peaks-knot
@@ -138,106 +126,80 @@ const SPIKE_BODY = `
   }
 `;
 
-const renderer = createSpikeMeshRenderer( {
-  spikeBody: SPIKE_BODY
-} );
+const renderer = createSpikeMeshRenderer({
+  spikeBody: SPIKE_BODY,
+});
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
   p.clear();
 
-  const look = resolveLook(
-    o.material,
-    o.background
-  );
+  const look = resolveLook(o.material, o.background);
 
-  drawBackground(
-    p,
-    look.background
-  );
+  drawBackground(p, look.background);
 
   const knot = {
     ...defaults.knot,
-    ...o.knot
+    ...o.knot,
   };
   const peaks = {
     ...defaults.peaks,
     ...o.peaks,
     point: {
       ...defaults.peaks.point,
-      ...o.peaks?.point
-    }
+      ...o.peaks?.point,
+    },
   };
   const surface = {
     ...defaults.surface,
-    ...o.surface
+    ...o.surface,
   };
   const motion = {
     ...defaults.motion,
-    ...o.motion
+    ...o.motion,
   };
   const body = {
     ...defaults.body,
-    ...o.body
+    ...o.body,
   };
   const noise = {
     ...defaults.noise,
-    ...o.noise
+    ...o.noise,
   };
 
   const phase = animation.progression;
   const angle = animation.angle;
 
-  const columns = Math.max(
-    1,
-    Math.round( knot.columns )
-  );
-  const rows = Math.max(
-    1,
-    Math.round( knot.rows )
-  );
+  const columns = Math.max(1, Math.round(knot.columns));
+  const rows = Math.max(1, Math.round(knot.rows));
   const size = knot.majorRadius + knot.minorRadius + knot.tubeRadius;
 
   // The tube is long and thin: many rings along it, few segments around.
-  const rendering = renderingSettings(
-    o.rendering,
-    {
-      spikeRings: 32,
-      spikeSegments: 16,
-      bodyRings: 220,
-      bodySegments: 20
-    }
-  );
+  const rendering = renderingSettings(o.rendering, {
+    spikeRings: 32,
+    spikeSegments: 16,
+    bodyRings: 220,
+    bodySegments: 20,
+  });
 
-  const material = materialRender(
-    look.material,
-    look.background,
-    {
-      scale: size + peaks.spikeLengthMax,
-      axis: "z",
-      pixelScale: rendering.supersample
-    }
-  );
+  const material = materialRender(look.material, look.background, {
+    scale: size + peaks.spikeLengthMax,
+    axis: "z",
+    pixelScale: rendering.supersample,
+  });
 
   // The terrain drifts on a circle, so it is back where it started.
   const drift = surface.animated ? surface.drift : 0;
 
-  renderer.render( {
-    rotation: wobbleRotation(
-      p,
-      o.rotation,
-      defaults.rotation
-    ),
+  renderer.render({
+    rotation: wobbleRotation(p, o.rotation, defaults.rotation),
     grid: {
       cols: columns,
-      rows
+      rows,
     },
     ...rendering,
     body: body.enabled,
@@ -245,10 +207,10 @@ sketch.draw( () => {
     octaves: noise.detail,
     falloff: noise.falloff,
     profile: {
-      lengthEasing: easingId( peaks.depthEasing ),
+      lengthEasing: easingId(peaks.depthEasing),
       radiusMin: peaks.point.strokeWeightMin,
       radiusMax: peaks.point.strokeWeightMax,
-      radiusEasing: easingId( peaks.point.strokeWeightEasing )
+      radiusEasing: easingId(peaks.point.strokeWeightEasing),
     },
     ramp: material.ramp,
     shade: material.shade,
@@ -256,34 +218,27 @@ sketch.draw( () => {
       ...material.uniforms,
       uColumns: columns,
       uRows: rows,
-      uKnotP: Math.max(
-        1,
-        Math.round( knot.p )
-      ),
-      uKnotQ: Math.round( knot.q ),
+      uKnotP: Math.max(1, Math.round(knot.p)),
+      uKnotQ: Math.round(knot.q),
       uMajor: knot.majorRadius,
       uMinor: knot.minorRadius,
       uTube: knot.tubeRadius,
       uBodyScale: body.scale,
-      uFlow: Math.round( motion.flowTrips ) * phase,
-      uTwist: Math.round( knot.twist ),
-      uRoll: Math.round( motion.rollTurns ) * angle,
+      uFlow: Math.round(motion.flowTrips) * phase,
+      uTwist: Math.round(knot.twist),
+      uRoll: Math.round(motion.rollTurns) * angle,
       uStagger: knot.stagger ? 1 : 0,
       uSpikeLenMin: peaks.spikeLengthMin,
       uSpikeLenMax: peaks.spikeLengthMax,
       uWave: motion.wave,
-      uWaveCount: Math.round( motion.waveCount ),
-      uWavePhase: Math.round( motion.waveSpeed ) * phase,
+      uWaveCount: Math.round(motion.waveCount),
+      uWavePhase: Math.round(motion.waveSpeed) * phase,
       uSurfNoiseScale: surface.noiseScale,
       // p5's Perlin mirrors negative inputs: keep the samples positive.
-      uSurfOffset: [
-        surface.noiseOffset + 20 + drift * Math.cos( angle ),
-        20 + drift * Math.sin( angle ),
-        20
-      ],
+      uSurfOffset: [surface.noiseOffset + 20 + drift * Math.cos(angle), 20 + drift * Math.sin(angle), 20],
       uSurfContrast: surface.contrast,
-      uSurfContrastEaseId: easingId( surface.contrastEasing ),
-      uSize: size
-    }
-  } );
-} );
+      uSurfContrastEaseId: easingId(surface.contrastEasing),
+      uSize: size,
+    },
+  });
+});

@@ -1,21 +1,10 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
-import {
-  createInstancedFieldRenderer
-} from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { createInstancedFieldRenderer } from "@/p5/utils/noiseFieldGpu.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // torsade-shaders v3 — medusa.
@@ -79,7 +68,7 @@ const VERTEX = `
 
   // Oil-slick / thin-film iridescence: a cosine spectrum (IQ palette) with the
   // RGB channels phase-shifted so the hue sweeps cleanly through the rainbow.
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   void computeInstance(
     float col, float row,
@@ -168,17 +157,15 @@ const FRAGMENT = `
   }
 `;
 
-const field = createInstancedFieldRenderer( {
+const field = createInstancedFieldRenderer({
   vertexBody: VERTEX,
-  fragmentBody: FRAGMENT
-} );
+  fragmentBody: FRAGMENT,
+});
 
 // Soft halo of orbiting concentric rings, drawn on the CPU behind the medusa
 // (a faithful port of the original's drawGlow). The GPU dots composite over it.
-function drawGlow(
-  p, time, glow
-) {
-  if ( !( glow.enabled ?? true ) ) {
+function drawGlow(p, time, glow) {
+  if (!(glow.enabled ?? true)) {
     return;
   }
 
@@ -187,41 +174,24 @@ function drawGlow(
   const sizeMax = glow.sizeMax ?? 1;
   const orbitRadius = glow.orbitRadius ?? 30;
   const orbitSpeed = glow.orbitSpeed ?? 5;
-  const c = glow.color ?? [
-    128,
-    128,
-    255
-  ];
+  const c = glow.color ?? [128, 128, 255];
 
   p.noFill();
-  p.strokeWeight( glow.strokeWeight ?? 4 );
-  p.stroke( ...c );
+  p.strokeWeight(glow.strokeWeight ?? 4);
+  p.stroke(...c);
 
-  const size = p.map(
-    -p.sin( time ),
-    -1,
-    1,
-    p.width * sizeMin,
-    p.width * sizeMax
-  );
-  const xOffset = p.sin( time * orbitSpeed ) * orbitRadius;
-  const yOffset = p.cos( time * orbitSpeed ) * orbitRadius;
+  const size = p.map(-p.sin(time), -1, 1, p.width * sizeMin, p.width * sizeMax);
+  const xOffset = p.sin(time * orbitSpeed) * orbitRadius;
+  const yOffset = p.cos(time * orbitSpeed) * orbitRadius;
 
-  for ( let i = 2; i < count; i++ ) {
-    p.circle(
-      p.width / 2 - xOffset,
-      p.height / 2 - yOffset,
-      i * size / 5 * i
-    );
+  for (let i = 2; i < count; i++) {
+    p.circle(p.width / 2 - xOffset, p.height / 2 - yOffset, ((i * size) / 5) * i);
   }
 }
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   // Duration-driven loop clock (canonical), replacing the legacy `draw(time)`
   // argument. Same value as before at the default duration, but now the whole
@@ -237,26 +207,15 @@ sketch.draw( () => {
 
   p.clear();
 
-  const bg = resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  );
+  const bg = resolveBackground(o.backgroundColor, {
+    fallback: [0, 0, 0],
+    palette: o.colors?.palette,
+  });
 
-  paintBackground( bg );
+  paintBackground(bg);
 
   // Glow first (underneath), then the medusa dots composite over it.
-  drawGlow(
-    p,
-    time,
-    glow
-  );
+  drawGlow(p, time, glow);
 
   const xCount = layout.xCount ?? 1;
   const yCount = layout.yCount ?? 1;
@@ -269,21 +228,21 @@ sketch.draw( () => {
   let shadowIndexStep = rings.shadowIndexStep ?? 0.03;
 
   // Ring steps per spiral — the original loop is inclusive (0 .. shadowsCount).
-  let shadowSteps = Math.floor( shadowsCount / shadowIndexStep + 1e-9 ) + 1;
+  let shadowSteps = Math.floor(shadowsCount / shadowIndexStep + 1e-9) + 1;
 
   const columns = angleSubdivisions * linesCount;
   const total = columns * shadowSteps * spiralCount;
 
-  if ( total > MAX_INSTANCES ) {
-    const scale = Math.ceil( total / MAX_INSTANCES );
+  if (total > MAX_INSTANCES) {
+    const scale = Math.ceil(total / MAX_INSTANCES);
 
     shadowIndexStep *= scale;
-    shadowSteps = Math.floor( shadowsCount / shadowIndexStep + 1e-9 ) + 1;
+    shadowSteps = Math.floor(shadowsCount / shadowIndexStep + 1e-9) + 1;
   }
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  field.render( {
+  field.render({
     textures: palette.textures,
     columns,
     rows: shadowSteps * spiralCount,
@@ -322,7 +281,7 @@ sketch.draw( () => {
       uSaturation: colors.saturation ?? 1,
       uBrightness: colors.brightness ?? 1,
       uOpacityFalloffMin: colors.opacityFalloffMin ?? 1,
-      uOpacityFalloffMax: colors.opacityFalloffMax ?? 5
-    }
-  } );
-} );
+      uOpacityFalloffMax: colors.opacityFalloffMax ?? 5,
+    },
+  });
+});

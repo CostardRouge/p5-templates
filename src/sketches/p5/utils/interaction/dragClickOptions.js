@@ -30,7 +30,7 @@ export const dragClickFormValues = {
   // cursors grabbing together must not stack into one loud comb).
   maxVoices: 3,
   // Deterministic per-voice detune, so those copies don't phase.
-  spread: 0.04
+  spread: 0.04,
 };
 
 // Mirrors `CLICK_PRESET_NAMES` in @/lib/clickSynth. Duplicated as plain data
@@ -39,36 +39,36 @@ export const dragClickFormValues = {
 export const CLICK_PRESET_OPTIONS = [
   {
     value: "",
-    label: "None (silent without an asset)"
+    label: "None (silent without an asset)",
   },
   {
     value: "click",
-    label: "Click"
+    label: "Click",
   },
   {
     value: "tick",
-    label: "Tick"
+    label: "Tick",
   },
   {
     value: "blip",
-    label: "Blip"
+    label: "Blip",
   },
   {
     value: "pop",
-    label: "Pop"
+    label: "Pop",
   },
   {
     value: "beep",
-    label: "Beep"
+    label: "Beep",
   },
   {
     value: "wood",
-    label: "Wood"
+    label: "Wood",
   },
   {
     value: "typewriter",
-    label: "Typewriter"
-  }
+    label: "Typewriter",
+  },
 ];
 
 export const dragClickFormConfiguration = {
@@ -77,48 +77,48 @@ export const dragClickFormConfiguration = {
   fields: {
     enabled: {
       label: "Enabled",
-      component: "checkbox"
+      component: "checkbox",
     },
     down: {
       label: "Mouse down (grab a point)",
       component: "asset",
-      kind: "audios"
+      kind: "audios",
     },
     up: {
       label: "Mouse up (release a point)",
       component: "asset",
-      kind: "audios"
+      kind: "audios",
     },
     volume: {
       label: "Volume",
       component: "slider",
       min: 0,
       max: 1,
-      step: 0.01
+      step: 0.01,
     },
     virtual: {
       label: "Virtual pointers click too",
-      component: "checkbox"
+      component: "checkbox",
     },
     // Only heard when a sound field above is cleared — a file always wins.
     fallback: {
       label: "Synth click (used when a sound field is empty)",
       component: "select",
-      options: CLICK_PRESET_OPTIONS
+      options: CLICK_PRESET_OPTIONS,
     },
     maxVoices: {
       label: "Max simultaneous clicks",
       component: "slider",
       min: 1,
       max: 8,
-      step: 1
+      step: 1,
     },
     spread: {
       label: "Detune spread",
       component: "slider",
       min: 0,
       max: 0.3,
-      step: 0.01
-    }
-  }
+      step: 0.01,
+    },
+  },
 };

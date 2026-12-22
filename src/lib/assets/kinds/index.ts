@@ -3,19 +3,11 @@
  * kind in the registry. New kinds should be added here so they become
  * available app-wide via `getAssetKind(...)`.
  */
-import {
-  registerAssetKind
-} from "../registry";
-import {
-  imagesKind
-} from "./images";
-import {
-  videosKind
-} from "./videos";
-import {
-  audiosKind
-} from "./audios";
+import { registerAssetKind } from "../registry";
+import { imagesKind } from "./images";
+import { videosKind } from "./videos";
+import { audiosKind } from "./audios";
 
-registerAssetKind( imagesKind );
-registerAssetKind( videosKind );
-registerAssetKind( audiosKind );
+registerAssetKind(imagesKind);
+registerAssetKind(videosKind);
+registerAssetKind(audiosKind);

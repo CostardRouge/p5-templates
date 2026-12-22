@@ -1,11 +1,7 @@
-import sketch, {
-  getP5
-} from "../../sketch.js";
+import sketch, { getP5 } from "../../sketch.js";
 import animation from "../../animation.js";
 import resolveMontageSources from "./resolveMontageSources.js";
-import {
-  mapProgressionToSegment
-} from "./segmentMapper.js";
+import { mapProgressionToSegment } from "./segmentMapper.js";
 
 /**
  * Draw the "dip" overlay for a montage slide whose style is "dip": a full-canvas
@@ -15,67 +11,39 @@ import {
  *
  * No-op for non-dip montages or when fewer than two sources resolve.
  */
-export default function drawMontageDip(
-  montageSlide, allSlides
-) {
+export default function drawMontageDip(montageSlide, allSlides) {
   const transition = montageSlide?.transition;
 
-  if ( !transition?.enabled || transition.style !== "dip" ) {
+  if (!transition?.enabled || transition.style !== "dip") {
     return;
   }
 
-  const sources = resolveMontageSources(
-    montageSlide,
-    allSlides
-  );
+  const sources = resolveMontageSources(montageSlide, allSlides);
 
-  if ( sources.length < 2 ) {
+  if (sources.length < 2) {
     return;
   }
 
-  const {
-    localT
-  } = mapProgressionToSegment(
-    animation.progression,
-    sources.length,
-    transition
-  );
+  const { localT } = mapProgressionToSegment(animation.progression, sources.length, transition);
 
   // 0 at the segment edges (and through the hold), full at the midpoint switch.
-  const alpha = Math.sin( Math.PI * localT ) * 255;
+  const alpha = Math.sin(Math.PI * localT) * 255;
 
-  if ( alpha <= 0 ) {
+  if (alpha <= 0) {
     return;
   }
 
   const p = getP5();
-  const color = Array.isArray( transition.dipColor ) ? transition.dipColor : [
-    0,
-    0,
-    0
-  ];
+  const color = Array.isArray(transition.dipColor) ? transition.dipColor : [0, 0, 0];
 
   p.push();
 
-  if ( sketch.sketchOptions?.type === "webgl" ) {
-    p.translate(
-      -p.width / 2,
-      -p.height / 2
-    );
+  if (sketch.sketchOptions?.type === "webgl") {
+    p.translate(-p.width / 2, -p.height / 2);
   }
 
   p.noStroke();
-  p.fill(
-    color[ 0 ],
-    color[ 1 ],
-    color[ 2 ],
-    alpha
-  );
-  p.rect(
-    0,
-    0,
-    p.width,
-    p.height
-  );
+  p.fill(color[0], color[1], color[2], alpha);
+  p.rect(0, 0, p.width, p.height);
   p.pop();
 }

@@ -2,39 +2,18 @@ import time from "./time.js";
 import debug from "./debug.js";
 import events from "./events.js";
 import slides from "./slides/index";
-import options, {
-  registerEvents as registerOptionsEvents,
-  disposeInteractionOnReset
-} from "./options";
-import {
-  resetProbes
-} from "./probe.js";
-import {
-  registerAnimationBridge
-} from "@/lib/animationBridge";
-import {
-  reportAssetLoading
-} from "@/lib/assets/loadingProgress";
-import {
-  pauseLoop, resumeLoop
-} from "./loopControl.js";
+import options, { registerEvents as registerOptionsEvents, disposeInteractionOnReset } from "./options";
+import { resetProbes } from "./probe.js";
+import { registerAnimationBridge } from "@/lib/animationBridge";
+import { reportAssetLoading } from "@/lib/assets/loadingProgress";
+import { pauseLoop, resumeLoop } from "./loopControl.js";
 import loadProfiler from "./loadProfiler.js";
 import string from "./string.js";
-import {
-  createInstanceState
-} from "./instanceState.js";
-import {
-  coerceFramerate
-} from "./framerate.js";
-import {
-  resolveAnimation
-} from "@/lib/animationConfig";
-import {
-  isWebGLUnavailable, releaseInstanceContexts, toWebGLUnavailableError
-} from "./glContext.js";
-import {
-  importWithoutTranslations, installP5Compat, snapshotTouchActions
-} from "./p5Compat.js";
+import { createInstanceState } from "./instanceState.js";
+import { coerceFramerate } from "./framerate.js";
+import { resolveAnimation } from "@/lib/animationConfig";
+import { isWebGLUnavailable, releaseInstanceContexts, toWebGLUnavailableError } from "./glContext.js";
+import { importWithoutTranslations, installP5Compat, snapshotTouchActions } from "./p5Compat.js";
 
 let _p5 = null;
 let _container = null;
@@ -54,7 +33,7 @@ let _p5ClassPromise = null;
 // dead buffer, which looks like a sketch that silently stopped rendering.
 let _surfaceOverride = null;
 
-export function setP5( instance ) {
+export function setP5(instance) {
   _p5 = instance;
 }
 
@@ -68,7 +47,7 @@ export function getHostP5() {
 }
 
 /** Redirect getP5() at `surface`; returns the previous override to restore. */
-export function pushSurfaceOverride( surface ) {
+export function pushSurfaceOverride(surface) {
   const previous = _surfaceOverride;
 
   _surfaceOverride = surface ?? null;
@@ -76,7 +55,7 @@ export function pushSurfaceOverride( surface ) {
   return previous;
 }
 
-export function popSurfaceOverride( previous ) {
+export function popSurfaceOverride(previous) {
   _surfaceOverride = previous ?? null;
 }
 
@@ -96,7 +75,7 @@ export function beginSketchCapture() {
   _capture = {
     setupFn: null,
     drawFn: null,
-    sketchOptions: undefined
+    sketchOptions: undefined,
   };
 
   return _capture;
@@ -110,7 +89,7 @@ export function endSketchCapture() {
   return captured;
 }
 
-export function setContainer( el ) {
+export function setContainer(el) {
   _container = el;
 }
 
@@ -119,25 +98,25 @@ export function getContainer() {
 }
 
 export async function loadP5Class() {
-  if ( typeof globalThis !== "undefined" && globalThis.p5 ) {
+  if (typeof globalThis !== "undefined" && globalThis.p5) {
     return globalThis.p5;
   }
 
-  if ( !_p5ClassPromise ) {
+  if (!_p5ClassPromise) {
     _p5ClassPromise = reportAssetLoading(
       "module",
       "p5",
-      importWithoutTranslations( () => import( "p5" ) ).then( ( module ) => {
+      importWithoutTranslations(() => import("p5")).then((module) => {
         const P5 = module?.default ?? globalThis.p5 ?? module;
 
-        if ( !P5 ) {
-          throw new Error( "Failed to load p5 constructor." );
+        if (!P5) {
+          throw new Error("Failed to load p5 constructor.");
         }
 
-        installP5Compat( P5 );
+        installP5Compat(P5);
 
         return P5;
-      } )
+      }),
     );
   }
 
@@ -145,13 +124,7 @@ export async function loadP5Class() {
 }
 
 const sketch = {
-  name: typeof location !== "undefined"
-    ? location.pathname.split( "/" ).slice(
-      1,
-      -1
-    )
-      .join( "-" )
-    : "",
+  name: typeof location !== "undefined" ? location.pathname.split("/").slice(1, -1).join("-") : "",
 
   // ---- stored sketch functions (set by sketch modules) ----------------
   _setupFn: null,
@@ -164,44 +137,40 @@ const sketch = {
   paused: false,
   sketchOptions: undefined,
   favoriteColors: {
-    purple: undefined
+    purple: undefined,
   },
 
   // ---- public API (called by sketch modules) --------------------------
 
-  setup: (
-    setupEngineFunction, sketchOptions
-  ) => {
+  setup: (setupEngineFunction, sketchOptions) => {
     const size = options.size ?? {
       width: 1080,
-      height: 1350
+      height: 1350,
     };
     const animation = options.animation ?? {
       framerate: 60,
-      duration: 12
+      duration: 12,
     };
 
     sketchOptions = Object.assign(
       {
         size: {
           width: size.width,
-          height: size.height
+          height: size.height,
         },
         animation: {
           framerate: animation.framerate ?? 60,
-          duration: animation.duration ?? 12
-        }
+          duration: animation.duration ?? 12,
+        },
       },
-      sketchOptions
+      sketchOptions,
     );
 
-    const setupFn = typeof setupEngineFunction === "function"
-      ? setupEngineFunction
-      : null;
+    const setupFn = typeof setupEngineFunction === "function" ? setupEngineFunction : null;
 
     // An embedded sketch's registration is captured, never installed — see
     // beginSketchCapture above.
-    if ( _capture ) {
+    if (_capture) {
       _capture.sketchOptions = sketchOptions;
       _capture.setupFn = setupFn;
       return;
@@ -211,8 +180,8 @@ const sketch = {
     sketch._setupFn = setupFn;
   },
 
-  draw: ( drawFunction ) => {
-    if ( _capture ) {
+  draw: (drawFunction) => {
+    if (_capture) {
       _capture.drawFn = drawFunction;
       return;
     }
@@ -230,15 +199,12 @@ const sketch = {
    * record. The page's record is held for the module's lifetime, as the plain
    * object was; a layer's dies with the layer. See instanceState.js for why.
    */
-  state: ( init ) => createInstanceState(
-    getSurfaceOverride,
-    init
-  ),
+  state: (init) => createInstanceState(getSurfaceOverride, init),
 
   // ---- start (called by P5Engine.ts after sketch module import) -------
 
-  start: async( container ) => {
-    loadProfiler.markSketchStart( sketch.name );
+  start: async (container) => {
+    loadProfiler.markSketchStart(sketch.name);
 
     const p5 = await loadP5Class();
 
@@ -252,319 +218,236 @@ const sketch = {
     // loop down — and clear the event registry its run registered into.
     const previous = getP5();
 
-    if ( previous ) {
-      releaseInstanceContexts( previous );
+    if (previous) {
+      releaseInstanceContexts(previous);
       previous.remove();
-      setP5( null );
+      setP5(null);
       events.registeredEvents = {};
     }
 
-    setContainer( container );
+    setContainer(container);
     sketch.failure = null;
 
     const sketchOptions = sketch.sketchOptions ?? {
       size: {
         width: 1080,
-        height: 1350
+        height: 1350,
       },
       animation: {
         framerate: 60,
-        duration: 12
-      }
+        duration: 12,
+      },
     };
 
     // backward compat: sketch.engine points to sketch itself
     sketch.engine = sketch;
 
     // Register event handlers
-    Object.entries( sketch.eventHandlers ).forEach( ( [
-      eventName,
-      eventHandler
-    ] ) => {
-      events.register(
-        eventName,
-        eventHandler
-      );
-    } );
+    Object.entries(sketch.eventHandlers).forEach(([eventName, eventHandler]) => {
+      events.register(eventName, eventHandler);
+    });
 
     // Register pre-draw handlers
-    events.register(
-      "pre-draw",
-      time.incrementElapsedTime
-    );
+    events.register("pre-draw", time.incrementElapsedTime);
     // Register post-draw handlers
-    events.register(
-      "post-draw",
-      debug.fps
-    );
+    events.register("post-draw", debug.fps);
 
     // Re-register options module handlers (they were module-level before,
     // but reset() clears registeredEvents so they must be re-registered here).
     registerOptionsEvents();
 
     // Create the p5 instance in instance mode
-    new p5(
-      ( p ) => {
-        let restoreTouchActions = null;
+    new p5((p) => {
+      let restoreTouchActions = null;
 
-        setP5( p );
+      setP5(p);
 
-        p.setup = async() => {
-          loadProfiler.markSetupBegin();
+      p.setup = async () => {
+        loadProfiler.markSetupBegin();
 
-          // -- pre-setup ------------------------------------------------
-          sketch.favoriteColors.purple = p.color(
-            128,
-            128,
-            255
-          );
+        // -- pre-setup ------------------------------------------------
+        sketch.favoriteColors.purple = p.color(128, 128, 255);
 
-          const {
-            type = "p2d",
-            size: {
-              width = 1080,
-              height = 1350,
-              ratio
-            } = {}
-          } = sketchOptions;
+        const { type = "p2d", size: { width = 1080, height = 1350, ratio } = {} } = sketchOptions;
 
-          // p5 v2: createCanvas returns a promise for WebGL canvases (the
-          // renderer awaits its context); awaiting is a no-op for 2D.
-          sketch.canvas = await p.createCanvas(
-            width,
-            ratio ? width / ratio : height,
-            type
-          );
+        // p5 v2: createCanvas returns a promise for WebGL canvases (the
+        // renderer awaits its context); awaiting is a no-op for 2D.
+        sketch.canvas = await p.createCanvas(width, ratio ? width / ratio : height, type);
 
-          if ( "webgl" === type ) {
-            sketch.camera = p.createCamera();
-            p.setCamera( sketch.camera );
-          }
+        if ("webgl" === type) {
+          sketch.camera = p.createCamera();
+          p.setCamera(sketch.camera);
+        }
 
-          p.frameRate( coerceFramerate( sketchOptions?.animation?.framerate ) ?? 60 );
-          p.smooth();
+        p.frameRate(coerceFramerate(sketchOptions?.animation?.framerate) ?? 60);
+        p.smooth();
 
-          // Canvas-level event handlers
-          sketch.canvas.doubleClicked( ( event ) => {
-            events.handle(
-              "engine-canvas-double-clicked",
-              event
-            );
-          } );
+        // Canvas-level event handlers
+        sketch.canvas.doubleClicked((event) => {
+          events.handle("engine-canvas-double-clicked", event);
+        });
 
-          sketch.canvas.mousePressed( ( event ) => {
-            events.handle(
-              "engine-canvas-mouse-pressed",
-              event
-            );
-          } );
+        sketch.canvas.mousePressed((event) => {
+          events.handle("engine-canvas-mouse-pressed", event);
+        });
 
-          if ( typeof sketch.canvas.mouseClicked === "function" ) {
-            sketch.canvas.mouseClicked( ( event ) => {
-              events.handle(
-                "engine-canvas-mouse-clicked",
-                event
-              );
-            } );
-          }
+        if (typeof sketch.canvas.mouseClicked === "function") {
+          sketch.canvas.mouseClicked((event) => {
+            events.handle("engine-canvas-mouse-clicked", event);
+          });
+        }
 
-          sketch.canvas.drop(
-            ( file ) => {
-              events.handle(
-                "engine-canvas-handle-file",
-                file
-              );
-            },
-            ( event ) => {
-              events.handle(
-                "engine-canvas-handle-drop",
-                event
-              );
-            }
-          );
+        sketch.canvas.drop(
+          (file) => {
+            events.handle("engine-canvas-handle-file", file);
+          },
+          (event) => {
+            events.handle("engine-canvas-handle-drop", event);
+          },
+        );
 
-          events.handle( "pre-setup" );
+        events.handle("pre-setup");
 
-          // pre-setup ran initializeOptionsSubscription, which resolved the
-          // *effective* animation (per-slide override, persisted job) into
-          // sketch.sketchOptions — the frameRate call above only saw the
-          // module snapshot. Re-apply so the loop boots on the effective
-          // rate instead of waiting for the next framerate-change event.
-          const effectiveFramerate = coerceFramerate( sketch.sketchOptions?.animation?.framerate );
+        // pre-setup ran initializeOptionsSubscription, which resolved the
+        // *effective* animation (per-slide override, persisted job) into
+        // sketch.sketchOptions — the frameRate call above only saw the
+        // module snapshot. Re-apply so the loop boots on the effective
+        // rate instead of waiting for the next framerate-change event.
+        const effectiveFramerate = coerceFramerate(sketch.sketchOptions?.animation?.framerate);
 
-          if ( effectiveFramerate !== null ) {
-            p.frameRate( effectiveFramerate );
-          }
+        if (effectiveFramerate !== null) {
+          p.frameRate(effectiveFramerate);
+        }
 
-          // -- preload (p5 v2: preload() is gone; load functions return
-          // promises). Handlers registered on "engine-window-preload" may
-          // return a promise; awaiting them here restores the v1 guarantee
-          // that preloaded assets are ready before the user's setup/draw.
-          await Promise.all( events.handle( "engine-window-preload" ) ?? [] );
+        // -- preload (p5 v2: preload() is gone; load functions return
+        // promises). Handlers registered on "engine-window-preload" may
+        // return a promise; awaiting them here restores the v1 guarantee
+        // that preloaded assets are ready before the user's setup/draw.
+        await Promise.all(events.handle("engine-window-preload") ?? []);
 
-          // -- setup (user function) ------------------------------------
-          p.noStroke();
-          p.pixelDensity( 1 );
+        // -- setup (user function) ------------------------------------
+        p.noStroke();
+        p.pixelDensity(1);
 
-          const finishSetup = async() => {
-            try {
-              await sketch._setupFn?.( {
-                center: sketch.getCanvasCenter(),
-                canvas: sketch.canvas,
-                p
-              } );
-            } catch( error ) {
-              if ( !sketch.fail(
-                p,
-                error
-              ) ) {
-                throw error;
-              }
-            }
-
-            events.handle( "setup" );
-
-            // -- post-setup -----------------------------------------------
-            events.handle( "post-setup" );
-
-            loadProfiler.markSetupEnd();
-          };
-
-          // p5 1.x never waited for an async setup: the sketch drew while its
-          // model loaded or the camera prompt stood open. 2.x would show an
-          // empty canvas until then — for ever, if the prompt goes unanswered.
-          // A setup that only awaits what is already there still ends first.
-          await Promise.race( [
-            finishSetup().catch( ( error ) => {
-              Promise.reject( error );
-            } ),
-            new Promise( ( resolve ) => setTimeout( resolve ) )
-          ] );
-
-          restoreTouchActions = snapshotTouchActions();
-        };
-
-        p.draw = async() => {
-          // p5 2 runs one last frame on an instance removed while its async
-          // setup was pending; the runtime belongs to the next sketch by then.
-          if ( getHostP5() !== p ) {
-            return;
-          }
-
-          restoreTouchActions?.();
-          restoreTouchActions = null;
-
-          // A run that could not get a WebGL context has nothing to draw, and
-          // must not ask again: p.draw is async, so a throw here is a rejected
-          // promise the loop never notices — it would retry, and report, on
-          // every frame. `post-draw` still fires, because the engine's `ready`
-          // waits on the first one and the page has to become usable.
-          if ( sketch.failure ) {
-            events.handle( "post-draw" );
-
-            return;
-          }
-
-          const drawStartedAt = performance.now();
-
-          events.handle( "pre-draw" );
-
-          // Call the user's draw function. The first arg is the duration-scaled
-          // loop clock (time.drawSeconds), NOT raw elapsed seconds: a sketch
-          // that animates off it completes its whole loop within `duration`, so
-          // changing the duration rescales the live preview and the recording
-          // identically. At the default duration it equals the old real-seconds
-          // value, so existing sketches are unchanged there.
+        const finishSetup = async () => {
           try {
-            await sketch._drawFn?.(
-              time.drawSeconds(),
-              sketch.getCanvasCenter(),
-              sketch.favoriteColors.purple,
-              p
-            );
-          } catch( error ) {
-            if ( !sketch.fail(
+            await sketch._setupFn?.({
+              center: sketch.getCanvasCenter(),
+              canvas: sketch.canvas,
               p,
-              error
-            ) ) {
+            });
+          } catch (error) {
+            if (!sketch.fail(p, error)) {
               throw error;
             }
           }
 
-          events.handle( "post-draw" );
+          events.handle("setup");
 
-          // Diagnostic: per-frame main-thread work + frame gap over the first
-          // couple of seconds, logged once (see loadProfiler).
-          loadProfiler.recordFrame( performance.now() - drawStartedAt );
-        };
+          // -- post-setup -----------------------------------------------
+          events.handle("post-setup");
 
-        // Keyboard
-        p.keyTyped = ( event ) => {
-          events.handle(
-            "engine-on-key-typed",
-            event
-          );
-        };
-        p.keyPressed = ( event ) => {
-          events.handle(
-            "engine-key-pressed",
-            event
-          );
+          loadProfiler.markSetupEnd();
         };
 
-        // Mouse, and fingers: 2.x has no touch callbacks, a touch comes here too
-        p.mousePressed = ( event ) => {
-          events.handle(
-            "engine-mouse-pressed",
-            event
-          );
-        };
-        p.mouseClicked = ( event ) => {
-          events.handle(
-            "engine-mouse-clicked",
-            event
-          );
-        };
-        p.mouseDragged = ( event ) => {
-          events.handle(
-            "engine-mouse-dragged",
-            event
-          );
-        };
-        p.mouseReleased = ( event ) => {
-          events.handle(
-            "engine-mouse-released",
-            event
-          );
-        };
-        p.doubleClicked = ( event ) => {
-          events.handle(
-            "engine-window-double-click",
-            event
-          );
-        };
+        // p5 1.x never waited for an async setup: the sketch drew while its
+        // model loaded or the camera prompt stood open. 2.x would show an
+        // empty canvas until then — for ever, if the prompt goes unanswered.
+        // A setup that only awaits what is already there still ends first.
+        await Promise.race([
+          finishSetup().catch((error) => {
+            Promise.reject(error);
+          }),
+          new Promise((resolve) => setTimeout(resolve)),
+        ]);
 
-        // Window
-        p.windowResized = ( event ) => {
-          events.handle(
-            "engine-window-resized",
-            event
-          );
-        };
-      },
-      container
-    );
+        restoreTouchActions = snapshotTouchActions();
+      };
+
+      p.draw = async () => {
+        // p5 2 runs one last frame on an instance removed while its async
+        // setup was pending; the runtime belongs to the next sketch by then.
+        if (getHostP5() !== p) {
+          return;
+        }
+
+        restoreTouchActions?.();
+        restoreTouchActions = null;
+
+        // A run that could not get a WebGL context has nothing to draw, and
+        // must not ask again: p.draw is async, so a throw here is a rejected
+        // promise the loop never notices — it would retry, and report, on
+        // every frame. `post-draw` still fires, because the engine's `ready`
+        // waits on the first one and the page has to become usable.
+        if (sketch.failure) {
+          events.handle("post-draw");
+
+          return;
+        }
+
+        const drawStartedAt = performance.now();
+
+        events.handle("pre-draw");
+
+        // Call the user's draw function. The first arg is the duration-scaled
+        // loop clock (time.drawSeconds), NOT raw elapsed seconds: a sketch
+        // that animates off it completes its whole loop within `duration`, so
+        // changing the duration rescales the live preview and the recording
+        // identically. At the default duration it equals the old real-seconds
+        // value, so existing sketches are unchanged there.
+        try {
+          await sketch._drawFn?.(time.drawSeconds(), sketch.getCanvasCenter(), sketch.favoriteColors.purple, p);
+        } catch (error) {
+          if (!sketch.fail(p, error)) {
+            throw error;
+          }
+        }
+
+        events.handle("post-draw");
+
+        // Diagnostic: per-frame main-thread work + frame gap over the first
+        // couple of seconds, logged once (see loadProfiler).
+        loadProfiler.recordFrame(performance.now() - drawStartedAt);
+      };
+
+      // Keyboard
+      p.keyTyped = (event) => {
+        events.handle("engine-on-key-typed", event);
+      };
+      p.keyPressed = (event) => {
+        events.handle("engine-key-pressed", event);
+      };
+
+      // Mouse, and fingers: 2.x has no touch callbacks, a touch comes here too
+      p.mousePressed = (event) => {
+        events.handle("engine-mouse-pressed", event);
+      };
+      p.mouseClicked = (event) => {
+        events.handle("engine-mouse-clicked", event);
+      };
+      p.mouseDragged = (event) => {
+        events.handle("engine-mouse-dragged", event);
+      };
+      p.mouseReleased = (event) => {
+        events.handle("engine-mouse-released", event);
+      };
+      p.doubleClicked = (event) => {
+        events.handle("engine-window-double-click", event);
+      };
+
+      // Window
+      p.windowResized = (event) => {
+        events.handle("engine-window-resized", event);
+      };
+    }, container);
 
     // Global helpers
     window.toggleLoop = () => {
-      events.handle( "engine-toggle-loop" );
+      events.handle("engine-toggle-loop");
     };
 
-    window.saveCanvas = ( name ) => {
-      events.handle(
-        "engine-canvas-save",
-        name
-      );
+    window.saveCanvas = (name) => {
+      events.handle("engine-canvas-save", name);
     };
 
     window.toggleFPS = () => {
@@ -592,21 +475,16 @@ const sketch = {
    * to the engine, no more frames. Returns false for any other error, which
    * the caller rethrows — a sketch bug keeps surfacing the way it did.
    */
-  fail: (
-    p, error
-  ) => {
-    if ( !isWebGLUnavailable( error ) ) {
+  fail: (p, error) => {
+    if (!isWebGLUnavailable(error)) {
       return false;
     }
 
-    if ( !sketch.failure ) {
-      sketch.failure = toWebGLUnavailableError( error );
+    if (!sketch.failure) {
+      sketch.failure = toWebGLUnavailableError(error);
       p?.noLoop?.();
-      console.error(
-        `[sketch] ${ sketch.failure.message }`,
-        error
-      );
-      sketch.onFailure?.( sketch.failure );
+      console.error(`[sketch] ${sketch.failure.message}`, error);
+      sketch.onFailure?.(sketch.failure);
     }
 
     return true;
@@ -623,8 +501,8 @@ const sketch = {
     // (slides/common/drawSlideSequence.js installs it on first render).
     sketch.disposeSequences?.();
 
-    setP5( null );
-    setContainer( null );
+    setP5(null);
+    setContainer(null);
     sketch._setupFn = null;
     sketch._drawFn = null;
     sketch.canvas = undefined;
@@ -658,7 +536,7 @@ const sketch = {
 
     // Drop the interaction vision-readiness hook between sketches; interaction
     // sketches re-publish it from initInteraction().
-    if ( typeof window !== "undefined" ) {
+    if (typeof window !== "undefined") {
       delete window.isInteractionVisionReady;
     }
   },
@@ -681,10 +559,10 @@ const sketch = {
   getCanvasCenter: () => {
     const p = getP5();
 
-    if ( !p ) {
+    if (!p) {
       return {
         x: 0,
-        y: 0
+        y: 0,
       };
     }
 
@@ -694,21 +572,13 @@ const sketch = {
     // host's 2D centre, and every sketch that lays out from `center` would draw
     // a quarter-canvas off.
     const surface = getSurfaceOverride();
-    const isP3D = surface
-      ? Boolean( surface._renderer?.isP3D )
-      : Boolean( sketch.canvas?.isP3D );
+    const isP3D = surface ? Boolean(surface._renderer?.isP3D) : Boolean(sketch.canvas?.isP3D);
 
-    if ( isP3D ) {
-      return p.createVector(
-        0,
-        0
-      );
+    if (isP3D) {
+      return p.createVector(0, 0);
     }
 
-    return p.createVector(
-      p.width / 2,
-      p.height / 2
-    );
+    return p.createVector(p.width / 2, p.height / 2);
   },
 
   // ---- animation bridge -----------------------------------------------
@@ -716,41 +586,30 @@ const sketch = {
   registerBridge: () => {
     const subscribers = new Set();
 
-    events.register(
-      "post-draw",
-      () => {
-        if ( subscribers.size === 0 ) {
-          return;
-        }
-
-        // Read the single canonical loop phase (same source as
-        // animation.progression and the draw clock) so subscribers never see a
-        // position that disagrees with the running sketch.
-        subscribers.forEach( ( cb ) => cb( time.phase() ) );
+    events.register("post-draw", () => {
+      if (subscribers.size === 0) {
+        return;
       }
-    );
 
-    registerAnimationBridge( {
+      // Read the single canonical loop phase (same source as
+      // animation.progression and the draw clock) so subscribers never see a
+      // position that disagrees with the running sketch.
+      subscribers.forEach((cb) => cb(time.phase()));
+    });
+
+    registerAnimationBridge({
       getProgression: () => time.phase(),
 
-      setProgression: ( value ) => {
-        const clamped = Math.max(
-          0,
-          Math.min(
-            1,
-            value
-          )
-        );
-        const {
-          duration
-        } = resolveAnimation( sketch.sketchOptions?.animation );
+      setProgression: (value) => {
+        const clamped = Math.max(0, Math.min(1, value));
+        const { duration } = resolveAnimation(sketch.sketchOptions?.animation);
 
         time.elapsed = clamped * duration * 1000;
 
         try {
           const now = sketch.getElapsedTime();
 
-          if ( typeof now === "number" ) {
+          if (typeof now === "number") {
             time.lastUpdate = now;
           }
         } catch {
@@ -758,16 +617,16 @@ const sketch = {
         }
       },
 
-      pause: () => events.handle( "engine-pause" ),
-      resume: () => events.handle( "engine-resume" ),
-      redraw: () => events.handle( "engine-redraw" ),
+      pause: () => events.handle("engine-pause"),
+      resume: () => events.handle("engine-resume"),
+      redraw: () => events.handle("engine-redraw"),
 
-      subscribe: ( cb ) => {
-        subscribers.add( cb );
+      subscribe: (cb) => {
+        subscribers.add(cb);
 
-        return () => subscribers.delete( cb );
-      }
-    } );
+        return () => subscribers.delete(cb);
+      },
+    });
   },
 
   // ---- event handlers -------------------------------------------------
@@ -777,71 +636,51 @@ const sketch = {
       sketch.paused = sketch.paused ?? false;
       sketch.paused = !sketch.paused;
 
-      if ( sketch.paused ) {
-        pauseLoop( getP5() );
+      if (sketch.paused) {
+        pauseLoop(getP5());
       } else {
-        resumeLoop( getP5() );
+        resumeLoop(getP5());
       }
     },
     "engine-get-key-typed": () => getP5()?.key,
     "engine-toggle-fullscreen": () => {
       const p = getP5();
 
-      p?.fullscreen( !p?.fullscreen() );
+      p?.fullscreen(!p?.fullscreen());
     },
     "engine-fill-screen": () => {
       const p = getP5();
 
-      events.handle(
-        "engine-resize-canvas",
-        p?.windowWidth,
-        p?.windowHeight
-      );
+      events.handle("engine-resize-canvas", p?.windowWidth, p?.windowHeight);
     },
-    "engine-resize-canvas": (
-      canvasWidth, canvasHeight
-    ) => {
-      sketch.canvas?.resize(
-        canvasWidth,
-        canvasHeight
-      );
-      events.handle(
-        "engine-resized-canvas",
-        canvasWidth,
-        canvasHeight
-      );
+    "engine-resize-canvas": (canvasWidth, canvasHeight) => {
+      sketch.canvas?.resize(canvasWidth, canvasHeight);
+      events.handle("engine-resized-canvas", canvasWidth, canvasHeight);
     },
     "engine-fullscreen-toggle": () => {
       const p = getP5();
 
-      p?.fullscreen( !p?.fullscreen() );
+      p?.fullscreen(!p?.fullscreen());
     },
-    "engine-pause": () => pauseLoop( getP5() ),
-    "engine-resume": () => resumeLoop( getP5() ),
+    "engine-pause": () => pauseLoop(getP5()),
+    "engine-resume": () => resumeLoop(getP5()),
     "engine-redraw": () => getP5()?.redraw(),
-    "engine-canvas-save": (
-      name, type
-    ) => {
+    "engine-canvas-save": (name, type) => {
       const p = getP5();
 
       // p5 v2: saveCanvas wants the DOM canvas (createCanvas now returns a
       // renderer, which saveCanvas no longer recognises).
-      p?.saveCanvas(
-        sketch.getCanvasElement(),
-        name,
-        type
-      );
+      p?.saveCanvas(sketch.getCanvasElement(), name, type);
     },
-    "engine-smooth-pixel-change": ( checked ) =>
-      checked ? getP5()?.smooth() : getP5()?.noSmooth(),
-    "engine-framerate-change": ( value ) => {
-      const framerate = coerceFramerate( value );
+    "engine-smooth-pixel-change": (checked) => (checked ? getP5()?.smooth() : getP5()?.noSmooth()),
+    "engine-framerate-change": (value) => {
+      const framerate = coerceFramerate(value);
 
-      if ( framerate !== null ) {
-        getP5()?.frameRate( framerate );
+      if (framerate !== null) {
+        getP5()?.frameRate(framerate);
       }
-    }
-  }
+    },
+  },
 };
 
 export default sketch;

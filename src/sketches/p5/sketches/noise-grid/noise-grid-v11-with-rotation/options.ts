@@ -1,39 +1,33 @@
-import {
-  shaderPaletteFields, shaderPaletteFormValues
-} from "@/p5/utils/palettes.js";
+import { shaderPaletteFields, shaderPaletteFormValues } from "@/p5/utils/palettes.js";
 
 export const formValues = {
   grid: {
     rows: 74,
-    columns: 72
+    columns: 72,
   },
   noise: {
     seed: 42,
     detail: 4,
-    falloff: 0.3
+    falloff: 0.3,
   },
   angle: {
-    cycles: 4
+    cycles: 4,
   },
   rotation: {
     angleMax: Math.PI / 2,
-    speed: 1
+    speed: 1,
   },
   stroke: {
-    weight: 10
+    weight: 10,
   },
   colors: {
     ...shaderPaletteFormValues,
     hueRange: Math.PI / 2,
     hueOffset: 0,
     opacityFactor: 1.5,
-    precisionDigits: 3
+    precisionDigits: 3,
   },
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -46,16 +40,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
+        step: 1,
       },
       columns: {
         label: "Columns",
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   noise: {
     component: "nested-object",
@@ -66,23 +60,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 9999,
-        step: 1
+        step: 1,
       },
       detail: {
         label: "Detail (octaves)",
         component: "slider",
         min: 1,
         max: 32,
-        step: 1
+        step: 1,
       },
       falloff: {
         label: "Falloff",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   angle: {
     component: "nested-object",
@@ -93,9 +87,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 12,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   rotation: {
     component: "nested-object",
@@ -106,16 +100,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       speed: {
         label: "Speed",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   stroke: {
     component: "nested-object",
@@ -126,48 +120,48 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 60,
-        step: 0.5
-      }
-    }
+        step: 0.5,
+      },
+    },
   },
   colors: {
     component: "nested-object",
     label: "Colors",
     fields: {
-      ...shaderPaletteFields( "rainbow" ),
+      ...shaderPaletteFields("rainbow"),
       hueRange: {
         label: "Hue range",
         component: "slider",
         min: 0,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       hueOffset: {
         label: "Hue offset",
         component: "slider",
         min: -Math.PI,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       opacityFactor: {
         label: "Opacity factor",
         component: "slider",
         min: 0.1,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       precisionDigits: {
         label: "Color cache precision",
         component: "slider",
         min: 1,
         max: 6,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

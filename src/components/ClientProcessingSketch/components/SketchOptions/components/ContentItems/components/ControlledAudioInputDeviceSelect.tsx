@@ -1,17 +1,13 @@
 "use client";
 
-import React, {
-  useEffect, useState
-} from "react";
-import ControlledDeviceSelect, {
-  type DeviceOption
-} from "./ControlledDeviceSelect";
+import React, { useEffect, useState } from "react";
+import ControlledDeviceSelect, { type DeviceOption } from "./ControlledDeviceSelect";
 
 type Props = {
   name: string;
   label?: string;
   isModified?: boolean;
-  onReset?: ( event: React.MouseEvent ) => void;
+  onReset?: (event: React.MouseEvent) => void;
 };
 
 /**
@@ -21,67 +17,48 @@ type Props = {
  * also fires after the interaction layer first opens the mic — and falls back
  * to "Microphone N" labels.
  */
-export default function ControlledAudioInputDeviceSelect( props: Props ) {
-  const [
-    devices,
-    setDevices
-  ] = useState<DeviceOption[]>( [] );
+export default function ControlledAudioInputDeviceSelect(props: Props) {
+  const [devices, setDevices] = useState<DeviceOption[]>([]);
 
-  useEffect(
-    () => {
-      const media = navigator.mediaDevices;
+  useEffect(() => {
+    const media = navigator.mediaDevices;
 
-      if ( !media?.enumerateDevices ) {
-        return;
-      }
+    if (!media?.enumerateDevices) {
+      return;
+    }
 
-      let cancelled = false;
+    let cancelled = false;
 
-      async function refresh() {
-        try {
-          const all = await media.enumerateDevices();
+    async function refresh() {
+      try {
+        const all = await media.enumerateDevices();
 
-          if ( cancelled ) {
-            return;
-          }
-
-          setDevices( all
-            .filter( ( device ) => device.kind === "audioinput" )
-            .map( (
-              device, index
-            ) => ( {
-              value: device.deviceId,
-              label: device.label || `Microphone ${ index + 1 }`
-            } ) ) );
-        } catch {
-          // Enumeration unavailable (permissions, insecure context…): keep
-          // whatever list we had — the "Default" option always works.
+        if (cancelled) {
+          return;
         }
-      }
 
-      refresh();
-      media.addEventListener?.(
-        "devicechange",
-        refresh
-      );
-
-      return () => {
-        cancelled = true;
-        media.removeEventListener?.(
-          "devicechange",
-          refresh
+        setDevices(
+          all
+            .filter((device) => device.kind === "audioinput")
+            .map((device, index) => ({
+              value: device.deviceId,
+              label: device.label || `Microphone ${index + 1}`,
+            })),
         );
-      };
-    },
-    []
-  );
+      } catch {
+        // Enumeration unavailable (permissions, insecure context…): keep
+        // whatever list we had — the "Default" option always works.
+      }
+    }
 
-  return (
-    <ControlledDeviceSelect
-      { ...props }
-      devices={ devices }
-      defaultLabel="Default"
-      ariaLabel="Microphone"
-    />
-  );
+    refresh();
+    media.addEventListener?.("devicechange", refresh);
+
+    return () => {
+      cancelled = true;
+      media.removeEventListener?.("devicechange", refresh);
+    };
+  }, []);
+
+  return <ControlledDeviceSelect {...props} devices={devices} defaultLabel="Default" ariaLabel="Microphone" />;
 }

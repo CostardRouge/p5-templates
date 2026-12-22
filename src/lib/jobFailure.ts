@@ -25,61 +25,30 @@ const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
 const URL_CREDENTIALS = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi;
 const AMZ_SECRETS = /\b(X-Amz-(?:Signature|Credential|Security-Token))=[^&\s"']+/gi;
 
-function escapeRegExp( value: string ): string {
-  return value.replace(
-    /[.*+?^${}()|[\]\\]/g,
-    "\\$&"
-  );
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function jobFailureReason(
-  error: unknown,
-  tmpDir: string = os.tmpdir()
-): string {
-  const raw = error instanceof Error
-    ? error.message
-    : typeof error === "string"
-      ? error
-      : error === undefined || error === null
-        ? ""
-        : String( error );
-  let text = raw
-    .replace(
-      ANSI,
-      ""
-    )
-    .replace(
-      URL_CREDENTIALS,
-      "$1***@"
-    )
-    .replace(
-      AMZ_SECRETS,
-      "$1=***"
-    );
+export function jobFailureReason(error: unknown, tmpDir: string = os.tmpdir()): string {
+  const raw =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : error === undefined || error === null
+          ? ""
+          : String(error);
+  let text = raw.replace(ANSI, "").replace(URL_CREDENTIALS, "$1***@").replace(AMZ_SECRETS, "$1=***");
 
-  if ( tmpDir ) {
-    text = text.replace(
-      new RegExp(
-        escapeRegExp( tmpDir.replace(
-          /\/+$/,
-          ""
-        ) ),
-        "g"
-      ),
-      "<tmp>"
-    );
+  if (tmpDir) {
+    text = text.replace(new RegExp(escapeRegExp(tmpDir.replace(/\/+$/, "")), "g"), "<tmp>");
   }
 
   text = text.trim();
 
-  if ( !text ) {
+  if (!text) {
     return "Unknown error";
   }
 
-  return text.length > JOB_ERROR_MAX_CHARS
-    ? `${ text.slice(
-      0,
-      JOB_ERROR_MAX_CHARS - 1
-    ) }…`
-    : text;
+  return text.length > JOB_ERROR_MAX_CHARS ? `${text.slice(0, JOB_ERROR_MAX_CHARS - 1)}…` : text;
 }

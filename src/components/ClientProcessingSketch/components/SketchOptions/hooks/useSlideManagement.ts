@@ -1,29 +1,13 @@
-import {
-  useCallback, useEffect, useRef, useState
-} from "react";
-import {
-  UseFieldArrayReturn,
-  UseFormGetValues,
-  UseFormSetValue
-} from "react-hook-form";
-import {
-  SketchOptionInput
-} from "@/types/sketch.types";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { UseFieldArrayReturn, UseFormGetValues, UseFormSetValue } from "react-hook-form";
+import { SketchOptionInput } from "@/types/sketch.types";
 import deepClone from "@/utils/deepClone";
 import makeSlideId from "@/utils/makeSlideId";
-import {
-  effectiveSlideInteractive
-} from "@/utils/migrateInteractiveOptions";
-import {
-  indexToLetters, makeCopyName, nextSlideLetter
-} from "@/utils/slideNaming";
-import {
-  isSlideFramePending, showSlide
-} from "@/lib/slideFrame";
+import { effectiveSlideInteractive } from "@/utils/migrateInteractiveOptions";
+import { indexToLetters, makeCopyName, nextSlideLetter } from "@/utils/slideNaming";
+import { isSlideFramePending, showSlide } from "@/lib/slideFrame";
 import makeDefaultSlide from "../utils/makeDefaultSlide";
-import type {
-  CaptureThumbnailOptions
-} from "./useThumbnails";
+import type { CaptureThumbnailOptions } from "./useThumbnails";
 
 // How long the pre-switch outgoing-slide capture may delay the actual slide
 // switch. The wait normally settles in ~2 frames; this only bites when the
@@ -31,28 +15,24 @@ import type {
 const OUTGOING_CAPTURE_TIMEOUT_MS = 350;
 
 type UseSlideManagementProps = {
-  slideFields: UseFieldArrayReturn<SketchOptionInput, "slides", "id">[ "fields" ];
-  appendSlide: UseFieldArrayReturn<SketchOptionInput, "slides", "id">[ "append" ];
-  insertSlide: UseFieldArrayReturn<SketchOptionInput, "slides", "id">[ "insert" ];
-  moveSlide: UseFieldArrayReturn<SketchOptionInput, "slides", "id">[ "move" ];
-  removeSlide: UseFieldArrayReturn<SketchOptionInput, "slides", "id">[ "remove" ];
+  slideFields: UseFieldArrayReturn<SketchOptionInput, "slides", "id">["fields"];
+  appendSlide: UseFieldArrayReturn<SketchOptionInput, "slides", "id">["append"];
+  insertSlide: UseFieldArrayReturn<SketchOptionInput, "slides", "id">["insert"];
+  moveSlide: UseFieldArrayReturn<SketchOptionInput, "slides", "id">["move"];
+  removeSlide: UseFieldArrayReturn<SketchOptionInput, "slides", "id">["remove"];
   getValues: UseFormGetValues<SketchOptionInput>;
   setValue: UseFormSetValue<SketchOptionInput>;
   sketchFormValues: any;
-  onActiveSlideChange?: ( index: number | undefined ) => void;
-  captureThumbnail?: (
-    slideId: string,
-    slideIndex?: number,
-    options?: CaptureThumbnailOptions
-  ) => Promise<void>;
-  copyThumbnail?: ( fromSlideId: string, toSlideId: string ) => void;
+  onActiveSlideChange?: (index: number | undefined) => void;
+  captureThumbnail?: (slideId: string, slideIndex?: number, options?: CaptureThumbnailOptions) => Promise<void>;
+  copyThumbnail?: (fromSlideId: string, toSlideId: string) => void;
   enableThumbnails: boolean;
   /** The loop is stopped: a slide switched to is not drawn by itself. */
   paused?: boolean;
   pendingThumbnailCaptureRef: React.MutableRefObject<number | null>;
 };
 
-export function useSlideManagement( {
+export function useSlideManagement({
   slideFields,
   appendSlide,
   insertSlide,
@@ -66,37 +46,25 @@ export function useSlideManagement( {
   copyThumbnail,
   enableThumbnails,
   paused = false,
-  pendingThumbnailCaptureRef
-}: UseSlideManagementProps ) {
-  const [
-    activeSlideIndex,
-    setActiveSlideIndex
-  ] = useState<number | undefined>( undefined );
-  const [
-    isAdding,
-    setIsAdding
-  ] = useState( false );
-  const pendingSelectIndexRef = useRef<number | null>( null );
-  const pendingThumbnailCopyFromIndexRef = useRef<number | null>( null );
+  pendingThumbnailCaptureRef,
+}: UseSlideManagementProps) {
+  const [activeSlideIndex, setActiveSlideIndex] = useState<number | undefined>(undefined);
+  const [isAdding, setIsAdding] = useState(false);
+  const pendingSelectIndexRef = useRef<number | null>(null);
+  const pendingThumbnailCopyFromIndexRef = useRef<number | null>(null);
   // Target of a slide switch deferred behind the outgoing-thumbnail capture.
   // While one is in flight, re-clicks must compare against it rather than the
   // not-yet-updated activeSlideIndex, or a quick A→B→A would swallow the
   // return click. `null` = no deferred switch pending.
-  const pendingSwitchTargetRef = useRef<{ index: number | undefined } | null>( null );
-  const onActiveSlideChangeRef = useRef( onActiveSlideChange );
+  const pendingSwitchTargetRef = useRef<{ index: number | undefined } | null>(null);
+  const onActiveSlideChangeRef = useRef(onActiveSlideChange);
   // Read when a switch lands, up to 350 ms after the click that asked for it.
-  const pausedRef = useRef( paused );
+  const pausedRef = useRef(paused);
 
-  useEffect(
-    () => {
-      onActiveSlideChangeRef.current = onActiveSlideChange;
-      pausedRef.current = paused;
-    },
-    [
-      onActiveSlideChange,
-      paused
-    ]
-  );
+  useEffect(() => {
+    onActiveSlideChangeRef.current = onActiveSlideChange;
+    pausedRef.current = paused;
+  }, [onActiveSlideChange, paused]);
 
   // Compute the effective active index based on current slides
   const effectiveActiveIndex =
@@ -106,58 +74,43 @@ export function useSlideManagement( {
         : 0
       : undefined;
 
-  const notifyActiveSlideChange = useCallback(
-    ( index: number | undefined ) => {
-      onActiveSlideChangeRef.current?.( index );
-    },
-    []
-  );
+  const notifyActiveSlideChange = useCallback((index: number | undefined) => {
+    onActiveSlideChangeRef.current?.(index);
+  }, []);
 
   // Update active index when slides change
-  useEffect(
-    () => {
-      const nextIndex =
-        slideFields.length === 0
-          ? undefined
-          : activeSlideIndex !== undefined && activeSlideIndex < slideFields.length
-            ? activeSlideIndex
-            : 0;
+  useEffect(() => {
+    const nextIndex =
+      slideFields.length === 0
+        ? undefined
+        : activeSlideIndex !== undefined && activeSlideIndex < slideFields.length
+          ? activeSlideIndex
+          : 0;
 
-      if ( nextIndex === activeSlideIndex ) {
-        return;
-      }
+    if (nextIndex === activeSlideIndex) {
+      return;
+    }
 
-      setActiveSlideIndex( nextIndex );
-      notifyActiveSlideChange( nextIndex );
+    setActiveSlideIndex(nextIndex);
+    notifyActiveSlideChange(nextIndex);
 
-      showSlide(
-        nextIndex ?? 0,
-        pausedRef.current
-      );
-    },
-    [
-      slideFields.length,
-      activeSlideIndex,
-      notifyActiveSlideChange
-    ]
-  );
+    showSlide(nextIndex ?? 0, pausedRef.current);
+  }, [slideFields.length, activeSlideIndex, notifyActiveSlideChange]);
 
   const handleSlideSelect = useCallback(
-    ( index: number | undefined ) => {
-      if ( index !== undefined && ( index < 0 || index >= slideFields.length ) ) {
+    (index: number | undefined) => {
+      if (index !== undefined && (index < 0 || index >= slideFields.length)) {
         return; // Invalid index
       }
 
-      const targetIndex = pendingSwitchTargetRef.current
-        ? pendingSwitchTargetRef.current.index
-        : activeSlideIndex;
+      const targetIndex = pendingSwitchTargetRef.current ? pendingSwitchTargetRef.current.index : activeSlideIndex;
 
-      if ( index === targetIndex ) {
+      if (index === targetIndex) {
         return;
       }
 
       const switchTarget = {
-        index
+        index,
       };
 
       pendingSwitchTargetRef.current = switchTarget;
@@ -165,17 +118,14 @@ export function useSlideManagement( {
       const performSwitch = () => {
         // A later click may have superseded this switch's bookkeeping; only
         // the latest target clears the ref.
-        if ( pendingSwitchTargetRef.current === switchTarget ) {
+        if (pendingSwitchTargetRef.current === switchTarget) {
           pendingSwitchTargetRef.current = null;
         }
 
-        setActiveSlideIndex( index );
-        notifyActiveSlideChange( index );
+        setActiveSlideIndex(index);
+        notifyActiveSlideChange(index);
 
-        showSlide(
-          index ?? 0,
-          pausedRef.current
-        );
+        showSlide(index ?? 0, pausedRef.current);
 
         // Capture the incoming slide's thumbnail after it finishes rendering.
         // Skip if a pending add/duplicate capture is already scheduled — that
@@ -188,13 +138,10 @@ export function useSlideManagement( {
           index !== undefined &&
           pendingThumbnailCaptureRef.current === null
         ) {
-          const incomingSlideId = slideFields[ index ]?.id;
+          const incomingSlideId = slideFields[index]?.id;
 
-          if ( incomingSlideId ) {
-            void captureThumbnail(
-              incomingSlideId,
-              index
-            );
+          if (incomingSlideId) {
+            void captureThumbnail(incomingSlideId, index);
           }
         }
       };
@@ -208,27 +155,12 @@ export function useSlideManagement( {
       // frames), and since the switch has not happened yet, whatever frame it
       // reads still belongs to the outgoing slide; the bounded wait keeps a
       // wedged canvas from delaying the switch perceptibly.
-      const previousSlideId =
-        activeSlideIndex !== undefined
-          ? slideFields[ activeSlideIndex ]?.id
-          : undefined;
+      const previousSlideId = activeSlideIndex !== undefined ? slideFields[activeSlideIndex]?.id : undefined;
 
-      if (
-        enableThumbnails &&
-        captureThumbnail &&
-        previousSlideId &&
-        index !== undefined
-      ) {
-        void captureThumbnail(
-          previousSlideId,
-          activeSlideIndex,
-          {
-            waitTimeoutMs: OUTGOING_CAPTURE_TIMEOUT_MS
-          }
-        ).then(
-          performSwitch,
-          performSwitch
-        );
+      if (enableThumbnails && captureThumbnail && previousSlideId && index !== undefined) {
+        void captureThumbnail(previousSlideId, activeSlideIndex, {
+          waitTimeoutMs: OUTGOING_CAPTURE_TIMEOUT_MS,
+        }).then(performSwitch, performSwitch);
       } else {
         performSwitch();
       }
@@ -239,148 +171,121 @@ export function useSlideManagement( {
       captureThumbnail,
       activeSlideIndex,
       pendingThumbnailCaptureRef,
-      notifyActiveSlideChange
-    ]
+      notifyActiveSlideChange,
+    ],
   );
 
   // After append/insert, wait for react-hook-form to expose the new field id
-  useEffect(
-    () => {
-      const pendingIndex = pendingSelectIndexRef.current;
+  useEffect(() => {
+    const pendingIndex = pendingSelectIndexRef.current;
 
-      if ( pendingIndex === null ) {
-        return;
+    if (pendingIndex === null) {
+      return;
+    }
+
+    if (pendingIndex < 0 || pendingIndex >= slideFields.length) {
+      return;
+    }
+
+    pendingSelectIndexRef.current = null;
+
+    // Instantly copy the source thumbnail to the duplicate before switching
+    const copyFromIndex = pendingThumbnailCopyFromIndexRef.current;
+
+    if (copyFromIndex !== null && copyThumbnail) {
+      const fromId = slideFields[copyFromIndex]?.id;
+      const toId = slideFields[pendingIndex]?.id;
+
+      if (fromId && toId) {
+        copyThumbnail(fromId, toId);
       }
 
-      if ( pendingIndex < 0 || pendingIndex >= slideFields.length ) {
-        return;
-      }
+      pendingThumbnailCopyFromIndexRef.current = null;
+    }
 
-      pendingSelectIndexRef.current = null;
+    handleSlideSelect(pendingIndex);
+    setIsAdding(false);
+  }, [copyThumbnail, slideFields, slideFields.length, handleSlideSelect]);
 
-      // Instantly copy the source thumbnail to the duplicate before switching
-      const copyFromIndex = pendingThumbnailCopyFromIndexRef.current;
+  const handleAddSlide = useCallback(() => {
+    if (isAdding) {
+      return;
+    }
 
-      if ( copyFromIndex !== null && copyThumbnail ) {
-        const fromId = slideFields[ copyFromIndex ]?.id;
-        const toId = slideFields[ pendingIndex ]?.id;
+    setIsAdding(true);
 
-        if ( fromId && toId ) {
-          copyThumbnail(
-            fromId,
-            toId
-          );
-        }
+    const nextIndex = slideFields.length;
+    const currentGlobalSketch = getValues("sketch");
+    const currentGlobalSize = getValues("size") as { width: number; height: number } | undefined;
+    const currentGlobalAnimation = getValues("animation") as { framerate: number; duration: number } | undefined;
 
-        pendingThumbnailCopyFromIndexRef.current = null;
-      }
+    // A new slide inherits what is on screen right now: the active slide's
+    // settings when one is selected, the global block otherwise. It used to
+    // seed every slide after the first from `sketchFormValues` — the
+    // sketch's factory defaults — so adding a second slide silently threw
+    // away everything the user had just tuned.
+    const activeSketch =
+      effectiveActiveIndex !== undefined ? getValues(`slides.${effectiveActiveIndex}.sketch`) : undefined;
+    const inheritedSketch = activeSketch ?? currentGlobalSketch ?? sketchFormValues;
+    // The modulation on screen comes along for the same reason. A slide
+    // created without it kept PLAYING the root's bindings (the engine reads
+    // a slide's `interactive` key by key over the root's) while the editor,
+    // which only reads the slide's own namespace, showed every pastille dark
+    // — and the first binding added there replaced the root's list
+    // wholesale, silently stopping the rest.
+    const inheritedInteractive = effectiveSlideInteractive(
+      getValues("interactive"),
+      effectiveActiveIndex !== undefined ? getValues(`slides.${effectiveActiveIndex}.interactive`) : undefined,
+    );
 
-      handleSlideSelect( pendingIndex );
-      setIsAdding( false );
-    },
-    [
-      copyThumbnail,
-      slideFields,
-      slideFields.length,
-      handleSlideSelect
-    ]
-  );
+    // The next free letter, skipping numbered copies so they never inflate
+    // the count (A, A-1, B, B-1, B-2 → "C", not "F").
+    const existingNames = (getValues("slides") ?? [])
+      .map((slide) => slide?.name)
+      .filter((name): name is string => typeof name === "string" && name.length > 0);
+    // deepClone everything handed to the new slide: SlideSchema's
+    // `sketch: z.any()` passes references through, so without the clone the
+    // first slide's sketch aliases the root object and edits bleed across.
+    const newSlide = makeDefaultSlide({
+      name: nextSlideLetter(existingNames),
+      sketch: inheritedSketch ? deepClone(inheritedSketch) : inheritedSketch,
+      size: currentGlobalSize ? deepClone(currentGlobalSize) : currentGlobalSize,
+      animation: currentGlobalAnimation ? deepClone(currentGlobalAnimation) : currentGlobalAnimation,
+      interactive: inheritedInteractive,
+    });
 
-  const handleAddSlide = useCallback(
-    () => {
-      if ( isAdding ) {
-        return;
-      }
+    appendSlide(newSlide);
+    pendingSelectIndexRef.current = nextIndex;
 
-      setIsAdding( true );
-
-      const nextIndex = slideFields.length;
-      const currentGlobalSketch = getValues( "sketch" );
-      const currentGlobalSize = getValues( "size" ) as
-        | { width: number;
-          height: number }
-        | undefined;
-      const currentGlobalAnimation = getValues( "animation" ) as
-        | { framerate: number;
-          duration: number }
-        | undefined;
-
-      // A new slide inherits what is on screen right now: the active slide's
-      // settings when one is selected, the global block otherwise. It used to
-      // seed every slide after the first from `sketchFormValues` — the
-      // sketch's factory defaults — so adding a second slide silently threw
-      // away everything the user had just tuned.
-      const activeSketch =
-        effectiveActiveIndex !== undefined
-          ? getValues( `slides.${ effectiveActiveIndex }.sketch` )
-          : undefined;
-      const inheritedSketch =
-        activeSketch ?? currentGlobalSketch ?? sketchFormValues;
-      // The modulation on screen comes along for the same reason. A slide
-      // created without it kept PLAYING the root's bindings (the engine reads
-      // a slide's `interactive` key by key over the root's) while the editor,
-      // which only reads the slide's own namespace, showed every pastille dark
-      // — and the first binding added there replaced the root's list
-      // wholesale, silently stopping the rest.
-      const inheritedInteractive = effectiveSlideInteractive(
-        getValues( "interactive" ),
-        effectiveActiveIndex !== undefined
-          ? getValues( `slides.${ effectiveActiveIndex }.interactive` )
-          : undefined
-      );
-
-      // The next free letter, skipping numbered copies so they never inflate
-      // the count (A, A-1, B, B-1, B-2 → "C", not "F").
-      const existingNames = ( getValues( "slides" ) ?? [] )
-        .map( ( slide ) => slide?.name )
-        .filter( ( name ): name is string => typeof name === "string" && name.length > 0 );
-      // deepClone everything handed to the new slide: SlideSchema's
-      // `sketch: z.any()` passes references through, so without the clone the
-      // first slide's sketch aliases the root object and edits bleed across.
-      const newSlide = makeDefaultSlide( {
-        name: nextSlideLetter( existingNames ),
-        sketch: inheritedSketch ? deepClone( inheritedSketch ) : inheritedSketch,
-        size: currentGlobalSize ? deepClone( currentGlobalSize ) : currentGlobalSize,
-        animation: currentGlobalAnimation
-          ? deepClone( currentGlobalAnimation )
-          : currentGlobalAnimation,
-        interactive: inheritedInteractive
-      } );
-
-      appendSlide( newSlide );
-      pendingSelectIndexRef.current = nextIndex;
-
-      if ( enableThumbnails ) {
-        pendingThumbnailCaptureRef.current = nextIndex;
-      }
-    },
-    [
-      isAdding,
-      slideFields.length,
-      effectiveActiveIndex,
-      getValues,
-      appendSlide,
-      sketchFormValues,
-      enableThumbnails,
-      pendingThumbnailCaptureRef,
-      pendingSelectIndexRef
-    ]
-  );
+    if (enableThumbnails) {
+      pendingThumbnailCaptureRef.current = nextIndex;
+    }
+  }, [
+    isAdding,
+    slideFields.length,
+    effectiveActiveIndex,
+    getValues,
+    appendSlide,
+    sketchFormValues,
+    enableThumbnails,
+    pendingThumbnailCaptureRef,
+    pendingSelectIndexRef,
+  ]);
 
   const handleDuplicateSlide = useCallback(
-    ( indexToDuplicate: number ) => {
-      if ( indexToDuplicate < 0 || indexToDuplicate >= slideFields.length ) {
+    (indexToDuplicate: number) => {
+      if (indexToDuplicate < 0 || indexToDuplicate >= slideFields.length) {
         return;
       }
 
-      const allSlides = getValues( "slides" ) ?? [];
-      const original = allSlides[ indexToDuplicate ];
+      const allSlides = getValues("slides") ?? [];
+      const original = allSlides[indexToDuplicate];
 
-      if ( !original ) {
+      if (!original) {
         return;
       }
 
-      const duplicated = deepClone( original );
+      const duplicated = deepClone(original);
 
       // A fresh persisted id — cloning would otherwise make two slides share an
       // id, breaking montage `selected` references and per-slide thumbnails.
@@ -388,25 +293,19 @@ export function useSlideManagement( {
 
       // Number the copy off its source ("A" -> "A-1"), branching a copy-of-a-copy
       // onto a merged base ("A-12" -> "A12-1"), avoiding collisions with siblings.
-      const sourceName = original.name || indexToLetters( indexToDuplicate );
+      const sourceName = original.name || indexToLetters(indexToDuplicate);
       const existingNames = allSlides
-        .map( ( slide ) => slide?.name )
-        .filter( ( name ): name is string => typeof name === "string" && name.length > 0 );
+        .map((slide) => slide?.name)
+        .filter((name): name is string => typeof name === "string" && name.length > 0);
 
-      duplicated.name = makeCopyName(
-        sourceName,
-        existingNames
-      );
+      duplicated.name = makeCopyName(sourceName, existingNames);
 
       const insertIndex = indexToDuplicate + 1;
 
-      insertSlide(
-        insertIndex,
-        duplicated
-      );
+      insertSlide(insertIndex, duplicated);
       pendingSelectIndexRef.current = insertIndex;
 
-      if ( enableThumbnails ) {
+      if (enableThumbnails) {
         pendingThumbnailCopyFromIndexRef.current = indexToDuplicate;
         pendingThumbnailCaptureRef.current = insertIndex;
       }
@@ -418,13 +317,13 @@ export function useSlideManagement( {
       enableThumbnails,
       pendingThumbnailCaptureRef,
       pendingThumbnailCopyFromIndexRef,
-      pendingSelectIndexRef
-    ]
+      pendingSelectIndexRef,
+    ],
   );
 
   const handleDeleteSlide = useCallback(
-    ( indexToDelete: number ) => {
-      if ( indexToDelete < 0 || indexToDelete >= slideFields.length ) {
+    (indexToDelete: number) => {
+      if (indexToDelete < 0 || indexToDelete >= slideFields.length) {
         return;
       }
 
@@ -434,28 +333,19 @@ export function useSlideManagement( {
       // 0 ↔ 1 slide round-trip is lossless. It used to carry only sketch /
       // size / animation over — the slide's content, assets and interactive
       // bindings vanished silently with it.
-      if ( lengthBefore === 1 ) {
-        const lastSlide = getValues( `slides.${ indexToDelete }` );
+      if (lengthBefore === 1) {
+        const lastSlide = getValues(`slides.${indexToDelete}`);
 
-        if ( lastSlide?.sketch ) {
-          setValue(
-            "sketch",
-            deepClone( lastSlide.sketch )
-          );
+        if (lastSlide?.sketch) {
+          setValue("sketch", deepClone(lastSlide.sketch));
         }
 
-        if ( lastSlide?.size ) {
-          setValue(
-            "size",
-            deepClone( lastSlide.size )
-          );
+        if (lastSlide?.size) {
+          setValue("size", deepClone(lastSlide.size));
         }
 
-        if ( lastSlide?.animation ) {
-          setValue(
-            "animation",
-            deepClone( lastSlide.animation )
-          );
+        if (lastSlide?.animation) {
+          setValue("animation", deepClone(lastSlide.animation));
         }
 
         // Content: append after the root's own items. Both layers were drawn
@@ -465,85 +355,48 @@ export function useSlideManagement( {
         // which list references them — nothing needs rewriting.
         const slideContent = lastSlide?.content;
 
-        if ( Array.isArray( slideContent ) && slideContent.length > 0 ) {
-          const rootContent = getValues( "content" ) ?? [];
+        if (Array.isArray(slideContent) && slideContent.length > 0) {
+          const rootContent = getValues("content") ?? [];
 
-          setValue(
-            "content",
-            [
-              ...deepClone( rootContent ),
-              ...deepClone( slideContent )
-            ]
-          );
+          setValue("content", [...deepClone(rootContent), ...deepClone(slideContent)]);
         }
 
         // Assets: union the per-type inventories so the pickers keep listing
         // the slide's uploads.
         const slideAssets = lastSlide?.assets;
 
-        if ( slideAssets ) {
-          const rootAssets = getValues( "assets" ) ?? {};
-          const mergeList = (
-            a?: string[], b?: string[]
-          ) => [
-            ...new Set( [
-              ...( a ?? [] ),
-              ...( b ?? [] )
-            ] )
-          ];
+        if (slideAssets) {
+          const rootAssets = getValues("assets") ?? {};
+          const mergeList = (a?: string[], b?: string[]) => [...new Set([...(a ?? []), ...(b ?? [])])];
 
-          setValue(
-            "assets",
-            {
-              images: mergeList(
-                rootAssets.images,
-                slideAssets.images
-              ),
-              videos: mergeList(
-                rootAssets.videos,
-                slideAssets.videos
-              ),
-              audios: mergeList(
-                rootAssets.audios,
-                slideAssets.audios
-              )
-            }
-          );
+          setValue("assets", {
+            images: mergeList(rootAssets.images, slideAssets.images),
+            videos: mergeList(rootAssets.videos, slideAssets.videos),
+            audios: mergeList(rootAssets.audios, slideAssets.audios),
+          });
         }
 
         // Interactive bindings: the slide namespace overrode the root one
         // key-by-key at runtime (see effectiveSlideInteractive) — keep that
         // outcome, the slide's keys winning.
-        const slideInteractive = lastSlide?.interactive as
-          | Record<string, unknown>
-          | undefined;
+        const slideInteractive = lastSlide?.interactive as Record<string, unknown> | undefined;
 
-        if ( slideInteractive ) {
-          setValue(
-            "interactive",
-            effectiveSlideInteractive(
-              getValues( "interactive" ),
-              slideInteractive
-            )
-          );
+        if (slideInteractive) {
+          setValue("interactive", effectiveSlideInteractive(getValues("interactive"), slideInteractive));
         }
       }
 
-      removeSlide( indexToDelete );
+      removeSlide(indexToDelete);
 
       // Adjust active slide after deletion
       const newLength = lengthBefore - 1;
 
-      if ( newLength === 0 ) {
-        handleSlideSelect( undefined );
-      } else if ( indexToDelete <= effectiveActiveIndex! ) {
-        const newIndex = Math.max(
-          0,
-          effectiveActiveIndex! -
-            ( indexToDelete === effectiveActiveIndex! ? 0 : 1 )
-        );
+      if (newLength === 0) {
+        handleSlideSelect(undefined);
+      } else if (indexToDelete <= effectiveActiveIndex!) {
+        const newIndex = Math.max(0, effectiveActiveIndex! - (indexToDelete === effectiveActiveIndex! ? 0 : 1));
 
-        handleSlideSelect( newIndex );
+        handleSlideSelect(newIndex);
       }
     },
     [
@@ -552,15 +405,13 @@ export function useSlideManagement( {
       getValues,
       setValue,
       removeSlide,
-      handleSlideSelect
+      handleSlideSelect,
       // deepClone( slides )
-    ]
+    ],
   );
 
   const handleReorderSlides = useCallback(
-    (
-      oldIndex: number, newIndex: number
-    ) => {
+    (oldIndex: number, newIndex: number) => {
       if (
         oldIndex === newIndex ||
         oldIndex < 0 ||
@@ -570,35 +421,20 @@ export function useSlideManagement( {
       ) {
         return;
       }
-      moveSlide(
-        oldIndex,
-        newIndex
-      );
-      handleSlideSelect( newIndex );
+      moveSlide(oldIndex, newIndex);
+      handleSlideSelect(newIndex);
     },
-    [
-      slideFields.length,
-      moveSlide,
-      handleSlideSelect
-    ]
+    [slideFields.length, moveSlide, handleSlideSelect],
   );
 
   const handleRenameSlide = useCallback(
-    (
-      index: number, newName: string
-    ) => {
-      if ( index < 0 || index >= slideFields.length ) {
+    (index: number, newName: string) => {
+      if (index < 0 || index >= slideFields.length) {
         return;
       }
-      setValue(
-        `slides.${ index }.name`,
-        newName
-      );
+      setValue(`slides.${index}.name`, newName);
     },
-    [
-      slideFields.length,
-      setValue
-    ]
+    [slideFields.length, setValue],
   );
 
   return {
@@ -609,6 +445,6 @@ export function useSlideManagement( {
     handleDuplicateSlide,
     handleDeleteSlide,
     handleReorderSlides,
-    handleRenameSlide
+    handleRenameSlide,
   };
 }

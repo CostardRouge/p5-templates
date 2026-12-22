@@ -1,65 +1,47 @@
-import {
-  textForm,
-  textStyleForm,
-  gridForm,
-  tracedForm,
-  colorsForm,
-  loopForm,
-  baseDefaults
-} from "../_form";
+import { textForm, textStyleForm, gridForm, tracedForm, colorsForm, loopForm, baseDefaults } from "../_form";
 
 export const formValues = {
   ...baseDefaults,
   text: {
     mode: "multiple",
-    value: [
-      "up",
-      "down"
-    ]
+    value: ["up", "down"],
   },
   textStyle: {
     ...baseDefaults.textStyle,
     size: 0.28,
-    sampleFactor: 0.12
+    sampleFactor: 0.12,
   },
   layout: {
-    marginDivisor: 1.3
+    marginDivisor: 1.3,
   },
   grid: {
     show: true,
     columns: 1,
     rows: 10,
-    weight: 0.5
+    weight: 0.5,
   },
   qualityLine: {
     show: true,
-    weight: 2
+    weight: 2,
   },
   traced: {
     steps: 111,
-    weight: 3
+    weight: 3,
   },
   wave: {
-    zValues: [
-      -50,
-      20,
-      -100,
-      50,
-      20,
-      100
-    ]
+    zValues: [-50, 20, -100, 50, 20, 100],
   },
   colors: {
     palette: "rainbow",
     hueIndexMultiplier: 16,
     hueOffset: 0,
     opacityMin: 1.5,
-    opacityMax: 4
+    opacityMax: 4,
   },
   loop: {
     timeScale: 2,
-    timeOffset: 0
-  }
+    timeOffset: 0,
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -74,9 +56,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.5,
         max: 6,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   qualityLine: {
     component: "nested-object",
@@ -84,16 +66,16 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show?",
-        component: "checkbox"
+        component: "checkbox",
       },
       weight: {
         label: "Stroke weight",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   grid: gridForm,
   traced: tracedForm,
@@ -105,16 +87,16 @@ export const formConfiguration: Record<string, any> = {
         label: "Z values (rotated through)",
         component: "item-list",
         itemConfig: {
-          label: "Z values"
-        }
-      }
-    }
+          label: "Z values",
+        },
+      },
+    },
   },
   colors: colorsForm,
   loop: loopForm,
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

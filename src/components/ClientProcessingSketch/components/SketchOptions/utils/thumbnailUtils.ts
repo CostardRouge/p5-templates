@@ -1,6 +1,4 @@
-import type {
-  SketchEngine
-} from "@/engines/types";
+import type { SketchEngine } from "@/engines/types";
 
 /**
  * Resolve the live sketch canvas rendered in the main preview, independent of
@@ -16,8 +14,8 @@ import type {
  */
 export function getActiveSketchCanvas(): HTMLCanvasElement | null {
   return (
-    document.querySelector<HTMLCanvasElement>( ".sketch-canvas-container canvas" ) ??
-    document.querySelector<HTMLCanvasElement>( "canvas.p5Canvas" )
+    document.querySelector<HTMLCanvasElement>(".sketch-canvas-container canvas") ??
+    document.querySelector<HTMLCanvasElement>("canvas.p5Canvas")
   );
 }
 
@@ -34,8 +32,8 @@ export function getActiveSketchCanvas(): HTMLCanvasElement | null {
  * Falls back to the DOM lookup when no engine is available (or its read fails),
  * preserving the legacy behaviour for canvas engines.
  */
-export async function getCurrentFrameCanvas( engine?: SketchEngine | null ): Promise<CanvasImageSource | null> {
-  if ( engine ) {
+export async function getCurrentFrameCanvas(engine?: SketchEngine | null): Promise<CanvasImageSource | null> {
+  if (engine) {
     try {
       return await engine.getCaptureSource().readFrame();
     } catch {
@@ -54,20 +52,21 @@ export async function getCurrentFrameCanvas( engine?: SketchEngine | null ): Pro
  * neither is "untracked", `undefined`.
  */
 export function getRenderedSlideIndex(): number | undefined {
-  const surface = document.querySelector<HTMLElement>( ".sketch-canvas-container [data-slide]" ) ?? getActiveSketchCanvas();
+  const surface =
+    document.querySelector<HTMLElement>(".sketch-canvas-container [data-slide]") ?? getActiveSketchCanvas();
   const dataSlide = surface?.dataset?.slide;
 
-  if ( dataSlide !== undefined ) {
-    return Number( dataSlide );
+  if (dataSlide !== undefined) {
+    return Number(dataSlide);
   }
 
-  const getCurrentSlide = ( window as any )?.getCurrentSlide;
+  const getCurrentSlide = (window as any)?.getCurrentSlide;
 
-  if ( typeof getCurrentSlide === "function" ) {
+  if (typeof getCurrentSlide === "function") {
     try {
       const current = getCurrentSlide();
 
-      if ( current && typeof current.index === "number" ) {
+      if (current && typeof current.index === "number") {
         return current.index;
       }
     } catch {
@@ -92,13 +91,8 @@ export function getRenderedSlideIndex(): number | undefined {
  */
 export type SlideWaitResult = "matched" | "timeout";
 
-export function waitForSlideRendered(
-  slideIndex: number,
-  timeoutMs: number = 5000
-): Promise<SlideWaitResult> {
-  return new Promise( (
-    resolve, reject
-  ) => {
+export function waitForSlideRendered(slideIndex: number, timeoutMs: number = 5000): Promise<SlideWaitResult> {
+  return new Promise((resolve, reject) => {
     const startTime = Date.now();
     let matchedFrames = 0;
 
@@ -112,35 +106,35 @@ export function waitForSlideRendered(
       const slideTracked = currentSlideIndex !== undefined;
       const slideMatched = !slideTracked || currentSlideIndex === slideIndex;
 
-      if ( canvas && slideMatched ) {
+      if (canvas && slideMatched) {
         matchedFrames += 1;
 
         // Require a couple frames so the draw loop catches up
-        if ( matchedFrames >= 2 ) {
-          resolve( "matched" );
+        if (matchedFrames >= 2) {
+          resolve("matched");
           return;
         }
       } else {
         matchedFrames = 0;
       }
 
-      if ( Date.now() - startTime > timeoutMs ) {
+      if (Date.now() - startTime > timeoutMs) {
         // Best-effort: if the canvas exists, proceed with capture.
-        if ( canvas ) {
-          console.warn( `[thumbnails] Timeout waiting for slide ${ slideIndex }, continuing anyway` );
-          resolve( "timeout" );
+        if (canvas) {
+          console.warn(`[thumbnails] Timeout waiting for slide ${slideIndex}, continuing anyway`);
+          resolve("timeout");
           return;
         }
 
-        reject( new Error( `Timeout waiting for slide ${ slideIndex } to render` ) );
+        reject(new Error(`Timeout waiting for slide ${slideIndex} to render`));
         return;
       }
 
-      requestAnimationFrame( check );
+      requestAnimationFrame(check);
     };
 
     check();
-  } );
+  });
 }
 
 export type ThumbnailCapture = {
@@ -160,35 +154,24 @@ export type ThumbnailCapture = {
  * (jsdom) report `false` — the safe default, since "uniform" is what gets a
  * capture discarded.
  */
-function isCanvasUniform( canvas: HTMLCanvasElement ): boolean {
+function isCanvasUniform(canvas: HTMLCanvasElement): boolean {
   try {
-    const ctx = canvas.getContext( "2d" );
+    const ctx = canvas.getContext("2d");
 
-    if ( !ctx || typeof ctx.getImageData !== "function" ) {
+    if (!ctx || typeof ctx.getImageData !== "function") {
       return false;
     }
 
-    const {
-      data
-    } = ctx.getImageData(
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-    if ( data.length < 4 ) {
+    if (data.length < 4) {
       return false;
     }
 
-    const [
-      r,
-      g,
-      b
-    ] = data;
+    const [r, g, b] = data;
 
-    for ( let i = 4; i < data.length; i += 4 ) {
-      if ( data[ i ] !== r || data[ i + 1 ] !== g || data[ i + 2 ] !== b ) {
+    for (let i = 4; i < data.length; i += 4) {
+      if (data[i] !== r || data[i + 1] !== g || data[i + 2] !== b) {
         return false;
       }
     }
@@ -206,13 +189,13 @@ function isCanvasUniform( canvas: HTMLCanvasElement ): boolean {
  * falling back to a live canvas lookup when no engine is supplied.
  * Uses native Canvas API for better compatibility with Next.js/Turbopack.
  */
-export async function captureThumbnailFromCanvas( engine?: SketchEngine | null ): Promise<ThumbnailCapture | null> {
-  const canvas = await getCurrentFrameCanvas( engine );
+export async function captureThumbnailFromCanvas(engine?: SketchEngine | null): Promise<ThumbnailCapture | null> {
+  const canvas = await getCurrentFrameCanvas(engine);
 
-  const sourceWidth = ( canvas as HTMLCanvasElement | null )?.width ?? 0;
-  const sourceHeight = ( canvas as HTMLCanvasElement | null )?.height ?? 0;
+  const sourceWidth = (canvas as HTMLCanvasElement | null)?.width ?? 0;
+  const sourceHeight = (canvas as HTMLCanvasElement | null)?.height ?? 0;
 
-  if ( !canvas || !sourceWidth || !sourceHeight ) {
+  if (!canvas || !sourceWidth || !sourceHeight) {
     return null;
   }
 
@@ -220,25 +203,22 @@ export async function captureThumbnailFromCanvas( engine?: SketchEngine | null )
     // Target width for thumbnail - optimal for grid display
     const targetWidth = 240;
     const scaleFactor = targetWidth / sourceWidth;
-    const targetHeight = Math.round( sourceHeight * scaleFactor );
+    const targetHeight = Math.round(sourceHeight * scaleFactor);
 
     // Create destination canvas
-    const destCanvas = document.createElement( "canvas" );
+    const destCanvas = document.createElement("canvas");
 
     destCanvas.width = targetWidth;
     destCanvas.height = targetHeight;
 
     // Get context and use native canvas resizing
-    const ctx = destCanvas.getContext(
-      "2d",
-      {
-        alpha: false, // No transparency for better JPEG compression
-        willReadFrequently: false
-      }
-    );
+    const ctx = destCanvas.getContext("2d", {
+      alpha: false, // No transparency for better JPEG compression
+      willReadFrequently: false,
+    });
 
-    if ( !ctx ) {
-      throw new Error( "Failed to get 2D context" );
+    if (!ctx) {
+      throw new Error("Failed to get 2D context");
     }
 
     // Enable image smoothing for better quality
@@ -246,29 +226,17 @@ export async function captureThumbnailFromCanvas( engine?: SketchEngine | null )
     ctx.imageSmoothingQuality = "high";
 
     // Draw the source canvas onto the destination canvas (resized)
-    ctx.drawImage(
-      canvas,
-      0,
-      0,
-      targetWidth,
-      targetHeight
-    );
+    ctx.drawImage(canvas, 0, 0, targetWidth, targetHeight);
 
     // Convert to data URL (JPEG format, 85% quality)
-    const dataUrl = destCanvas.toDataURL(
-      "image/jpeg",
-      0.85
-    );
+    const dataUrl = destCanvas.toDataURL("image/jpeg", 0.85);
 
     return {
       dataUrl,
-      isUniform: isCanvasUniform( destCanvas )
+      isUniform: isCanvasUniform(destCanvas),
     };
-  } catch( e ) {
-    console.error(
-      "Failed to capture thumbnail",
-      e
-    );
+  } catch (e) {
+    console.error("Failed to capture thumbnail", e);
     return null;
   }
 }

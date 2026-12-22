@@ -1,29 +1,15 @@
 // Main component
-export {
-  default as FormUndoRedo
-} from "./FormUndoRedo";
-export type {
-  FormUndoRedoProps
-} from "./FormUndoRedo";
+export { default as FormUndoRedo } from "./FormUndoRedo";
+export type { FormUndoRedoProps } from "./FormUndoRedo";
 
 // Hooks
-export {
-  default as useFormUndoRedo
-} from "./hooks/useFormUndoRedo";
-export {
-  default as useFormUndoRedoHistory
-} from "./hooks/useFormUndoRedoHistory";
-export {
-  default as useFormUndoRedoMetrics
-} from "./hooks/useFormUndoRedoMetrics";
-export {
-  default as useFormUndoRedoBatch
-} from "./hooks/useFormUndoRedoBatch";
+export { default as useFormUndoRedo } from "./hooks/useFormUndoRedo";
+export { default as useFormUndoRedoHistory } from "./hooks/useFormUndoRedoHistory";
+export { default as useFormUndoRedoMetrics } from "./hooks/useFormUndoRedoMetrics";
+export { default as useFormUndoRedoBatch } from "./hooks/useFormUndoRedoBatch";
 
 // Components
-export {
-  default as HistoryVisualizer
-} from "./components/HistoryVisualizer";
+export { default as HistoryVisualizer } from "./components/HistoryVisualizer";
 
 // Types
 export type {
@@ -32,12 +18,12 @@ export type {
   FormUndoRedoAutoCaptureMode,
   PerformanceMetrics,
   FormUndoRedoContextType,
-  FormUndoRedoConfig
+  FormUndoRedoConfig,
 } from "./types/FormUndoRedo.types";
 
 // Utils
 export {
   safeDeepClone,
   shouldTrackPath,
-  estimateHistorySize
+  estimateHistorySize,
 } from "./utils/historyUtils";

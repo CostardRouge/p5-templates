@@ -1,11 +1,5 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
-import {
-  webcamSourceFormValues,
-  webcamSourceFormConfiguration
-} from "@/p5/utils/webcam/defaults.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
+import { webcamSourceFormValues, webcamSourceFormConfiguration } from "@/p5/utils/webcam/defaults.js";
 
 // Default values only — exposed at runtime as `options.sketch.*`
 export const formValues = {
@@ -19,25 +13,21 @@ export const formValues = {
         ...interactionFormValues.audio.features,
         bands: true,
         kick: true,
-        voice: true
-      }
-    }
+        voice: true,
+      },
+    },
   },
 
   camera: {
-    ...webcamSourceFormValues
+    ...webcamSourceFormValues,
   },
 
-  backgroundColor: [
-    8,
-    8,
-    12
-  ],
+  backgroundColor: [8, 8, 12],
 
   // The dot grid the portrait is rebuilt from
   grid: {
     columns: 48,
-    mirror: true
+    mirror: true,
   },
 
   // How the sound tears the portrait apart
@@ -47,7 +37,7 @@ export const formValues = {
     smoothing: 0.25,
     noiseFloor: 0.04,
     kickRings: true,
-    ringSpeed: 0.02
+    ringSpeed: 0.02,
   },
 
   // How the dots look
@@ -56,23 +46,15 @@ export const formValues = {
     dotScale: 0.9,
     threshold: 0.06,
     invertBrightness: false,
-    shadow: [
-      20,
-      24,
-      60
-    ],
-    highlight: [
-      255,
-      240,
-      220
-    ]
+    shadow: [20, 24, 60],
+    highlight: [255, 240, 220],
   },
 
   // Overlay text
   overlay: {
     show: true,
-    caption: "🔊 turn your sound on"
-  }
+    caption: "🔊 turn your sound on",
+  },
 };
 
 // UI configuration only
@@ -83,7 +65,7 @@ export const formConfiguration: Record<string, any> = {
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
+    label: "Background color",
   },
 
   grid: {
@@ -96,13 +78,13 @@ export const formConfiguration: Record<string, any> = {
         label: "Columns",
         min: 12,
         max: 160,
-        step: 2
+        step: 2,
       },
       mirror: {
         component: "checkbox",
-        label: "Mirror camera"
-      }
-    }
+        label: "Mirror camera",
+      },
+    },
   },
 
   reaction: {
@@ -115,41 +97,41 @@ export const formConfiguration: Record<string, any> = {
         label: "Voice scatter (× canvas width)",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       bassPulse: {
         component: "slider",
         label: "Bass dot pulse",
         min: 0,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       smoothing: {
         component: "slider",
         label: "Level smoothing (higher = snappier)",
         min: 0.02,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       noiseFloor: {
         component: "slider",
         label: "Noise floor",
         min: 0,
         max: 0.3,
-        step: 0.01
+        step: 0.01,
       },
       kickRings: {
         component: "checkbox",
-        label: "Shockwave ring on kick"
+        label: "Shockwave ring on kick",
       },
       ringSpeed: {
         component: "slider",
         label: "Ring speed (× canvas width / frame)",
         min: 0.002,
         max: 0.08,
-        step: 0.002
-      }
-    }
+        step: 0.002,
+      },
+    },
   },
 
   appearance: {
@@ -162,41 +144,41 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Camera colors",
-            value: "source"
+            value: "source",
           },
           {
             label: "Duotone",
-            value: "duotone"
-          }
-        ]
+            value: "duotone",
+          },
+        ],
       },
       dotScale: {
         component: "slider",
         label: "Dot scale",
         min: 0.2,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       threshold: {
         component: "slider",
         label: "Brightness cutoff",
         min: 0,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       invertBrightness: {
         component: "checkbox",
-        label: "Invert brightness (dark = big)"
+        label: "Invert brightness (dark = big)",
       },
       shadow: {
         component: "color",
-        label: "Duotone shadow"
+        label: "Duotone shadow",
       },
       highlight: {
         component: "color",
-        label: "Duotone highlight (also rings)"
-      }
-    }
+        label: "Duotone highlight (also rings)",
+      },
+    },
   },
 
   overlay: {
@@ -205,12 +187,12 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         component: "checkbox",
-        label: "Show caption"
+        label: "Show caption",
       },
       caption: {
         component: "text",
-        label: "Caption"
-      }
-    }
-  }
+        label: "Caption",
+      },
+    },
+  },
 };

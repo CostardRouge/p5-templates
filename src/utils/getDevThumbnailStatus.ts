@@ -1,26 +1,24 @@
-import {
-  getMetadata
-} from "@/engines/metadata";
+import { getMetadata } from "@/engines/metadata";
 
 export function getDevThumbnailStatus(): {
-  hasMissingThumbnails: boolean
+  hasMissingThumbnails: boolean;
 } {
-  if ( process.env.NODE_ENV !== "development" ) {
+  if (process.env.NODE_ENV !== "development") {
     return {
-      hasMissingThumbnails: false
+      hasMissingThumbnails: false,
     };
   }
 
   try {
     const entries = getMetadata();
-    const hasMissingThumbnails = entries.some( ( e ) => !e.hasThumbnail );
+    const hasMissingThumbnails = entries.some((e) => !e.hasThumbnail);
 
     return {
-      hasMissingThumbnails
+      hasMissingThumbnails,
     };
   } catch {
     return {
-      hasMissingThumbnails: true
+      hasMissingThumbnails: true,
     };
   }
 }

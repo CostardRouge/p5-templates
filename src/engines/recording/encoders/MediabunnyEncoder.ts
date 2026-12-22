@@ -6,30 +6,17 @@ import {
   Mp4OutputFormat,
   WebMOutputFormat,
   getFirstEncodableVideoCodec,
-  getFirstEncodableAudioCodec
+  getFirstEncodableAudioCodec,
 } from "mediabunny";
-import type {
-  FrameEncoder,
-  FrameEncoderFactory,
-  RecordingFormat
-} from "../types";
+import type { FrameEncoder, FrameEncoderFactory, RecordingFormat } from "../types";
 
-const WEBM_CODEC_CANDIDATES = [
-  "vp9",
-  "vp8"
-] as const;
+const WEBM_CODEC_CANDIDATES = ["vp9", "vp8"] as const;
 
-const MP4_CODEC_CANDIDATES = [
-  "avc"
-] as const;
+const MP4_CODEC_CANDIDATES = ["avc"] as const;
 
 // Default per container — kept aligned with what each muxer accepts.
-const WEBM_AUDIO_CODEC_CANDIDATES = [
-  "opus"
-] as const;
-const MP4_AUDIO_CODEC_CANDIDATES = [
-  "aac"
-] as const;
+const WEBM_AUDIO_CODEC_CANDIDATES = ["opus"] as const;
+const MP4_AUDIO_CODEC_CANDIDATES = ["aac"] as const;
 
 export type MediabunnyAudioOptions = {
   sampleRate: number;
@@ -43,22 +30,19 @@ export type MediabunnyAudioOptions = {
   wasmAacFallback?: boolean;
 };
 
-async function pickCodec(
-  format: RecordingFormat, width: number, height: number
-) {
-  const candidates =
-    format === "mp4" ? MP4_CODEC_CANDIDATES : WEBM_CODEC_CANDIDATES;
+async function pickCodec(format: RecordingFormat, width: number, height: number) {
+  const candidates = format === "mp4" ? MP4_CODEC_CANDIDATES : WEBM_CODEC_CANDIDATES;
 
   const codec = await getFirstEncodableVideoCodec(
-    candidates as unknown as Parameters<typeof getFirstEncodableVideoCodec>[ 0 ],
+    candidates as unknown as Parameters<typeof getFirstEncodableVideoCodec>[0],
     {
       width,
-      height
-    }
+      height,
+    },
   );
 
-  if ( !codec ) {
-    throw new Error( `No supported ${ format } video codec on this browser (WebCodecs missing or codec unavailable).` );
+  if (!codec) {
+    throw new Error(`No supported ${format} video codec on this browser (WebCodecs missing or codec unavailable).`);
   }
 
   return codec;
@@ -73,13 +57,14 @@ let aacFallback: Promise<void> | null = null;
  * download it.
  */
 function registerAacFallback(): Promise<void> {
-  aacFallback ??= import( "@mediabunny/aac-encoder" ).then( ( m ) => {
-    m.registerAacEncoder();
-  } )
-    .catch( ( error ) => {
+  aacFallback ??= import("@mediabunny/aac-encoder")
+    .then((m) => {
+      m.registerAacEncoder();
+    })
+    .catch((error) => {
       aacFallback = null;
       throw error;
-    } );
+    });
 
   return aacFallback;
 }
@@ -88,22 +73,19 @@ async function pickAudioCodec(
   format: RecordingFormat,
   numberOfChannels: number,
   sampleRate: number,
-  wasmAacFallback: boolean
+  wasmAacFallback: boolean,
 ) {
-  const candidates =
-    format === "mp4"
-      ? MP4_AUDIO_CODEC_CANDIDATES
-      : WEBM_AUDIO_CODEC_CANDIDATES;
+  const candidates = format === "mp4" ? MP4_AUDIO_CODEC_CANDIDATES : WEBM_AUDIO_CODEC_CANDIDATES;
   const options = {
     numberOfChannels,
-    sampleRate
+    sampleRate,
   };
   const native = await getFirstEncodableAudioCodec(
-    candidates as unknown as Parameters<typeof getFirstEncodableAudioCodec>[ 0 ],
-    options
+    candidates as unknown as Parameters<typeof getFirstEncodableAudioCodec>[0],
+    options,
   );
 
-  if ( native || format !== "mp4" || !wasmAacFallback ) {
+  if (native || format !== "mp4" || !wasmAacFallback) {
     return native;
   }
 
@@ -113,13 +95,10 @@ async function pickAudioCodec(
     return null;
   }
 
-  return getFirstEncodableAudioCodec(
-    candidates as unknown as Parameters<typeof getFirstEncodableAudioCodec>[ 0 ],
-    {
-      numberOfChannels,
-      sampleRate
-    }
-  );
+  return getFirstEncodableAudioCodec(candidates as unknown as Parameters<typeof getFirstEncodableAudioCodec>[0], {
+    numberOfChannels,
+    sampleRate,
+  });
 }
 
 /**
@@ -148,93 +127,82 @@ class MediabunnyEncoder implements FrameEncoder {
       frameRate: number;
       videoBitsPerSecond?: number;
       audio?: MediabunnyAudioOptions;
-    }
+    },
   ) {
     this.mimeType = format === "mp4" ? "video/mp4" : "video/webm";
     this.fileExtension = format === "mp4" ? "mp4" : "webm";
-    this.hasAudioTrack = Boolean( params.audio );
+    this.hasAudioTrack = Boolean(params.audio);
     this.frameDuration = 1 / this.params.frameRate;
     this.initPromise = this.initOutput();
   }
 
   private async initOutput(): Promise<void> {
-    const codec = await pickCodec(
-      this.format,
-      this.params.width,
-      this.params.height
-    );
-    const outputFormat =
-      this.format === "mp4" ? new Mp4OutputFormat() : new WebMOutputFormat();
+    const codec = await pickCodec(this.format, this.params.width, this.params.height);
+    const outputFormat = this.format === "mp4" ? new Mp4OutputFormat() : new WebMOutputFormat();
 
-    this.output = new Output( {
+    this.output = new Output({
       format: outputFormat,
-      target: new BufferTarget()
-    } );
+      target: new BufferTarget(),
+    });
 
-    this.source = new CanvasSource(
-      this.canvas,
-      {
-        codec,
-        bitrate: this.params.videoBitsPerSecond ?? 8_000_000,
-        // Lock encoder dimensions to the first frame's box. Without this,
-        // a mid-recording canvas resize would force mediabunny to rebuild
-        // the avc1 codec string (the level field depends on resolution),
-        // which the muxer rejects with "codec description is not supposed
-        // to change during the entire recording".
-        sizeChangeBehavior: "contain"
-      }
-    );
+    this.source = new CanvasSource(this.canvas, {
+      codec,
+      bitrate: this.params.videoBitsPerSecond ?? 8_000_000,
+      // Lock encoder dimensions to the first frame's box. Without this,
+      // a mid-recording canvas resize would force mediabunny to rebuild
+      // the avc1 codec string (the level field depends on resolution),
+      // which the muxer rejects with "codec description is not supposed
+      // to change during the entire recording".
+      sizeChangeBehavior: "contain",
+    });
 
-    this.output.addVideoTrack( this.source );
+    this.output.addVideoTrack(this.source);
 
-    if ( this.params.audio ) {
+    if (this.params.audio) {
       const audioCodec = await pickAudioCodec(
         this.format,
         this.params.audio.numberOfChannels,
         this.params.audio.sampleRate,
-        this.params.audio.wasmAacFallback === true
+        this.params.audio.wasmAacFallback === true,
       );
 
       // If the browser can't encode the requested container's audio codec
       // we keep going video-only rather than failing the recording —
       // mediabunny rejects empty audio tracks at finalize.
-      if ( audioCodec ) {
-        this.audioSource = new AudioBufferSource( {
+      if (audioCodec) {
+        this.audioSource = new AudioBufferSource({
           codec: audioCodec,
-          bitrate: this.params.audio.bitrate ?? 128_000
-        } );
-        this.output.addAudioTrack( this.audioSource );
+          bitrate: this.params.audio.bitrate ?? 128_000,
+        });
+        this.output.addAudioTrack(this.audioSource);
       } else {
-        ( this as { hasAudioTrack: boolean } ).hasAudioTrack = false;
+        (this as { hasAudioTrack: boolean }).hasAudioTrack = false;
       }
     }
 
     await this.output.start();
   }
 
-  async addAudioBuffer( buffer: AudioBuffer ): Promise<void> {
+  async addAudioBuffer(buffer: AudioBuffer): Promise<void> {
     await this.initPromise;
 
-    if ( !this.audioSource ) {
+    if (!this.audioSource) {
       return;
     }
 
-    await this.audioSource.add( buffer );
+    await this.audioSource.add(buffer);
   }
 
-  async addFrame( _source: CanvasImageSource ): Promise<void> {
+  async addFrame(_source: CanvasImageSource): Promise<void> {
     await this.initPromise;
 
-    if ( !this.source ) {
-      throw new Error( "MediabunnyEncoder: source not initialised." );
+    if (!this.source) {
+      throw new Error("MediabunnyEncoder: source not initialised.");
     }
 
     const timestamp = this.frameIndex * this.frameDuration;
 
-    await this.source.add(
-      timestamp,
-      this.frameDuration
-    );
+    await this.source.add(timestamp, this.frameDuration);
 
     this.frameIndex++;
   }
@@ -242,30 +210,25 @@ class MediabunnyEncoder implements FrameEncoder {
   async finalize(): Promise<Blob> {
     await this.initPromise;
 
-    if ( !this.output ) {
-      throw new Error( "MediabunnyEncoder: output not initialised." );
+    if (!this.output) {
+      throw new Error("MediabunnyEncoder: output not initialised.");
     }
 
     await this.output.finalize();
 
-    const buffer = ( this.output.target as BufferTarget ).buffer;
+    const buffer = (this.output.target as BufferTarget).buffer;
 
-    if ( !buffer ) {
-      throw new Error( "MediabunnyEncoder: empty output buffer." );
+    if (!buffer) {
+      throw new Error("MediabunnyEncoder: empty output buffer.");
     }
 
-    return new Blob(
-      [
-        buffer
-      ],
-      {
-        type: this.mimeType
-      }
-    );
+    return new Blob([buffer], {
+      type: this.mimeType,
+    });
   }
 
   dispose(): void {
-    this.output?.cancel().catch( () => undefined );
+    this.output?.cancel().catch(() => undefined);
     this.output = null;
     this.source = null;
     this.audioSource = null;
@@ -275,18 +238,14 @@ class MediabunnyEncoder implements FrameEncoder {
 export const createMediabunnyEncoderFactory = (
   format: RecordingFormat,
   canvas: HTMLCanvasElement,
-  audio?: MediabunnyAudioOptions
+  audio?: MediabunnyAudioOptions,
 ): FrameEncoderFactory => {
-  return ( params ) =>
-    new MediabunnyEncoder(
-      format,
-      canvas,
-      {
-        width: params.width,
-        height: params.height,
-        frameRate: params.frameRate,
-        videoBitsPerSecond: params.videoBitsPerSecond,
-        audio
-      }
-    );
+  return (params) =>
+    new MediabunnyEncoder(format, canvas, {
+      width: params.width,
+      height: params.height,
+      frameRate: params.frameRate,
+      videoBitsPerSecond: params.videoBitsPerSecond,
+      audio,
+    });
 };

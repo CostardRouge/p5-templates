@@ -2,62 +2,44 @@
  * @jest-environment jsdom
  */
 
-import {
-  act, renderHook
-} from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 
 import {
   __resetLiveSlideThumbnail,
   getLiveSlideThumbnail,
   LIVE_SLIDE_THUMBNAIL_KEY,
   setLiveSlideThumbnail,
-  useLiveSlideThumbnail
+  useLiveSlideThumbnail,
 } from "../useLiveSlideThumbnail";
 
-describe(
-  "useLiveSlideThumbnail",
-  () => {
-    beforeEach( () => {
-      localStorage.clear();
-      __resetLiveSlideThumbnail();
-    } );
+describe("useLiveSlideThumbnail", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    __resetLiveSlideThumbnail();
+  });
 
-    it(
-      "is on until someone turns it off",
-      () => {
-        const {
-          result
-        } = renderHook( () => useLiveSlideThumbnail() );
+  it("is on until someone turns it off", () => {
+    const { result } = renderHook(() => useLiveSlideThumbnail());
 
-        expect( result.current.liveSlideThumbnail ).toBe( true );
-      }
-    );
+    expect(result.current.liveSlideThumbnail).toBe(true);
+  });
 
-    it(
-      "remembers the choice across mounts",
-      () => {
-        setLiveSlideThumbnail( false );
-        expect( localStorage.getItem( LIVE_SLIDE_THUMBNAIL_KEY ) ).toBe( "false" );
+  it("remembers the choice across mounts", () => {
+    setLiveSlideThumbnail(false);
+    expect(localStorage.getItem(LIVE_SLIDE_THUMBNAIL_KEY)).toBe("false");
 
-        __resetLiveSlideThumbnail();
+    __resetLiveSlideThumbnail();
 
-        expect( getLiveSlideThumbnail() ).toBe( false );
-      }
-    );
+    expect(getLiveSlideThumbnail()).toBe(false);
+  });
 
-    it(
-      "toggles from the current value and re-renders its readers",
-      () => {
-        const {
-          result
-        } = renderHook( () => useLiveSlideThumbnail() );
+  it("toggles from the current value and re-renders its readers", () => {
+    const { result } = renderHook(() => useLiveSlideThumbnail());
 
-        act( () => result.current.toggleLiveSlideThumbnail() );
-        expect( result.current.liveSlideThumbnail ).toBe( false );
+    act(() => result.current.toggleLiveSlideThumbnail());
+    expect(result.current.liveSlideThumbnail).toBe(false);
 
-        act( () => result.current.toggleLiveSlideThumbnail() );
-        expect( result.current.liveSlideThumbnail ).toBe( true );
-      }
-    );
-  }
-);
+    act(() => result.current.toggleLiveSlideThumbnail());
+    expect(result.current.liveSlideThumbnail).toBe(true);
+  });
+});

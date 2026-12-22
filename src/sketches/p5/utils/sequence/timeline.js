@@ -12,28 +12,20 @@
 import easing from "../easing.js";
 
 /** Wrap any number into [0, 1). */
-export function wrapUnit( value ) {
-  if ( !Number.isFinite( value ) ) {
+export function wrapUnit(value) {
+  if (!Number.isFinite(value)) {
     return 0;
   }
 
-  return value - Math.floor( value );
+  return value - Math.floor(value);
 }
 
-function clamp01( value ) {
-  return Math.min(
-    1,
-    Math.max(
-      0,
-      value
-    )
-  );
+function clamp01(value) {
+  return Math.min(1, Math.max(0, value));
 }
 
-function positive(
-  value, fallback
-) {
-  return Number.isFinite( value ) && value > 0 ? value : fallback;
+function positive(value, fallback) {
+  return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
 /**
@@ -51,78 +43,52 @@ function positive(
  * @param {"cyclic"|"once"} [loop]
  * @returns {{ total: number, loop: string, scenes: Array<{ index: number, start: number, end: number, length: number, transitionIn: number, from: number|null }> }}
  */
-export function buildTimeline(
-  scenes, loopSeconds, loop = "cyclic"
-) {
-  const list = Array.isArray( scenes ) ? scenes : [];
-  const total = positive(
-    loopSeconds,
-    1
-  );
-  const weights = list.map( ( scene ) => positive(
-    scene?.weight,
-    1
-  ) );
-  const sum = weights.reduce(
-    (
-      acc, weight
-    ) => acc + weight,
-    0
-  ) || 1;
+export function buildTimeline(scenes, loopSeconds, loop = "cyclic") {
+  const list = Array.isArray(scenes) ? scenes : [];
+  const total = positive(loopSeconds, 1);
+  const weights = list.map((scene) => positive(scene?.weight, 1));
+  const sum = weights.reduce((acc, weight) => acc + weight, 0) || 1;
 
   const laid = [];
   let cursor = 0;
 
-  list.forEach( (
-    scene, index
-  ) => {
-    const length = total * weights[ index ] / sum;
+  list.forEach((scene, index) => {
+    const length = (total * weights[index]) / sum;
 
-    laid.push( {
+    laid.push({
       index,
       start: cursor,
       end: cursor + length,
       length,
       transitionIn: 0,
-      from: null
-    } );
+      from: null,
+    });
     cursor += length;
-  } );
+  });
 
   // Pin the last end to the total so float drift never leaves a gap a frame
   // could fall into.
-  if ( laid.length ) {
-    laid[ laid.length - 1 ].end = total;
+  if (laid.length) {
+    laid[laid.length - 1].end = total;
   }
 
-  laid.forEach( (
-    slot, index
-  ) => {
-    const previous = index > 0
-      ? laid[ index - 1 ]
-      : ( loop === "cyclic" && laid.length > 1 ? laid[ laid.length - 1 ] : null );
+  laid.forEach((slot, index) => {
+    const previous = index > 0 ? laid[index - 1] : loop === "cyclic" && laid.length > 1 ? laid[laid.length - 1] : null;
 
-    if ( !previous ) {
+    if (!previous) {
       return;
     }
 
-    const wanted = Math.max(
-      0,
-      Number( list[ index ]?.transition?.duration ) || 0
-    );
+    const wanted = Math.max(0, Number(list[index]?.transition?.duration) || 0);
 
     slot.from = previous.index;
-    slot.transitionIn = Math.min(
-      wanted,
-      slot.length,
-      previous.length
-    );
-  } );
+    slot.transitionIn = Math.min(wanted, slot.length, previous.length);
+  });
 
   return {
     total,
     loop,
-    scenes: laid
+    scenes: laid,
   };
 }
 
@@ -140,51 +106,47 @@ export function buildTimeline(
  * @param {number} seconds loop time in [0, total)
  * @param {Array<{ transition?: { easing?: string } }>} scenes the scenes the timeline was built from
  */
-export function resolveSequence(
-  timeline, seconds, scenes = []
-) {
+export function resolveSequence(timeline, seconds, scenes = []) {
   const slots = timeline?.scenes ?? [];
 
-  if ( !slots.length ) {
+  if (!slots.length) {
     return null;
   }
 
   const total = timeline.total;
-  const t = wrapUnit( seconds / total ) * total;
+  const t = wrapUnit(seconds / total) * total;
 
-  let slot = slots[ slots.length - 1 ];
+  let slot = slots[slots.length - 1];
 
-  for ( const candidate of slots ) {
-    if ( t >= candidate.start && t < candidate.end ) {
+  for (const candidate of slots) {
+    if (t >= candidate.start && t < candidate.end) {
       slot = candidate;
       break;
     }
   }
 
   const local = t - slot.start;
-  const progress = slot.length > 0 ? clamp01( local / slot.length ) : 1;
+  const progress = slot.length > 0 ? clamp01(local / slot.length) : 1;
 
   let from = null;
   let raw = 1;
 
-  if ( slot.from !== null && slot.transitionIn > 0 && local < slot.transitionIn ) {
-    const previous = slots[ slot.from ];
+  if (slot.from !== null && slot.transitionIn > 0 && local < slot.transitionIn) {
+    const previous = slots[slot.from];
     // The outgoing scene's own time keeps running: across the loop boundary
     // (last → first) its slot ended at `total`, so the overrun is simply `t`.
-    const fromLocal = previous.start <= slot.start
-      ? t - previous.start
-      : previous.length + t;
+    const fromLocal = previous.start <= slot.start ? t - previous.start : previous.length + t;
 
     from = {
       index: previous.index,
       local: fromLocal,
-      progress: previous.length > 0 ? fromLocal / previous.length : 1
+      progress: previous.length > 0 ? fromLocal / previous.length : 1,
     };
-    raw = clamp01( local / slot.transitionIn );
+    raw = clamp01(local / slot.transitionIn);
   }
 
-  const easingKey = scenes[ slot.index ]?.transition?.easing;
-  const ease = easing[ easingKey ] ?? easing.linear;
+  const easingKey = scenes[slot.index]?.transition?.easing;
+  const ease = easing[easingKey] ?? easing.linear;
 
   return {
     index: slot.index,
@@ -193,7 +155,7 @@ export function resolveSequence(
     length: slot.length,
     from,
     raw,
-    mix: from ? clamp01( ease( raw ) ) : 1
+    mix: from ? clamp01(ease(raw)) : 1,
   };
 }
 
@@ -205,25 +167,19 @@ export function resolveSequence(
  * `local` may exceed the slot length (the outgoing scene during a transition);
  * the phase keeps turning, which is what lets the leaving scene move on.
  */
-export function scenePhase(
-  scene, local, length
-) {
-  const loops = Number( scene?.loops );
+export function scenePhase(scene, local, length) {
+  const loops = Number(scene?.loops);
 
-  if ( !( loops > 0 ) || !( length > 0 ) ) {
+  if (!(loops > 0) || !(length > 0)) {
     return null;
   }
 
-  const offset = clamp01( Number( scene?.progression ) || 0 );
+  const offset = clamp01(Number(scene?.progression) || 0);
 
-  return wrapUnit( ( local / length ) * loops + offset );
+  return wrapUnit((local / length) * loops + offset);
 }
 
-const SHAKE_FREQUENCIES = [
-  13.7,
-  17.3,
-  23.1
-];
+const SHAKE_FREQUENCIES = [13.7, 17.3, 23.1];
 
 /**
  * A scene's camera over its slot, as the compositor's `vec4( scale, rotation,
@@ -234,15 +190,13 @@ const SHAKE_FREQUENCIES = [
  * never shows the edge of the buffer. `progress` is the scene's own 0..1;
  * `seconds` is the loop time, for the deterministic handheld jitter.
  */
-export function cameraTransform(
-  camera, progress, seconds = 0
-) {
+export function cameraTransform(camera, progress, seconds = 0) {
   const move = camera?.move ?? "none";
-  const amount = clamp01( Number( camera?.amount ) || 0 );
-  const shake = clamp01( Number( camera?.shake ) || 0 );
-  const rollDegrees = Number( camera?.roll ) || 0;
-  const ease = easing[ camera?.easing ] ?? easing.linear;
-  const e = clamp01( ease( clamp01( progress ) ) );
+  const amount = clamp01(Number(camera?.amount) || 0);
+  const shake = clamp01(Number(camera?.shake) || 0);
+  const rollDegrees = Number(camera?.roll) || 0;
+  const ease = easing[camera?.easing] ?? easing.linear;
+  const e = clamp01(ease(clamp01(progress)));
 
   let scale = 1;
   let x = 0;
@@ -252,81 +206,61 @@ export function cameraTransform(
   // edge is the same fraction on each side.
   const travel = amount * 0.3;
 
-  switch ( move ) {
+  switch (move) {
     case "push-in":
       scale = 1 + amount * 0.6 * e;
       break;
     case "pull-out":
-      scale = 1 + amount * 0.6 * ( 1 - e );
+      scale = 1 + amount * 0.6 * (1 - e);
       break;
     case "pan-left":
       scale = 1 + travel;
-      x = travel * ( 0.5 - e );
+      x = travel * (0.5 - e);
       break;
     case "pan-right":
       scale = 1 + travel;
-      x = travel * ( e - 0.5 );
+      x = travel * (e - 0.5);
       break;
     case "pan-up":
       scale = 1 + travel;
-      y = travel * ( 0.5 - e );
+      y = travel * (0.5 - e);
       break;
     case "pan-down":
       scale = 1 + travel;
-      y = travel * ( e - 0.5 );
+      y = travel * (e - 0.5);
       break;
     case "drift":
       scale = 1 + travel;
-      x = travel * 0.5 * Math.sin( e * Math.PI * 2 * 0.5 );
-      y = travel * 0.5 * Math.sin( e * Math.PI * 2 * 0.5 + 1.2 ) * 0.6;
+      x = travel * 0.5 * Math.sin(e * Math.PI * 2 * 0.5);
+      y = travel * 0.5 * Math.sin(e * Math.PI * 2 * 0.5 + 1.2) * 0.6;
       break;
     case "orbit":
       scale = 1 + travel;
-      x = travel * 0.5 * Math.cos( e * Math.PI * 2 );
-      y = travel * 0.5 * Math.sin( e * Math.PI * 2 );
+      x = travel * 0.5 * Math.cos(e * Math.PI * 2);
+      y = travel * 0.5 * Math.sin(e * Math.PI * 2);
       break;
     case "handheld":
       scale = 1 + travel + 0.04;
-      x = travel * 0.5 * ( Math.sin( seconds * 0.9 ) * 0.6 + Math.sin( seconds * 2.3 ) * 0.4 );
-      y = travel * 0.5 * ( Math.cos( seconds * 1.1 ) * 0.6 + Math.sin( seconds * 1.9 + 0.7 ) * 0.4 );
+      x = travel * 0.5 * (Math.sin(seconds * 0.9) * 0.6 + Math.sin(seconds * 2.3) * 0.4);
+      y = travel * 0.5 * (Math.cos(seconds * 1.1) * 0.6 + Math.sin(seconds * 1.9 + 0.7) * 0.4);
       break;
     default:
       break;
   }
 
-  if ( shake > 0 ) {
+  if (shake > 0) {
     const strength = shake * 0.02;
 
     scale += shake * 0.04;
-    x += strength * SHAKE_FREQUENCIES.reduce(
-      (
-        acc, f, i
-      ) => acc + Math.sin( seconds * f + i ) / ( i + 1 ),
-      0
-    );
-    y += strength * SHAKE_FREQUENCIES.reduce(
-      (
-        acc, f, i
-      ) => acc + Math.cos( seconds * f * 1.07 + i * 2 ) / ( i + 1 ),
-      0
-    );
+    x += strength * SHAKE_FREQUENCIES.reduce((acc, f, i) => acc + Math.sin(seconds * f + i) / (i + 1), 0);
+    y += strength * SHAKE_FREQUENCIES.reduce((acc, f, i) => acc + Math.cos(seconds * f * 1.07 + i * 2) / (i + 1), 0);
   }
 
-  return [
-    scale,
-    ( rollDegrees * Math.PI / 180 ) * e,
-    x,
-    y
-  ];
+  return [scale, ((rollDegrees * Math.PI) / 180) * e, x, y];
 }
 
 /** The identity camera: the buffer as it is. */
-export const IDENTITY_CAMERA = [
-  1,
-  0,
-  0,
-  0
-];
+export const IDENTITY_CAMERA = [1, 0, 0, 0];
 
 /**
  * The scene cut (SceneCutSchema, drawn by slides/common/drawSceneCut.js):
@@ -338,50 +272,36 @@ export const IDENTITY_CAMERA = [
  *
  * @returns {{ side: "in"|"out", rewind?: boolean, spec: object, raw: number, mix: number }|null}
  */
-export function resolveSceneCut(
-  cut, seconds, loopSeconds
-) {
-  if ( !cut?.enabled || !( loopSeconds > 0 ) || !Number.isFinite( seconds ) ) {
+export function resolveSceneCut(cut, seconds, loopSeconds) {
+  if (!cut?.enabled || !(loopSeconds > 0) || !Number.isFinite(seconds)) {
     return null;
   }
 
   const half = loopSeconds / 2;
-  const inDuration = Math.min(
-    half,
-    Math.max(
-      0,
-      Number( cut.in?.duration ) || 0
-    )
-  );
+  const inDuration = Math.min(half, Math.max(0, Number(cut.in?.duration) || 0));
   // The exit's settings: its own, or the entrance's (sceneCutExit).
-  const exit = sceneCutExit( cut );
-  const outDuration = Math.min(
-    half,
-    Math.max(
-      0,
-      Number( exit.duration ) || 0
-    )
-  );
+  const exit = sceneCutExit(cut);
+  const outDuration = Math.min(half, Math.max(0, Number(exit.duration) || 0));
 
-  if ( inDuration > 0 && seconds < inDuration ) {
+  if (inDuration > 0 && seconds < inDuration) {
     const raw = seconds / inDuration;
-    const ease = easing[ cut.in?.easing ] ?? easing.linear;
+    const ease = easing[cut.in?.easing] ?? easing.linear;
 
     return {
       side: "in",
       spec: cut.in ?? {},
       raw,
-      mix: clamp01( ease( raw ) )
+      mix: clamp01(ease(raw)),
     };
   }
 
   const outStart = loopSeconds - outDuration;
 
-  if ( outDuration > 0 && seconds >= outStart ) {
-    const raw = ( seconds - outStart ) / outDuration;
-    const ease = easing[ exit.spec.easing ] ?? easing.linear;
+  if (outDuration > 0 && seconds >= outStart) {
+    const raw = (seconds - outStart) / outDuration;
+    const ease = easing[exit.spec.easing] ?? easing.linear;
 
-    if ( exit.rewind ) {
+    if (exit.rewind) {
       // The entrance played backwards: plate → picture with the progress
       // running 1 → 0, its easing reversed in time with it.
       return {
@@ -389,7 +309,7 @@ export function resolveSceneCut(
         rewind: true,
         spec: exit.spec,
         raw,
-        mix: clamp01( ease( 1 - raw ) )
+        mix: clamp01(ease(1 - raw)),
       };
     }
 
@@ -398,7 +318,7 @@ export function resolveSceneCut(
       rewind: false,
       spec: exit.spec,
       raw,
-      mix: clamp01( ease( raw ) )
+      mix: clamp01(ease(raw)),
     };
   }
 
@@ -414,17 +334,15 @@ export function resolveSceneCut(
  *
  * @returns {{ spec: object, rewind: boolean, duration: number }}
  */
-export function sceneCutExit( cut ) {
+export function sceneCutExit(cut) {
   const follows = cut?.outFollows ?? "own";
   const own = follows !== "rewind" && follows !== "same";
-  const spec = ( own ? cut?.out : cut?.in ) ?? {};
-  const duration = own || cut?.outOwnDuration
-    ? cut?.out?.duration
-    : cut?.in?.duration;
+  const spec = (own ? cut?.out : cut?.in) ?? {};
+  const duration = own || cut?.outOwnDuration ? cut?.out?.duration : cut?.in?.duration;
 
   return {
     spec,
     rewind: follows === "rewind",
-    duration: Number( duration ) || 0
+    duration: Number(duration) || 0,
   };
 }

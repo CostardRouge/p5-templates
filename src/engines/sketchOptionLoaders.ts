@@ -28,40 +28,36 @@ import "server-only";
 
 export type SketchOptionLoaders = {
   /** Import `<sketchPath>/options.json`; resolves to `{}` when none exists. */
-  loadOptionsJson( sketchPath: string ): Promise<Record<string, unknown>>;
+  loadOptionsJson(sketchPath: string): Promise<Record<string, unknown>>;
   /** Import `<sketchPath>/options.ts` (its `formValues`/`formConfiguration`). */
-  loadSketchForm( sketchPath: string ): Promise<Record<string, unknown>>;
+  loadSketchForm(sketchPath: string): Promise<Record<string, unknown>>;
 };
 
-function buildLoaders( engineId: string ): SketchOptionLoaders {
+function buildLoaders(engineId: string): SketchOptionLoaders {
   return {
-    async loadOptionsJson( sketchPath: string ) {
-      const {
-        sketchOptionsJsonLoaders
-      } = await import( "@/generated/sketchOptionsRegistry" );
-      const loader = sketchOptionsJsonLoaders[ `${ engineId }:${ sketchPath }` ];
+    async loadOptionsJson(sketchPath: string) {
+      const { sketchOptionsJsonLoaders } = await import("@/generated/sketchOptionsRegistry");
+      const loader = sketchOptionsJsonLoaders[`${engineId}:${sketchPath}`];
 
-      if ( !loader ) {
+      if (!loader) {
         return {};
       }
 
       const mod = await loader();
 
-      return ( mod.default ?? mod ) as Record<string, unknown>;
+      return (mod.default ?? mod) as Record<string, unknown>;
     },
 
-    async loadSketchForm( sketchPath: string ) {
-      const {
-        sketchFormLoaders
-      } = await import( "@/generated/sketchOptionsRegistry" );
-      const loader = sketchFormLoaders[ `${ engineId }:${ sketchPath }` ];
+    async loadSketchForm(sketchPath: string) {
+      const { sketchFormLoaders } = await import("@/generated/sketchOptionsRegistry");
+      const loader = sketchFormLoaders[`${engineId}:${sketchPath}`];
 
-      if ( !loader ) {
+      if (!loader) {
         return {};
       }
 
-      return await loader() as Record<string, unknown>;
-    }
+      return (await loader()) as Record<string, unknown>;
+    },
   };
 }
 
@@ -76,6 +72,6 @@ function buildLoaders( engineId: string ): SketchOptionLoaders {
  * stay off the sketch route's initial server compile — they are only paid once
  * a loader actually runs while rendering a sketch that has options.
  */
-export function getSketchOptionLoaders( engineId: string ): SketchOptionLoaders {
-  return buildLoaders( engineId );
+export function getSketchOptionLoaders(engineId: string): SketchOptionLoaders {
+  return buildLoaders(engineId);
 }

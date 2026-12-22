@@ -1,19 +1,9 @@
 import clsx from "clsx";
-import {
-  Eye
-} from "lucide-react";
-import {
-  useState
-} from "react";
-import {
-  useSketchThumbnail
-} from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketchThumbnail";
-import type {
-  JobModel
-} from "@/types/recording.types";
-import {
-  getSlideCount
-} from "@/utils/getSlideCount";
+import { Eye } from "lucide-react";
+import { useState } from "react";
+import { useSketchThumbnail } from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketchThumbnail";
+import type { JobModel } from "@/types/recording.types";
+import { getSlideCount } from "@/utils/getSlideCount";
 import getSketchThumbnailURL from "@/utils/getSketchThumbnailURL";
 import SlidePreviewGrid from "./SlidePreviewGrid";
 
@@ -25,65 +15,46 @@ interface RecordingThumbnailProps {
   enableHoverPreview?: boolean;
 }
 
-export default function RecordingThumbnail( {
+export default function RecordingThumbnail({
   job,
   onClick,
   className,
   showEyeInCorner = false,
-  enableHoverPreview = false
-}: RecordingThumbnailProps ) {
-  const [
-    showPreview,
-    setShowPreview
-  ] = useState( false );
+  enableHoverPreview = false,
+}: RecordingThumbnailProps) {
+  const [showPreview, setShowPreview] = useState(false);
 
-  const sketchParts = job.sketch.split( "/" );
+  const sketchParts = job.sketch.split("/");
   // job.sketch is "sketches/{engine}/{optional-category}/{name}" (legacy rows: "templates/…")
   // parts[0] = "sketches"/"templates", parts[1] = engine, last part = sketch name
-  const sketchEngine = sketchParts[ 1 ] ?? sketchParts[ 0 ];
-  const sketchName = sketchParts[ sketchParts.length - 1 ];
-  const {
-    thumbnailUrl: src
-  } = useSketchThumbnail( {
+  const sketchEngine = sketchParts[1] ?? sketchParts[0];
+  const sketchName = sketchParts[sketchParts.length - 1];
+  const { thumbnailUrl: src } = useSketchThumbnail({
     engine: sketchEngine,
     name: sketchName,
     persistedJob: job,
-    updatedAt: new Date( job.updatedAt ).getTime()
-  } );
-  const sketchFallbackUrl = getSketchThumbnailURL(
-    sketchEngine,
-    sketchName
-  );
-  const showEyeIcon =
-    job.status === "completed" && job.videoUrls && job.thumbnails;
+    updatedAt: new Date(job.updatedAt).getTime(),
+  });
+  const sketchFallbackUrl = getSketchThumbnailURL(sketchEngine, sketchName);
+  const showEyeIcon = job.status === "completed" && job.videoUrls && job.thumbnails;
   const isRecording = job.status === "active";
   const isQueued = job.status === "queued";
   const isCompleted = job.status === "completed";
-  const slideCount = getSlideCount( job );
+  const slideCount = getSlideCount(job);
 
   return (
     <div
-      onClick={ onClick }
-      onMouseEnter={ () =>
-        enableHoverPreview && slideCount > 1 && setShowPreview( true )
-      }
-      onMouseLeave={ () => setShowPreview( false ) }
-      className={ clsx(
-        className,
-        "relative overflow-hidden flex items-center justify-center bg-hover",
-        {
-          "animate-pulse": isQueued,
-          "cursor-pointer": !!onClick
-        }
-      ) }
+      onClick={onClick}
+      onMouseEnter={() => enableHoverPreview && slideCount > 1 && setShowPreview(true)}
+      onMouseLeave={() => setShowPreview(false)}
+      className={clsx(className, "relative overflow-hidden flex items-center justify-center bg-hover", {
+        "animate-pulse": isQueued,
+        "cursor-pointer": !!onClick,
+      })}
     >
       {/* Hover Preview Grid (Desktop only, completed jobs only) */}
       {enableHoverPreview && job.status === "completed" && (
-        <SlidePreviewGrid
-          jobId={ job.id }
-          slideCount={ slideCount }
-          isVisible={ showPreview }
-        />
+        <SlidePreviewGrid jobId={job.id} slideCount={slideCount} isVisible={showPreview} />
       )}
 
       {showEyeIcon && !showEyeInCorner && (
@@ -106,36 +77,33 @@ export default function RecordingThumbnail( {
           <div className="relative">
             <div
               className="absolute inset-0 rounded-full bg-red-500 animate-ping opacity-75"
-              style={ {
+              style={{
                 width: "24px",
-                height: "24px"
-              } }
+                height: "24px",
+              }}
             />
             <div
               className="relative rounded-full bg-red-600 shadow-lg"
-              style={ {
+              style={{
                 width: "24px",
-                height: "24px"
-              } }
+                height: "24px",
+              }}
             />
           </div>
         </div>
       )}
       <img
-        src={ src }
-        alt={ job.sketch }
+        src={src}
+        alt={job.sketch}
         loading="lazy"
-        onError={ ( e ) => {
-          if ( e.currentTarget.src !== window.location.origin + sketchFallbackUrl ) {
+        onError={(e) => {
+          if (e.currentTarget.src !== window.location.origin + sketchFallbackUrl) {
             e.currentTarget.src = sketchFallbackUrl;
           }
-        } }
-        className={ clsx(
-          "w-full h-full object-cover transition-all duration-300",
-          {
-            grayscale: !isCompleted
-          }
-        ) }
+        }}
+        className={clsx("w-full h-full object-cover transition-all duration-300", {
+          grayscale: !isCompleted,
+        })}
       />
     </div>
   );

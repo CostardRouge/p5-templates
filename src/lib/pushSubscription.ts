@@ -28,25 +28,25 @@ const PUSH_SERVICE_HOSTS = [
   // Safari: web.push.apple.com
   "push.apple.com",
   // Edge on Windows: wns2-<region>.notify.windows.com
-  "notify.windows.com"
+  "notify.windows.com",
 ];
 
-export function isAllowedPushEndpoint( endpoint: unknown ): boolean {
-  if ( typeof endpoint !== "string" || endpoint.length > 2048 ) {
+export function isAllowedPushEndpoint(endpoint: unknown): boolean {
+  if (typeof endpoint !== "string" || endpoint.length > 2048) {
     return false;
   }
 
   let url: URL;
 
   try {
-    url = new URL( endpoint );
+    url = new URL(endpoint);
   } catch {
     return false;
   }
 
   if (
     url.protocol !== "https:" ||
-    ( url.port !== "" && url.port !== "443" ) ||
+    (url.port !== "" && url.port !== "443") ||
     url.username !== "" ||
     url.password !== ""
   ) {
@@ -55,21 +55,19 @@ export function isAllowedPushEndpoint( endpoint: unknown ): boolean {
 
   const host = url.hostname.toLowerCase();
 
-  return PUSH_SERVICE_HOSTS.some( ( service ) => host === service || host.endsWith( `.${ service }` ) );
+  return PUSH_SERVICE_HOSTS.some((service) => host === service || host.endsWith(`.${service}`));
 }
 
 // The two keys are base64url (RFC 8291): p256dh is a 65-byte point, auth a
 // 16-byte secret, so anything long or outside the alphabet is not a key.
 const PUSH_KEY = /^[A-Za-z0-9_-]{1,256}={0,2}$/;
 
-export function parsePushSubscription( value: unknown ): PushSubscriptionData | null {
-  if ( typeof value !== "object" || value === null ) {
+export function parsePushSubscription(value: unknown): PushSubscriptionData | null {
+  if (typeof value !== "object" || value === null) {
     return null;
   }
 
-  const {
-    endpoint, keys
-  } = value as {
+  const { endpoint, keys } = value as {
     endpoint?: unknown;
     keys?: {
       p256dh?: unknown;
@@ -78,13 +76,13 @@ export function parsePushSubscription( value: unknown ): PushSubscriptionData | 
   };
 
   if (
-    !isAllowedPushEndpoint( endpoint ) ||
+    !isAllowedPushEndpoint(endpoint) ||
     typeof keys !== "object" ||
     keys === null ||
     typeof keys.p256dh !== "string" ||
     typeof keys.auth !== "string" ||
-    !PUSH_KEY.test( keys.p256dh ) ||
-    !PUSH_KEY.test( keys.auth )
+    !PUSH_KEY.test(keys.p256dh) ||
+    !PUSH_KEY.test(keys.auth)
   ) {
     return null;
   }
@@ -93,7 +91,7 @@ export function parsePushSubscription( value: unknown ): PushSubscriptionData | 
     endpoint: endpoint as string,
     keys: {
       p256dh: keys.p256dh,
-      auth: keys.auth
-    }
+      auth: keys.auth,
+    },
   };
 }

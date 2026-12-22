@@ -20,16 +20,9 @@
  * by the engine on every `init()` so a new sketch starts a fresh report.
  */
 
-import {
-  trackPendingMedia
-} from "./pendingMedia";
+import { trackPendingMedia } from "./pendingMedia";
 
-export type LoadingAssetKind =
-  | "image"
-  | "font"
-  | "audio"
-  | "video"
-  | "module";
+export type LoadingAssetKind = "image" | "font" | "audio" | "video" | "module";
 
 export type LoadingStepStatus = "pending" | "loaded" | "failed";
 
@@ -69,7 +62,7 @@ export type LoadingProgressSnapshot = {
   settled: boolean;
 };
 
-type Subscriber = ( snapshot: LoadingProgressSnapshot ) => void;
+type Subscriber = (snapshot: LoadingProgressSnapshot) => void;
 
 let steps: LoadingStep[] = [];
 let nextId = 1;
@@ -89,7 +82,7 @@ function now(): number {
 }
 
 function countPending(): number {
-  return steps.filter( ( s ) => s.status === "pending" ).length;
+  return steps.filter((s) => s.status === "pending").length;
 }
 
 /**
@@ -103,76 +96,65 @@ function countPending(): number {
 function recomputeProgress(): void {
   const pending = countPending();
   const settledCount = steps.length - pending;
-  const total = Math.max(
-    steps.length,
-    plannedTotal
-  );
+  const total = Math.max(steps.length, plannedTotal);
 
   // "Complete" needs every opened step settled *and* the plan met — otherwise a
   // plan that overshot (warm image cache: those paths open no step at all) would
   // read as finished the moment the few real steps land.
-  const complete = steps.length > 0 &&
-    pending === 0 &&
-    steps.length >= plannedTotal;
+  const complete = steps.length > 0 && pending === 0 && steps.length >= plannedTotal;
 
   const raw = total === 0 ? 0 : settledCount / total;
-  const capped = complete ? 1 : Math.min(
-    raw,
-    0.95
-  );
+  const capped = complete ? 1 : Math.min(raw, 0.95);
 
-  if ( capped > progressFloor ) {
+  if (capped > progressFloor) {
     progressFloor = capped;
   }
 }
 
 export function getLoadingProgressSnapshot(): LoadingProgressSnapshot {
   const pending = countPending();
-  const failed = steps.filter( ( s ) => s.status === "failed" ).length;
+  const failed = steps.filter((s) => s.status === "failed").length;
 
   return {
-    steps: steps.map( ( s ) => ( {
-      ...s
-    } ) ),
+    steps: steps.map((s) => ({
+      ...s,
+    })),
     pending,
     failed,
     loaded: steps.length - pending - failed,
     planned: plannedTotal,
-    total: Math.max(
-      steps.length,
-      plannedTotal
-    ),
+    total: Math.max(steps.length, plannedTotal),
     progress: progressFloor,
-    settled: pending === 0
+    settled: pending === 0,
   };
 }
 
 function notify(): void {
-  if ( subscribers.size === 0 ) {
+  if (subscribers.size === 0) {
     return;
   }
 
   const snapshot = getLoadingProgressSnapshot();
 
-  subscribers.forEach( ( cb ) => {
+  subscribers.forEach((cb) => {
     try {
-      cb( snapshot );
+      cb(snapshot);
     } catch {
       // Reporting must never break a loader.
     }
-  } );
+  });
 }
 
 /**
  * Subscribe to progress changes. The callback fires immediately with the
  * current snapshot, then on every step open/settle. Returns an unsubscribe.
  */
-export function subscribeLoadingProgress( cb: Subscriber ): () => void {
-  subscribers.add( cb );
-  cb( getLoadingProgressSnapshot() );
+export function subscribeLoadingProgress(cb: Subscriber): () => void {
+  subscribers.add(cb);
+  cb(getLoadingProgressSnapshot());
 
   return () => {
-    subscribers.delete( cb );
+    subscribers.delete(cb);
   };
 }
 
@@ -185,34 +167,18 @@ export function subscribeLoadingProgress( cb: Subscriber ): () => void {
  * from a caller that authoritatively knows the count — `options.js` does, once
  * it has diffed the requested images against the warm cache — to replace it.
  */
-export function planLoadingSteps(
-  next: LoadingPlan,
-  options: { exact?: boolean } = {}
-): void {
-  for ( const [
-    kind,
-    count
-  ] of Object.entries( next ) ) {
-    if ( typeof count !== "number" || !Number.isFinite( count ) || count < 0 ) {
+export function planLoadingSteps(next: LoadingPlan, options: { exact?: boolean } = {}): void {
+  for (const [kind, count] of Object.entries(next)) {
+    if (typeof count !== "number" || !Number.isFinite(count) || count < 0) {
       continue;
     }
 
     const key = kind as LoadingAssetKind;
 
-    plan[ key ] = options.exact
-      ? count
-      : Math.max(
-        plan[ key ] ?? 0,
-        count
-      );
+    plan[key] = options.exact ? count : Math.max(plan[key] ?? 0, count);
   }
 
-  plannedTotal = Object.values( plan ).reduce(
-    (
-      sum, count
-    ) => sum + count,
-    0
-  );
+  plannedTotal = Object.values(plan).reduce((sum, count) => sum + count, 0);
 
   recomputeProgress();
   notify();
@@ -239,7 +205,7 @@ export function resetLoadingProgress(): void {
   plan = {};
   plannedTotal = 0;
   progressFloor = 0;
-  pendingResolvers.forEach( ( resolve ) => resolve() );
+  pendingResolvers.forEach((resolve) => resolve());
   pendingResolvers.clear();
   notify();
 }
@@ -248,7 +214,7 @@ export type LoadingStepHandle = {
   /** Mark the step as successfully loaded. Idempotent. */
   loaded: () => void;
   /** Mark the step as failed. Idempotent. */
-  failed: ( error?: unknown ) => void;
+  failed: (error?: unknown) => void;
   /** Resolves when the step settles (never rejects). */
   promise: Promise<void>;
 };
@@ -258,48 +224,45 @@ export type LoadingStepHandle = {
  * `loadFont`, …). The returned handle settles the step; its `promise` is
  * also registered with `pendingMedia` so capture waits on it.
  */
-export function beginLoadingStep(
-  kind: LoadingAssetKind,
-  label: string
-): LoadingStepHandle {
+export function beginLoadingStep(kind: LoadingAssetKind, label: string): LoadingStepHandle {
   const step: LoadingStep = {
     id: nextId++,
     kind,
     label,
     status: "pending",
-    startedAt: now()
+    startedAt: now(),
   };
 
-  steps.push( step );
+  steps.push(step);
 
   let resolvePromise: () => void = () => {};
 
-  const promise = new Promise<void>( ( resolve ) => {
+  const promise = new Promise<void>((resolve) => {
     resolvePromise = resolve;
-  } );
+  });
 
-  const settle = ( status: LoadingStepStatus ) => {
-    if ( step.status !== "pending" ) {
+  const settle = (status: LoadingStepStatus) => {
+    if (step.status !== "pending") {
       return;
     }
 
     step.status = status;
     step.settledAt = now();
-    pendingResolvers.delete( resolvePromise );
+    pendingResolvers.delete(resolvePromise);
     resolvePromise();
     recomputeProgress();
     notify();
   };
 
-  pendingResolvers.add( resolvePromise );
-  trackPendingMedia( promise );
+  pendingResolvers.add(resolvePromise);
+  trackPendingMedia(promise);
   recomputeProgress();
   notify();
 
   return {
-    loaded: () => settle( "loaded" ),
-    failed: () => settle( "failed" ),
-    promise
+    loaded: () => settle("loaded"),
+    failed: () => settle("failed"),
+    promise,
   };
 }
 
@@ -309,19 +272,12 @@ export function beginLoadingStep(
  *
  *   const buffer = await reportAssetLoading( "audio", name, decode( url ) );
  */
-export function reportAssetLoading<T>(
-  kind: LoadingAssetKind,
-  label: string,
-  promise: Promise<T>
-): Promise<T> {
-  const handle = beginLoadingStep(
-    kind,
-    label
-  );
+export function reportAssetLoading<T>(kind: LoadingAssetKind, label: string, promise: Promise<T>): Promise<T> {
+  const handle = beginLoadingStep(kind, label);
 
   promise.then(
     () => handle.loaded(),
-    ( error ) => handle.failed( error )
+    (error) => handle.failed(error),
   );
 
   return promise;

@@ -1,10 +1,7 @@
-import {
-  getCommonPhotoValues,
-  commonPhotoConfig
-} from "@/gsap/utils/photoOptions";
+import { getCommonPhotoValues, commonPhotoConfig } from "@/gsap/utils/photoOptions";
 
 export const formValues = {
-  ...( await getCommonPhotoValues() ),
+  ...(await getCommonPhotoValues()),
 
   count: 8,
   ringRadiusRatio: 0.62,
@@ -14,7 +11,7 @@ export const formValues = {
   perspective: 1600,
   upright: true,
   spins: 1,
-  direction: "cw"
+  direction: "cw",
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -25,53 +22,53 @@ export const formConfiguration: Record<string, any> = {
     label: "Card count",
     min: 2,
     max: 24,
-    step: 1
+    step: 1,
   },
   ringRadiusRatio: {
     component: "slider",
     label: "Ring radius",
     min: 0.2,
     max: 1,
-    step: 0.01
+    step: 0.01,
   },
   cardWidthRatio: {
     component: "slider",
     label: "Card width",
     min: 0.1,
     max: 0.5,
-    step: 0.01
+    step: 0.01,
   },
   cardAspect: {
     component: "slider",
     label: "Card aspect (h/w)",
     min: 0.5,
     max: 2,
-    step: 0.01
+    step: 0.01,
   },
   tilt: {
     component: "slider",
     label: "Tilt",
     min: -80,
     max: 80,
-    step: 1
+    step: 1,
   },
   perspective: {
     component: "slider",
     label: "Perspective",
     min: 600,
     max: 3500,
-    step: 10
+    step: 10,
   },
   upright: {
     component: "checkbox",
-    label: "Keep cards upright"
+    label: "Keep cards upright",
   },
   spins: {
     component: "slider",
     label: "Turns per loop",
     min: 1,
     max: 4,
-    step: 1
+    step: 1,
   },
   direction: {
     component: "select",
@@ -79,12 +76,12 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Clockwise",
-        value: "cw"
+        value: "cw",
       },
       {
         label: "Counter-clockwise",
-        value: "ccw"
-      }
-    ]
-  }
+        value: "ccw",
+      },
+    ],
+  },
 };

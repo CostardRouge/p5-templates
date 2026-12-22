@@ -16,27 +16,20 @@ type Check = "ok" | "down" | "off";
 
 const PROBE_TIMEOUT_MS = 2000;
 
-function withTimeout<T>( promise: Promise<T> ): Promise<T> {
-  return Promise.race( [
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  return Promise.race([
     promise,
-    new Promise<never>( (
-      _, reject
-    ) => setTimeout(
-      () => reject( new Error( "timeout" ) ),
-      PROBE_TIMEOUT_MS
-    ) )
-  ] );
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), PROBE_TIMEOUT_MS)),
+  ]);
 }
 
-async function probe(
-  enabled: boolean, check: () => Promise<unknown>
-): Promise<Check> {
-  if ( !enabled ) {
+async function probe(enabled: boolean, check: () => Promise<unknown>): Promise<Check> {
+  if (!enabled) {
     return "off";
   }
 
   try {
-    await withTimeout( check() );
+    await withTimeout(check());
 
     return "ok";
   } catch {
@@ -51,58 +44,42 @@ export async function GET() {
 
   // Imported only when the backend is on, so a front-only server never loads
   // a database driver, a Redis client or the S3 SDK to answer a ping.
-  const [
-    database,
-    redis,
-    storage
-  ] = await Promise.all( [
-    probe(
-      usesDatabase,
-      async() => {
-        const {
-          prisma
-        } = await import( "@/lib/connections/prisma" );
+  const [database, redis, storage] = await Promise.all([
+    probe(usesDatabase, async () => {
+      const { prisma } = await import("@/lib/connections/prisma");
 
-        return prisma.$queryRaw`SELECT 1`;
-      }
-    ),
-    probe(
-      recording,
-      async() => {
-        const {
-          default: Redis
-        } = await import( "@/lib/connections/redis" );
+      return prisma.$queryRaw`SELECT 1`;
+    }),
+    probe(recording, async () => {
+      const { default: Redis } = await import("@/lib/connections/redis");
 
-        return Redis.getInstance().ping();
-      }
-    ),
+      return Redis.getInstance().ping();
+    }),
     probe(
       recording,
       // ensureBucket, not a bare HeadBucket: a fresh store has no bucket until
       // the first write makes it, and that is not "down".
-      async() => {
-        const {
-          ensureBucket
-        } = await import( "@/lib/connections/s3" );
+      async () => {
+        const { ensureBucket } = await import("@/lib/connections/s3");
 
         return ensureBucket();
-      }
-    )
-  ] );
+      },
+    ),
+  ]);
 
   const checks = {
     database,
     redis,
-    storage
+    storage,
   };
 
-  return Response.json( {
+  return Response.json({
     status: 200,
     backend: {
       recording,
       notifications,
-      ready: Object.values( checks ).every( ( check ) => check !== "down" ),
-      ...checks
-    }
-  } );
+      ready: Object.values(checks).every((check) => check !== "down"),
+      ...checks,
+    },
+  });
 }

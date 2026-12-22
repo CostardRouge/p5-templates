@@ -1,16 +1,14 @@
-import {
-  shaderPaletteFormFields, shaderPaletteFormValues
-} from "@/p5/utils/palettes.js";
+import { shaderPaletteFormFields, shaderPaletteFormValues } from "@/p5/utils/palettes.js";
 
 const AXIS_OPTIONS = [
   {
     label: "Vertical",
-    value: "vertical"
+    value: "vertical",
   },
   {
     label: "Horizontal",
-    value: "horizontal"
-  }
+    value: "horizontal",
+  },
 ];
 
 export const formValues = {
@@ -19,18 +17,18 @@ export const formValues = {
     xCount: 3,
     yCount: 1,
     sizeDivisor: 3.5,
-    axis: "vertical"
+    axis: "vertical",
   },
   spiral: {
     lerpSteps: 320,
     waveAmplitudeDivisor: 3.8,
     circleSize: 122,
     cadenceMin: -5.9,
-    cadenceMax: 5
+    cadenceMax: 5,
   },
   motion: {
     cadenceSpeed: 1,
-    cadenceIndexScale: 1.1500000000000001
+    cadenceIndexScale: 1.1500000000000001,
   },
   colors: {
     ...shaderPaletteFormValues,
@@ -40,24 +38,15 @@ export const formValues = {
     indexHueShift: 1,
     shimmer: 3.6,
     saturation: 0.31,
-    brightness: 1.21
+    brightness: 1.21,
   },
   hud: {
     show: true,
     label: "SIGNALS",
-    color: [
-      180,
-      230,
-      210
-    ],
-    verticalMargin: 0.05
+    color: [180, 230, 210],
+    verticalMargin: 0.05,
   },
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ]
+  backgroundColor: [0, 0, 0, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -66,7 +55,7 @@ export const formConfiguration: Record<string, any> = {
     component: "slider",
     min: 0,
     max: 4,
-    step: 1
+    step: 1,
   },
   layout: {
     component: "nested-object",
@@ -77,28 +66,28 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 20,
-        step: 1
+        step: 1,
       },
       yCount: {
         label: "Rows",
         component: "slider",
         min: 1,
         max: 20,
-        step: 1
+        step: 1,
       },
       sizeDivisor: {
         label: "Cell size divisor",
         component: "slider",
         min: 0.5,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       axis: {
         label: "Spiral axis",
         component: "select",
-        options: AXIS_OPTIONS
-      }
-    }
+        options: AXIS_OPTIONS,
+      },
+    },
   },
   spiral: {
     component: "nested-object",
@@ -109,37 +98,37 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 320,
-        step: 1
+        step: 1,
       },
       waveAmplitudeDivisor: {
         label: "Wave amplitude divisor",
         component: "slider",
         min: 0.1,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       circleSize: {
         label: "Disc size",
         component: "slider",
         min: 10,
         max: 600,
-        step: 1
+        step: 1,
       },
       cadenceMin: {
         label: "Cadence min",
         component: "slider",
         min: -20,
         max: 0,
-        step: 0.1
+        step: 0.1,
       },
       cadenceMax: {
         label: "Cadence max",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   motion: {
     component: "nested-object",
@@ -150,16 +139,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 8,
-        step: 1
+        step: 1,
       },
       cadenceIndexScale: {
         label: "Cadence index scale",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -171,51 +160,51 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 8,
-        step: 1
+        step: 1,
       },
       hueSpread: {
         label: "Hue spread (× speed = integer)",
         component: "slider",
         min: 0,
         max: 10,
-        step: 1
+        step: 1,
       },
       huePhase: {
         label: "Hue phase",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       indexHueShift: {
         label: "Index hue shift",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       shimmer: {
         label: "Shimmer (oil-slick)",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       saturation: {
         label: "Saturation (low = elegant)",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       brightness: {
         label: "Brightness",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   hud: {
     component: "nested-object",
@@ -223,28 +212,28 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show instrument frame",
-        component: "checkbox"
+        component: "checkbox",
       },
       label: {
         label: "Header label",
-        component: "text"
+        component: "text",
       },
       color: {
         label: "HUD color",
-        component: "color"
+        component: "color",
       },
       verticalMargin: {
         label: "Frame vertical margin",
         component: "slider",
         min: 0,
         max: 0.3,
-        step: 0.005
-      }
-    }
+        step: 0.005,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

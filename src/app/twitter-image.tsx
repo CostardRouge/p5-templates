@@ -5,5 +5,8 @@ export const runtime = "nodejs";
 // between deploys).
 export const dynamic = "force-static";
 export {
-  alt, contentType, default, size
+  alt,
+  contentType,
+  default,
+  size,
 } from "./opengraph-image";

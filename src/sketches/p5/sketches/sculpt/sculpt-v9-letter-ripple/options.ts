@@ -24,7 +24,7 @@ import {
   renderingFormValues,
   renderingFormConfiguration,
   backgroundColorFormConfiguration,
-  timeScaleFormConfiguration
+  timeScaleFormConfiguration,
 } from "../_form";
 
 // The letter is a stone dropped in the sheet: rings of raised, thickened tubes
@@ -37,7 +37,7 @@ export const formValues = {
   text: {
     ...textFormValues,
     // Smaller than the family's default: the rings need room around the glyph.
-    size: 0.6
+    size: 0.6,
   },
 
   field: {
@@ -46,7 +46,7 @@ export const formValues = {
     jitter: 0.18,
     drift: 0.06,
     // Radius of a junction bead at rest (fraction of a cell; 0 = tubes only).
-    bead: 0.14
+    bead: 0.14,
   },
 
   ripple: {
@@ -68,27 +68,27 @@ export const formValues = {
     // Rings keep their phase across the plateau, so a counter ripples too.
     through: true,
     // Easing of the blend from one letter's distance field to the next.
-    blendEasing: "easeInOutSine"
+    blendEasing: "easeInOutSine",
   },
 
   relief: {
     // Height of the ink's plateau (world units).
-    height: 0.22
+    height: 0.22,
   },
 
   rhythm: {
-    ...rhythmFormValues
+    ...rhythmFormValues,
   },
 
   rise: {
     ...riseFormValues,
     order: "radial-out",
-    spread: 0.5
+    spread: 0.5,
   },
 
   fall: {
     ...fallFormValues,
-    spread: 0.5
+    spread: 0.5,
   },
 
   links: {
@@ -101,47 +101,43 @@ export const formValues = {
     maxLength: 1.9,
     // A link climbing more than this (world units) is dropped: without it
     // every crest hangs a skirt of hairlines down to the sheet.
-    maxRise: 1.23
+    maxRise: 1.23,
   },
 
   material: {
     ...lookFormValues,
     thickness: 0.4,
-    fusion: 0.45
+    fusion: 0.45,
   },
 
   cursor: {
     // off · source: rings radiate from the pointer too · lift / press.
     mode: "source" as "off" | "source" | "lift" | "press",
     ...cursorFormValues,
-    radius: 0.3
+    radius: 0.3,
   },
 
   interaction: {
-    ...sheetInteractionFormValues
+    ...sheetInteractionFormValues,
   },
 
   camera: {
-    ...sheetCameraFormValues
+    ...sheetCameraFormValues,
   },
 
   colors: {
-    ...colorsFormValues
+    ...colorsFormValues,
   },
 
   light: {
-    ...lightFormValues
+    ...lightFormValues,
   },
 
   rendering: {
-    ...renderingFormValues
+    ...renderingFormValues,
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ] as number[]
+  backgroundColor: [0, 0, 0] as number[],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -159,9 +155,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   ripple: {
@@ -173,42 +169,42 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 8,
-        step: 1
+        step: 1,
       },
       spacing: {
         label: "Spacing between crests (cells)",
         component: "slider",
         min: 1,
         max: 20,
-        step: 0.5
+        step: 0.5,
       },
       reach: {
         label: "Reach (cells from the ink)",
         component: "slider",
         min: 1,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       width: {
         label: "Crest width (share of the period)",
         component: "slider",
         min: 0.05,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       height: {
         label: "Crest height (world units)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       decay: {
         label: "Fade with distance (power)",
         component: "slider",
         min: 0,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       direction: {
         label: "Direction",
@@ -216,30 +212,30 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "out",
-            label: "Out, away from the letter"
+            label: "Out, away from the letter",
           },
           {
             value: "in",
-            label: "In, toward the letter"
-          }
-        ]
+            label: "In, toward the letter",
+          },
+        ],
       },
       push: {
         label: "Push along the crest (cells)",
         component: "slider",
         min: 0,
         max: 0.45,
-        step: 0.01
+        step: 0.01,
       },
       through: {
         label: "Rings continue through the ink",
-        component: "checkbox"
+        component: "checkbox",
       },
       blendEasing: {
         label: "Blend between letters",
-        component: "easing"
-      }
-    }
+        component: "easing",
+      },
+    },
   },
 
   relief: {
@@ -251,9 +247,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1.5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   rhythm: rhythmFormConfiguration,
@@ -270,13 +266,13 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "4",
-            label: "4 (orthogonal)"
+            label: "4 (orthogonal)",
           },
           {
             value: "8",
-            label: "8 (with diagonals)"
-          }
-        ]
+            label: "8 (with diagonals)",
+          },
+        ],
       },
       rule: {
         label: "Readability rule",
@@ -284,43 +280,43 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "endpoints",
-            label: "Two raised ends suffice"
+            label: "Two raised ends suffice",
           },
           {
             value: "ink",
-            label: "Midpoint must be on the ink"
-          }
-        ]
+            label: "Midpoint must be on the ink",
+          },
+        ],
       },
       restWeight: {
         label: "Rest mesh weight (0 = none)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       gain: {
         label: "Thickening with elevation",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       maxLength: {
         label: "Max link length (cells)",
         component: "slider",
         min: 1,
         max: 3,
-        step: 0.05
+        step: 0.05,
       },
       maxRise: {
         label: "Max link climb (world units; 2 = keep the skirt)",
         component: "slider",
         min: 0.02,
         max: 2,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   material: {
@@ -333,16 +329,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.05,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       fusion: {
         label: "Junction fusion (fraction of a cell)",
         component: "slider",
         min: 0.02,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   cursor: {
@@ -355,24 +351,24 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "off",
-            label: "Off"
+            label: "Off",
           },
           {
             value: "source",
-            label: "Source (rings radiate from it)"
+            label: "Source (rings radiate from it)",
           },
           {
             value: "lift",
-            label: "Lift (a finger under the sheet)"
+            label: "Lift (a finger under the sheet)",
           },
           {
             value: "press",
-            label: "Press (push the sheet down)"
-          }
-        ]
+            label: "Press (push the sheet down)",
+          },
+        ],
       },
-      ...cursorFormFields
-    }
+      ...cursorFormFields,
+    },
   },
 
   interaction: sheetInteractionFormConfiguration,
@@ -380,5 +376,5 @@ export const formConfiguration: Record<string, any> = {
   colors: colorsFormConfiguration,
   light: lightFormConfiguration,
   rendering: renderingFormConfiguration,
-  backgroundColor: backgroundColorFormConfiguration
+  backgroundColor: backgroundColorFormConfiguration,
 };

@@ -1,17 +1,9 @@
 "use client";
-import {
-  Dialog, DialogBackdrop, DialogPanel, DialogTitle
-} from "@headlessui/react";
-import {
-  X
-} from "lucide-react";
-import {
-  useFormContext, useWatch
-} from "react-hook-form";
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { X } from "lucide-react";
+import { useFormContext, useWatch } from "react-hook-form";
 
-import type {
-  AssetInstance, AssetKind
-} from "../types";
+import type { AssetInstance, AssetKind } from "../types";
 
 type Props<P> = {
   open: boolean;
@@ -19,10 +11,10 @@ type Props<P> = {
   kind: AssetKind<P>;
   instance: AssetInstance<P>;
   url: string;
-  onParamsChange: ( params: P ) => void;
+  onParamsChange: (params: P) => void;
 };
 
-const fileName = ( p: string ) => p.split( /[\\/]/ ).pop() || p;
+const fileName = (p: string) => p.split(/[\\/]/).pop() || p;
 
 /**
  * Asset detail modal: a large preview alongside the kind's optional
@@ -43,14 +35,7 @@ const fileName = ( p: string ) => p.split( /[\\/]/ ).pop() || p;
  * captured by the options panel, with focus trap, Escape, and overlay-click
  * to close.
  */
-export default function AssetDialog<P>( {
-  open,
-  onClose,
-  kind,
-  instance,
-  url,
-  onParamsChange
-}: Props<P> ) {
+export default function AssetDialog<P>({ open, onClose, kind, instance, url, onParamsChange }: Props<P>) {
   const Preview = kind.PreviewComponent;
   const LayoutPreview = kind.LayoutPreviewComponent;
   const ParamsEditor = kind.ParamsEditor;
@@ -58,36 +43,30 @@ export default function AssetDialog<P>( {
   // Mirror the target canvas aspect ratio so the layout preview shows the
   // video where it will actually land on the final render. Read straight
   // from the options form (same field the "Canvas size" select writes).
-  const {
-    control
-  } = useFormContext();
-  const sizeWidth = useWatch( {
+  const { control } = useFormContext();
+  const sizeWidth = useWatch({
     control,
-    name: "size.width"
-  } ) as number | undefined;
-  const sizeHeight = useWatch( {
+    name: "size.width",
+  }) as number | undefined;
+  const sizeHeight = useWatch({
     control,
-    name: "size.height"
-  } ) as number | undefined;
-  const canvasAspectRatio =
-    sizeWidth && sizeHeight ? sizeWidth / sizeHeight : undefined;
+    name: "size.height",
+  }) as number | undefined;
+  const canvasAspectRatio = sizeWidth && sizeHeight ? sizeWidth / sizeHeight : undefined;
 
   return (
-    <Dialog open={ open } onClose={ onClose } className="relative z-9999">
+    <Dialog open={open} onClose={onClose} className="relative z-9999">
       <DialogBackdrop className="fixed inset-0 bg-black/80 backdrop-blur-md" />
 
       <div className="fixed inset-0 flex items-center justify-center p-3 sm:p-4 md:p-8">
         <DialogPanel className="w-full md:w-[92vw] lg:w-[88vw] xl:w-[80vw] max-w-[1400px] max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] md:max-h-[95vh] bg-background border border-theme rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
           <header className="flex items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4 border-b border-theme shrink-0">
-            <DialogTitle
-              className="text-sm sm:text-base font-bold text-foreground truncate"
-              title={ instance.path }
-            >
-              {kind.label} · {fileName( instance.path )}
+            <DialogTitle className="text-sm sm:text-base font-bold text-foreground truncate" title={instance.path}>
+              {kind.label} · {fileName(instance.path)}
             </DialogTitle>
             <button
               type="button"
-              onClick={ onClose }
+              onClick={onClose}
               className="shrink-0 p-2 rounded-xl text-foreground/70 hover:text-foreground hover:bg-hover transition-colors"
               aria-label="Close"
             >
@@ -111,15 +90,15 @@ export default function AssetDialog<P>( {
             <div className="flex shrink-0 items-center justify-center p-3 sm:p-4 md:p-6 md:flex-1 md:min-w-0 md:min-h-0">
               {LayoutPreview ? (
                 <LayoutPreview
-                  url={ url }
-                  path={ instance.path }
-                  params={ instance.params }
-                  canvasAspectRatio={ canvasAspectRatio }
-                  onParamsChange={ onParamsChange }
+                  url={url}
+                  path={instance.path}
+                  params={instance.params}
+                  canvasAspectRatio={canvasAspectRatio}
+                  onParamsChange={onParamsChange}
                 />
               ) : (
                 <div className="w-full aspect-video overflow-hidden">
-                  <Preview url={ url } path={ instance.path } />
+                  <Preview url={url} path={instance.path} />
                 </div>
               )}
             </div>
@@ -127,9 +106,7 @@ export default function AssetDialog<P>( {
             {/* Options pane: takes the remaining space and scrolls vertically
                 so every control stays reachable, on desktop and mobile. */}
             <div className="flex flex-1 min-h-0 flex-col gap-4 overflow-y-auto p-3 sm:p-4 md:p-6 border-t border-theme md:border-t-0 md:border-l">
-              {ParamsEditor ? (
-                <ParamsEditor value={ instance.params } onChange={ onParamsChange } />
-              ) : null}
+              {ParamsEditor ? <ParamsEditor value={instance.params} onChange={onParamsChange} /> : null}
             </div>
           </div>
         </DialogPanel>

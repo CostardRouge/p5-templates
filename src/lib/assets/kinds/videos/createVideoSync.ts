@@ -1,12 +1,6 @@
-import type {
-  AssetInstance
-} from "../../types";
-import {
-  loadVideoAsset, type VideoSource
-} from "./loadVideoAsset";
-import type {
-  VideoParams
-} from "./types";
+import type { AssetInstance } from "../../types";
+import { loadVideoAsset, type VideoSource } from "./loadVideoAsset";
+import type { VideoParams } from "./types";
 
 export type VideoSyncOptions = {
   /** Reads the current ordered list of video instances from sketch options. */
@@ -18,7 +12,7 @@ export type VideoSyncOptions = {
    * invoked on teardown. When provided, the manager refreshes itself on
    * every change so videos added/removed after setup are picked up.
    */
-  subscribe?: ( onChange: () => void ) => () => void;
+  subscribe?: (onChange: () => void) => () => void;
   /** When `false`, video elements stay visible (debugging). */
   hidden?: boolean;
 };
@@ -45,7 +39,7 @@ export type VideoSync = {
   dispose(): void;
 };
 
-export function createVideoSync( options: VideoSyncOptions ): VideoSync {
+export function createVideoSync(options: VideoSyncOptions): VideoSync {
   const byId = new Map<string, VideoSource>();
   let order: string[] = [];
 
@@ -56,26 +50,23 @@ export function createVideoSync( options: VideoSyncOptions ): VideoSync {
 
     order = [];
 
-    for ( const instance of instances ) {
-      if ( !instance?.id ) {
+    for (const instance of instances) {
+      if (!instance?.id) {
         continue;
       }
 
-      seen.add( instance.id );
-      order.push( instance.id );
+      seen.add(instance.id);
+      order.push(instance.id);
 
-      const existing = byId.get( instance.id );
+      const existing = byId.get(instance.id);
 
-      if ( !existing ) {
+      if (!existing) {
         byId.set(
           instance.id,
-          loadVideoAsset(
-            instance,
-            {
-              jobId,
-              hidden: options.hidden
-            }
-          )
+          loadVideoAsset(instance, {
+            jobId,
+            hidden: options.hidden,
+          }),
         );
         continue;
       }
@@ -83,45 +74,40 @@ export function createVideoSync( options: VideoSyncOptions ): VideoSync {
       // Reuse the element: load() bails early when the path is unchanged
       // but always refreshes params, so this covers both path and param
       // changes in one call.
-      if ( existing.path !== instance.path ) {
-        existing.load( instance );
+      if (existing.path !== instance.path) {
+        existing.load(instance);
       } else {
-        existing.updateParams( instance.params );
+        existing.updateParams(instance.params);
       }
     }
 
     // Dispose sources whose instance disappeared.
-    for ( const [
-      id,
-      source
-    ] of byId ) {
-      if ( !seen.has( id ) ) {
+    for (const [id, source] of byId) {
+      if (!seen.has(id)) {
         source.dispose();
-        byId.delete( id );
+        byId.delete(id);
       }
     }
   }
 
-  const unsubscribe = options.subscribe?.( refresh );
+  const unsubscribe = options.subscribe?.(refresh);
 
   refresh();
 
   return {
     sources() {
-      return order
-        .map( ( id ) => byId.get( id ) )
-        .filter( ( source ): source is VideoSource => Boolean( source ) );
+      return order.map((id) => byId.get(id)).filter((source): source is VideoSource => Boolean(source));
     },
 
     refresh,
 
     dispose() {
       unsubscribe?.();
-      for ( const source of byId.values() ) {
+      for (const source of byId.values()) {
         source.dispose();
       }
       byId.clear();
       order = [];
-    }
+    },
   };
 }

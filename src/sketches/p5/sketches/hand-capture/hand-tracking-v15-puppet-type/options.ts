@@ -1,10 +1,5 @@
-import {
-  fontNames
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
+import { fontNames } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
 
 // Default values only — exposed at runtime as `options.sketch.*`
 export const formValues = {
@@ -13,7 +8,7 @@ export const formValues = {
     ...interactionFormValues,
     mouse: {
       ...interactionFormValues.mouse,
-      enabled: true
+      enabled: true,
     },
     vision: {
       ...interactionFormValues.vision,
@@ -23,17 +18,13 @@ export const formValues = {
         enabled: false,
         landmarks: {
           fingertips: false,
-          palm: true
-        }
-      }
-    }
+          palm: true,
+        },
+      },
+    },
   },
 
-  backgroundColor: [
-    12,
-    12,
-    14
-  ],
+  backgroundColor: [12, 12, 14],
 
   // The word being puppeteered
   text: {
@@ -41,17 +32,9 @@ export const formValues = {
     font: "martian",
     size: 0.16,
     lineHeight: 1.15,
-    fill: [
-      255,
-      255,
-      255
-    ],
-    stroke: [
-      255,
-      255,
-      255
-    ],
-    strokeWeight: 0
+    fill: [255, 255, 255],
+    stroke: [255, 255, 255],
+    strokeWeight: 0,
   },
 
   // Gesture → behavior mapping
@@ -63,20 +46,20 @@ export const formValues = {
     explodeStrength: 3.2,
     explodeRadius: 520,
     fistThreshold: 0.25,
-    mouseGrab: true
+    mouseGrab: true,
   },
 
   // The spring pulling every letter home
   spring: {
     stiffness: 0.012,
     damping: 0.08,
-    fistBoost: 8
+    fistBoost: 8,
   },
 
   // Velocity-driven letter tilt / stretch
   motion: {
     tilt: 0.014,
-    stretch: 0.012
+    stretch: 0.012,
   },
 
   // The live hand overlay
@@ -84,12 +67,12 @@ export const formValues = {
     show: true,
     size: 28,
     glow: 2,
-    resolution: 0.1
+    resolution: 0.1,
   },
 
   // Legacy centred splash (rendered by @/p5/utils/title/renderLegacyTitle.js)
   title: "",
-  subtitle: "puppet type · hand tracking v15"
+  subtitle: "puppet type · hand tracking v15",
 };
 
 // UI configuration only
@@ -98,7 +81,7 @@ export const formConfiguration: Record<string, any> = {
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
+    label: "Background color",
   },
 
   text: {
@@ -108,46 +91,46 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       content: {
         component: "text",
-        label: "Word (newlines allowed)"
+        label: "Word (newlines allowed)",
       },
       font: {
         component: "select",
         label: "Font",
-        options: fontNames.map( ( fontName ) => ( {
+        options: fontNames.map((fontName) => ({
           value: fontName,
-          label: fontName
-        } ) )
+          label: fontName,
+        })),
       },
       size: {
         component: "slider",
         label: "Letter size (× canvas width)",
         min: 0.04,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       lineHeight: {
         component: "slider",
         label: "Line height",
         min: 0.8,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       fill: {
         component: "color",
-        label: "Letter fill"
+        label: "Letter fill",
       },
       stroke: {
         component: "color",
-        label: "Letter stroke"
+        label: "Letter stroke",
       },
       strokeWeight: {
         component: "slider",
         label: "Letter stroke weight",
         min: 0,
         max: 12,
-        step: 0.5
-      }
-    }
+        step: 0.5,
+      },
+    },
   },
 
   gestures: {
@@ -160,55 +143,55 @@ export const formConfiguration: Record<string, any> = {
         label: "Pinch threshold (grab)",
         min: 0,
         max: 1,
-        step: 0.05
+        step: 0.05,
       },
       grabStrength: {
         component: "slider",
         label: "Grab strength",
         min: 0,
         max: 0.2,
-        step: 0.005
+        step: 0.005,
       },
       grabRadius: {
         component: "slider",
         label: "Grab radius",
         min: 50,
         max: 1500,
-        step: 10
+        step: 10,
       },
       explodeThreshold: {
         component: "slider",
         label: "Spread threshold (explode)",
         min: 0,
         max: 1,
-        step: 0.05
+        step: 0.05,
       },
       explodeStrength: {
         component: "slider",
         label: "Explode strength",
         min: 0,
         max: 12,
-        step: 0.1
+        step: 0.1,
       },
       explodeRadius: {
         component: "slider",
         label: "Explode radius",
         min: 50,
         max: 1500,
-        step: 10
+        step: 10,
       },
       fistThreshold: {
         component: "slider",
         label: "Fist threshold (reassemble)",
         min: 0,
         max: 1,
-        step: 0.05
+        step: 0.05,
       },
       mouseGrab: {
         component: "checkbox",
-        label: "Mouse grabs when no hand is tracked"
-      }
-    }
+        label: "Mouse grabs when no hand is tracked",
+      },
+    },
   },
 
   spring: {
@@ -220,23 +203,23 @@ export const formConfiguration: Record<string, any> = {
         label: "Stiffness",
         min: 0,
         max: 0.08,
-        step: 0.001
+        step: 0.001,
       },
       damping: {
         component: "slider",
         label: "Damping",
         min: 0.01,
         max: 0.3,
-        step: 0.01
+        step: 0.01,
       },
       fistBoost: {
         component: "slider",
         label: "Fist snap-back boost",
         min: 1,
         max: 20,
-        step: 0.5
-      }
-    }
+        step: 0.5,
+      },
+    },
   },
 
   motion: {
@@ -248,16 +231,16 @@ export const formConfiguration: Record<string, any> = {
         label: "Velocity tilt",
         min: 0,
         max: 0.05,
-        step: 0.001
+        step: 0.001,
       },
       stretch: {
         component: "slider",
         label: "Velocity stretch",
         min: 0,
         max: 0.05,
-        step: 0.001
-      }
-    }
+        step: 0.001,
+      },
+    },
   },
 
   hands: {
@@ -266,39 +249,39 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         component: "checkbox",
-        label: "Show hand"
+        label: "Show hand",
       },
       size: {
         component: "slider",
         label: "Stroke / dot size",
         min: 5,
         max: 200,
-        step: 1
+        step: 1,
       },
       glow: {
         component: "slider",
         label: "Glow layers",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       resolution: {
         component: "slider",
         label: "Stroke resolution (lower = denser)",
         min: 0.01,
         max: 0.3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   title: {
     label: "Title",
-    component: "text"
+    component: "text",
   },
 
   subtitle: {
     label: "Subtitle",
-    component: "text"
-  }
+    component: "text",
+  },
 };

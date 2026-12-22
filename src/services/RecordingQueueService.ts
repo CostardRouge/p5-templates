@@ -1,25 +1,10 @@
-import {
-  Queue
-} from "bullmq";
-import {
-  v4 as generateUuid
-} from "uuid";
+import { Queue } from "bullmq";
+import { v4 as generateUuid } from "uuid";
 import Redis from "@/lib/connections/redis";
-import {
-  createJob, updateJob, getJobById
-} from "@/lib/jobStore";
-import {
-  RecordingJobData,
-  JobConfiguration,
-  QueueHealthResponse,
-  JobStatusEnum
-} from "@/types/recording.types";
-import {
-  uploadArtifact
-} from "@/lib/connections/s3";
-import {
-  addRecordingStatus
-} from "@/lib/progression";
+import { createJob, updateJob, getJobById } from "@/lib/jobStore";
+import { RecordingJobData, JobConfiguration, QueueHealthResponse, JobStatusEnum } from "@/types/recording.types";
+import { uploadArtifact } from "@/lib/connections/s3";
+import { addRecordingStatus } from "@/lib/progression";
 
 export class RecordingQueueService {
   private static instance: RecordingQueueService | null = null;
@@ -31,51 +16,42 @@ export class RecordingQueueService {
     attempts: 1,
     backoff: {
       type: "exponential",
-      delay: 30_000
-    }
+      delay: 30_000,
+    },
   };
 
   private constructor() {
-    this.queue = new Queue<RecordingJobData>(
-      "recording-queue",
-      {
-        connection: Redis.getInstance(),
-        defaultJobOptions: {
-          removeOnComplete: this.DEFAULT_JOB_OPTIONS.removeOnComplete,
-          removeOnFail: this.DEFAULT_JOB_OPTIONS.removeOnFail,
-          attempts: this.DEFAULT_JOB_OPTIONS.attempts,
-          backoff: this.DEFAULT_JOB_OPTIONS.backoff
-        }
-      }
-    );
+    this.queue = new Queue<RecordingJobData>("recording-queue", {
+      connection: Redis.getInstance(),
+      defaultJobOptions: {
+        removeOnComplete: this.DEFAULT_JOB_OPTIONS.removeOnComplete,
+        removeOnFail: this.DEFAULT_JOB_OPTIONS.removeOnFail,
+        attempts: this.DEFAULT_JOB_OPTIONS.attempts,
+        backoff: this.DEFAULT_JOB_OPTIONS.backoff,
+      },
+    });
 
     // Handle queue events
-    this.queue.on(
-      "error",
-      ( error ) => {
-        console.error(
-          "[Queue] Error:",
-          error
-        );
-      }
-    );
+    this.queue.on("error", (error) => {
+      console.error("[Queue] Error:", error);
+    });
   }
 
   public static getInstance(): RecordingQueueService {
-    if ( !RecordingQueueService.instance ) {
+    if (!RecordingQueueService.instance) {
       RecordingQueueService.instance = new RecordingQueueService();
     }
 
     return RecordingQueueService.instance;
   }
 
-  public async enqueueRecording( {
+  public async enqueueRecording({
     sketch,
     options,
     status,
     files,
     jobId: providedJobId,
-    thumbnails
+    thumbnails,
   }: {
     status: JobStatusEnum;
     sketch: string;
@@ -83,118 +59,86 @@ export class RecordingQueueService {
     files: File[];
     jobId?: string;
     thumbnails?: Record<string, string>;
-  } ): Promise<string> {
+  }): Promise<string> {
     const jobId = providedJobId ?? generateUuid();
 
     try {
-      let persistedJob = await getJobById( jobId );
+      let persistedJob = await getJobById(jobId);
 
       // 1. Create job record in database first (if not existing)
-      if ( !persistedJob ) {
-        persistedJob = await createJob(
-          jobId,
-          sketch,
-          status
-        );
+      if (!persistedJob) {
+        persistedJob = await createJob(jobId, sketch, status);
       }
 
-      if ( persistedJob.status !== "draft" ) {
-        await addRecordingStatus(
-          jobId,
-          persistedJob.status
-        );
+      if (persistedJob.status !== "draft") {
+        await addRecordingStatus(jobId, persistedJob.status);
       }
 
       // 2. Persist assets in S3 (overwrite on upsert)
-      for ( const file of files ) {
-        await uploadArtifact(
-          `${ jobId }/assets/${ file.name }`,
-          Buffer.from( new Uint8Array( await file.arrayBuffer() ) )
-        );
+      for (const file of files) {
+        await uploadArtifact(`${jobId}/assets/${file.name}`, Buffer.from(new Uint8Array(await file.arrayBuffer())));
       }
 
       // 3. Persist options in S3 (overwrite)
-      await uploadArtifact(
-        `${ jobId }/options.json`,
-        Buffer.from( options )
-      );
+      await uploadArtifact(`${jobId}/options.json`, Buffer.from(options));
 
-      await updateJob(
-        jobId,
-        {
-          options: JSON.parse( options ),
-          ...( thumbnails
-            ? {
-              thumbnails
+      await updateJob(jobId, {
+        options: JSON.parse(options),
+        ...(thumbnails
+          ? {
+              thumbnails,
             }
-            : {} )
-        }
-      );
+          : {}),
+      });
 
       // 4. Enqueue if not draft
-      if ( status !== "draft" ) {
+      if (status !== "draft") {
         // Check if job is already in the queue
-        const existingJob = await this.queue.getJob( jobId );
+        const existingJob = await this.queue.getJob(jobId);
 
-        if ( existingJob ) {
+        if (existingJob) {
           const jobState = await existingJob.getState();
 
           // If job is already waiting or active, don't re-add it
-          if ( [
-            "waiting",
-            "active",
-            "delayed"
-          ].includes( jobState ) ) {
-            console.log( `[Queue] Job ${ jobId } already in queue with state: ${ jobState }` );
+          if (["waiting", "active", "delayed"].includes(jobState)) {
+            console.log(`[Queue] Job ${jobId} already in queue with state: ${jobState}`);
             return jobId;
           }
 
           // If job is in a terminal state, remove it before re-adding
-          if ( [
-            "completed",
-            "failed"
-          ].includes( jobState ) ) {
+          if (["completed", "failed"].includes(jobState)) {
             await existingJob.remove();
           }
         }
 
         // ensure DB and SSE reflect queued state before worker picks it
-        await updateJob(
-          jobId,
-          {
-            status: "queued",
-            progress: 0
-          }
-        );
-        await addRecordingStatus(
-          jobId,
-          "queued"
-        );
+        await updateJob(jobId, {
+          status: "queued",
+          progress: 0,
+        });
+        await addRecordingStatus(jobId, "queued");
 
         await this.queue.add(
           "process-recording",
           {
             jobId,
-            sketch
+            sketch,
           },
           {
             jobId,
             priority: 1,
             delay: 0,
             removeOnFail: true,
-            removeOnComplete: true
-          }
+            removeOnComplete: true,
+          },
         );
       }
 
-      console.log( `[Queue] Recording job enqueued: ${ jobId }` );
+      console.log(`[Queue] Recording job enqueued: ${jobId}`);
       return jobId;
-    } catch( error ) {
-      console.error(
-        `[Queue] Failed to enqueue job ${ jobId }:`,
-        error
-      );
-      throw new Error( `Failed to enqueue recording job: ${ error instanceof Error ? error.message : "Unknown error" }` );
+    } catch (error) {
+      console.error(`[Queue] Failed to enqueue job ${jobId}:`, error);
+      throw new Error(`Failed to enqueue recording job: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   }
 
@@ -202,48 +146,36 @@ export class RecordingQueueService {
     try {
       // Counts, not job lists. Every job is added with a priority, so the
       // queued ones are "prioritized", which getWaiting() never returned.
-      const counts = await this.queue.getJobCounts(
-        "waiting",
-        "prioritized",
-        "active",
-        "completed",
-        "failed"
-      );
+      const counts = await this.queue.getJobCounts("waiting", "prioritized", "active", "completed", "failed");
 
       return {
-        waiting: ( counts.waiting ?? 0 ) + ( counts.prioritized ?? 0 ),
+        waiting: (counts.waiting ?? 0) + (counts.prioritized ?? 0),
         active: counts.active ?? 0,
         completed: counts.completed ?? 0,
-        failed: counts.failed ?? 0
+        failed: counts.failed ?? 0,
       };
-    } catch( error ) {
-      console.error(
-        "[Queue] Error getting health status:",
-        error
-      );
+    } catch (error) {
+      console.error("[Queue] Error getting health status:", error);
       throw error;
     }
   }
 
   public async pauseQueue(): Promise<void> {
     await this.queue.pause();
-    console.log( "[Queue] Paused" );
+    console.log("[Queue] Paused");
   }
 
   public async resumeQueue(): Promise<void> {
     await this.queue.resume();
-    console.log( "[Queue] Resumed" );
+    console.log("[Queue] Resumed");
   }
 
   public async closeQueue(): Promise<void> {
     try {
       await this.queue.close();
-      console.log( "[Queue] Closed successfully" );
-    } catch( error ) {
-      console.error(
-        "[Queue] Error closing:",
-        error
-      );
+      console.log("[Queue] Closed successfully");
+    } catch (error) {
+      console.error("[Queue] Error closing:", error);
       throw error;
     }
   }

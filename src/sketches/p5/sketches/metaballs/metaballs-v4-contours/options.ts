@@ -7,14 +7,14 @@ import {
   interactionDefaults,
   interactionMixValues,
   interactionMixConfig,
-  interactionFormConfiguration
+  interactionFormConfiguration,
 } from "../_options";
 
 export const formValues = {
   balls: ballsValues,
   grid: {
     cellSize: 4,
-    interpolate: gridValues.interpolate
+    interpolate: gridValues.interpolate,
   },
   bands: {
     count: 8,
@@ -24,16 +24,11 @@ export const formValues = {
     hueSpeed: 0,
     fill: false,
     lines: true,
-    lineWeight: 5
+    lineWeight: 5,
   },
   interactionMix: interactionMixValues,
   interaction: interactionDefaults,
-  backgroundColor: [
-    4,
-    6,
-    16,
-    255
-  ]
+  backgroundColor: [4, 6, 16, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -43,8 +38,8 @@ export const formConfiguration: Record<string, any> = {
     component: "nested-object",
     fields: {
       cellSize: gridConfig.fields.cellSize,
-      interpolate: gridConfig.fields.interpolate
-    }
+      interpolate: gridConfig.fields.interpolate,
+    },
   },
   bands: {
     label: "Contour bands",
@@ -55,55 +50,55 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 24,
-        step: 1
+        step: 1,
       },
       minLevel: {
         label: "Outer level (lowest)",
         component: "slider",
         min: 0.05,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       maxLevel: {
         label: "Inner level (highest)",
         component: "slider",
         min: 0.5,
         max: 12,
-        step: 0.1
+        step: 0.1,
       },
       palette: {
         label: "Palette",
         component: "select",
-        options: PALETTE_OPTIONS
+        options: PALETTE_OPTIONS,
       },
       hueSpeed: {
         label: "Hue scroll speed",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.05
+        step: 0.05,
       },
       fill: {
         label: "Fill bands",
-        component: "checkbox"
+        component: "checkbox",
       },
       lines: {
         label: "Show contour lines",
-        component: "checkbox"
+        component: "checkbox",
       },
       lineWeight: {
         label: "Line weight",
         component: "slider",
         min: 0.5,
         max: 8,
-        step: 0.5
-      }
-    }
+        step: 0.5,
+      },
+    },
   },
   interactionMix: interactionMixConfig,
   interaction: interactionFormConfiguration,
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

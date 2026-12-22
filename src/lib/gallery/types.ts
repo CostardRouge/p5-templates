@@ -7,11 +7,7 @@
 /** What wrote the entry: a finished front-end export, the Keep button, an agent command. */
 export type GalleryOrigin = "export" | "keep" | "agent";
 
-export const GALLERY_ORIGINS: readonly GalleryOrigin[] = [
-  "export",
-  "keep",
-  "agent"
-];
+export const GALLERY_ORIGINS: readonly GalleryOrigin[] = ["export", "keep", "agent"];
 
 export interface GalleryEntry {
   id: string;
@@ -43,7 +39,7 @@ export interface GalleryEntry {
    * 2026-12-21). They follow the slides as they play, the card's `thumbnail`
    * does not: it is the frame that was kept.
    */
-  slideThumbnails?: ( Blob | null )[];
+  slideThumbnails?: (Blob | null)[];
   /** Set when the piece is a VARIATION of its sketch, for a campaign (`src/lib/variations/kept.ts`). */
   variation?: VariationMark;
 }
@@ -61,28 +57,25 @@ export interface VariationMark {
 }
 
 /** A stored mark read back, whatever it holds; undefined when it is not one. */
-export function readVariationMark( raw: unknown ): VariationMark | undefined {
-  if ( typeof raw !== "object" || raw === null ) {
+export function readVariationMark(raw: unknown): VariationMark | undefined {
+  if (typeof raw !== "object" || raw === null) {
     return undefined;
   }
 
   const mark = raw as Record<string, unknown>;
 
-  if ( mark.state !== "candidate" && mark.state !== "accepted" ) {
+  if (mark.state !== "candidate" && mark.state !== "accepted") {
     return undefined;
   }
 
   return {
     state: mark.state,
     by: mark.by === "agent" ? "agent" : "person",
-    ...( typeof mark.label === "string" && mark.label.trim()
+    ...(typeof mark.label === "string" && mark.label.trim()
       ? {
-        label: mark.label.trim().slice(
-          0,
-          160
-        )
-      }
-      : {} )
+          label: mark.label.trim().slice(0, 160),
+        }
+      : {}),
   };
 }
 
@@ -91,14 +84,12 @@ export type GalleryEntrySummary = Omit<GalleryEntry, "options" | "thumbnail" | "
   hasThumbnail: boolean;
 };
 
-export function summarize( entry: GalleryEntry ): GalleryEntrySummary {
-  const {
-    options: _options, slideThumbnails: _slideThumbnails, thumbnail, ...rest
-  } = entry;
+export function summarize(entry: GalleryEntry): GalleryEntrySummary {
+  const { options: _options, slideThumbnails: _slideThumbnails, thumbnail, ...rest } = entry;
 
   return {
     ...rest,
-    hasThumbnail: thumbnail !== null
+    hasThumbnail: thumbnail !== null,
   };
 }
 

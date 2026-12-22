@@ -1,19 +1,11 @@
 import graphics from "./graphics.js";
-import {
-  getP5
-} from "./sketch.js";
-import {
-  createKeyedStore
-} from "./instanceState.js";
-import {
-  EASINGS_GLSL, easingId
-} from "./easingGlsl.js";
+import { getP5 } from "./sketch.js";
+import { createKeyedStore } from "./instanceState.js";
+import { EASINGS_GLSL, easingId } from "./easingGlsl.js";
 
 // Re-exported so a sketch can grab the renderer and the easing-uniform helper
 // from one place.
-export {
-  easingId
-};
+export { easingId };
 
 // The GLSL stdlib, the WebGL plumbing and the p5-camera matrices below are also
 // exported (at the bottom of this file) for spikeMeshGpu.js, which rasterises
@@ -74,7 +66,7 @@ const CONSTANTS_GLSL = `
   precision highp float;
   precision highp int;
 
-  #define MAX_OCT ${ MAX_OCTAVES }
+  #define MAX_OCT ${MAX_OCTAVES}
 
   const float PI  = 3.141592653589793;
   const float TAU = 6.283185307179586;
@@ -338,7 +330,7 @@ const FRAG_SRC = `
 // p5's noiseSeed() fills a 4096-entry table with a fixed LCG. Reproduced exactly
 // so the GPU noise matches p5's noise() to the bit (same packing as
 // noiseFieldGpu.js).
-function buildPerlinBytes( seed ) {
+function buildPerlinBytes(seed) {
   const SIZE = 4096;
   const m = 4294967296; // 2^32
   const a = 1664525;
@@ -346,17 +338,17 @@ function buildPerlinBytes( seed ) {
 
   let z = seed >>> 0;
 
-  const bytes = new Uint8Array( SIZE * 4 );
+  const bytes = new Uint8Array(SIZE * 4);
 
-  for ( let i = 0; i < SIZE; i++ ) {
-    z = ( a * z + c ) % m;
+  for (let i = 0; i < SIZE; i++) {
+    z = (a * z + c) % m;
 
     const value = z / m; // [0, 1)
 
     let e0 = value % 1;
-    let e1 = ( value * 255 ) % 1;
-    let e2 = ( value * 65025 ) % 1;
-    const e3 = ( value * 16581375 ) % 1;
+    let e1 = (value * 255) % 1;
+    let e2 = (value * 65025) % 1;
+    const e3 = (value * 16581375) % 1;
 
     e0 -= e1 / 255;
     e1 -= e2 / 255;
@@ -364,274 +356,122 @@ function buildPerlinBytes( seed ) {
 
     const base = i * 4;
 
-    bytes[ base ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e0 * 255 )
-      )
-    );
-    bytes[ base + 1 ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e1 * 255 )
-      )
-    );
-    bytes[ base + 2 ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e2 * 255 )
-      )
-    );
-    bytes[ base + 3 ] = Math.max(
-      0,
-      Math.min(
-        255,
-        Math.round( e3 * 255 )
-      )
-    );
+    bytes[base] = Math.max(0, Math.min(255, Math.round(e0 * 255)));
+    bytes[base + 1] = Math.max(0, Math.min(255, Math.round(e1 * 255)));
+    bytes[base + 2] = Math.max(0, Math.min(255, Math.round(e2 * 255)));
+    bytes[base + 3] = Math.max(0, Math.min(255, Math.round(e3 * 255)));
   }
 
   return bytes;
 }
 
 // ─── WebGL helpers ────────────────────────────────────────────────────────────
-function compileShader(
-  gl, type, src
-) {
-  const shader = gl.createShader( type );
+function compileShader(gl, type, src) {
+  const shader = gl.createShader(type);
 
-  gl.shaderSource(
-    shader,
-    src
-  );
-  gl.compileShader( shader );
+  gl.shaderSource(shader, src);
+  gl.compileShader(shader);
 
-  if ( !gl.getShaderParameter(
-    shader,
-    gl.COMPILE_STATUS
-  ) ) {
-    console.error(
-      "Peaks field shader compile error:",
-      gl.getShaderInfoLog( shader )
-    );
-    gl.deleteShader( shader );
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.error("Peaks field shader compile error:", gl.getShaderInfoLog(shader));
+    gl.deleteShader(shader);
     return null;
   }
 
   return shader;
 }
 
-function buildProgram(
-  gl, vertSrc, fragSrc
-) {
-  const vert = compileShader(
-    gl,
-    gl.VERTEX_SHADER,
-    vertSrc
-  );
-  const frag = compileShader(
-    gl,
-    gl.FRAGMENT_SHADER,
-    fragSrc
-  );
+function buildProgram(gl, vertSrc, fragSrc) {
+  const vert = compileShader(gl, gl.VERTEX_SHADER, vertSrc);
+  const frag = compileShader(gl, gl.FRAGMENT_SHADER, fragSrc);
 
-  if ( !vert || !frag ) {
+  if (!vert || !frag) {
     return null;
   }
 
   const program = gl.createProgram();
 
-  gl.attachShader(
-    program,
-    vert
-  );
-  gl.attachShader(
-    program,
-    frag
-  );
-  gl.linkProgram( program );
+  gl.attachShader(program, vert);
+  gl.attachShader(program, frag);
+  gl.linkProgram(program);
 
-  if ( !gl.getProgramParameter(
-    program,
-    gl.LINK_STATUS
-  ) ) {
-    console.error(
-      "Peaks field program link error:",
-      gl.getProgramInfoLog( program )
-    );
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.error("Peaks field program link error:", gl.getProgramInfoLog(program));
     return null;
   }
 
-  gl.deleteShader( vert );
-  gl.deleteShader( frag );
+  gl.deleteShader(vert);
+  gl.deleteShader(frag);
   return program;
 }
 
-function writePerlinTexture(
-  gl, texture, seed
-) {
-  gl.bindTexture(
-    gl.TEXTURE_2D,
-    texture
-  );
-  gl.texImage2D(
-    gl.TEXTURE_2D,
-    0,
-    gl.RGBA,
-    64,
-    64,
-    0,
-    gl.RGBA,
-    gl.UNSIGNED_BYTE,
-    buildPerlinBytes( seed )
-  );
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_MIN_FILTER,
-    gl.NEAREST
-  );
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_MAG_FILTER,
-    gl.NEAREST
-  );
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_WRAP_S,
-    gl.CLAMP_TO_EDGE
-  );
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_WRAP_T,
-    gl.CLAMP_TO_EDGE
-  );
+function writePerlinTexture(gl, texture, seed) {
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 64, 0, gl.RGBA, gl.UNSIGNED_BYTE, buildPerlinBytes(seed));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
 
 // A shared palette's ramp (`shaderPalette()`, utils/palettes.js) on texture
 // unit 1, for a point body that reads it through PALETTE_RAMP_GLSL — sampled
 // in the vertex stage, like the Perlin table on unit 0. Uploaded when the
 // palette changes; with none, `uPaletteOn` is 0 and the house rainbow runs.
-function bindPalette(
-  gl, palette, state
-) {
+function bindPalette(gl, palette, state) {
   const ramp = palette?.uniforms?.uPaletteOn ? palette.textures.uPaletteRamp : null;
-  const onLocation = gl.getUniformLocation(
-    state.program,
-    "uPaletteOn"
-  );
+  const onLocation = gl.getUniformLocation(state.program, "uPaletteOn");
 
-  gl.uniform1f(
-    onLocation,
-    ramp ? 1 : 0
-  );
+  gl.uniform1f(onLocation, ramp ? 1 : 0);
 
-  if ( !ramp ) {
+  if (!ramp) {
     return;
   }
 
-  gl.activeTexture( gl.TEXTURE1 );
+  gl.activeTexture(gl.TEXTURE1);
 
-  if ( !state.rampTexture ) {
+  if (!state.rampTexture) {
     state.rampTexture = gl.createTexture();
   }
 
-  gl.bindTexture(
-    gl.TEXTURE_2D,
-    state.rampTexture
-  );
+  gl.bindTexture(gl.TEXTURE_2D, state.rampTexture);
 
-  if ( state.rampData !== ramp.data ) {
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      ramp.width,
-      ramp.height,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      ramp.data
-    );
-    [
-      gl.TEXTURE_MIN_FILTER,
-      gl.TEXTURE_MAG_FILTER
-    ].forEach( ( key ) => gl.texParameteri(
-      gl.TEXTURE_2D,
-      key,
-      gl.NEAREST
-    ) );
-    [
-      gl.TEXTURE_WRAP_S,
-      gl.TEXTURE_WRAP_T
-    ].forEach( ( key ) => gl.texParameteri(
-      gl.TEXTURE_2D,
-      key,
-      gl.CLAMP_TO_EDGE
-    ) );
+  if (state.rampData !== ramp.data) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ramp.width, ramp.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramp.data);
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((key) => gl.texParameteri(gl.TEXTURE_2D, key, gl.NEAREST));
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((key) => gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE));
     state.rampData = ramp.data;
   }
 
-  gl.uniform1i(
-    gl.getUniformLocation(
-      state.program,
-      "uPaletteRamp"
-    ),
-    1
-  );
-  gl.activeTexture( gl.TEXTURE0 );
+  gl.uniform1i(gl.getUniformLocation(state.program, "uPaletteRamp"), 1);
+  gl.activeTexture(gl.TEXTURE0);
 }
 
-function isWebGL2( gl ) {
-  return typeof WebGL2RenderingContext !== "undefined"
-    && gl instanceof WebGL2RenderingContext;
+function isWebGL2(gl) {
+  return typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
 }
 
-function getInstancingExt( gl ) {
-  return isWebGL2( gl )
-    ? null
-    : gl.getExtension( "ANGLE_instanced_arrays" );
+function getInstancingExt(gl) {
+  return isWebGL2(gl) ? null : gl.getExtension("ANGLE_instanced_arrays");
 }
 
-function setDivisor(
-  gl, ext, loc, divisor
-) {
-  if ( loc < 0 ) {
+function setDivisor(gl, ext, loc, divisor) {
+  if (loc < 0) {
     return;
   }
 
-  if ( ext ) {
-    ext.vertexAttribDivisorANGLE(
-      loc,
-      divisor
-    );
+  if (ext) {
+    ext.vertexAttribDivisorANGLE(loc, divisor);
   } else {
-    gl.vertexAttribDivisor(
-      loc,
-      divisor
-    );
+    gl.vertexAttribDivisor(loc, divisor);
   }
 }
 
-function drawArraysInstanced(
-  gl, ext, mode, first, count, primCount
-) {
-  if ( ext ) {
-    ext.drawArraysInstancedANGLE(
-      mode,
-      first,
-      count,
-      primCount
-    );
+function drawArraysInstanced(gl, ext, mode, first, count, primCount) {
+  if (ext) {
+    ext.drawArraysInstancedANGLE(mode, first, count, primCount);
   } else {
-    gl.drawArraysInstanced(
-      mode,
-      first,
-      count,
-      primCount
-    );
+    gl.drawArraysInstanced(mode, first, count, primCount);
   }
 }
 
@@ -647,18 +487,13 @@ function drawArraysInstanced(
 const EYE_Z = 800;
 
 // C = A · B, both column-major 4×4.
-function multiplyMat4(
-  a, b
-) {
-  const out = new Array( 16 );
+function multiplyMat4(a, b) {
+  const out = new Array(16);
 
-  for ( let col = 0; col < 4; col++ ) {
-    for ( let row = 0; row < 4; row++ ) {
-      out[ col * 4 + row ] =
-        a[ row ] * b[ col * 4 ]
-        + a[ 4 + row ] * b[ col * 4 + 1 ]
-        + a[ 8 + row ] * b[ col * 4 + 2 ]
-        + a[ 12 + row ] * b[ col * 4 + 3 ];
+  for (let col = 0; col < 4; col++) {
+    for (let row = 0; row < 4; row++) {
+      out[col * 4 + row] =
+        a[row] * b[col * 4] + a[4 + row] * b[col * 4 + 1] + a[8 + row] * b[col * 4 + 2] + a[12 + row] * b[col * 4 + 3];
     }
   }
 
@@ -666,15 +501,13 @@ function multiplyMat4(
 }
 
 // p5 Camera.perspective() for the default camera, column-major.
-function perspectiveMat4(
-  width, height
-) {
+function perspectiveMat4(width, height) {
   const aspect = width / height;
-  const fov = 2 * Math.atan( height / 2 / EYE_Z );
+  const fov = 2 * Math.atan(height / 2 / EYE_Z);
   const near = EYE_Z * 0.1;
   const far = EYE_Z * 10;
-  const f = 1 / Math.tan( fov / 2 );
-  const nf = 1 / ( near - far );
+  const f = 1 / Math.tan(fov / 2);
+  const nf = 1 / (near - far);
 
   return [
     f / aspect,
@@ -687,128 +520,43 @@ function perspectiveMat4(
     0,
     0,
     0,
-    ( far + near ) * nf,
+    (far + near) * nf,
     -1,
     0,
     0,
     2 * far * near * nf,
-    0
+    0,
   ];
 }
 
 // View = look-at from (0,0,EYE_Z) to the origin = translate(0,0,−EYE_Z).
 function viewMat4() {
-  return [
-    1,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    -EYE_Z,
-    1
-  ];
+  return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -EYE_Z, 1];
 }
 
-function rotationXMat4( a ) {
-  const c = Math.cos( a );
-  const s = Math.sin( a );
+function rotationXMat4(a) {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
 
-  return [
-    1,
-    0,
-    0,
-    0,
-    0,
-    c,
-    s,
-    0,
-    0,
-    -s,
-    c,
-    0,
-    0,
-    0,
-    0,
-    1
-  ];
+  return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1];
 }
 
-function rotationYMat4( a ) {
-  const c = Math.cos( a );
-  const s = Math.sin( a );
+function rotationYMat4(a) {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
 
-  return [
-    c,
-    0,
-    -s,
-    0,
-    0,
-    1,
-    0,
-    0,
-    s,
-    0,
-    c,
-    0,
-    0,
-    0,
-    0,
-    1
-  ];
+  return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1];
 }
 
-function rotationZMat4( a ) {
-  const c = Math.cos( a );
-  const s = Math.sin( a );
+function rotationZMat4(a) {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
 
-  return [
-    c,
-    s,
-    0,
-    0,
-    -s,
-    c,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    1
-  ];
+  return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 }
 
-function translationMat4( t ) {
-  return [
-    1,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    t[ 0 ],
-    t[ 1 ],
-    t[ 2 ],
-    1
-  ];
+function translationMat4(t) {
+  return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, t[0], t[1], t[2], 1];
 }
 
 // Model-view for the default camera with the sketch's rotateX/Y/Z applied in
@@ -816,81 +564,47 @@ function translationMat4( t ) {
 // optional `translate` is applied to the vertices first — p5's
 // `rotate…(); translate( … )` order, which peaks-tunnel uses to centre its
 // tunnel on the origin before the wobble.
-function modelViewMat4(
-  rotation, translate = null
-) {
+function modelViewMat4(rotation, translate = null) {
   let model = multiplyMat4(
-    multiplyMat4(
-      rotationXMat4( rotation.x ),
-      rotationYMat4( rotation.y )
-    ),
-    rotationZMat4( rotation.z )
+    multiplyMat4(rotationXMat4(rotation.x), rotationYMat4(rotation.y)),
+    rotationZMat4(rotation.z),
   );
 
-  if ( translate ) {
-    model = multiplyMat4(
-      model,
-      translationMat4( translate )
-    );
+  if (translate) {
+    model = multiplyMat4(model, translationMat4(translate));
   }
 
-  return multiplyMat4(
-    viewMat4(),
-    model
-  );
+  return multiplyMat4(viewMat4(), model);
 }
 
 // Set a uniform, inferring its kind from the JS value:
 //   number          -> float
 //   { int: n }       -> int / sampler
 //   [a, b] / [a,b,c] -> vec2 / vec3 / vec4
-function setUniformValue(
-  gl, loc, value
-) {
-  if ( loc === null || loc < 0 ) {
+function setUniformValue(gl, loc, value) {
+  if (loc === null || loc < 0) {
     return;
   }
 
-  if ( Array.isArray( value ) ) {
-    if ( value.length === 2 ) {
-      gl.uniform2f(
-        loc,
-        value[ 0 ],
-        value[ 1 ]
-      );
-    } else if ( value.length === 3 ) {
-      gl.uniform3f(
-        loc,
-        value[ 0 ],
-        value[ 1 ],
-        value[ 2 ]
-      );
-    } else if ( value.length === 4 ) {
-      gl.uniform4f(
-        loc,
-        value[ 0 ],
-        value[ 1 ],
-        value[ 2 ],
-        value[ 3 ]
-      );
+  if (Array.isArray(value)) {
+    if (value.length === 2) {
+      gl.uniform2f(loc, value[0], value[1]);
+    } else if (value.length === 3) {
+      gl.uniform3f(loc, value[0], value[1], value[2]);
+    } else if (value.length === 4) {
+      gl.uniform4f(loc, value[0], value[1], value[2], value[3]);
     }
 
     return;
   }
 
-  if ( value !== null && typeof value === "object" && "int" in value ) {
-    gl.uniform1i(
-      loc,
-      value.int
-    );
+  if (value !== null && typeof value === "object" && "int" in value) {
+    gl.uniform1i(loc, value.int);
 
     return;
   }
 
-  gl.uniform1f(
-    loc,
-    value
-  );
+  gl.uniform1f(loc, value);
 }
 
 /**
@@ -903,78 +617,62 @@ function setUniformValue(
  *   uOctaves, uFalloff, uPerlin) are injected automatically.
  * @returns {{ render: Function }}
  */
-export default function createPeaksFieldRenderer( {
-  pointBody
-} ) {
+export default function createPeaksFieldRenderer({ pointBody }) {
   // GL resources belong to one context, and one of this renderer serves every
   // surface its module ever draws on — the page across re-navigations, and
   // every layer embedding the sketch — so they are kept per surface. See
   // instanceState.js; glowBatchGpu.js has the full story.
-  const store = createKeyedStore(
-    getP5,
-    () => ( {
-      graphics: null,
-      program: null,
-      quadVBO: null,
-      cellVBO: null,
-      cellCount: 0,
-      gridKey: null,
-      perlinTexture: null,
-      perlinSeed: null,
-      rampTexture: null,
-      rampData: null,
-      locs: {},
-      ctxRef: null,
-      ext: null,
-      aCornerLoc: -1,
-      aCellLoc: -1
-    } )
-  );
+  const store = createKeyedStore(getP5, () => ({
+    graphics: null,
+    program: null,
+    quadVBO: null,
+    cellVBO: null,
+    cellCount: 0,
+    gridKey: null,
+    perlinTexture: null,
+    perlinSeed: null,
+    rampTexture: null,
+    rampData: null,
+    locs: {},
+    ctxRef: null,
+    ext: null,
+    aCornerLoc: -1,
+    aCellLoc: -1,
+  }));
 
   // Rebound on entry to render(), the one public call.
   let state = null;
 
   function ensureGraphics() {
-    if ( !state.graphics ) {
+    if (!state.graphics) {
       const p = getP5();
 
-      state.graphics = graphics.createAutoResizableGraphics(
-        p.width,
-        p.height,
-        "webgl"
-      );
+      state.graphics = graphics.createAutoResizableGraphics(p.width, p.height, "webgl");
     }
 
     return state.graphics;
   }
 
-  function getLocation( name ) {
-    if ( !( name in state.locs ) ) {
-      state.locs[ name ] = state.gl.getUniformLocation(
-        state.program,
-        name
-      );
+  function getLocation(name) {
+    if (!(name in state.locs)) {
+      state.locs[name] = state.gl.getUniformLocation(state.program, name);
     }
 
-    return state.locs[ name ];
+    return state.locs[name];
   }
 
-  function ensureProgram( gl ) {
-    if ( state.ctxRef === gl && state.program ) {
+  function ensureProgram(gl) {
+    if (state.ctxRef === gl && state.program) {
       return true;
     }
 
-    if ( state.program ) {
-      gl.deleteProgram( state.program );
+    if (state.program) {
+      gl.deleteProgram(state.program);
     }
 
     const stdlib = CONSTANTS_GLSL + PERLIN_GLSL + MAPPERS_GLSL + EASINGS_GLSL + MAPEASE_GLSL + PALETTE_GLSL;
 
-    state.program = buildProgram(
-      gl,
-      stdlib + VERT_HEADER + pointBody + VERT_MAIN,
-      FRAG_SRC
-    );
+    state.program = buildProgram(gl, stdlib + VERT_HEADER + pointBody + VERT_MAIN, FRAG_SRC);
 
     state.locs = {};
     state.gl = gl;
@@ -986,112 +684,71 @@ export default function createPeaksFieldRenderer( {
     state.gridKey = null;
     state.quadVBO = null;
     state.ctxRef = gl;
-    state.ext = getInstancingExt( gl );
+    state.ext = getInstancingExt(gl);
 
-    if ( !state.program ) {
+    if (!state.program) {
       return false;
     }
 
-    if ( !isWebGL2( gl ) && !state.ext ) {
-      console.error( "Peaks field needs WebGL2 or ANGLE_instanced_arrays." );
+    if (!isWebGL2(gl) && !state.ext) {
+      console.error("Peaks field needs WebGL2 or ANGLE_instanced_arrays.");
       return false;
     }
 
-    state.aCornerLoc = gl.getAttribLocation(
-      state.program,
-      "aCorner"
-    );
-    state.aCellLoc = gl.getAttribLocation(
-      state.program,
-      "aCell"
-    );
+    state.aCornerLoc = gl.getAttribLocation(state.program, "aCorner");
+    state.aCellLoc = gl.getAttribLocation(state.program, "aCell");
 
     state.quadVBO = gl.createBuffer();
 
     // Unit quad in [-1, 1], two triangles.
-    const quad = new Float32Array( [
-      -1,
-      -1,
-      1,
-      -1,
-      -1,
-      1,
-      -1,
-      1,
-      1,
-      -1,
-      1,
-      1
-    ] );
+    const quad = new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]);
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.quadVBO
-    );
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      quad,
-      gl.STATIC_DRAW
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.quadVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
 
     return true;
   }
 
   // Upload one (col, row, layer) triple per instance. Rebuilt only when the grid
   // dimensions change — the per-frame cost is then just uniforms + matrices.
-  function ensureCells(
-    gl, meridians, rows, layers
-  ) {
-    const key = `${ meridians }x${ rows }x${ layers }`;
+  function ensureCells(gl, meridians, rows, layers) {
+    const key = `${meridians}x${rows}x${layers}`;
 
-    if ( state.gridKey === key && state.cellVBO ) {
+    if (state.gridKey === key && state.cellVBO) {
       return;
     }
 
     const count = meridians * rows * layers;
-    const data = new Float32Array( count * 3 );
+    const data = new Float32Array(count * 3);
     let i = 0;
 
-    for ( let col = 0; col < meridians; col++ ) {
-      for ( let row = 0; row < rows; row++ ) {
-        for ( let layer = 0; layer < layers; layer++ ) {
-          data[ i++ ] = col;
-          data[ i++ ] = row;
-          data[ i++ ] = layer;
+    for (let col = 0; col < meridians; col++) {
+      for (let row = 0; row < rows; row++) {
+        for (let layer = 0; layer < layers; layer++) {
+          data[i++] = col;
+          data[i++] = row;
+          data[i++] = layer;
         }
       }
     }
 
-    if ( !state.cellVBO ) {
+    if (!state.cellVBO) {
       state.cellVBO = gl.createBuffer();
     }
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.cellVBO
-    );
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      data,
-      gl.STATIC_DRAW
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.cellVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
 
     state.cellCount = count;
     state.gridKey = key;
   }
 
-  function uploadPerlinTexture(
-    gl, seed
-  ) {
-    if ( !state.perlinTexture ) {
+  function uploadPerlinTexture(gl, seed) {
+    if (!state.perlinTexture) {
       state.perlinTexture = gl.createTexture();
     }
 
-    writePerlinTexture(
-      gl,
-      state.perlinTexture,
-      seed
-    );
+    writePerlinTexture(gl, state.perlinTexture, seed);
 
     state.perlinSeed = seed;
   }
@@ -1108,54 +765,37 @@ export default function createPeaksFieldRenderer( {
    * @param {number} [params.falloff=0.5]  noiseDetail falloff
    * @param {object} [params.uniforms]     sketch-specific uniforms (see setUniformValue)
    */
-  function render( {
+  function render({
     rotation = {
       x: 0,
       y: 0,
-      z: 0
+      z: 0,
     },
     grid,
     seed = 42,
     octaves = 4,
     falloff = 0.5,
     uniforms = {},
-    palette = null
-  } ) {
+    palette = null,
+  }) {
     state = store.current();
 
     const p = getP5();
     const g = ensureGraphics();
     const gl = g.drawingContext;
 
-    if ( !ensureProgram( gl ) ) {
+    if (!ensureProgram(gl)) {
       return;
     }
 
-    const meridians = Math.max(
-      1,
-      Math.round( grid.meridians )
-    );
-    const parallels = Math.max(
-      1,
-      Math.round( grid.parallels )
-    );
-    const layers = Math.max(
-      1,
-      Math.round( grid.layers )
-    );
+    const meridians = Math.max(1, Math.round(grid.meridians));
+    const parallels = Math.max(1, Math.round(grid.parallels));
+    const layers = Math.max(1, Math.round(grid.layers));
 
-    ensureCells(
-      gl,
-      meridians,
-      parallels,
-      layers
-    );
+    ensureCells(gl, meridians, parallels, layers);
 
-    if ( state.perlinSeed !== seed ) {
-      uploadPerlinTexture(
-        gl,
-        seed
-      );
+    if (state.perlinSeed !== seed) {
+      uploadPerlinTexture(gl, seed);
     }
 
     const width = g.width;
@@ -1163,180 +803,67 @@ export default function createPeaksFieldRenderer( {
 
     // Reproduce p5's default-camera model-view + projection in JS, so the result
     // is independent of p5's internal matrix layout.
-    const mvMat = modelViewMat4( rotation );
-    const pMat = perspectiveMat4(
-      width,
-      height
-    );
+    const mvMat = modelViewMat4(rotation);
+    const pMat = perspectiveMat4(width, height);
 
-    gl.viewport(
-      0,
-      0,
-      gl.drawingBufferWidth,
-      gl.drawingBufferHeight
-    );
-    gl.enable( gl.DEPTH_TEST );
-    gl.depthFunc( gl.LEQUAL );
-    gl.depthMask( true );
-    gl.enable( gl.BLEND );
-    gl.blendFunc(
-      gl.ONE,
-      gl.ONE_MINUS_SRC_ALPHA
-    );
-    gl.clearColor(
-      0,
-      0,
-      0,
-      0
-    );
-    gl.clearDepth( 1.0 );
-    gl.clear( gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT );
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clearDepth(1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    gl.useProgram( state.program );
+    gl.useProgram(state.program);
 
-    gl.uniformMatrix4fv(
-      getLocation( "uMV" ),
-      false,
-      mvMat
-    );
-    gl.uniformMatrix4fv(
-      getLocation( "uP" ),
-      false,
-      pMat
-    );
+    gl.uniformMatrix4fv(getLocation("uMV"), false, mvMat);
+    gl.uniformMatrix4fv(getLocation("uP"), false, pMat);
 
-    setUniformValue(
-      gl,
-      getLocation( "uResolution" ),
-      [
-        width,
-        height
-      ]
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uEdgePad" ),
-      EDGE_PAD
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uOctaves" ),
-      {
-        int: Math.min(
-          octaves,
-          MAX_OCTAVES
-        )
-      }
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uFalloff" ),
-      falloff
-    );
+    setUniformValue(gl, getLocation("uResolution"), [width, height]);
+    setUniformValue(gl, getLocation("uEdgePad"), EDGE_PAD);
+    setUniformValue(gl, getLocation("uOctaves"), {
+      int: Math.min(octaves, MAX_OCTAVES),
+    });
+    setUniformValue(gl, getLocation("uFalloff"), falloff);
 
-    gl.activeTexture( gl.TEXTURE0 );
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      state.perlinTexture
-    );
-    setUniformValue(
-      gl,
-      getLocation( "uPerlin" ),
-      {
-        int: 0
-      }
-    );
-    bindPalette(
-      gl,
-      palette,
-      state
-    );
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, state.perlinTexture);
+    setUniformValue(gl, getLocation("uPerlin"), {
+      int: 0,
+    });
+    bindPalette(gl, palette, state);
 
-    for ( const [
-      name,
-      value
-    ] of Object.entries( uniforms ) ) {
-      setUniformValue(
-        gl,
-        getLocation( name ),
-        value
-      );
+    for (const [name, value] of Object.entries(uniforms)) {
+      setUniformValue(gl, getLocation(name), value);
     }
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.quadVBO
-    );
-    gl.enableVertexAttribArray( state.aCornerLoc );
-    gl.vertexAttribPointer(
-      state.aCornerLoc,
-      2,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-    setDivisor(
-      gl,
-      state.ext,
-      state.aCornerLoc,
-      0
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.quadVBO);
+    gl.enableVertexAttribArray(state.aCornerLoc);
+    gl.vertexAttribPointer(state.aCornerLoc, 2, gl.FLOAT, false, 0, 0);
+    setDivisor(gl, state.ext, state.aCornerLoc, 0);
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.cellVBO
-    );
-    gl.enableVertexAttribArray( state.aCellLoc );
-    gl.vertexAttribPointer(
-      state.aCellLoc,
-      3,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-    setDivisor(
-      gl,
-      state.ext,
-      state.aCellLoc,
-      1
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.cellVBO);
+    gl.enableVertexAttribArray(state.aCellLoc);
+    gl.vertexAttribPointer(state.aCellLoc, 3, gl.FLOAT, false, 0, 0);
+    setDivisor(gl, state.ext, state.aCellLoc, 1);
 
-    drawArraysInstanced(
-      gl,
-      state.ext,
-      gl.TRIANGLES,
-      0,
-      6,
-      state.cellCount
-    );
+    drawArraysInstanced(gl, state.ext, gl.TRIANGLES, 0, 6, state.cellCount);
 
     // Restore GL state so p5 keeps working with the buffer.
-    gl.disableVertexAttribArray( state.aCornerLoc );
-    gl.disableVertexAttribArray( state.aCellLoc );
-    setDivisor(
-      gl,
-      state.ext,
-      state.aCellLoc,
-      0
-    );
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      null
-    );
-    gl.disable( gl.DEPTH_TEST );
+    gl.disableVertexAttribArray(state.aCornerLoc);
+    gl.disableVertexAttribArray(state.aCellLoc);
+    setDivisor(gl, state.ext, state.aCellLoc, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    gl.disable(gl.DEPTH_TEST);
     g.resetShader();
 
-    p.image(
-      g,
-      0,
-      0
-    );
+    p.image(g, 0, 0);
   }
 
   return {
-    render
+    render,
   };
 }
 
@@ -1345,7 +872,8 @@ export default function createPeaksFieldRenderer( {
 // table, the same mapEase / easing dispatch, the same p5 default camera) as
 // lit meshes rather than disc billboards. It reuses these rather than restating
 // them, so the two renderers can never disagree on a noise value or a matrix.
-export const PEAKS_STDLIB_GLSL = CONSTANTS_GLSL + PERLIN_GLSL + MAPPERS_GLSL + EASINGS_GLSL + MAPEASE_GLSL + PALETTE_GLSL;
+export const PEAKS_STDLIB_GLSL =
+  CONSTANTS_GLSL + PERLIN_GLSL + MAPPERS_GLSL + EASINGS_GLSL + MAPEASE_GLSL + PALETTE_GLSL;
 
 export {
   buildProgram,
@@ -1356,7 +884,7 @@ export {
   setUniformValue,
   multiplyMat4,
   modelViewMat4,
-  perspectiveMat4
+  perspectiveMat4,
 };
 
 // The easing dispatch alone — remap, the easing curves and mapEase, without

@@ -39,14 +39,8 @@ export const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024;
 /** A snapshot is a few MB of base64; far above it. */
 export const MAX_BODY_BYTES = 64 * 1024 * 1024;
 /** The official deployment; any other site is added with SKETCHBOOK_ORIGINS. */
-export const DEFAULT_ORIGINS = [
-    "https://p5.steeve.website"
-];
-const PROTOCOL_VERSIONS = [
-    "2025-06-18",
-    "2025-03-26",
-    "2024-11-05"
-];
+export const DEFAULT_ORIGINS = ["https://p5.steeve.website"];
+const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /* ---- pure decisions (tested in scripts/mcp/__tests__/studioRelay.test.ts) ---- */
 /**
  * Who may connect as the tab: a page on loopback (any port — `npm run dev`),
@@ -61,10 +55,7 @@ export function originAllowed(origin, extra) {
     if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin)) {
         return true;
     }
-    return [
-        ...DEFAULT_ORIGINS,
-        ...extra
-    ].includes(origin.replace(/\/+$/, ""));
+    return [...DEFAULT_ORIGINS, ...extra].includes(origin.replace(/\/+$/, ""));
 }
 function isRecord(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -87,8 +78,8 @@ export function parseTabMessage(text) {
             hello: {
                 title: String(hello.title ?? ""),
                 route: String(hello.route ?? ""),
-                sketch: String(hello.sketch ?? "")
-            }
+                sketch: String(hello.sketch ?? ""),
+            },
         };
     }
     if (typeof value.id !== "string") {
@@ -98,7 +89,7 @@ export function parseTabMessage(text) {
         return {
             id: value.id,
             ok: true,
-            result: value.result
+            result: value.result,
         };
     }
     if (value.ok === false && isRecord(value.error)) {
@@ -107,8 +98,8 @@ export function parseTabMessage(text) {
             ok: false,
             error: {
                 code: String(value.error.code ?? "failed"),
-                message: String(value.error.message ?? "")
-            }
+                message: String(value.error.message ?? ""),
+            },
         };
     }
     return null;
@@ -119,10 +110,7 @@ export function parseTabMessage(text) {
  * separator inside a name, no control character.
  */
 export function safeOutputPath(folder, name) {
-    const segments = [
-        ...(folder ? folder.split("/") : []),
-        name
-    ];
+    const segments = [...(folder ? folder.split("/") : []), name];
     for (const segment of segments) {
         if (!segment || segment === "." || segment === ".." || /[\\/\u0000-\u001f]/.test(segment) || segment.length > 200) {
             return null;
@@ -142,19 +130,19 @@ export function toolContent(value) {
             {
                 type: "image",
                 data: value.data,
-                mimeType: String(value.mimeType ?? "image/png")
+                mimeType: String(value.mimeType ?? "image/png"),
             },
             {
                 type: "text",
-                text: String(value.note ?? `${value.width}×${value.height}`)
-            }
+                text: String(value.note ?? `${value.width}×${value.height}`),
+            },
         ];
     }
     return [
         {
             type: "text",
-            text: typeof value === "string" ? value : JSON.stringify(value ?? null, null, 2)
-        }
+            text: typeof value === "string" ? value : JSON.stringify(value ?? null, null, 2),
+        },
     ];
 }
 /* ---- two MCP apps, one tab: the second relay FOLLOWS the first ---- */
@@ -207,16 +195,18 @@ export function parsePeerRequest(text) {
     }
     if (value.kind === "list") {
         return {
-            kind: "list"
+            kind: "list",
         };
     }
     if (value.kind === "run" && typeof value.command === "string" && value.command) {
         const params = value.params === undefined ? {} : value.params;
-        return isRecord(params) ? {
-            kind: "run",
-            command: value.command,
-            params
-        } : null;
+        return isRecord(params)
+            ? {
+                kind: "run",
+                command: value.command,
+                params,
+            }
+            : null;
     }
     return null;
 }
@@ -227,8 +217,8 @@ export const RELAY_TOOLS = [
         inputSchema: {
             type: "object",
             properties: {},
-            additionalProperties: false
-        }
+            additionalProperties: false,
+        },
     },
     {
         name: "sketchbook_studio_commands",
@@ -236,8 +226,8 @@ export const RELAY_TOOLS = [
         inputSchema: {
             type: "object",
             properties: {},
-            additionalProperties: false
-        }
+            additionalProperties: false,
+        },
     },
     {
         name: "sketchbook_studio_run",
@@ -247,35 +237,33 @@ export const RELAY_TOOLS = [
             properties: {
                 command: {
                     type: "string",
-                    description: "Dotted command id, e.g. sketch.set"
+                    description: "Dotted command id, e.g. sketch.set",
                 },
                 params: {
                     type: "object",
-                    description: "The command's parameters"
-                }
+                    description: "The command's parameters",
+                },
             },
-            required: [
-                "command"
-            ],
-            additionalProperties: false
-        }
-    }
+            required: ["command"],
+            additionalProperties: false,
+        },
+    },
 ];
 const INSTRUCTIONS = [
     "This relays to a Sketchbook studio tab the person opened and connected (studio menu → Connect an agent).",
     "Call sketchbook_studio_status first; if no tab is connected, ask the person to connect one.",
     "Then sketchbook_studio_commands lists what the tab can do now — the sketch's parameters, canvas size and clock, content items (text, images, HUD), slides, moving items, playback, snapshots, exports.",
-    "Look at your work with the snapshot command (it answers an image). Parameters out of range are refused, never clamped."
+    "Look at your work with the snapshot command (it answers an image). Parameters out of range are refused, never clamped.",
 ].join(" ");
 function errorContent(error) {
     return {
         content: [
             {
                 type: "text",
-                text: error instanceof Error ? error.message : String(error)
-            }
+                text: error instanceof Error ? error.message : String(error),
+            },
         ],
-        isError: true
+        isError: true,
     };
 }
 async function callTool(deps, name, args) {
@@ -286,18 +274,22 @@ async function callTool(deps, name, args) {
             return {
                 content: toolContent({
                     connected: Boolean(tab),
-                    ...(tab ? {
-                        tab
-                    } : {
-                        how: "Open a sketch on the Sketchbook site, then in the studio menu choose Connect an agent (the relay must be running — it is: this answer comes from it)."
-                    }),
+                    ...(tab
+                        ? {
+                            tab,
+                        }
+                        : {
+                            how: "Open a sketch on the Sketchbook site, then in the studio menu choose Connect an agent (the relay must be running — it is: this answer comes from it).",
+                        }),
                     port: deps.port,
                     exportsGoTo: deps.outDir,
                     relay: RELAY_VERSION,
-                    ...(deps.problem() ? {
-                        problem: deps.problem()
-                    } : {})
-                })
+                    ...(deps.problem()
+                        ? {
+                            problem: deps.problem(),
+                        }
+                        : {}),
+                }),
             };
         }
         if (deps.problem()) {
@@ -306,20 +298,20 @@ async function callTool(deps, name, args) {
         if (name === "sketchbook_studio_commands") {
             return {
                 content: toolContent(await deps.relay({
-                    kind: "list"
-                }))
+                    kind: "list",
+                })),
             };
         }
         if (name === "sketchbook_studio_run") {
             if (typeof given.command !== "string") {
-                throw new Error("invalid: \"command\" must be a command id — sketchbook_studio_commands lists them");
+                throw new Error('invalid: "command" must be a command id — sketchbook_studio_commands lists them');
             }
             return {
                 content: toolContent(await deps.relay({
                     kind: "run",
                     command: given.command,
-                    params: given.params ?? {}
-                }))
+                    params: given.params ?? {},
+                })),
             };
         }
         throw new Error(`unknown: no tool "${String(name)}"`);
@@ -335,7 +327,7 @@ export async function handleMcpMessage(message, deps) {
     const reply = (result) => ({
         jsonrpc: "2.0",
         id: message.id,
-        result
+        result,
     });
     switch (message.method) {
         case "initialize": {
@@ -344,21 +336,21 @@ export async function handleMcpMessage(message, deps) {
                 protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
                 capabilities: {
                     tools: {
-                        listChanged: false
-                    }
+                        listChanged: false,
+                    },
                 },
                 serverInfo: {
                     name: "sketchbook-studio",
-                    version: RELAY_VERSION
+                    version: RELAY_VERSION,
                 },
-                instructions: INSTRUCTIONS
+                instructions: INSTRUCTIONS,
             });
         }
         case "ping":
             return reply({});
         case "tools/list":
             return reply({
-                tools: RELAY_TOOLS
+                tools: RELAY_TOOLS,
             });
         case "tools/call":
             return reply(await callTool(deps, params.name, params.arguments));
@@ -369,8 +361,8 @@ export async function handleMcpMessage(message, deps) {
                     id: message.id,
                     error: {
                         code: -32601,
-                        message: `method not found: ${String(message.method)}`
-                    }
+                        message: `method not found: ${String(message.method)}`,
+                    },
                 }
                 : null;
     }
@@ -388,7 +380,9 @@ export function startRelay() {
     const portArgument = Number(argument("--port") ?? process.env.SKETCHBOOK_RELAY_PORT);
     const port = Number.isInteger(portArgument) && portArgument > 0 ? portArgument : DEFAULT_PORT;
     const outDir = path.resolve(argument("--out") ?? process.env.SKETCHBOOK_OUT ?? path.join(os.homedir(), "Movies", "Sketchbook"));
-    const extraOrigins = (process.env.SKETCHBOOK_ORIGINS ?? "").split(",").map((s) => s.trim().replace(/\/+$/, ""))
+    const extraOrigins = (process.env.SKETCHBOOK_ORIGINS ?? "")
+        .split(",")
+        .map((s) => s.trim().replace(/\/+$/, ""))
         .filter(Boolean);
     let tab = null;
     let problem = null;
@@ -416,11 +410,11 @@ export function startRelay() {
             pending.set(id, {
                 resolve,
                 reject,
-                timer
+                timer,
             });
             open.res.write(`data: ${JSON.stringify({
                 id,
-                ...request
+                ...request,
             })}\n\n`);
         });
     }
@@ -435,22 +429,24 @@ export function startRelay() {
     const tokenDir = path.join(os.homedir(), ".sketchbook");
     const tokenPath = path.join(tokenDir, peerTokenFile(port));
     const hub = `http://127.0.0.1:${port}`;
-    const tabInfo = () => tab ? {
-        title: tab.title,
-        route: tab.route,
-        sketch: tab.sketch,
-        origin: tab.origin,
-        since: tab.since
-    } : null;
+    const tabInfo = () => tab
+        ? {
+            title: tab.title,
+            route: tab.route,
+            sketch: tab.sketch,
+            origin: tab.origin,
+            since: tab.since,
+        }
+        : null;
     function writeToken() {
         hubToken = randomBytes(32).toString("hex");
         try {
             mkdirSync(tokenDir, {
                 recursive: true,
-                mode: 0o700
+                mode: 0o700,
             });
             writeFileSync(tokenPath, hubToken, {
-                mode: 0o600
+                mode: 0o600,
             });
         }
         catch (error) {
@@ -461,7 +457,7 @@ export function startRelay() {
         try {
             if (hubToken && readFileSync(tokenPath, "utf8") === hubToken) {
                 rmSync(tokenPath, {
-                    force: true
+                    force: true,
                 });
             }
         }
@@ -481,16 +477,18 @@ export function startRelay() {
             method: body === undefined ? "GET" : "POST",
             headers: {
                 authorization: `Bearer ${token}`,
-                ...(body === undefined ? {} : {
-                    "content-type": "application/json"
-                })
+                ...(body === undefined
+                    ? {}
+                    : {
+                        "content-type": "application/json",
+                    }),
             },
-            body: body === undefined ? undefined : JSON.stringify(body)
+            body: body === undefined ? undefined : JSON.stringify(body),
         });
         if (!answer.ok) {
             throw new Error(`the relay on port ${port} answered ${answer.status}`);
         }
-        return await answer.json();
+        return (await answer.json());
     }
     /** The port is taken: follow it if a Sketchbook relay holds it, else say so. */
     async function follow() {
@@ -557,7 +555,7 @@ export function startRelay() {
         catch {
             await takeOver();
             // `takeOver` changed the mode behind the await.
-            return currentMode() === "hub" ? null : followed?.tab ?? null;
+            return currentMode() === "hub" ? null : (followed?.tab ?? null);
         }
     }
     async function relayAny(request) {
@@ -587,16 +585,16 @@ export function startRelay() {
     function peerRoute(req, res, route) {
         const json = (code, body) => {
             res.writeHead(code, {
-                "content-type": "application/json"
+                "content-type": "application/json",
             });
             res.end(JSON.stringify(body));
         };
         if (!peerAuthorized({
             origin: req.headers.origin,
-            authorization: req.headers.authorization
+            authorization: req.headers.authorization,
         }, hubToken ?? "")) {
             json(403, {
-                error: "not a relay on this computer"
+                error: "not a relay on this computer",
             });
             return;
         }
@@ -604,7 +602,7 @@ export function startRelay() {
             json(200, {
                 relay: RELAY_VERSION,
                 outDir,
-                tab: tabInfo()
+                tab: tabInfo(),
             });
             return;
         }
@@ -624,24 +622,24 @@ export function startRelay() {
                 const request = parsePeerRequest(Buffer.concat(chunks).toString("utf8"));
                 if (!request) {
                     json(400, {
-                        error: "not a relay request"
+                        error: "not a relay request",
                     });
                     return;
                 }
                 relay(request).then((result) => json(200, {
                     ok: true,
-                    result
+                    result,
                 }), (error) => json(200, {
                     ok: false,
                     error: {
-                        message: error.message
-                    }
+                        message: error.message,
+                    },
                 }));
             });
             return;
         }
         json(404, {
-            error: "no such route"
+            error: "no such route",
         });
     }
     const server = http.createServer((req, res) => {
@@ -653,7 +651,7 @@ export function startRelay() {
         }
         if (!originAllowed(origin, extraOrigins)) {
             res.writeHead(403, {
-                "content-type": "text/plain"
+                "content-type": "text/plain",
             });
             res.end("origin not allowed\n");
             if (origin) {
@@ -667,7 +665,7 @@ export function startRelay() {
             "Access-Control-Allow-Headers": "content-type, x-sketchbook-name, x-sketchbook-folder",
             // Chrome's Private / Local Network Access: a public page reaching loopback asks this.
             "Access-Control-Allow-Private-Network": "true",
-            Vary: "Origin"
+            Vary: "Origin",
         };
         const route = (req.url ?? "/").split("?")[0];
         if (req.method === "OPTIONS") {
@@ -686,11 +684,11 @@ export function startRelay() {
                 ...cors,
                 "content-type": "text/event-stream",
                 "cache-control": "no-cache",
-                connection: "keep-alive"
+                connection: "keep-alive",
             });
             res.write(`event: welcome\ndata: ${JSON.stringify({
                 relay: RELAY_VERSION,
-                exportsGoTo: outDir
+                exportsGoTo: outDir,
             })}\n\n`);
             const me = {
                 res,
@@ -698,7 +696,7 @@ export function startRelay() {
                 route: "",
                 sketch: "",
                 origin: origin,
-                since: Date.now()
+                since: Date.now(),
             };
             const keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 15_000);
             tab = me;
@@ -766,11 +764,11 @@ export function startRelay() {
                 if (!res.headersSent) {
                     res.writeHead(code, {
                         ...cors,
-                        "content-type": "application/json"
+                        "content-type": "application/json",
                     });
                 }
                 res.end(JSON.stringify({
-                    error: message
+                    error: message,
                 }));
             };
             let name = "";
@@ -790,7 +788,7 @@ export function startRelay() {
             }
             const directory = path.join(outDir, ...segments.slice(0, -1));
             mkdirSync(directory, {
-                recursive: true
+                recursive: true,
             });
             let n = 0;
             const last = segments[segments.length - 1];
@@ -807,7 +805,7 @@ export function startRelay() {
                     req.destroy();
                     out.destroy();
                     rmSync(partial, {
-                        force: true
+                        force: true,
                     });
                     fail(413, "the file is larger than the relay writes");
                 }
@@ -821,17 +819,17 @@ export function startRelay() {
                 log(`wrote ${target} (${(size / 1048576).toFixed(1)} MB)`);
                 res.writeHead(200, {
                     ...cors,
-                    "content-type": "application/json"
+                    "content-type": "application/json",
                 });
                 res.end(JSON.stringify({
                     path: target,
                     bytes: size,
-                    renamed: n > 0
+                    renamed: n > 0,
                 }));
             });
             out.on("error", (error) => {
                 rmSync(partial, {
-                    force: true
+                    force: true,
                 });
                 fail(500, error.message);
             });
@@ -873,11 +871,11 @@ export function startRelay() {
         },
         problem: () => problem,
         tab: currentTab,
-        relay: relayAny
+        relay: relayAny,
     };
     const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
     const lines = readline.createInterface({
-        input: process.stdin
+        input: process.stdin,
     });
     lines.on("line", (line) => {
         if (!line.trim()) {
@@ -893,8 +891,8 @@ export function startRelay() {
                 id: null,
                 error: {
                     code: -32700,
-                    message: "parse error"
-                }
+                    message: "parse error",
+                },
             });
             return;
         }
@@ -907,8 +905,8 @@ export function startRelay() {
             id: message.id ?? null,
             error: {
                 code: -32603,
-                message: String(error)
-            }
+                message: String(error),
+            },
         }));
     });
     // The client closing stdin is how an MCP session ends.
@@ -917,10 +915,7 @@ export function startRelay() {
         server.close();
         process.exit(0);
     });
-    for (const signal of [
-        "SIGINT",
-        "SIGTERM"
-    ]) {
+    for (const signal of ["SIGINT", "SIGTERM"]) {
         process.on(signal, () => {
             dropToken();
             process.exit(0);
@@ -928,6 +923,7 @@ export function startRelay() {
     }
 }
 // Run when executed (from source or as the served .mjs), not when a test imports it.
-if (/sketchbook-studio-mcp\.mjs$|studioRelay\.ts$/.test(process.argv[1] ?? "") && process.env.SKETCHBOOK_RELAY_NO_START !== "1") {
+if (/sketchbook-studio-mcp\.mjs$|studioRelay\.ts$/.test(process.argv[1] ?? "") &&
+    process.env.SKETCHBOOK_RELAY_NO_START !== "1") {
     startRelay();
 }

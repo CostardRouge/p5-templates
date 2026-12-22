@@ -55,7 +55,7 @@ export const SITE_KEYWORDS: string[] = [
   "hand tracking visuals",
   "parameter modulation",
   "batch video export",
-  "browser video recorder"
+  "browser video recorder",
 ];
 
 // ─── Default Open Graph Image ─────────────────────────────────────────────────
@@ -63,7 +63,7 @@ export const OG_IMAGE = {
   path: "/assets/images/icon-512x512.png",
   width: 512,
   height: 512,
-  alt: `${ SITE_NAME } — ${ SITE_TAGLINE }`
+  alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
 };
 
 // ─── Theme Colors ─────────────────────────────────────────────────────────────
@@ -93,5 +93,5 @@ export const APP_FEATURE_LIST = [
   "Headless server-side rendering queue",
   "Settings import and export as JSON",
   "Shareable links and embeddable iframes",
-  "Presentation and fullscreen modes"
+  "Presentation and fullscreen modes",
 ];

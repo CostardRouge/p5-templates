@@ -1,27 +1,13 @@
 "use client";
 
-import {
-  createContext, useCallback, useContext
-} from "react";
-import {
-  get, useFormContext
-} from "react-hook-form";
+import { createContext, useCallback, useContext } from "react";
+import { get, useFormContext } from "react-hook-form";
 import useSketch from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketch";
-import type {
-  ButtonConfig, FieldConfig
-} from "../components/ContentItems/constants/field-config";
-import {
-  getSketchScope
-} from "../components/ContentItems/components/BindingAffordance/bindingUtils";
-import {
-  useFormUndoRedo
-} from "../components/FormUndoRedo";
-import {
-  applyFieldEffect, effectLabel
-} from "../utils/fieldEffects";
-import {
-  findFieldConfig
-} from "../utils/findFieldConfig";
+import type { ButtonConfig, FieldConfig } from "../components/ContentItems/constants/field-config";
+import { getSketchScope } from "../components/ContentItems/components/BindingAffordance/bindingUtils";
+import { useFormUndoRedo } from "../components/FormUndoRedo";
+import { applyFieldEffect, effectLabel } from "../utils/fieldEffects";
+import { findFieldConfig } from "../utils/findFieldConfig";
 
 type SketchForm = {
   /** Form path the sketch's parameters live under. */
@@ -31,7 +17,7 @@ type SketchForm = {
   defaults: Record<string, unknown>;
 };
 
-const EmbeddedSketchFormContext = createContext<SketchForm | null>( null );
+const EmbeddedSketchFormContext = createContext<SketchForm | null>(null);
 
 /**
  * Names the sketch whose controls are rendered below, when it is not the page's:
@@ -46,29 +32,19 @@ export const EmbeddedSketchFormProvider = EmbeddedSketchFormContext.Provider;
  * which folds whatever happens within 400 ms into one entry: two presses in a
  * row were undone together, and with the slider moved just before.
  */
-export default function usePressButton(): ( button: ButtonConfig, fieldPath: string ) => void {
-  const {
-    getValues, setValue
-  } = useFormContext();
-  const {
-    capture
-  } = useFormUndoRedo();
-  const embedded = useContext( EmbeddedSketchFormContext );
-  const [
-    {
-      sketchFormConfiguration, sketchFormValues
-    }
-  ] = useSketch();
+export default function usePressButton(): (button: ButtonConfig, fieldPath: string) => void {
+  const { getValues, setValue } = useFormContext();
+  const { capture } = useFormUndoRedo();
+  const embedded = useContext(EmbeddedSketchFormContext);
+  const [{ sketchFormConfiguration, sketchFormValues }] = useSketch();
 
   return useCallback(
-    (
-      button, fieldPath
-    ) => {
-      const basePath = embedded?.basePath ?? getSketchScope( fieldPath );
+    (button, fieldPath) => {
+      const basePath = embedded?.basePath ?? getSketchScope(fieldPath);
       const configuration = embedded?.configuration ?? sketchFormConfiguration;
       const defaults = embedded?.defaults ?? sketchFormValues;
 
-      if ( !basePath ) {
+      if (!basePath) {
         return;
       }
 
@@ -78,27 +54,13 @@ export default function usePressButton(): ( button: ButtonConfig, fieldPath: str
         {
           getValues,
           setValue,
-          getDefault: ( target ) => get(
-            defaults,
-            target
-          )
+          getDefault: (target) => get(defaults, target),
         },
         basePath,
-        ( target ) => findFieldConfig(
-          configuration,
-          target,
-          ( path ) => getValues( `${ basePath }.${ path }` )
-        )
+        (target) => findFieldConfig(configuration, target, (path) => getValues(`${basePath}.${path}`)),
       );
-      capture( button.label ?? effectLabel( button.effect ) );
+      capture(button.label ?? effectLabel(button.effect));
     },
-    [
-      capture,
-      embedded,
-      getValues,
-      setValue,
-      sketchFormConfiguration,
-      sketchFormValues
-    ]
+    [capture, embedded, getValues, setValue, sketchFormConfiguration, sketchFormValues],
   );
 }

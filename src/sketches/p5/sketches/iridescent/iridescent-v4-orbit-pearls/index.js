@@ -1,20 +1,11 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 
-import {
-  RAMP_WIDTH,
-  resolveLook,
-  materialRender,
-  drawBackground
-} from "../_iridescence.js";
+import { RAMP_WIDTH, resolveLook, materialRender, drawBackground } from "../_iridescence.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // iridescent-v4-orbit-pearls
@@ -40,8 +31,8 @@ const MAX_PEARLS = 6;
 const MAX_STEPS = 160;
 const SURF_EPS = 0.001;
 
-const fragmentFor = ( shadeGlsl ) => `
-  const float SURF_EPS = ${ SURF_EPS.toFixed( 4 ) };
+const fragmentFor = (shadeGlsl) => `
+  const float SURF_EPS = ${SURF_EPS.toFixed(4)};
 
   uniform float uT;
 
@@ -58,7 +49,7 @@ const fragmentFor = ( shadeGlsl ) => `
 
   // ── Pearls ──
   uniform float uPearlCount;
-  uniform vec4  uPearl[${ MAX_PEARLS }];
+  uniform vec4  uPearl[${MAX_PEARLS}];
   uniform float uPearlRadius;
   uniform float uDeform;
   uniform float uDeformWidth;
@@ -85,14 +76,14 @@ const fragmentFor = ( shadeGlsl ) => `
   uniform float uSpecPower;
   uniform float uAoAmount;
 
-  ${ shadeGlsl }
+  ${shadeGlsl}
 
   vec3 warpByPearls(vec3 p) {
     if (uPearlCount < 0.5 || abs(uDeform) < 1e-6) { return p; }
 
     vec3 q = p;
 
-    for (int k = 0; k < ${ MAX_PEARLS }; k++) {
+    for (int k = 0; k < ${MAX_PEARLS}; k++) {
       if (float(k) >= uPearlCount) { break; }
 
       vec3 u = (p - uPearl[k].xyz) / uDeformWidth;
@@ -118,7 +109,7 @@ const fragmentFor = ( shadeGlsl ) => `
     float br = braidRadiusAt(p.y);
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -134,7 +125,7 @@ const fragmentFor = ( shadeGlsl ) => `
   float mapPearls(vec3 p) {
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_PEARLS }; k++) {
+    for (int k = 0; k < ${MAX_PEARLS}; k++) {
       if (float(k) >= uPearlCount) { break; }
 
       best = min(best, length(p - uPearl[k].xyz) - uPearlRadius);
@@ -147,7 +138,7 @@ const fragmentFor = ( shadeGlsl ) => `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PEARLS }; k++) {
+    for (int k = 0; k < ${MAX_PEARLS}; k++) {
       if (float(k) >= uPearlCount) { break; }
 
       float d = length(p - uPearl[k].xyz);
@@ -174,7 +165,7 @@ const fragmentFor = ( shadeGlsl ) => `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -252,7 +243,7 @@ const fragmentFor = ( shadeGlsl ) => `
     bool  hit = false;
     bool  escaped = false;
 
-    for (int i = 0; i < ${ MAX_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_STEPS}; i++) {
       vec3  pos = ro + rd * t;
       d = mapScene(pos);
 
@@ -305,26 +296,20 @@ const fragmentFor = ( shadeGlsl ) => `
 // a new permutation once and the fragment never branches on them.
 const renderers = new Map();
 
-function rendererFor( shade ) {
-  let renderer = renderers.get( shade.key );
+function rendererFor(shade) {
+  let renderer = renderers.get(shade.key);
 
-  if ( !renderer ) {
-    renderer = createNoiseFieldRenderer( fragmentFor( shade.glsl ) );
-    renderers.set(
-      shade.key,
-      renderer
-    );
+  if (!renderer) {
+    renderer = createNoiseFieldRenderer(fragmentFor(shade.glsl));
+    renderers.set(shade.key, renderer);
   }
 
   return renderer;
 }
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const braid = o.braid ?? defaults.braid;
@@ -336,29 +321,20 @@ sketch.draw( () => {
 
   p.clear();
   // A named palette replaces the stops, the hardness and the background.
-  const look = resolveLook(
-    o.material,
-    o.background
-  );
+  const look = resolveLook(o.material, o.background);
 
-  drawBackground(
-    p,
-    look.background
-  );
+  drawBackground(p, look.background);
 
   const timeScale = o.timeScale ?? defaults.timeScale;
 
   // Loop-exact clock: every rate is whole cycles per loop (v5's rule).
   const t = animation.angle;
 
-  const spinTurns = Math.round( ( braid.spin ?? defaults.braid.spin ) * timeScale );
-  const pulseCycles = Math.round( ( braid.pulseSpeed ?? defaults.braid.pulseSpeed ) * timeScale );
-  const orbitTurns = Math.round( ( camera.orbitSpeed ?? defaults.camera.orbitSpeed ) * timeScale );
+  const spinTurns = Math.round((braid.spin ?? defaults.braid.spin) * timeScale);
+  const pulseCycles = Math.round((braid.pulseSpeed ?? defaults.braid.pulseSpeed) * timeScale);
+  const orbitTurns = Math.round((camera.orbitSpeed ?? defaults.camera.orbitSpeed) * timeScale);
 
-  const pipeCount = Math.min(
-    braid.pipeCount ?? defaults.braid.pipeCount,
-    MAX_PIPES
-  );
+  const pipeCount = Math.min(braid.pipeCount ?? defaults.braid.pipeCount, MAX_PIPES);
   const pipeRadius = braid.pipeRadius ?? defaults.braid.pipeRadius;
   const braidRadius = braid.braidRadius ?? defaults.braid.braidRadius;
   const twist = braid.twist ?? defaults.braid.twist;
@@ -366,12 +342,9 @@ sketch.draw( () => {
   const pulseFreq = braid.pulseFreq ?? defaults.braid.pulseFreq;
 
   // Pearl motion, CPU-side, exactly as v5.
-  const pearlCount = Math.min(
-    pearl.count ?? defaults.pearls.count,
-    MAX_PEARLS
-  );
-  const fallCycles = Math.round( ( pearl.speed ?? defaults.pearls.speed ) * timeScale );
-  const swirlTurns = Math.round( pearl.swirl ?? defaults.pearls.swirl );
+  const pearlCount = Math.min(pearl.count ?? defaults.pearls.count, MAX_PEARLS);
+  const fallCycles = Math.round((pearl.speed ?? defaults.pearls.speed) * timeScale);
+  const swirlTurns = Math.round(pearl.swirl ?? defaults.pearls.swirl);
   const gravity = pearl.gravity ?? defaults.pearls.gravity;
   const span = pearl.span ?? defaults.pearls.span;
   const orbitRadius = pearl.orbitRadius ?? defaults.pearls.orbitRadius;
@@ -379,47 +352,39 @@ sketch.draw( () => {
   const phaseTurns = pearl.phase ?? defaults.pearls.phase;
   const spreadTurns = pearl.spread ?? defaults.pearls.spread;
   const deform = pearl.deform ?? defaults.pearls.deform;
-  const deformWidth = Math.max(
-    pearl.deformRadius ?? defaults.pearls.deformRadius,
-    0.05
-  );
+  const deformWidth = Math.max(pearl.deformRadius ?? defaults.pearls.deformRadius, 0.05);
 
-  const pearlData = new Float32Array( MAX_PEARLS * 4 );
+  const pearlData = new Float32Array(MAX_PEARLS * 4);
 
-  for ( let k = 0; k < pearlCount; k++ ) {
-    const raw = ( t / p.TAU ) * fallCycles + k / pearlCount;
-    const u = ( ( raw % 1 ) + 1 ) % 1;
-    const shaped = u + gravity * ( u * u - u );
-    const theta = p.TAU * ( phaseTurns + ( spreadTurns * k ) / pearlCount )
-      + p.TAU * swirlTurns * shaped;
+  for (let k = 0; k < pearlCount; k++) {
+    const raw = (t / p.TAU) * fallCycles + k / pearlCount;
+    const u = ((raw % 1) + 1) % 1;
+    const shaped = u + gravity * (u * u - u);
+    const theta = p.TAU * (phaseTurns + (spreadTurns * k) / pearlCount) + p.TAU * swirlTurns * shaped;
 
-    pearlData[ k * 4 ] = orbitRadius * Math.cos( theta );
-    pearlData[ k * 4 + 1 ] = span * ( 0.5 - shaped );
-    pearlData[ k * 4 + 2 ] = orbitRadius * Math.sin( theta );
+    pearlData[k * 4] = orbitRadius * Math.cos(theta);
+    pearlData[k * 4 + 1] = span * (0.5 - shaped);
+    pearlData[k * 4 + 2] = orbitRadius * Math.sin(theta);
   }
 
   // Conservative Lipschitz bound for the march (v5's two factors).
-  const maxR = braidRadius * ( 1 + radiusPulse ) + pipeRadius;
+  const maxR = braidRadius * (1 + radiusPulse) + pipeRadius;
   const pulseSlope = braidRadius * radiusPulse * pulseFreq;
-  const twistLipschitz = Math.sqrt( 1 + ( maxR * twist + pulseSlope ) ** 2 ) * 1.1;
-  const warpLipschitz = 1 + ( 1.213 * Math.abs( deform ) * pearlCount ) / deformWidth;
+  const twistLipschitz = Math.sqrt(1 + (maxR * twist + pulseSlope) ** 2) * 1.1;
+  const warpLipschitz = 1 + (1.213 * Math.abs(deform) * pearlCount) / deformWidth;
   const marchLipschitz = twistLipschitz * warpLipschitz;
 
   const fov = camera.fov ?? defaults.camera.fov;
-  const focal = 1 / Math.tan( ( fov * Math.PI ) / 180 / 2 );
+  const focal = 1 / Math.tan((fov * Math.PI) / 180 / 2);
   const camDist = camera.distance ?? defaults.camera.distance;
 
-  const material = materialRender(
-    look.material,
-    look.background,
-    {
-      scale: span,
-      axis: "y",
-      pixelScale: quality.renderScale ?? defaults.quality.renderScale
-    }
-  );
+  const material = materialRender(look.material, look.background, {
+    scale: span,
+    axis: "y",
+    pixelScale: quality.renderScale ?? defaults.quality.renderScale,
+  });
 
-  rendererFor( material.shade ).render( {
+  rendererFor(material.shade).render({
     columns: 1,
     rows: 1,
     resolutionScale: quality.renderScale ?? defaults.quality.renderScale,
@@ -428,8 +393,8 @@ sketch.draw( () => {
         data: material.ramp.bytes,
         width: RAMP_WIDTH,
         height: 1,
-        format: "rgba"
-      }
+        format: "rgba",
+      },
     },
     uniforms: {
       ...material.uniforms,
@@ -445,7 +410,7 @@ sketch.draw( () => {
       uMarchLipschitz: marchLipschitz,
       uPearlCount: pearlCount,
       uPearl: {
-        vec4v: pearlData
+        vec4v: pearlData,
       },
       uPearlRadius: pearlRadius,
       uDeform: deform,
@@ -456,7 +421,7 @@ sketch.draw( () => {
       uCamDist: camDist,
       uFocal: focal,
       uPitch: camera.pitch ?? defaults.camera.pitch,
-      uYaw: ( camera.yaw ?? defaults.camera.yaw ) + t * orbitTurns,
+      uYaw: (camera.yaw ?? defaults.camera.yaw) + t * orbitTurns,
       uSpan: span,
       uPipeShift: colors.pipeShift ?? defaults.colors.pipeShift,
       uLengthShift: colors.lengthShift ?? defaults.colors.lengthShift,
@@ -465,7 +430,7 @@ sketch.draw( () => {
       uAoAmount: light.ao ?? defaults.light.ao,
       uFogDensity: camera.fogDensity ?? defaults.camera.fogDensity,
       uFadeStart: camDist,
-      uMaxDist: camDist + 10
-    }
-  } );
-} );
+      uMaxDist: camDist + 10,
+    },
+  });
+});

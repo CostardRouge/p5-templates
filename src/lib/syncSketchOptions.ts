@@ -5,9 +5,7 @@
  * via a `CustomEvent("sketch-options")` so both React components and
  * sketch runtime code (p5, GSAP, Three.js …) stay in sync.
  */
-import {
-  mergeChangedInPlace
-} from "@/p5/shared/utils.js";
+import { mergeChangedInPlace } from "@/p5/shared/utils.js";
 
 export const EVENT = "sketch-options";
 
@@ -50,11 +48,8 @@ export function resumeReactSketchOptionsSync(): void {
 
   bufferedReactUpdate = null;
 
-  if ( pending ) {
-    setSketchOptions(
-      pending,
-      "react"
-    );
+  if (pending) {
+    setSketchOptions(pending, "react");
   }
 }
 
@@ -62,17 +57,14 @@ export function isReactSketchOptionsSyncSuspended(): boolean {
   return reactSyncSuspended;
 }
 
-export function setSketchOptions(
-  update: Record<string, any>,
-  origin = "react"
-): void {
+export function setSketchOptions(update: Record<string, any>, origin = "react"): void {
   // An export run owns the store; buffer the form's update for after it.
-  if ( reactSyncSuspended && origin === "react" ) {
+  if (reactSyncSuspended && origin === "react") {
     bufferedReactUpdate = bufferedReactUpdate
       ? {
-        ...bufferedReactUpdate,
-        ...update
-      }
+          ...bufferedReactUpdate,
+          ...update,
+        }
       : update;
 
     return;
@@ -82,24 +74,20 @@ export function setSketchOptions(
   // cloning) only the values that actually changed. Anything else — cloning
   // the whole tree or serialising it to detect no-ops — is per-keystroke
   // garbage that adds up fast on memory-constrained devices.
-  if ( !mergeChangedInPlace(
-    current,
-    update
-  ) ) {
+  if (!mergeChangedInPlace(current, update)) {
     return;
   }
 
   globalStore.sketchOptions = current;
 
-  window.dispatchEvent( new CustomEvent(
-    EVENT,
-    {
+  window.dispatchEvent(
+    new CustomEvent(EVENT, {
       detail: {
         opts: current,
-        origin
-      }
-    }
-  ) );
+        origin,
+      },
+    }),
+  );
 }
 
 /**
@@ -111,54 +99,37 @@ export function setSketchOptions(
  * the same name), slides, content items, sketch-only parameters. The object is
  * emptied in place, not swapped, so references the engine holds stay live.
  */
-export function replaceSketchOptions(
-  options: Record<string, any>,
-  origin = "react"
-): void {
+export function replaceSketchOptions(options: Record<string, any>, origin = "react"): void {
   bufferedReactUpdate = null;
 
-  for ( const key of Object.keys( current ) ) {
-    delete current[ key ];
+  for (const key of Object.keys(current)) {
+    delete current[key];
   }
 
-  mergeChangedInPlace(
-    current,
-    options
-  );
+  mergeChangedInPlace(current, options);
 
   globalStore.sketchOptions = current;
 
-  window.dispatchEvent( new CustomEvent(
-    EVENT,
-    {
+  window.dispatchEvent(
+    new CustomEvent(EVENT, {
       detail: {
         opts: current,
-        origin
-      }
-    }
-  ) );
+        origin,
+      },
+    }),
+  );
 }
 
-export function subscribeSketchOptions( cb: ( opts: Record<string, any>, origin?: string ) => void ): () => void {
-  const handler = ( e: Event ) => {
-    const detail = ( e as CustomEvent ).detail;
+export function subscribeSketchOptions(cb: (opts: Record<string, any>, origin?: string) => void): () => void {
+  const handler = (e: Event) => {
+    const detail = (e as CustomEvent).detail;
 
-    cb(
-      detail.opts,
-      detail.origin
-    );
+    cb(detail.opts, detail.origin);
   };
 
-  window.addEventListener(
-    EVENT,
-    handler
-  );
+  window.addEventListener(EVENT, handler);
 
-  return () =>
-    window.removeEventListener(
-      EVENT,
-      handler
-    );
+  return () => window.removeEventListener(EVENT, handler);
 }
 
 export const getSketchOptions = (): Record<string, any> => globalStore.sketchOptions ?? current;
@@ -174,51 +145,43 @@ export const getSketchOptions = (): Record<string, any> => globalStore.sketchOpt
  * longer resolve) are skipped; returns null when nothing could be extracted
  * so the caller can fall back to a full-tree sync.
  */
-export function extractOptionsSubset(
-  source: Record<string, any>,
-  paths: string[]
-): Record<string, any> | null {
+export function extractOptionsSubset(source: Record<string, any>, paths: string[]): Record<string, any> | null {
   // Sorting puts prefixes first; a path covered by a shorter one is dropped
   // so the walk never descends into a subtree it already assigned wholesale.
-  const sorted = Array.from( new Set( paths ) ).sort();
+  const sorted = Array.from(new Set(paths)).sort();
   const subset: Record<string, any> = {};
 
   let lastKept: string | null = null;
   let extracted = false;
 
-  for ( const path of sorted ) {
-    if ( lastKept !== null && path.startsWith( `${ lastKept }.` ) ) {
+  for (const path of sorted) {
+    if (lastKept !== null && path.startsWith(`${lastKept}.`)) {
       continue;
     }
 
     lastKept = path;
 
-    const segments = path.split( "." );
+    const segments = path.split(".");
 
     let src: any = source;
     let dst = subset;
 
-    for ( let i = 0; i < segments.length; i++ ) {
-      const segment = segments[ i ];
+    for (let i = 0; i < segments.length; i++) {
+      const segment = segments[i];
 
-      if ( typeof src !== "object" || src === null || !( segment in src ) ) {
+      if (typeof src !== "object" || src === null || !(segment in src)) {
         break;
       }
 
-      const value = src[ segment ];
+      const value = src[segment];
 
-      if (
-        i === segments.length - 1 ||
-        Array.isArray( value ) ||
-        typeof value !== "object" ||
-        value === null
-      ) {
-        dst[ segment ] = value;
+      if (i === segments.length - 1 || Array.isArray(value) || typeof value !== "object" || value === null) {
+        dst[segment] = value;
         extracted = true;
         break;
       }
 
-      dst = dst[ segment ] ??= {};
+      dst = dst[segment] ??= {};
       src = value;
     }
   }

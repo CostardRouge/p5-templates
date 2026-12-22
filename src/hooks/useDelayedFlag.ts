@@ -1,6 +1,4 @@
-import {
-  useEffect, useState
-} from "react";
+import { useEffect, useState } from "react";
 
 /**
  * `true` only once `active` has stayed true for `delayMs`; back to `false`
@@ -11,38 +9,23 @@ import {
  * and mounting a poster plus a progress bar for that long reads as a flicker
  * rather than as feedback. Below the threshold the user simply sees the sketch.
  */
-export function useDelayedFlag(
-  active: boolean,
-  delayMs = 150
-): boolean {
-  const [
-    flag,
-    setFlag
-  ] = useState( false );
+export function useDelayedFlag(active: boolean, delayMs = 150): boolean {
+  const [flag, setFlag] = useState(false);
 
-  useEffect(
-    () => {
-      if ( !active ) {
-        return;
-      }
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
 
-      const timer = setTimeout(
-        () => setFlag( true ),
-        delayMs
-      );
+    const timer = setTimeout(() => setFlag(true), delayMs);
 
-      // Reset on the way out rather than in the effect body, so a later
-      // re-activation waits out the delay again instead of showing instantly.
-      return () => {
-        clearTimeout( timer );
-        setFlag( false );
-      };
-    },
-    [
-      active,
-      delayMs
-    ]
-  );
+    // Reset on the way out rather than in the effect body, so a later
+    // re-activation waits out the delay again instead of showing instantly.
+    return () => {
+      clearTimeout(timer);
+      setFlag(false);
+    };
+  }, [active, delayMs]);
 
   return active && flag;
 }

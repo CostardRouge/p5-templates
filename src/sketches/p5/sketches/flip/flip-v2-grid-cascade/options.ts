@@ -1,10 +1,5 @@
-import {
-  fontNames
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
-import {
-  shaderPaletteFormFields,
-  shaderPaletteFormValues
-} from "@/p5/utils/palettes.js";
+import { fontNames } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { shaderPaletteFormFields, shaderPaletteFormValues } from "@/p5/utils/palettes.js";
 
 // A board of turning tiles where the turn is also what multiplies them: a tile
 // goes edge-on and comes back as two, then four, then eight. See index.js for
@@ -21,16 +16,11 @@ export const formValues = {
   timeScale: 1,
 
   text: {
-    words: [
-      "1",
-      "2",
-      "3",
-      "4"
-    ] as string[],
+    words: ["1", "2", "3", "4"] as string[],
     font: "spaceMonoItalic",
     detail: 0.92,
     spacing: 0.02,
-    simplify: 0
+    simplify: 0,
   },
 
   // What goes on a card. Both renderers draw the same geometry — only the
@@ -50,7 +40,7 @@ export const formValues = {
     // material.thickness to material.size is ~0.008; this reads thicker
     // because a grid cell is small on screen).
     tube: 0.045,
-    fusion: 0.02
+    fusion: 0.02,
   },
 
   layout: {
@@ -63,7 +53,7 @@ export const formValues = {
     schedule: "grow" as "pingPong" | "grow",
     scatter: 0,
     columns: 8,
-    rows: 5
+    rows: 5,
   },
 
   flip: {
@@ -73,7 +63,7 @@ export const formValues = {
     overshoot: 0.4,
     axis: "follow" as "follow" | "y" | "x" | "checker" | "random",
     counterSpin: 0.2,
-    rogue: 0.06
+    rogue: 0.06,
   },
 
   wave: {
@@ -85,7 +75,7 @@ export const formValues = {
     // "manual" hands the front over: `head` then replaces the loop clock
     // outright, so an interaction binding drives the whole board.
     headMode: "clock" as "clock" | "manual",
-    head: 0.29
+    head: 0.29,
   },
 
   content: {
@@ -93,14 +83,14 @@ export const formValues = {
     offset: 1.7,
     // Every cell samples its own rectangle of ONE face spanning the board, so
     // subdividing cuts the glyph into pieces instead of replacing it.
-    inherit: false
+    inherit: false,
   },
 
   cell: {
     gutter: 0.23,
     fill: 0.65,
     depth: 0.29,
-    trail: 0.37
+    trail: 0.37,
   },
 
   colors: {
@@ -117,7 +107,7 @@ export const formValues = {
     // of one entry.
     lengthHueShift: -0.25,
     letterHueShift: 0.7,
-    shimmer: 2.2
+    shimmer: 2.2,
   },
 
   // Shader card only — the strokes renderer has no lighting model.
@@ -130,7 +120,7 @@ export const formValues = {
     specPower: 31,
     fresnelPower: 1.62,
     rimStrength: 0,
-    shadowSoftness: 0
+    shadowSoftness: 0,
   },
 
   camera: {
@@ -139,14 +129,10 @@ export const formValues = {
     pullBack: 1,
     azimuth: 0,
     elevation: 0.12,
-    fog: 0.25
+    fog: 0.25,
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -155,7 +141,7 @@ export const formConfiguration: Record<string, any> = {
     component: "slider",
     min: 0,
     max: 5,
-    step: 0.01
+    step: 0.01,
   },
   text: {
     component: "nested-object",
@@ -168,39 +154,39 @@ export const formConfiguration: Record<string, any> = {
         maxItems: 12,
         itemConfig: {
           label: "Face",
-          component: "text"
-        }
+          component: "text",
+        },
       },
       font: {
         label: "Font",
         component: "select",
-        options: fontNames.map( ( fontName ) => ( {
+        options: fontNames.map((fontName) => ({
           value: fontName,
-          label: fontName
-        } ) )
+          label: fontName,
+        })),
       },
       detail: {
         label: "Outline detail (sample factor)",
         component: "slider",
         min: 0.05,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       spacing: {
         label: "Capsule spacing (lower = denser)",
         component: "slider",
         min: 0.02,
         max: 0.14,
-        step: 0.005
+        step: 0.005,
       },
       simplify: {
         label: "Simplify threshold",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   card: {
     component: "conditional-group",
@@ -211,13 +197,13 @@ export const formConfiguration: Record<string, any> = {
       options: [
         {
           label: "Shader — v1's raymarched tubes",
-          value: "shader"
+          value: "shader",
         },
         {
           label: "Strokes — flat capsule chain",
-          value: "strokes"
-        }
-      ]
+          value: "strokes",
+        },
+      ],
     },
     configs: {
       shader: {
@@ -227,7 +213,7 @@ export const formConfiguration: Record<string, any> = {
           min: 0.005,
           max: 0.2,
           step: 0.001,
-          default: 0.045
+          default: 0.045,
         },
         fusion: {
           label: "Junction fusion (smooth-union fillet)",
@@ -235,8 +221,8 @@ export const formConfiguration: Record<string, any> = {
           min: 0.001,
           max: 0.12,
           step: 0.001,
-          default: 0.02
-        }
+          default: 0.02,
+        },
       },
       strokes: {
         thickness: {
@@ -245,10 +231,10 @@ export const formConfiguration: Record<string, any> = {
           min: 0.005,
           max: 0.2,
           step: 0.005,
-          default: 0.035
-        }
-      }
-    }
+          default: 0.035,
+        },
+      },
+    },
   },
   layout: {
     component: "conditional-group",
@@ -259,13 +245,13 @@ export const formConfiguration: Record<string, any> = {
       options: [
         {
           label: "Subdivision cascade",
-          value: "subdivide"
+          value: "subdivide",
         },
         {
           label: "Fixed grid",
-          value: "fixed"
-        }
-      ]
+          value: "fixed",
+        },
+      ],
     },
     configs: {
       subdivide: {
@@ -275,7 +261,7 @@ export const formConfiguration: Record<string, any> = {
           min: 0,
           max: 6,
           step: 1,
-          default: 4
+          default: 4,
         },
         rate: {
           label: "Beats per generation",
@@ -283,7 +269,7 @@ export const formConfiguration: Record<string, any> = {
           min: 1,
           max: 4,
           step: 1,
-          default: 1
+          default: 1,
         },
         schedule: {
           label: "Schedule",
@@ -292,13 +278,13 @@ export const formConfiguration: Record<string, any> = {
           options: [
             {
               label: "Ping-pong — it multiplies, then collapses back",
-              value: "pingPong"
+              value: "pingPong",
             },
             {
               label: "Grow — it multiplies, then starts over at one",
-              value: "grow"
-            }
-          ]
+              value: "grow",
+            },
+          ],
         },
         scatter: {
           label: "Scatter (0 = a clean power of two, 1 = a ragged quadtree)",
@@ -306,8 +292,8 @@ export const formConfiguration: Record<string, any> = {
           min: 0,
           max: 1,
           step: 0.01,
-          default: 0.35
-        }
+          default: 0.35,
+        },
       },
       fixed: {
         columns: {
@@ -316,7 +302,7 @@ export const formConfiguration: Record<string, any> = {
           min: 1,
           max: 16,
           step: 1,
-          default: 4
+          default: 4,
         },
         rows: {
           label: "Rows",
@@ -324,10 +310,10 @@ export const formConfiguration: Record<string, any> = {
           min: 1,
           max: 12,
           step: 1,
-          default: 3
-        }
-      }
-    }
+          default: 3,
+        },
+      },
+    },
   },
   flip: {
     component: "nested-object",
@@ -338,25 +324,25 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 4,
-        step: 1
+        step: 1,
       },
       hold: {
         label: "Hold face-on (0 = constant spin)",
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.01
+        step: 0.01,
       },
       easing: {
         label: "Turn easing",
-        component: "easing"
+        component: "easing",
       },
       overshoot: {
         label: "Overshoot (the mechanical snap on landing)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       axis: {
         label: "Turn axis",
@@ -364,41 +350,41 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Follow the cut (a tile turns about the axis it was split on)",
-            value: "follow"
+            value: "follow",
           },
           {
             label: "Y — every tile swings left ↔ right",
-            value: "y"
+            value: "y",
           },
           {
             label: "X — every tile tumbles top ↔ bottom",
-            value: "x"
+            value: "x",
           },
           {
             label: "Checker — alternating, like a chessboard",
-            value: "checker"
+            value: "checker",
           },
           {
             label: "Random per cell",
-            value: "random"
-          }
-        ]
+            value: "random",
+          },
+        ],
       },
       counterSpin: {
         label: "Counter-spin (share of cells turning the other way)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       rogue: {
         label: "Rogue cells (they ignore their turn and run at double speed)",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   wave: {
     component: "nested-object",
@@ -410,61 +396,61 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Radial — a bloom from the centre",
-            value: "radial"
+            value: "radial",
           },
           {
             label: "Columns — a curtain, left to right",
-            value: "columns"
+            value: "columns",
           },
           {
             label: "Rows — a curtain, top to bottom",
-            value: "rows"
+            value: "rows",
           },
           {
             label: "Diagonal",
-            value: "diagonal"
+            value: "diagonal",
           },
           {
             label: "Noise — blobs of cells turning together",
-            value: "noise"
+            value: "noise",
           },
           {
             label: "Random — sparkle",
-            value: "random"
+            value: "random",
           },
           {
             label: "All together",
-            value: "all"
-          }
-        ]
+            value: "all",
+          },
+        ],
       },
       spread: {
         label: "Spread (0 = everyone at once, 1 = a full sweep per beat)",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       jitter: {
         label: "Jitter (0 = a clean sweep, 1 = pure disorder)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       frequency: {
         label: "Noise frequency (Noise order only)",
         component: "slider",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       seed: {
         label: "Seed (every random choice in the sketch goes through it)",
         component: "slider",
         min: 0,
         max: 999,
-        step: 1
+        step: 1,
       },
       headMode: {
         label: "What drives the front",
@@ -472,22 +458,22 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "The loop clock",
-            value: "clock"
+            value: "clock",
           },
           {
             label: "The Head slider below — bind it to scrub the board by hand",
-            value: "manual"
-          }
-        ]
+            value: "manual",
+          },
+        ],
       },
       head: {
         label: "Head — the front's position, 0 → 1 (manual mode)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.001
-      }
-    }
+        step: 0.001,
+      },
+    },
   },
   content: {
     component: "nested-object",
@@ -499,30 +485,30 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Scatter — each cell offset in the cycle",
-            value: "scatter"
+            value: "scatter",
           },
           {
             label: "Chorus — every cell shows the same face",
-            value: "chorus"
+            value: "chorus",
           },
           {
             label: "Spell — the faces march across the board",
-            value: "spell"
-          }
-        ]
+            value: "spell",
+          },
+        ],
       },
       offset: {
         label: "Scatter spread (how far apart cells sit in the cycle)",
         component: "slider",
         min: 0,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       inherit: {
         label: "Fragment instead of replace (one face cut across the board)",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   cell: {
     component: "nested-object",
@@ -533,30 +519,30 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.01
+        step: 0.01,
       },
       fill: {
         label: "Glyph size inside its tile",
         component: "slider",
         min: 0.2,
         max: 1.1,
-        step: 0.01
+        step: 0.01,
       },
       depth: {
         label: "Depth spread (pushes cells apart in z, by rank)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       trail: {
         label: "Afterglow (a cell stays hot just after it turns)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -568,79 +554,79 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 360,
-        step: 1
+        step: 1,
       },
       hueSpread: {
         label: "Hue travel across the glyph",
         component: "slider",
         min: 0,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       faceHueShift: {
         label: "Hue shift between faces °",
         component: "slider",
         min: 0,
         max: 180,
-        step: 1
+        step: 1,
       },
       cellHueShift: {
         label: "Hue shift across the board ° (0 = one colour everywhere)",
         component: "slider",
         min: 0,
         max: 180,
-        step: 1
+        step: 1,
       },
       tintPhase: {
         label: "Board hue phase °",
         component: "slider",
         min: 0,
         max: 360,
-        step: 1
+        step: 1,
       },
       hueSpeed: {
         label: "Hue scroll (whole cycles per loop)",
         component: "slider",
         min: -4,
         max: 4,
-        step: 1
+        step: 1,
       },
       saturation: {
         label: "Saturation",
         component: "slider",
         min: 0,
         max: 100,
-        step: 1
+        step: 1,
       },
       brightness: {
         label: "Brightness",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       lengthHueShift: {
         label: "Hue drift up the glyph (shader card)",
         component: "slider",
         min: -2,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       letterHueShift: {
         label: "Hue shift between letters of one entry (shader card)",
         component: "slider",
         min: -2,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       shimmer: {
         label: "Shimmer — oil-slick (shader card)",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   light: {
     component: "nested-object",
@@ -651,65 +637,65 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -3.1416,
         max: 3.1416,
-        step: 0.01
+        step: 0.01,
       },
       elevation: {
         label: "Light elevation",
         component: "slider",
         min: -1.5708,
         max: 1.5708,
-        step: 0.01
+        step: 0.01,
       },
       ambient: {
         label: "Ambient",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       diffuse: {
         label: "Diffuse",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       specular: {
         label: "Specular",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       specPower: {
         label: "Specular sharpness",
         component: "slider",
         min: 1,
         max: 128,
-        step: 1
+        step: 1,
       },
       fresnelPower: {
         label: "Fresnel power",
         component: "slider",
         min: 0.5,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       rimStrength: {
         label: "Rim glow",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       shadowSoftness: {
         label: "Cast shadows between letters (0 = off)",
         component: "slider",
         min: 0,
         max: 64,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   camera: {
     component: "nested-object",
@@ -720,48 +706,48 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 15,
         max: 100,
-        step: 1
+        step: 1,
       },
       margin: {
         label: "Margin around the board",
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.01
+        step: 0.01,
       },
       pullBack: {
         label: "Pull back (1 = the board fills the frame)",
         component: "slider",
         min: 0.5,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       azimuth: {
         label: "Azimuth (look from the side)",
         component: "slider",
         min: -1.2,
         max: 1.2,
-        step: 0.01
+        step: 0.01,
       },
       elevation: {
         label: "Elevation (look from above or below)",
         component: "slider",
         min: -1.2,
         max: 1.2,
-        step: 0.01
+        step: 0.01,
       },
       fog: {
         label: "Fog (fades cells pushed back by the depth spread)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

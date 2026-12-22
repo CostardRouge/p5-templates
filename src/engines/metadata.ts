@@ -5,9 +5,7 @@
  * carries an `engine` field on every entry so look-ups can be scoped
  * or cross-engine.
  */
-import type {
-  SketchMetadata
-} from "@/engines/types";
+import type { SketchMetadata } from "@/engines/types";
 
 import allMetadata from "@/sketches/metadata.json";
 
@@ -32,9 +30,7 @@ export function getMetadata(): SketchMetadata[] {
  * every listing.
  */
 export function listIndexableSketches(): SketchMetadata[] {
-  return process.env.NODE_ENV === "production"
-    ? getMetadata().filter( ( m ) => !m.hiddenFromGallery )
-    : getMetadata();
+  return process.env.NODE_ENV === "production" ? getMetadata().filter((m) => !m.hiddenFromGallery) : getMetadata();
 }
 
 /* ---- look-ups ---------------------------------------------------- */
@@ -45,28 +41,24 @@ export function listIndexableSketches(): SketchMetadata[] {
  * Returns the raw metadata enriched with a pre-computed `sketchPath`
  * (`category/name` when a category exists, otherwise just `name`).
  */
-export function findSketchMeta(
-  name: string,
-  engineId: string
-): ResolvedSketchMeta | undefined {
-  const meta = getMetadata()
-    .find( ( m ) => m.name === name && m.engine === engineId );
+export function findSketchMeta(name: string, engineId: string): ResolvedSketchMeta | undefined {
+  const meta = getMetadata().find((m) => m.name === name && m.engine === engineId);
 
-  if ( !meta ) {
+  if (!meta) {
     return undefined;
   }
 
   return {
     ...meta,
-    sketchPath: meta.category ? `${ meta.category }/${ name }` : name
+    sketchPath: meta.category ? `${meta.category}/${name}` : name,
   };
 }
 
 /**
  * Return all sketches that belong to `engineId`.
  */
-export function listSketchesForEngine( engineId: string ): SketchMetadata[] {
-  return getMetadata().filter( ( m ) => m.engine === engineId );
+export function listSketchesForEngine(engineId: string): SketchMetadata[] {
+  return getMetadata().filter((m) => m.engine === engineId);
 }
 
 /* ---- path resolution --------------------------------------------- */
@@ -77,12 +69,6 @@ export function listSketchesForEngine( engineId: string ): SketchMetadata[] {
  * Thin wrapper around `findSketchMeta`; prefer using `findSketchMeta`
  * directly when you also need other metadata fields.
  */
-export function resolveSketchPath(
-  name: string,
-  engineId: string
-): string | undefined {
-  return findSketchMeta(
-    name,
-    engineId
-  )?.sketchPath;
+export function resolveSketchPath(name: string, engineId: string): string | undefined {
+  return findSketchMeta(name, engineId)?.sketchPath;
 }

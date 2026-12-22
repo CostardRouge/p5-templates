@@ -13,9 +13,7 @@ export {
   getScene,
   getCamera,
   getRenderer,
-  getCanvas
+  getCanvas,
 } from "./sketch.js";
 
-export {
-  default as options
-} from "./options.js";
+export { default as options } from "./options.js";

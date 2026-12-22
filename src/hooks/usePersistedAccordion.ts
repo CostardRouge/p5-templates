@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  useCallback, useEffect, useState
-} from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /**
  * Tracks an open/closed set of section ids (e.g. which category rows are
@@ -20,19 +18,9 @@ import {
  * the persisted set (if any) is applied after mount, mirroring
  * `usePersistedViewMode` so there is never a hydration mismatch.
  */
-export function usePersistedAccordion(
-  storageKey: string,
-  getDefaultOpen: () => string[],
-  persist = true
-) {
-  const [
-    openIds,
-    setOpenIds
-  ] = useState<Set<string>>( () => new Set() );
-  const [
-    hydrated,
-    setHydrated
-  ] = useState( false );
+export function usePersistedAccordion(storageKey: string, getDefaultOpen: () => string[], persist = true) {
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
+  const [hydrated, setHydrated] = useState(false);
 
   // Resolve the initial state once mounted: persisted set when available and
   // enabled, otherwise the caller-provided defaults.
@@ -41,15 +29,15 @@ export function usePersistedAccordion(
     () => {
       let initial: string[] | null = null;
 
-      if ( persist ) {
+      if (persist) {
         try {
-          const raw = window.localStorage.getItem( storageKey );
+          const raw = window.localStorage.getItem(storageKey);
 
-          if ( raw ) {
-            const parsed = JSON.parse( raw );
+          if (raw) {
+            const parsed = JSON.parse(raw);
 
-            if ( Array.isArray( parsed ) ) {
-              initial = parsed.filter( ( id ) => typeof id === "string" );
+            if (Array.isArray(parsed)) {
+              initial = parsed.filter((id) => typeof id === "string");
             }
           }
         } catch {
@@ -57,94 +45,65 @@ export function usePersistedAccordion(
         }
       }
 
-      setOpenIds( new Set( initial ?? getDefaultOpen() ) );
-      setHydrated( true );
+      setOpenIds(new Set(initial ?? getDefaultOpen()));
+      setHydrated(true);
     },
     // getDefaultOpen is intentionally read once on mount.
-    [
-      storageKey,
-      persist
-    ]
+    [storageKey, persist],
   );
 
   // Persist on change — only when enabled and after the initial hydration read,
   // so we never clobber stored state with the transient empty set.
-  useEffect(
-    () => {
-      if ( !persist || !hydrated ) {
-        return;
+  useEffect(() => {
+    if (!persist || !hydrated) {
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify([...openIds]));
+    } catch {
+      // Ignore storage write failures (private mode, quota, etc.).
+    }
+  }, [openIds, hydrated, persist, storageKey]);
+
+  const toggle = useCallback((id: string) => {
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
       }
 
-      try {
-        window.localStorage.setItem(
-          storageKey,
-          JSON.stringify( [
-            ...openIds
-          ] )
-        );
-      } catch {
-        // Ignore storage write failures (private mode, quota, etc.).
+      return next;
+    });
+  }, []);
+
+  const setOpen = useCallback((id: string, open: boolean) => {
+    setOpenIds((prev) => {
+      if (prev.has(id) === open) {
+        return prev;
       }
-    },
-    [
-      openIds,
-      hydrated,
-      persist,
-      storageKey
-    ]
-  );
 
-  const toggle = useCallback(
-    ( id: string ) => {
-      setOpenIds( ( prev ) => {
-        const next = new Set( prev );
+      const next = new Set(prev);
 
-        if ( next.has( id ) ) {
-          next.delete( id );
-        } else {
-          next.add( id );
-        }
+      if (open) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
 
-        return next;
-      } );
-    },
-    []
-  );
+      return next;
+    });
+  }, []);
 
-  const setOpen = useCallback(
-    (
-      id: string, open: boolean
-    ) => {
-      setOpenIds( ( prev ) => {
-        if ( prev.has( id ) === open ) {
-          return prev;
-        }
-
-        const next = new Set( prev );
-
-        if ( open ) {
-          next.add( id );
-        } else {
-          next.delete( id );
-        }
-
-        return next;
-      } );
-    },
-    []
-  );
-
-  const isOpen = useCallback(
-    ( id: string ) => openIds.has( id ),
-    [
-      openIds
-    ]
-  );
+  const isOpen = useCallback((id: string) => openIds.has(id), [openIds]);
 
   return {
     isOpen,
     toggle,
     setOpen,
-    hydrated
+    hydrated,
   };
 }

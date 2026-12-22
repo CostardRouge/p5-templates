@@ -1,10 +1,5 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
-import {
-  shaderPaletteFormFields, shaderPaletteFormValues
-} from "@/p5/utils/palettes.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
+import { shaderPaletteFormFields, shaderPaletteFormValues } from "@/p5/utils/palettes.js";
 
 export const formValues = {
   timeScale: 1,
@@ -18,13 +13,13 @@ export const formValues = {
     thicknessByLength: 0.04,
     // Chromatic twist: -0.55, no twist (the shape never
     // ripples — this only rotates the colour).
-    twist: 1
+    twist: 1,
   },
 
   // How the finger's joints are rounded into the pipe centreline (Chaikin
   // corner-cutting, the same control-point-free rounding as the splines sketch).
   curve: {
-    iterations: 3
+    iterations: 3,
   },
 
   // Finger tracking behaviour.
@@ -33,7 +28,7 @@ export const formValues = {
     smoothing: 0.2,
     // Draw a waving fan of pipes when no hand is detected (keeps the preview and
     // the first seconds before a hand appears alive).
-    idleDemo: true
+    idleDemo: true,
   },
 
   // Performance. The pipes are sphere-traced per pixel, so the cost is dominated
@@ -42,7 +37,7 @@ export const formValues = {
     // Render the pipes into a buffer this fraction of the canvas, then upscale.
     // Lower = much faster (this is the main lever for the two-hands case); the
     // glossy tubes upscale cleanly so the quality cost is small. 1 = full res.
-    renderScale: 0.55
+    renderScale: 0.55,
   },
 
   colors: {
@@ -55,7 +50,7 @@ export const formValues = {
     fingerHueShift: 0.23,
     shimmer: 1.61,
     saturation: 0.21,
-    brightness: 1.12
+    brightness: 1.12,
   },
 
   light: {
@@ -67,12 +62,12 @@ export const formValues = {
     specPower: 28,
     fresnelPower: 1.35,
     rimStrength: 0,
-    occlusion: 0.5
+    occlusion: 0.5,
   },
 
   aberration: {
     amount: 0,
-    mode: "radial" as "radial" | "horizontal"
+    mode: "radial" as "radial" | "horizontal",
   },
 
   // Vision is armed with the per-finger tracker so showing a hand immediately
@@ -84,20 +79,16 @@ export const formValues = {
       enabled: true,
       fingers: {
         ...interactionFormValues.vision.fingers,
-        enabled: true
-      }
+        enabled: true,
+      },
     },
     orbit: {
       ...interactionFormValues.orbit,
-      enabled: false
-    }
+      enabled: false,
+    },
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -106,7 +97,7 @@ export const formConfiguration: Record<string, any> = {
     component: "slider",
     min: 0,
     max: 5,
-    step: 0.01
+    step: 0.01,
   },
   tube: {
     component: "nested-object",
@@ -117,23 +108,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 4,
         max: 90,
-        step: 1
+        step: 1,
       },
       thicknessByLength: {
         label: "Thickness × finger length",
         component: "slider",
         min: 0,
         max: 0.3,
-        step: 0.005
+        step: 0.005,
       },
       twist: {
         label: "Colour twist (turns)",
         component: "slider",
         min: -6,
         max: 6,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   curve: {
     component: "nested-object",
@@ -144,9 +135,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 5,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   finger: {
     component: "nested-object",
@@ -157,13 +148,13 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.05
+        step: 0.05,
       },
       idleDemo: {
         label: "Idle demo (no hand)",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   quality: {
     component: "nested-object",
@@ -174,9 +165,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.4,
         max: 1,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -188,65 +179,65 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       hueSpread: {
         label: "Hue spread",
         component: "slider",
         min: 0.1,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       huePhase: {
         label: "Hue phase",
         component: "slider",
         min: 0,
         max: 6.2832,
-        step: 0.01
+        step: 0.01,
       },
       lengthHueShift: {
         label: "Length hue shift",
         component: "slider",
         min: -4,
         max: 4,
-        step: 0.01
+        step: 0.01,
       },
       aroundHueShift: {
         label: "Around-tube hue shift",
         component: "slider",
         min: -3,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       fingerHueShift: {
         label: "Finger hue shift",
         component: "slider",
         min: -2,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       shimmer: {
         label: "Shimmer (oil-slick)",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       saturation: {
         label: "Saturation",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       brightness: {
         label: "Brightness",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   light: {
     component: "nested-object",
@@ -257,65 +248,65 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -3.1416,
         max: 3.1416,
-        step: 0.01
+        step: 0.01,
       },
       elevation: {
         label: "Light elevation",
         component: "slider",
         min: -1.5708,
         max: 1.5708,
-        step: 0.01
+        step: 0.01,
       },
       ambient: {
         label: "Ambient",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       diffuse: {
         label: "Diffuse",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       specular: {
         label: "Specular",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       specPower: {
         label: "Specular sharpness",
         component: "slider",
         min: 1,
         max: 128,
-        step: 1
+        step: 1,
       },
       fresnelPower: {
         label: "Fresnel power",
         component: "slider",
         min: 0.5,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       rimStrength: {
         label: "Rim glow",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       occlusion: {
         label: "Ambient occlusion",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   aberration: {
     component: "nested-object",
@@ -326,7 +317,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       mode: {
         label: "Direction",
@@ -334,20 +325,20 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Radial",
-            value: "radial"
+            value: "radial",
           },
           {
             label: "Horizontal",
-            value: "horizontal"
-          }
-        ]
-      }
-    }
+            value: "horizontal",
+          },
+        ],
+      },
+    },
   },
   interaction: interactionFormConfiguration,
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

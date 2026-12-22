@@ -1,18 +1,6 @@
-import {
-  BRAID_UNIFORMS_GLSL,
-  PALETTE_IRIDESCENT_GLSL,
-  braidShadingGlsl
-} from "@/p5/utils/braidShader.js";
-import {
-  CAMERA_RIG_UNIFORMS_GLSL,
-  CAMERA_RIG_MAIN_GLSL
-} from "@/p5/utils/cameraRig.js";
-import {
-  HEIGHT_MIN,
-  HEIGHT_MAX,
-  WEIGHT_MAX,
-  MAX_OFFSET
-} from "./_mesh.js";
+import { BRAID_UNIFORMS_GLSL, PALETTE_IRIDESCENT_GLSL, braidShadingGlsl } from "@/p5/utils/braidShader.js";
+import { CAMERA_RIG_UNIFORMS_GLSL, CAMERA_RIG_MAIN_GLSL } from "@/p5/utils/cameraRig.js";
+import { HEIGHT_MIN, HEIGHT_MAX, WEIGHT_MAX, MAX_OFFSET } from "./_mesh.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The TRACE: the GLSL that raymarches a grid sculpt, shared by the sketches
@@ -72,11 +60,11 @@ export const GRID_TRACE_UNIFORMS_GLSL = `
 `;
 
 const GRID_TRACE_LIB_GLSL = `
-  const float HEIGHT_MIN = ${ HEIGHT_MIN.toFixed( 4 ) };
-  const float HEIGHT_RANGE = ${ ( HEIGHT_MAX - HEIGHT_MIN ).toFixed( 4 ) };
-  const float WEIGHT_MAX = ${ WEIGHT_MAX.toFixed( 4 ) };
-  const float MIN_RADIUS = ${ MIN_RADIUS.toFixed( 4 ) };
-  const float AIR_SLACK = ${ AIR_SLACK.toFixed( 4 ) };
+  const float HEIGHT_MIN = ${HEIGHT_MIN.toFixed(4)};
+  const float HEIGHT_RANGE = ${(HEIGHT_MAX - HEIGHT_MIN).toFixed(4)};
+  const float WEIGHT_MAX = ${WEIGHT_MAX.toFixed(4)};
+  const float MIN_RADIUS = ${MIN_RADIUS.toFixed(4)};
+  const float AIR_SLACK = ${AIR_SLACK.toFixed(4)};
 
   float smin(float a, float b, float k) {
     float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -299,26 +287,22 @@ export const SHEET_HUE_GLSL = `
  * @param {string} [cfg.extra=""]     more GLSL before the shading chunk
  * @returns {string}
  */
-export function gridFragment( {
-  cell,
-  maxSteps = 112,
-  extra = ""
-} ) {
+export function gridFragment({ cell, maxSteps = 112, extra = "" }) {
   return `
-    ${ BRAID_UNIFORMS_GLSL }
-    ${ CAMERA_RIG_UNIFORMS_GLSL }
-    ${ GRID_TRACE_UNIFORMS_GLSL }
-    ${ PALETTE_IRIDESCENT_GLSL }
-    ${ GRID_TRACE_LIB_GLSL }
-    ${ cell }
-    ${ GRID_MAP_SCENE_GLSL }
-    ${ SHEET_HUE_GLSL }
-    ${ extra }
-    ${ braidShadingGlsl( {
+    ${BRAID_UNIFORMS_GLSL}
+    ${CAMERA_RIG_UNIFORMS_GLSL}
+    ${GRID_TRACE_UNIFORMS_GLSL}
+    ${PALETTE_IRIDESCENT_GLSL}
+    ${GRID_TRACE_LIB_GLSL}
+    ${cell}
+    ${GRID_MAP_SCENE_GLSL}
+    ${SHEET_HUE_GLSL}
+    ${extra}
+    ${braidShadingGlsl({
       maxSteps,
-      look: true
-    } ) }
-    ${ CAMERA_RIG_MAIN_GLSL }
+      look: true,
+    })}
+    ${CAMERA_RIG_MAIN_GLSL}
   `;
 }
 
@@ -339,18 +323,10 @@ export function gridFragment( {
  * @param {number} reachCells radius + half-length + fillet / 4, in cells
  * @param {"links"|"oriented"} scene
  */
-export function cellBoundFor(
-  reachCells, scene = "links"
-) {
-  const room = ( scene === "links" ? 2 : 3 ) - MAX_OFFSET - 0.5 - reachCells;
+export function cellBoundFor(reachCells, scene = "links") {
+  const room = (scene === "links" ? 2 : 3) - MAX_OFFSET - 0.5 - reachCells;
 
-  return Math.min(
-    1,
-    Math.max(
-      0.35,
-      room
-    )
-  );
+  return Math.min(1, Math.max(0.35, room));
 }
 
 /**
@@ -362,34 +338,20 @@ export function cellBoundFor(
  * @param {Float32Array} length   0..1 per cell (× uLenMax)
  * @param {Uint8Array} out        count * 4 bytes
  */
-export function packProps(
-  grid, radius, angle, length, out
-) {
-  for ( let n = 0; n < grid.count; n++ ) {
-    const a = ( ( angle[ n ] % Math.PI ) + Math.PI ) % Math.PI;
+export function packProps(grid, radius, angle, length, out) {
+  for (let n = 0; n < grid.count; n++) {
+    const a = ((angle[n] % Math.PI) + Math.PI) % Math.PI;
 
-    out[ n * 4 ] = Math.round( Math.min(
-      1,
-      Math.max(
-        0,
-        radius[ n ]
-      )
-    ) * 255 );
-    out[ n * 4 + 1 ] = Math.round( ( a / Math.PI ) * 255 ) % 256;
-    out[ n * 4 + 2 ] = Math.round( Math.min(
-      1,
-      Math.max(
-        0,
-        length[ n ]
-      )
-    ) * 255 );
-    out[ n * 4 + 3 ] = 255;
+    out[n * 4] = Math.round(Math.min(1, Math.max(0, radius[n])) * 255);
+    out[n * 4 + 1] = Math.round((a / Math.PI) * 255) % 256;
+    out[n * 4 + 2] = Math.round(Math.min(1, Math.max(0, length[n])) * 255);
+    out[n * 4 + 3] = 255;
   }
 }
 
 /** The angle a packed byte decodes to (the shader's arithmetic), for tests. */
-export function unpackAngle( byte ) {
-  return ( byte / 255 ) * Math.PI;
+export function unpackAngle(byte) {
+  return (byte / 255) * Math.PI;
 }
 
 /**
@@ -406,56 +368,27 @@ export function unpackAngle( byte ) {
  * @param {{ min: number, max: number }} cfg.extremes packBounds' return
  * @param {"links"|"oriented"} [cfg.scene="links"]
  */
-export function gridUniforms( {
-  grid,
-  aspect,
-  height,
-  smoothK,
-  reachCells,
-  maxRadius,
-  extremes,
-  scene = "links"
-} ) {
-  const cellX = ( 2 * aspect ) / grid.cols;
+export function gridUniforms({ grid, aspect, height, smoothK, reachCells, maxRadius, extremes, scene = "links" }) {
+  const cellX = (2 * aspect) / grid.cols;
   const cellZ = 2 / grid.rows;
-  const cellMin = Math.min(
-    cellX,
-    cellZ
-  );
+  const cellMin = Math.min(cellX, cellZ);
 
   return {
-    uGrid: [
-      grid.cols,
-      grid.rows
-    ],
-    uCell: [
-      cellX,
-      cellZ
-    ],
-    uHalf: [
-      aspect,
-      1
-    ],
+    uGrid: [grid.cols, grid.rows],
+    uCell: [cellX, cellZ],
+    uHalf: [aspect, 1],
     uHeight: height,
     uSmoothK: smoothK,
-    uCellBound: cellMin * cellBoundFor(
-      reachCells,
-      scene
-    ),
+    uCellBound: cellMin * cellBoundFor(reachCells, scene),
     // The fillet can bulge a quarter of smoothK past the primitives; the
     // whole of it goes into every bound.
     uAirMargin: maxRadius + smoothK + AIR_SLACK,
     uSlabTop: extremes.max * height + maxRadius + smoothK,
-    uSlabBottom: extremes.min * height - maxRadius - smoothK
+    uSlabBottom: extremes.min * height - maxRadius - smoothK,
   };
 }
 
 /** The cell's short side in world units — the unit every material size is a fraction of. */
-export function cellSize(
-  grid, aspect
-) {
-  return Math.min(
-    ( 2 * aspect ) / grid.cols,
-    2 / grid.rows
-  );
+export function cellSize(grid, aspect) {
+  return Math.min((2 * aspect) / grid.cols, 2 / grid.rows);
 }

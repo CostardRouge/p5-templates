@@ -1,13 +1,7 @@
 import graphics from "./graphics.js";
-import {
-  getP5
-} from "./sketch.js";
-import {
-  createKeyedStore
-} from "./instanceState.js";
-import {
-  PALETTE_RAMP_GLSL
-} from "./paletteGlsl.js";
+import { getP5 } from "./sketch.js";
+import { createKeyedStore } from "./instanceState.js";
+import { PALETTE_RAMP_GLSL } from "./paletteGlsl.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared GPU batch for 2D "glow" primitives (capsules / discs), rainbow-shaded
@@ -160,7 +154,7 @@ const FRAG_SRC = `
     return clamp(vec3(red, green, blue) / 255.0, 0.0, 1.0);
   }
 
-  ${ PALETTE_RAMP_GLSL }
+  ${PALETTE_RAMP_GLSL}
 
   // A shared palette (setPalette) read at (hueOffset + hueIndex) / 2π — one
   // turn of the ramp per turn of the house rainbow — divided as it divides.
@@ -190,127 +184,71 @@ const FRAG_SRC = `
 `;
 
 // ─── WebGL helpers ────────────────────────────────────────────────────────────
-function compileShader(
-  gl, type, src
-) {
-  const shader = gl.createShader( type );
+function compileShader(gl, type, src) {
+  const shader = gl.createShader(type);
 
-  gl.shaderSource(
-    shader,
-    src
-  );
-  gl.compileShader( shader );
+  gl.shaderSource(shader, src);
+  gl.compileShader(shader);
 
-  if ( !gl.getShaderParameter(
-    shader,
-    gl.COMPILE_STATUS
-  ) ) {
-    console.error(
-      "Glow batch shader compile error:",
-      gl.getShaderInfoLog( shader )
-    );
-    gl.deleteShader( shader );
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.error("Glow batch shader compile error:", gl.getShaderInfoLog(shader));
+    gl.deleteShader(shader);
     return null;
   }
 
   return shader;
 }
 
-function buildProgram(
-  gl, vertSrc, fragSrc
-) {
-  const vert = compileShader(
-    gl,
-    gl.VERTEX_SHADER,
-    vertSrc
-  );
-  const frag = compileShader(
-    gl,
-    gl.FRAGMENT_SHADER,
-    fragSrc
-  );
+function buildProgram(gl, vertSrc, fragSrc) {
+  const vert = compileShader(gl, gl.VERTEX_SHADER, vertSrc);
+  const frag = compileShader(gl, gl.FRAGMENT_SHADER, fragSrc);
 
-  if ( !vert || !frag ) {
+  if (!vert || !frag) {
     return null;
   }
 
   const program = gl.createProgram();
 
-  gl.attachShader(
-    program,
-    vert
-  );
-  gl.attachShader(
-    program,
-    frag
-  );
-  gl.linkProgram( program );
+  gl.attachShader(program, vert);
+  gl.attachShader(program, frag);
+  gl.linkProgram(program);
 
-  if ( !gl.getProgramParameter(
-    program,
-    gl.LINK_STATUS
-  ) ) {
-    console.error(
-      "Glow batch program link error:",
-      gl.getProgramInfoLog( program )
-    );
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.error("Glow batch program link error:", gl.getProgramInfoLog(program));
     return null;
   }
 
-  gl.deleteShader( vert );
-  gl.deleteShader( frag );
+  gl.deleteShader(vert);
+  gl.deleteShader(frag);
   return program;
 }
 
 // Instancing is native in WebGL2 and via ANGLE_instanced_arrays in WebGL1.
-function isWebGL2( gl ) {
-  return typeof WebGL2RenderingContext !== "undefined"
-    && gl instanceof WebGL2RenderingContext;
+function isWebGL2(gl) {
+  return typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
 }
 
-function getInstancingExt( gl ) {
-  return isWebGL2( gl )
-    ? null
-    : gl.getExtension( "ANGLE_instanced_arrays" );
+function getInstancingExt(gl) {
+  return isWebGL2(gl) ? null : gl.getExtension("ANGLE_instanced_arrays");
 }
 
-function setDivisor(
-  gl, ext, loc, divisor
-) {
-  if ( loc < 0 ) {
+function setDivisor(gl, ext, loc, divisor) {
+  if (loc < 0) {
     return;
   }
 
-  if ( ext ) {
-    ext.vertexAttribDivisorANGLE(
-      loc,
-      divisor
-    );
+  if (ext) {
+    ext.vertexAttribDivisorANGLE(loc, divisor);
   } else {
-    gl.vertexAttribDivisor(
-      loc,
-      divisor
-    );
+    gl.vertexAttribDivisor(loc, divisor);
   }
 }
 
-function drawArraysInstanced(
-  gl, ext, mode, first, count, primCount
-) {
-  if ( ext ) {
-    ext.drawArraysInstancedANGLE(
-      mode,
-      first,
-      count,
-      primCount
-    );
+function drawArraysInstanced(gl, ext, mode, first, count, primCount) {
+  if (ext) {
+    ext.drawArraysInstancedANGLE(mode, first, count, primCount);
   } else {
-    gl.drawArraysInstanced(
-      mode,
-      first,
-      count,
-      primCount
-    );
+    gl.drawArraysInstanced(mode, first, count, primCount);
   }
 }
 
@@ -332,33 +270,30 @@ export default function createGlowBatchRenderer() {
   // p` was the bug behind "two layers of neon-graffiti kill the frame rate":
   // the two surfaces took turns invalidating it, and every frame created a
   // fresh WebGL buffer and recompiled the program.
-  const store = createKeyedStore(
-    getP5,
-    () => ( {
-      graphics: null,
-      program: null,
-      quadVBO: null,
-      instanceVBO: null,
-      rampTexture: null,
-      rampData: null,
-      palette: null,
-      locs: {},
-      ext: null,
-      ctxRef: null,
+  const store = createKeyedStore(getP5, () => ({
+    graphics: null,
+    program: null,
+    quadVBO: null,
+    instanceVBO: null,
+    rampTexture: null,
+    rampData: null,
+    palette: null,
+    locs: {},
+    ext: null,
+    ctxRef: null,
 
-      // Mode A — per-instance primitives.
-      dataA: new Float32Array( 1024 * FLOATS_A ),
-      capacityA: 1024,
-      countA: 0,
+    // Mode A — per-instance primitives.
+    dataA: new Float32Array(1024 * FLOATS_A),
+    capacityA: 1024,
+    countA: 0,
 
-      // Mode B — stroke layers.
-      dataB: new Float32Array( 1024 * FLOATS_B ),
-      capacityB: 1024,
-      countB: 0,
-      groups: [],
-      currentGroup: null
-    } )
-  );
+    // Mode B — stroke layers.
+    dataB: new Float32Array(1024 * FLOATS_B),
+    capacityB: 1024,
+    countB: 0,
+    groups: [],
+    currentGroup: null,
+  }));
 
   // Rebound at every public entry point to the record of the surface drawing
   // right now; a batch is opened and closed within one synchronous draw, so
@@ -370,104 +305,57 @@ export default function createGlowBatchRenderer() {
   }
 
   function ensureGraphics() {
-    if ( !state.graphics ) {
+    if (!state.graphics) {
       const p = getP5();
 
-      state.graphics = graphics.createAutoResizableGraphics(
-        p.width,
-        p.height,
-        "webgl"
-      );
+      state.graphics = graphics.createAutoResizableGraphics(p.width, p.height, "webgl");
     }
 
     return state.graphics;
   }
 
-  function ensureProgram( gl ) {
-    if ( state.ctxRef === gl && state.program ) {
+  function ensureProgram(gl) {
+    if (state.ctxRef === gl && state.program) {
       return true;
     }
 
-    if ( state.program ) {
-      gl.deleteProgram( state.program );
+    if (state.program) {
+      gl.deleteProgram(state.program);
     }
 
-    state.program = buildProgram(
-      gl,
-      VERT_SRC,
-      FRAG_SRC
-    );
+    state.program = buildProgram(gl, VERT_SRC, FRAG_SRC);
     state.locs = {};
     state.quadVBO = null;
     state.instanceVBO = null;
     state.rampTexture = null;
     state.rampData = null;
     state.ctxRef = gl;
-    state.ext = getInstancingExt( gl );
+    state.ext = getInstancingExt(gl);
 
-    if ( !state.program ) {
+    if (!state.program) {
       return false;
     }
 
-    if ( !isWebGL2( gl ) && !state.ext ) {
-      console.error( "Glow batch needs WebGL2 or ANGLE_instanced_arrays." );
+    if (!isWebGL2(gl) && !state.ext) {
+      console.error("Glow batch needs WebGL2 or ANGLE_instanced_arrays.");
       return false;
     }
 
-    [
-      "aCorner",
-      "aSeg",
-      "aHalf",
-      "aHalfFactor",
-      "aHueOffset",
-      "aHueIndex",
-      "aOpacity"
-    ].forEach( ( name ) => {
-      state.locs[ name ] = gl.getAttribLocation(
-        state.program,
-        name
-      );
-    } );
+    ["aCorner", "aSeg", "aHalf", "aHalfFactor", "aHueOffset", "aHueIndex", "aOpacity"].forEach((name) => {
+      state.locs[name] = gl.getAttribLocation(state.program, name);
+    });
 
-    [
-      "uResolution",
-      "uPad",
-      "uPaletteRamp",
-      "uPaletteOn"
-    ].forEach( ( name ) => {
-      state.locs[ name ] = gl.getUniformLocation(
-        state.program,
-        name
-      );
-    } );
+    ["uResolution", "uPad", "uPaletteRamp", "uPaletteOn"].forEach((name) => {
+      state.locs[name] = gl.getUniformLocation(state.program, name);
+    });
 
     state.quadVBO = gl.createBuffer();
 
     // Unit quad: x in [0,1] runs along the segment, y in [-1,1] across it.
-    const quad = new Float32Array( [
-      0,
-      -1,
-      1,
-      -1,
-      0,
-      1,
-      0,
-      1,
-      1,
-      -1,
-      1,
-      1
-    ] );
+    const quad = new Float32Array([0, -1, 1, -1, 0, 1, 0, 1, 1, -1, 1, 1]);
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.quadVBO
-    );
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      quad,
-      gl.STATIC_DRAW
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.quadVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
 
     state.instanceVBO = gl.createBuffer();
 
@@ -477,196 +365,93 @@ export default function createGlowBatchRenderer() {
   // The shared palette's ramp on texture unit 0, uploaded when the palette
   // changes. NEAREST: paletteRamp() interpolates by hand, as on every other
   // surface that reads a ramp.
-  function bindPalette( gl ) {
-    const ramp = state.palette?.uniforms?.uPaletteOn
-      ? state.palette.textures.uPaletteRamp
-      : null;
+  function bindPalette(gl) {
+    const ramp = state.palette?.uniforms?.uPaletteOn ? state.palette.textures.uPaletteRamp : null;
 
-    gl.uniform1f(
-      state.locs.uPaletteOn,
-      ramp ? 1 : 0
-    );
+    gl.uniform1f(state.locs.uPaletteOn, ramp ? 1 : 0);
 
-    if ( !ramp ) {
+    if (!ramp) {
       return;
     }
 
-    gl.activeTexture( gl.TEXTURE0 );
+    gl.activeTexture(gl.TEXTURE0);
 
-    if ( !state.rampTexture ) {
+    if (!state.rampTexture) {
       state.rampTexture = gl.createTexture();
     }
 
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      state.rampTexture
-    );
+    gl.bindTexture(gl.TEXTURE_2D, state.rampTexture);
 
-    if ( state.rampData !== ramp.data ) {
-      gl.pixelStorei(
-        gl.UNPACK_ALIGNMENT,
-        1
-      );
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        ramp.width,
-        ramp.height,
-        0,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        ramp.data
-      );
-      [
-        gl.TEXTURE_MIN_FILTER,
-        gl.TEXTURE_MAG_FILTER
-      ].forEach( ( key ) => gl.texParameteri(
-        gl.TEXTURE_2D,
-        key,
-        gl.NEAREST
-      ) );
-      [
-        gl.TEXTURE_WRAP_S,
-        gl.TEXTURE_WRAP_T
-      ].forEach( ( key ) => gl.texParameteri(
-        gl.TEXTURE_2D,
-        key,
-        gl.CLAMP_TO_EDGE
-      ) );
+    if (state.rampData !== ramp.data) {
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ramp.width, ramp.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramp.data);
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((key) => gl.texParameteri(gl.TEXTURE_2D, key, gl.NEAREST));
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((key) => gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE));
       state.rampData = ramp.data;
     }
 
-    gl.uniform1i(
-      state.locs.uPaletteRamp,
-      0
-    );
+    gl.uniform1i(state.locs.uPaletteRamp, 0);
   }
 
   // Common per-frame GL setup: viewport, premultiplied "over" blend, clear to
   // transparent, activate the program and its shared uniforms, bind the quad.
-  function beginPass(
-    gl, g
-  ) {
-    gl.viewport(
-      0,
-      0,
-      gl.drawingBufferWidth,
-      gl.drawingBufferHeight
-    );
-    gl.disable( gl.DEPTH_TEST );
-    gl.enable( gl.BLEND );
-    gl.blendFunc(
-      gl.ONE,
-      gl.ONE_MINUS_SRC_ALPHA
-    );
-    gl.clearColor(
-      0,
-      0,
-      0,
-      0
-    );
-    gl.clear( gl.COLOR_BUFFER_BIT );
+  function beginPass(gl, g) {
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
 
-    gl.useProgram( state.program );
+    gl.useProgram(state.program);
 
-    gl.uniform2f(
-      state.locs.uResolution,
-      g.width,
-      g.height
-    );
-    gl.uniform1f(
-      state.locs.uPad,
-      EDGE_PAD
-    );
-    bindPalette( gl );
+    gl.uniform2f(state.locs.uResolution, g.width, g.height);
+    gl.uniform1f(state.locs.uPad, EDGE_PAD);
+    bindPalette(gl);
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.quadVBO
-    );
-    gl.enableVertexAttribArray( state.locs.aCorner );
-    gl.vertexAttribPointer(
-      state.locs.aCorner,
-      2,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-    setDivisor(
-      gl,
-      state.ext,
-      state.locs.aCorner,
-      0
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.quadVBO);
+    gl.enableVertexAttribArray(state.locs.aCorner);
+    gl.vertexAttribPointer(state.locs.aCorner, 2, gl.FLOAT, false, 0, 0);
+    setDivisor(gl, state.ext, state.locs.aCorner, 0);
   }
 
   // Restore GL state so p5 keeps working with the buffer, then composite onto the
   // main p2d canvas.
-  function endPass(
-    gl, g, p
-  ) {
-    [
-      "aCorner",
-      "aSeg",
-      "aHalf",
-      "aHalfFactor",
-      "aHueOffset",
-      "aHueIndex",
-      "aOpacity"
-    ].forEach( ( name ) => {
-      const loc = state.locs[ name ];
+  function endPass(gl, g, p) {
+    ["aCorner", "aSeg", "aHalf", "aHalfFactor", "aHueOffset", "aHueIndex", "aOpacity"].forEach((name) => {
+      const loc = state.locs[name];
 
-      if ( loc < 0 ) {
+      if (loc < 0) {
         return;
       }
 
-      gl.disableVertexAttribArray( loc );
-      setDivisor(
-        gl,
-        state.ext,
-        loc,
-        0
-      );
-    } );
+      gl.disableVertexAttribArray(loc);
+      setDivisor(gl, state.ext, loc, 0);
+    });
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      null
-    );
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      null
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
     g.resetShader();
 
-    p.image(
-      g,
-      0,
-      0
-    );
+    p.image(g, 0, 0);
   }
 
   // ── Mode A: per-instance primitives ───────────────────────────────────────
 
-  function ensureCapacityA( needed ) {
-    if ( needed <= state.capacityA ) {
+  function ensureCapacityA(needed) {
+    if (needed <= state.capacityA) {
       return;
     }
 
     let capacity = state.capacityA;
 
-    while ( capacity < needed ) {
+    while (capacity < needed) {
       capacity *= 2;
     }
 
-    const grown = new Float32Array( capacity * FLOATS_A );
+    const grown = new Float32Array(capacity * FLOATS_A);
 
-    grown.set( state.dataA.subarray(
-      0,
-      state.countA * FLOATS_A
-    ) );
+    grown.set(state.dataA.subarray(0, state.countA * FLOATS_A));
 
     state.dataA = grown;
     state.capacityA = capacity;
@@ -684,23 +469,21 @@ export default function createGlowBatchRenderer() {
    * Queue a round-capped segment from (ax, ay) to (bx, by), rainbow-shaded by
    * (hueOffset, hueIndex, opacityFactor) on the GPU.
    */
-  function capsule(
-    ax, ay, bx, by, halfWidth, hueOffset, hueIndex, opacityFactor
-  ) {
+  function capsule(ax, ay, bx, by, halfWidth, hueOffset, hueIndex, opacityFactor) {
     bind();
-    ensureCapacityA( state.countA + 1 );
+    ensureCapacityA(state.countA + 1);
 
     const base = state.countA * FLOATS_A;
     const out = state.dataA;
 
-    out[ base ] = ax;
-    out[ base + 1 ] = ay;
-    out[ base + 2 ] = bx;
-    out[ base + 3 ] = by;
-    out[ base + 4 ] = halfWidth;
-    out[ base + 5 ] = hueOffset;
-    out[ base + 6 ] = hueIndex;
-    out[ base + 7 ] = opacityFactor;
+    out[base] = ax;
+    out[base + 1] = ay;
+    out[base + 2] = bx;
+    out[base + 3] = by;
+    out[base + 4] = halfWidth;
+    out[base + 5] = hueOffset;
+    out[base + 6] = hueIndex;
+    out[base + 7] = opacityFactor;
 
     state.countA++;
   }
@@ -708,19 +491,8 @@ export default function createGlowBatchRenderer() {
   /**
    * Queue a filled disc (a zero-length capsule), rainbow-shaded on the GPU.
    */
-  function disc(
-    x, y, radius, hueOffset, hueIndex, opacityFactor
-  ) {
-    capsule(
-      x,
-      y,
-      x,
-      y,
-      radius,
-      hueOffset,
-      hueIndex,
-      opacityFactor
-    );
+  function disc(x, y, radius, hueOffset, hueIndex, opacityFactor) {
+    capsule(x, y, x, y, radius, hueOffset, hueIndex, opacityFactor);
   }
 
   /**
@@ -729,7 +501,7 @@ export default function createGlowBatchRenderer() {
   function end() {
     bind();
 
-    if ( state.countA === 0 ) {
+    if (state.countA === 0) {
       return;
     }
 
@@ -737,137 +509,68 @@ export default function createGlowBatchRenderer() {
     const g = ensureGraphics();
     const gl = g.drawingContext;
 
-    if ( !ensureProgram( gl ) ) {
+    if (!ensureProgram(gl)) {
       return;
     }
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.instanceVBO
-    );
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      state.dataA.subarray(
-        0,
-        state.countA * FLOATS_A
-      ),
-      gl.DYNAMIC_DRAW
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.instanceVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, state.dataA.subarray(0, state.countA * FLOATS_A), gl.DYNAMIC_DRAW);
 
-    beginPass(
-      gl,
-      g
-    );
+    beginPass(gl, g);
 
     // beginPass leaves the quad bound (for aCorner); rebind the instance buffer so
     // the per-instance attribute pointers below capture it.
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.instanceVBO
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.instanceVBO);
 
     // Per-instance attributes. aHalfFactor is a Mode B knob (variable thickness
     // along a polyline) and stays at 1.0 here so Mode A discs/capsules use aHalf
     // verbatim.
     const perInstance = [
-      [
-        "aSeg",
-        4,
-        0
-      ],
-      [
-        "aHalf",
-        1,
-        16
-      ],
-      [
-        "aHueOffset",
-        1,
-        20
-      ],
-      [
-        "aHueIndex",
-        1,
-        24
-      ],
-      [
-        "aOpacity",
-        1,
-        28
-      ]
+      ["aSeg", 4, 0],
+      ["aHalf", 1, 16],
+      ["aHueOffset", 1, 20],
+      ["aHueIndex", 1, 24],
+      ["aOpacity", 1, 28],
     ];
 
-    perInstance.forEach( ( [
-      name,
-      size,
-      offset
-    ] ) => {
-      const loc = state.locs[ name ];
+    perInstance.forEach(([name, size, offset]) => {
+      const loc = state.locs[name];
 
-      if ( loc < 0 ) {
+      if (loc < 0) {
         return;
       }
 
-      gl.enableVertexAttribArray( loc );
-      gl.vertexAttribPointer(
-        loc,
-        size,
-        gl.FLOAT,
-        false,
-        STRIDE_A,
-        offset
-      );
-      setDivisor(
-        gl,
-        state.ext,
-        loc,
-        1
-      );
-    } );
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, STRIDE_A, offset);
+      setDivisor(gl, state.ext, loc, 1);
+    });
 
-    if ( state.locs.aHalfFactor >= 0 ) {
-      gl.disableVertexAttribArray( state.locs.aHalfFactor );
-      gl.vertexAttrib1f(
-        state.locs.aHalfFactor,
-        1.0
-      );
+    if (state.locs.aHalfFactor >= 0) {
+      gl.disableVertexAttribArray(state.locs.aHalfFactor);
+      gl.vertexAttrib1f(state.locs.aHalfFactor, 1.0);
     }
 
-    drawArraysInstanced(
-      gl,
-      state.ext,
-      gl.TRIANGLES,
-      0,
-      6,
-      state.countA
-    );
+    drawArraysInstanced(gl, state.ext, gl.TRIANGLES, 0, 6, state.countA);
 
-    endPass(
-      gl,
-      g,
-      p
-    );
+    endPass(gl, g, p);
   }
 
   // ── Mode B: stroke layers ─────────────────────────────────────────────────
 
-  function ensureCapacityB( needed ) {
-    if ( needed <= state.capacityB ) {
+  function ensureCapacityB(needed) {
+    if (needed <= state.capacityB) {
       return;
     }
 
     let capacity = state.capacityB;
 
-    while ( capacity < needed ) {
+    while (capacity < needed) {
       capacity *= 2;
     }
 
-    const grown = new Float32Array( capacity * FLOATS_B );
+    const grown = new Float32Array(capacity * FLOATS_B);
 
-    grown.set( state.dataB.subarray(
-      0,
-      state.countB * FLOATS_B
-    ) );
+    grown.set(state.dataB.subarray(0, state.countB * FLOATS_B));
 
     state.dataB = grown;
     state.capacityB = capacity;
@@ -891,9 +594,9 @@ export default function createGlowBatchRenderer() {
     bind();
     state.currentGroup = {
       offset: state.countB,
-      count: 0
+      count: 0,
     };
-    state.groups.push( state.currentGroup );
+    state.groups.push(state.currentGroup);
   }
 
   /**
@@ -903,26 +606,24 @@ export default function createGlowBatchRenderer() {
    * nothing (a pointy cap), and >1 swells it past the base weight. Defaults to 1
    * for callers that don't care about variable thickness.
    */
-  function strokeSegment(
-    ax, ay, bx, by, hueIndex, halfFactor = 1.0
-  ) {
+  function strokeSegment(ax, ay, bx, by, hueIndex, halfFactor = 1.0) {
     bind();
 
-    if ( !state.currentGroup ) {
+    if (!state.currentGroup) {
       openStroke();
     }
 
-    ensureCapacityB( state.countB + 1 );
+    ensureCapacityB(state.countB + 1);
 
     const base = state.countB * FLOATS_B;
     const out = state.dataB;
 
-    out[ base ] = ax;
-    out[ base + 1 ] = ay;
-    out[ base + 2 ] = bx;
-    out[ base + 3 ] = by;
-    out[ base + 4 ] = hueIndex;
-    out[ base + 5 ] = halfFactor;
+    out[base] = ax;
+    out[base + 1] = ay;
+    out[base + 2] = bx;
+    out[base + 3] = by;
+    out[base + 4] = hueIndex;
+    out[base + 5] = halfFactor;
 
     state.countB++;
     state.currentGroup.count++;
@@ -938,12 +639,10 @@ export default function createGlowBatchRenderer() {
    * @param {number} params.glow      extra glow layers below the core
    * @param {number} [params.hueOffset=0]
    */
-  function drawStrokes( {
-    weight, glow, hueOffset = 0
-  } ) {
+  function drawStrokes({ weight, glow, hueOffset = 0 }) {
     bind();
 
-    if ( state.countB === 0 ) {
+    if (state.countB === 0) {
       return;
     }
 
@@ -951,34 +650,18 @@ export default function createGlowBatchRenderer() {
     const g = ensureGraphics();
     const gl = g.drawingContext;
 
-    if ( !ensureProgram( gl ) ) {
+    if (!ensureProgram(gl)) {
       return;
     }
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.instanceVBO
-    );
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      state.dataB.subarray(
-        0,
-        state.countB * FLOATS_B
-      ),
-      gl.DYNAMIC_DRAW
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.instanceVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, state.dataB.subarray(0, state.countB * FLOATS_B), gl.DYNAMIC_DRAW);
 
-    beginPass(
-      gl,
-      g
-    );
+    beginPass(gl, g);
 
     // beginPass leaves the quad bound (for aCorner); rebind the instance buffer so
     // the per-group attribute pointers below capture it.
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.instanceVBO
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.instanceVBO);
 
     // hueIndex and halfFactor vary per segment; the base half-thickness,
     // opacityFactor and hueOffset are constant within a layer, so they ride on
@@ -987,110 +670,48 @@ export default function createGlowBatchRenderer() {
     const aHueIndex = state.locs.aHueIndex;
     const aHalfFactor = state.locs.aHalfFactor;
 
-    gl.disableVertexAttribArray( state.locs.aHalf );
-    gl.disableVertexAttribArray( state.locs.aOpacity );
-    gl.disableVertexAttribArray( state.locs.aHueOffset );
-    gl.vertexAttrib1f(
-      state.locs.aHueOffset,
-      hueOffset
-    );
+    gl.disableVertexAttribArray(state.locs.aHalf);
+    gl.disableVertexAttribArray(state.locs.aOpacity);
+    gl.disableVertexAttribArray(state.locs.aHueOffset);
+    gl.vertexAttrib1f(state.locs.aHueOffset, hueOffset);
 
-    const layers = Math.max(
-      0,
-      Math.floor( glow )
-    );
-    const denom = Math.max(
-      1,
-      layers
-    );
+    const layers = Math.max(0, Math.floor(glow));
+    const denom = Math.max(1, layers);
 
-    for ( const group of state.groups ) {
-      if ( group.count === 0 ) {
+    for (const group of state.groups) {
+      if (group.count === 0) {
         continue;
       }
 
       const byteOffset = group.offset * STRIDE_B;
 
-      gl.enableVertexAttribArray( aSeg );
-      gl.vertexAttribPointer(
-        aSeg,
-        4,
-        gl.FLOAT,
-        false,
-        STRIDE_B,
-        byteOffset
-      );
-      setDivisor(
-        gl,
-        state.ext,
-        aSeg,
-        1
-      );
+      gl.enableVertexAttribArray(aSeg);
+      gl.vertexAttribPointer(aSeg, 4, gl.FLOAT, false, STRIDE_B, byteOffset);
+      setDivisor(gl, state.ext, aSeg, 1);
 
-      gl.enableVertexAttribArray( aHueIndex );
-      gl.vertexAttribPointer(
-        aHueIndex,
-        1,
-        gl.FLOAT,
-        false,
-        STRIDE_B,
-        byteOffset + 16
-      );
-      setDivisor(
-        gl,
-        state.ext,
-        aHueIndex,
-        1
-      );
+      gl.enableVertexAttribArray(aHueIndex);
+      gl.vertexAttribPointer(aHueIndex, 1, gl.FLOAT, false, STRIDE_B, byteOffset + 16);
+      setDivisor(gl, state.ext, aHueIndex, 1);
 
-      if ( aHalfFactor >= 0 ) {
-        gl.enableVertexAttribArray( aHalfFactor );
-        gl.vertexAttribPointer(
-          aHalfFactor,
-          1,
-          gl.FLOAT,
-          false,
-          STRIDE_B,
-          byteOffset + 20
-        );
-        setDivisor(
-          gl,
-          state.ext,
-          aHalfFactor,
-          1
-        );
+      if (aHalfFactor >= 0) {
+        gl.enableVertexAttribArray(aHalfFactor);
+        gl.vertexAttribPointer(aHalfFactor, 1, gl.FLOAT, false, STRIDE_B, byteOffset + 20);
+        setDivisor(gl, state.ext, aHalfFactor, 1);
       }
 
       // Widest, dimmest layer first; the bright core lands on top.
-      for ( let shadow = layers; shadow >= 0; shadow-- ) {
-        const layerWeight = weight * ( 1 + shadow * 1.3 );
-        const opacityFactor = 1 + ( shadow / denom ) * 3;
+      for (let shadow = layers; shadow >= 0; shadow--) {
+        const layerWeight = weight * (1 + shadow * 1.3);
+        const opacityFactor = 1 + (shadow / denom) * 3;
 
-        gl.vertexAttrib1f(
-          state.locs.aHalf,
-          layerWeight / 2
-        );
-        gl.vertexAttrib1f(
-          state.locs.aOpacity,
-          opacityFactor
-        );
+        gl.vertexAttrib1f(state.locs.aHalf, layerWeight / 2);
+        gl.vertexAttrib1f(state.locs.aOpacity, opacityFactor);
 
-        drawArraysInstanced(
-          gl,
-          state.ext,
-          gl.TRIANGLES,
-          0,
-          6,
-          group.count
-        );
+        drawArraysInstanced(gl, state.ext, gl.TRIANGLES, 0, 6, group.count);
       }
     }
 
-    endPass(
-      gl,
-      g,
-      p
-    );
+    endPass(gl, g, p);
   }
 
   /**
@@ -1098,7 +719,7 @@ export default function createGlowBatchRenderer() {
    * `shaderPalette()`'s result (utils/palettes.js) for a shared preset, or
    * null / a switched-off one for the house rainbow, computed as before.
    */
-  function setPalette( palette ) {
+  function setPalette(palette) {
     bind();
     state.palette = palette ?? null;
   }
@@ -1112,6 +733,6 @@ export default function createGlowBatchRenderer() {
     openStroke,
     strokeSegment,
     drawStrokes,
-    setPalette
+    setPalette,
   };
 }

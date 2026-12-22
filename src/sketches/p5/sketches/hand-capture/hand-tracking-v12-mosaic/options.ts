@@ -1,11 +1,5 @@
-import {
-  webcamSourceFormConfiguration,
-  webcamSourceFormValues
-} from "@/p5/utils/webcam/defaults.js";
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
+import { webcamSourceFormConfiguration, webcamSourceFormValues } from "@/p5/utils/webcam/defaults.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
 
 // Default values only
 export const formValues = {
@@ -14,7 +8,7 @@ export const formValues = {
   // also runs hand tracking when the Hands interaction handler is enabled, so
   // the fingertips line up with the pixels on screen.
   camera: {
-    ...webcamSourceFormValues
+    ...webcamSourceFormValues,
   },
 
   // Grid layout
@@ -35,28 +29,24 @@ export const formValues = {
   interaction: {
     enabled: true,
     mouse: {
-      ...interactionFormValues.mouse
+      ...interactionFormValues.mouse,
     },
     touch: {
-      ...interactionFormValues.touch
+      ...interactionFormValues.touch,
     },
     audio: {
-      ...interactionFormValues.audio
+      ...interactionFormValues.audio,
     },
     hands: {
       enabled: false,
-      maxHands: 2
-    }
+      maxHands: 2,
+    },
   },
   // How far a pointer's pull reaches, as a fraction of the canvas.
   reach: 0.5,
 
   // Colors
-  backgroundColor: [
-    10,
-    10,
-    12
-  ]
+  backgroundColor: [10, 10, 12],
 };
 
 // UI configuration only
@@ -68,7 +58,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Rows",
     min: 1,
     max: 32,
-    step: 1
+    step: 1,
   },
 
   columns: {
@@ -76,7 +66,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Columns",
     min: 1,
     max: 32,
-    step: 1
+    step: 1,
   },
 
   blur: {
@@ -84,7 +74,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Blur",
     min: 0,
     max: 20,
-    step: 0.5
+    step: 0.5,
   },
 
   displacement: {
@@ -92,7 +82,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Displacement",
     min: 0,
     max: 10,
-    step: 0.01
+    step: 0.01,
   },
 
   colorShift: {
@@ -100,7 +90,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Color shift",
     min: 0,
     max: 1,
-    step: 0.01
+    step: 0.01,
   },
 
   // Explicit per-handler toggles, mirroring the shared interaction panel. Mouse,
@@ -112,7 +102,7 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         component: "checkbox",
-        label: "Enabled"
+        label: "Enabled",
       },
       mouse: interactionFormConfiguration.fields.mouse,
       touch: interactionFormConfiguration.fields.touch,
@@ -123,18 +113,18 @@ export const formConfiguration: Record<string, any> = {
         fields: {
           enabled: {
             component: "checkbox",
-            label: "Enabled"
+            label: "Enabled",
           },
           maxHands: {
             component: "slider",
             label: "Max hands",
             min: 1,
             max: 2,
-            step: 1
-          }
-        }
-      }
-    }
+            step: 1,
+          },
+        },
+      },
+    },
   },
 
   reach: {
@@ -142,11 +132,11 @@ export const formConfiguration: Record<string, any> = {
     label: "Interaction reach",
     min: 0.05,
     max: 1,
-    step: 0.01
+    step: 0.01,
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

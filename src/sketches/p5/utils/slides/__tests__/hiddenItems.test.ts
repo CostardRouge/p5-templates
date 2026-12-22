@@ -9,91 +9,61 @@
 const drawSlideText = jest.fn();
 const drawSlideBackground = jest.fn();
 
-jest.mock(
-  "../common/drawSlideText.js",
-  () => ( {
-    __esModule: true,
-    default: ( item: unknown ) => drawSlideText( item )
-  } )
-);
-jest.mock(
-  "../common/drawSlideBackground.js",
-  () => ( {
-    __esModule: true,
-    default: ( item: unknown ) => drawSlideBackground( item )
-  } )
-);
+jest.mock("../common/drawSlideText.js", () => ({
+  __esModule: true,
+  default: (item: unknown) => drawSlideText(item),
+}));
+jest.mock("../common/drawSlideBackground.js", () => ({
+  __esModule: true,
+  default: (item: unknown) => drawSlideBackground(item),
+}));
 
-const slides = require( "@/p5/utils/slides/index.js" ).default;
-const registry = require( "@/p5/utils/slides/common/itemBoundsRegistry.js" );
+const slides = require("@/p5/utils/slides/index.js").default;
+const registry = require("@/p5/utils/slides/common/itemBoundsRegistry.js");
 
-describe(
-  "slides.render — hidden items",
-  () => {
-    beforeEach( () => {
-      drawSlideText.mockReset();
-      drawSlideBackground.mockReset();
-      registry.clearItemBounds();
-    } );
+describe("slides.render — hidden items", () => {
+  beforeEach(() => {
+    drawSlideText.mockReset();
+    drawSlideBackground.mockReset();
+    registry.clearItemBounds();
+  });
 
-    it(
-      "skips an item switched off and draws the others at their own index",
-      () => {
-        drawSlideText.mockImplementation( () => registry.reportItemBounds(
-          1,
-          2,
-          3,
-          4
-        ) );
+  it("skips an item switched off and draws the others at their own index", () => {
+    drawSlideText.mockImplementation(() => registry.reportItemBounds(1, 2, 3, 4));
 
-        slides.render( {
-          content: [
-            {
-              type: "background",
-              enabled: false
-            },
-            {
-              type: "text",
-              content: "hidden",
-              enabled: false
-            },
-            {
-              type: "text",
-              content: "shown",
-              enabled: true
-            },
-            {
-              type: "text",
-              content: "saved before the field"
-            }
-          ]
-        } );
+    slides.render({
+      content: [
+        {
+          type: "background",
+          enabled: false,
+        },
+        {
+          type: "text",
+          content: "hidden",
+          enabled: false,
+        },
+        {
+          type: "text",
+          content: "shown",
+          enabled: true,
+        },
+        {
+          type: "text",
+          content: "saved before the field",
+        },
+      ],
+    });
 
-        expect( drawSlideBackground ).not.toHaveBeenCalled();
-        expect( drawSlideText.mock.calls.map( ( [
-          item
-        ] ) => item.content ) ).toEqual( [
-          "shown",
-          "saved before the field"
-        ] );
-        expect( [
-          0,
-          1,
-          2,
-          3
-        ].map( ( index ) => registry.getItemBounds(
-          "global",
-          index
-        ) !== null ) ).toEqual( [
-          false,
-          false,
-          true,
-          true
-        ] );
-      }
-    );
-  }
-);
+    expect(drawSlideBackground).not.toHaveBeenCalled();
+    expect(drawSlideText.mock.calls.map(([item]) => item.content)).toEqual(["shown", "saved before the field"]);
+    expect([0, 1, 2, 3].map((index) => registry.getItemBounds("global", index) !== null)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+  });
+});
 
 // A module of its own: another test declares the same names at the top level.
 export {};

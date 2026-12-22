@@ -1,17 +1,11 @@
-import {
-  subscribeSketchOptions
-} from "@/p5/shared/syncSketchOptions.js";
+import { subscribeSketchOptions } from "@/p5/shared/syncSketchOptions.js";
 
-import {
-  createVideoSync
-} from "@/lib/assets/kinds/videos/createVideoSync";
+import { createVideoSync } from "@/lib/assets/kinds/videos/createVideoSync";
 
 import animation from "./animation.js";
 import events from "./events.js";
 import options from "./options.js";
-import {
-  getP5
-} from "./sketch.js";
+import { getP5 } from "./sketch.js";
 
 /**
  * Per-sketch video pool that owns a `p5.Graphics` buffer per active video.
@@ -30,17 +24,15 @@ import {
  * The pool is reactive: a video added after `setup()` is picked up via
  * `subscribeSketchOptions`, and a removed video disposes its buffer.
  */
-function attach( getInstances ) {
+function attach(getInstances) {
   // Sweep `<video>` elements left behind by a previous sketch / hot reload.
-  document
-    .querySelectorAll( "video[data-video-asset]" )
-    .forEach( ( element ) => element.remove() );
+  document.querySelectorAll("video[data-video-asset]").forEach((element) => element.remove());
 
-  const sync = createVideoSync( {
+  const sync = createVideoSync({
     getInstances,
     jobId: () => options.id,
-    subscribe: ( onChange ) => subscribeSketchOptions( onChange )
-  } );
+    subscribe: (onChange) => subscribeSketchOptions(onChange),
+  });
 
   /** @type {Map<import("@/lib/assets").VideoSource, { graphics: any, sw: number, sh: number }>} */
   const buffers = new Map();
@@ -48,119 +40,99 @@ function attach( getInstances ) {
   // p5.Graphics.remove() can throw if the buffer's renderer was already torn
   // down (hot reload, rapid delete). Dispose defensively so a stray failure
   // never crashes the draw loop.
-  function disposeBuffer( buffer ) {
+  function disposeBuffer(buffer) {
     try {
       buffer?.graphics?.remove?.();
     } catch {}
   }
 
-  function syncBuffer( source ) {
-    source.seekToProgression( animation.progression ).catch( () => {} );
+  function syncBuffer(source) {
+    source.seekToProgression(animation.progression).catch(() => {});
 
     const sw = source.element.videoWidth;
     const sh = source.element.videoHeight;
 
-    if ( !sw || !sh ) {
+    if (!sw || !sh) {
       return null; // metadata not ready yet
     }
 
-    let buffer = buffers.get( source );
+    let buffer = buffers.get(source);
 
-    if ( !buffer || buffer.sw !== sw || buffer.sh !== sh ) {
+    if (!buffer || buffer.sw !== sw || buffer.sh !== sh) {
       const p = getP5();
 
-      if ( !p ) {
+      if (!p) {
         return null;
       }
 
-      disposeBuffer( buffer );
+      disposeBuffer(buffer);
       buffer = {
-        graphics: p.createGraphics(
-          sw,
-          sh
-        ),
+        graphics: p.createGraphics(sw, sh),
         sw,
-        sh
+        sh,
       };
-      buffers.set(
-        source,
-        buffer
-      );
+      buffers.set(source, buffer);
     }
 
-    buffer.graphics.drawingContext.drawImage(
-      source.element,
-      0,
-      0,
-      sw,
-      sh
-    );
+    buffer.graphics.drawingContext.drawImage(source.element, 0, 0, sw, sh);
 
     return buffer;
   }
 
   function update() {
     const live = sync.sources();
-    const alive = new Set( live );
+    const alive = new Set(live);
 
-    for ( const source of live ) {
-      syncBuffer( source );
+    for (const source of live) {
+      syncBuffer(source);
     }
 
     // Dispose buffers whose source is gone.
-    for ( const [
-      source,
-      buffer
-    ] of buffers ) {
-      if ( !alive.has( source ) ) {
-        disposeBuffer( buffer );
-        buffers.delete( source );
+    for (const [source, buffer] of buffers) {
+      if (!alive.has(source)) {
+        disposeBuffer(buffer);
+        buffers.delete(source);
       }
     }
   }
 
-  const unregisterPreDraw = events.register(
-    "pre-draw",
-    update
-  );
+  const unregisterPreDraw = events.register("pre-draw", update);
 
-  function describe( source ) {
-    const buffer = buffers.get( source );
+  function describe(source) {
+    const buffer = buffers.get(source);
 
     return {
       source,
       graphics: buffer?.graphics,
-      ready: Boolean( buffer?.graphics )
+      ready: Boolean(buffer?.graphics),
     };
   }
 
   return {
     /** All live videos, in option order. Items may be `ready: false` while loading. */
     list() {
-      return sync.sources().map( describe );
+      return sync.sources().map(describe);
     },
 
     /** First live video, or `undefined` when the pool is empty. */
     first() {
-      const [
-        head
-      ] = sync.sources();
+      const [head] = sync.sources();
 
-      return head ? describe( head ) : undefined;
+      return head ? describe(head) : undefined;
     },
 
     /** Tear down everything: buffers, video elements, subscriptions. */
     dispose() {
       unregisterPreDraw();
       sync.dispose();
-      for ( const buffer of buffers.values() ) {
-        disposeBuffer( buffer );
+      for (const buffer of buffers.values()) {
+        disposeBuffer(buffer);
       }
       buffers.clear();
-    }
+    },
   };
 }
 
 export default {
-  attach
+  attach,
 };

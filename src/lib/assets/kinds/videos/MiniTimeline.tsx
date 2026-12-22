@@ -1,11 +1,7 @@
 "use client";
-import {
-  useMemo
-} from "react";
+import { useMemo } from "react";
 
-import {
-  computeVideoPhase, type VideoParams
-} from "./types";
+import { computeVideoPhase, type VideoParams } from "./types";
 
 type Props = {
   params: VideoParams;
@@ -26,64 +22,48 @@ type Props = {
  * 2D context silently ignores `currentColor`, falling back to black, which
  * is why the curve used to disappear on the dark theme.)
  */
-export default function MiniTimeline( {
-  params,
-  width = 220,
-  height = 56,
-  samples = 200
-}: Props ) {
-  const points = useMemo(
-    () => {
-      const coords: string[] = [];
+export default function MiniTimeline({ params, width = 220, height = 56, samples = 200 }: Props) {
+  const points = useMemo(() => {
+    const coords: string[] = [];
 
-      for ( let i = 0; i <= samples; i++ ) {
-        const p = i / samples;
-        const phase = computeVideoPhase(
-          p,
-          params
-        );
-        const x = p * ( width - 2 ) + 1;
-        const y = ( 1 - phase ) * ( height - 2 ) + 1;
+    for (let i = 0; i <= samples; i++) {
+      const p = i / samples;
+      const phase = computeVideoPhase(p, params);
+      const x = p * (width - 2) + 1;
+      const y = (1 - phase) * (height - 2) + 1;
 
-        coords.push( `${ x.toFixed( 2 ) },${ y.toFixed( 2 ) }` );
-      }
+      coords.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+    }
 
-      return coords.join( " " );
-    },
-    [
-      params,
-      width,
-      height,
-      samples
-    ]
-  );
+    return coords.join(" ");
+  }, [params, width, height, samples]);
 
   return (
     <svg
-      width={ width }
-      height={ height }
-      viewBox={ `0 0 ${ width } ${ height }` }
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
       className="text-foreground block"
       role="img"
       aria-label="Video time mapping preview"
     >
       {/* Frame: muted version of the same theme colour. */}
       <rect
-        x={ 0.5 }
-        y={ 0.5 }
-        width={ width - 1 }
-        height={ height - 1 }
+        x={0.5}
+        y={0.5}
+        width={width - 1}
+        height={height - 1}
         fill="none"
         stroke="currentColor"
-        strokeOpacity={ 0.3 }
-        strokeWidth={ 1 }
+        strokeOpacity={0.3}
+        strokeWidth={1}
       />
       {/* Curve: full-strength theme foreground. */}
       <polyline
-        points={ points }
+        points={points}
         fill="none"
         stroke="currentColor"
-        strokeWidth={ 1.25 }
+        strokeWidth={1.25}
         strokeLinejoin="round"
         strokeLinecap="round"
       />

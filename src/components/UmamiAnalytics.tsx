@@ -1,13 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import {
-  flushUmamiQueue,
-  isAnalyticsEnabled,
-  UMAMI_DOMAINS,
-  UMAMI_SRC,
-  UMAMI_WEBSITE_ID
-} from "@/lib/analytics/umami";
+import { flushUmamiQueue, isAnalyticsEnabled, UMAMI_DOMAINS, UMAMI_SRC, UMAMI_WEBSITE_ID } from "@/lib/analytics/umami";
 
 /**
  * Loads the Umami tracker. A client component because it needs `onLoad` to
@@ -19,19 +13,19 @@ import {
  * `UmamiTracker` sends every view by hand instead.
  */
 export default function UmamiAnalytics() {
-  if ( !isAnalyticsEnabled ) {
+  if (!isAnalyticsEnabled) {
     return null;
   }
 
   return (
     <Script
-      src={ UMAMI_SRC }
-      data-website-id={ UMAMI_WEBSITE_ID }
-      data-domains={ UMAMI_DOMAINS }
+      src={UMAMI_SRC}
+      data-website-id={UMAMI_WEBSITE_ID}
+      data-domains={UMAMI_DOMAINS}
       data-auto-track="false"
       data-do-not-track="true"
       strategy="afterInteractive"
-      onLoad={ flushUmamiQueue }
+      onLoad={flushUmamiQueue}
     />
   );
 }

@@ -5,7 +5,7 @@ import {
   backgroundFormConfiguration,
   renderingFormValues,
   renderingFormConfiguration,
-  rotationFormConfiguration
+  rotationFormConfiguration,
 } from "../_form.js";
 
 // peaks-tunnel's geometry (tunnel / peaks / noise / rotation), minus the disc
@@ -23,7 +23,7 @@ export const formValues = {
     depthEasing: "easeOutCubic",
     radiusStart: 334,
     radiusEnd: 4,
-    radiusEasing: "easeOutQuad"
+    radiusEasing: "easeOutQuad",
   },
   peaks: {
     spikeLengthMax: 143,
@@ -34,12 +34,12 @@ export const formValues = {
     point: {
       strokeWeightMin: 0.5,
       strokeWeightMax: 82,
-      strokeWeightEasing: "easeOutQuint"
-    }
+      strokeWeightEasing: "easeOutQuint",
+    },
   },
   body: {
     enabled: false,
-    scale: 1.18
+    scale: 1.18,
   },
   rotation: {
     enabled: true,
@@ -47,7 +47,7 @@ export const formValues = {
     xMultiplier: -3,
     yMultiplier: 2,
     zMultiplier: -1,
-    spinTurns: 0
+    spinTurns: 0,
   },
   noise: {
     lengthAmount: 0.31,
@@ -56,22 +56,22 @@ export const formValues = {
     detail: 4,
     falloff: 0.5,
     xMultiplier: 6.28,
-    yMultiplier: 4.27
+    yMultiplier: 4.27,
   },
   material: {
     ...materialFormValues,
     structure: {
       ...materialFormValues.structure,
-      weight: 1.28
+      weight: 1.28,
     },
     fog: {
       amount: 0.49,
       start: 1310,
-      end: 2060
-    }
+      end: 2060,
+    },
   },
   background: backgroundFormValues,
-  rendering: renderingFormValues
+  rendering: renderingFormValues,
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -84,52 +84,52 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 80,
-        step: 1
+        step: 1,
       },
       segments: {
         label: "Segments (around)",
         component: "slider",
         min: 3,
         max: 96,
-        step: 1
+        step: 1,
       },
       depthStart: {
         label: "Depth start (z)",
         component: "slider",
         min: -2000,
         max: 500,
-        step: 10
+        step: 10,
       },
       depthEnd: {
         label: "Depth end (z)",
         component: "slider",
         min: -4000,
         max: 0,
-        step: 10
+        step: 10,
       },
       depthEasing: {
         component: "easing",
-        label: "Depth easing (ring spacing)"
+        label: "Depth easing (ring spacing)",
       },
       radiusStart: {
         label: "Radius at the mouth",
         component: "slider",
         min: 10,
         max: 800,
-        step: 1
+        step: 1,
       },
       radiusEnd: {
         label: "Radius at the far end",
         component: "slider",
         min: 1,
         max: 800,
-        step: 1
+        step: 1,
       },
       radiusEasing: {
         component: "easing",
-        label: "Radius easing"
-      }
-    }
+        label: "Radius easing",
+      },
+    },
   },
   peaks: {
     component: "nested-object",
@@ -140,29 +140,29 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 600,
-        step: 1
+        step: 1,
       },
       spikeLengthMin: {
         label: "Spike length at the far end",
         component: "slider",
         min: 0,
         max: 600,
-        step: 1
+        step: 1,
       },
       depthEasing: {
         component: "easing",
-        label: "Depth easing (length along the tunnel, and each spike's taper)"
+        label: "Depth easing (length along the tunnel, and each spike's taper)",
       },
       animated: {
         label: "Animate the lengths?",
-        component: "checkbox"
+        component: "checkbox",
       },
       animSpeed: {
         label: "Animation speed",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       point: {
         component: "nested-object",
@@ -173,22 +173,22 @@ export const formConfiguration: Record<string, any> = {
             component: "slider",
             min: 0.5,
             max: 400,
-            step: 0.5
+            step: 0.5,
           },
           strokeWeightMax: {
             label: "Thickness at the base",
             component: "slider",
             min: 0.5,
             max: 400,
-            step: 0.5
+            step: 0.5,
           },
           strokeWeightEasing: {
             component: "easing",
-            label: "Thickness easing"
-          }
-        }
-      }
-    }
+            label: "Thickness easing",
+          },
+        },
+      },
+    },
   },
   body: {
     component: "nested-object",
@@ -196,16 +196,16 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Draw the wall?",
-        component: "checkbox"
+        component: "checkbox",
       },
       scale: {
         label: "Wall radius (× the ring radius)",
         component: "slider",
         min: 0.8,
         max: 1.5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   rotation: rotationFormConfiguration,
   noise: {
@@ -217,55 +217,55 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       scale: {
         label: "Scale",
         component: "slider",
         min: 0.1,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       seed: {
         label: "Seed",
         component: "slider",
         min: 0,
         max: 9999,
-        step: 1
+        step: 1,
       },
       detail: {
         label: "Detail (octaves)",
         component: "slider",
         min: 1,
         max: 8,
-        step: 1
+        step: 1,
       },
       falloff: {
         label: "Falloff",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       xMultiplier: {
         label: "Around multiplier",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       yMultiplier: {
         label: "Depth multiplier",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
-  material: materialFormConfiguration( {
-    structureLabel: "Depth → colour"
-  } ),
+  material: materialFormConfiguration({
+    structureLabel: "Depth → colour",
+  }),
   background: backgroundFormConfiguration,
-  rendering: renderingFormConfiguration
+  rendering: renderingFormConfiguration,
 };

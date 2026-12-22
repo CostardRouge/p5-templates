@@ -1,16 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import mappers from "@/p5/utils/mappers.js";
 import animation from "@/p5/utils/animation.js";
-import {
-  createInstancedFieldRenderer
-} from "@/p5/utils/noiseFieldGpu.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { createInstancedFieldRenderer } from "@/p5/utils/noiseFieldGpu.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GPU port of "noise grid v1 — basic" (instanced).
@@ -25,7 +18,7 @@ import {
 const PALETTE_IDS = {
   rainbow: 0,
   purple: 1,
-  darkBlueYellow: 2
+  darkBlueYellow: 2,
 };
 
 const VERTEX = `
@@ -82,27 +75,22 @@ const FRAGMENT = `
   }
 `;
 
-const field = createInstancedFieldRenderer( {
+const field = createInstancedFieldRenderer({
   vertexBody: VERTEX,
-  fragmentBody: FRAGMENT
-} );
+  fragmentBody: FRAGMENT,
+});
 
-sketch.setup( () => {} );
+sketch.setup(() => {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
 
   p.clear();
-  const background = resolveBackground(
-    options.sketch.backgroundColor,
-    {
-      fallback: [
-        0
-      ]
-    }
-  );
+  const background = resolveBackground(options.sketch.backgroundColor, {
+    fallback: [0],
+  });
 
-  paintBackground( background );
+  paintBackground(background);
 
   const t = animation.angle;
 
@@ -122,31 +110,16 @@ sketch.draw( () => {
   const hueOffset = options.sketch.colors?.hueOffset ?? 0;
   const opacityMin = options.sketch.colors?.opacityMin ?? 1;
   const opacityMax = options.sketch.colors?.opacityMax ?? 3;
-  const paletteValues = options.sketch.colors?.precisionValues ?? [
-    0.1,
-    0.5,
-    1,
-    2
-  ];
-  const paletteNames = [
-    options.sketch.colors?.paletteA ?? "rainbow",
-    options.sketch.colors?.paletteB ?? "purple"
-  ];
-  const paletteName = mappers.circularIndex(
-    options.sketch.colors?.paletteIndex ?? 0,
-    paletteNames
-  );
+  const paletteValues = options.sketch.colors?.precisionValues ?? [0.1, 0.5, 1, 2];
+  const paletteNames = [options.sketch.colors?.paletteA ?? "rainbow", options.sketch.colors?.paletteB ?? "purple"];
+  const paletteName = mappers.circularIndex(options.sketch.colors?.paletteIndex ?? 0, paletteNames);
 
   const translateScale = options.sketch.translation?.scale ?? 1;
   const yTranslateMultiplier = options.sketch.translation?.yMultiplier ?? 2;
 
-  const colorPrecision = animation.sequence(
-    "noise-grid-v1-precision",
-    t / 2,
-    paletteValues
-  );
+  const colorPrecision = animation.sequence("noise-grid-v1-precision", t / 2, paletteValues);
 
-  field.render( {
+  field.render({
     seed,
     octaves: detail,
     falloff,
@@ -170,8 +143,8 @@ sketch.draw( () => {
       uOpacityMin: opacityMin,
       uOpacityMax: opacityMax,
       uPalette: {
-        int: PALETTE_IDS[ paletteName ] ?? 0
-      }
-    }
-  } );
-} );
+        int: PALETTE_IDS[paletteName] ?? 0,
+      },
+    },
+  });
+});

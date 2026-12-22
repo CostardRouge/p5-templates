@@ -1,21 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
-import {
-  initInteraction,
-  getPointerGroups
-} from "@/p5/utils/interaction/index.js";
-import {
-  drawInteractionOverlay
-} from "@/p5/utils/interaction/overlay.js";
-import {
-  renderSplines
-} from "../_shared.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
+import { initInteraction, getPointerGroups } from "@/p5/utils/interaction/index.js";
+import { drawInteractionOverlay } from "@/p5/utils/interaction/overlay.js";
+import { renderSplines } from "../_shared.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ── What this sketch demonstrates ──────────────────────────────────────────
 // The same control-point-free splines as v0, but the points come from the live
@@ -39,54 +27,40 @@ import {
 // each hand / pose / source keeps its own ribbon.
 const trails = new Map();
 
-function centroid( points ) {
+function centroid(points) {
   const p = getP5();
   let sx = 0;
   let sy = 0;
 
-  points.forEach( ( v ) => {
+  points.forEach((v) => {
     sx += v.x;
     sy += v.y;
-  } );
+  });
 
-  return p.createVector(
-    sx / points.length,
-    sy / points.length
-  );
+  return p.createVector(sx / points.length, sy / points.length);
 }
 
 // Append this frame's centroid to a group's history, throttled by distance so
 // the ribbon doesn't pile up points while the entity is still, and capped to a
 // maximum length so the tail fades away.
-function pushTrailPoint(
-  id, point, maxPoints, minDistance
-) {
-  let entry = trails.get( id );
+function pushTrailPoint(id, point, maxPoints, minDistance) {
+  let entry = trails.get(id);
 
-  if ( !entry ) {
+  if (!entry) {
     entry = {
-      points: []
+      points: [],
     };
-    trails.set(
-      id,
-      entry
-    );
+    trails.set(id, entry);
   }
 
-  const last = entry.points[ entry.points.length - 1 ];
+  const last = entry.points[entry.points.length - 1];
 
-  if ( !last || Math.hypot(
-    point.x - last.x,
-    point.y - last.y
-  ) > minDistance ) {
-    entry.points.push( point );
+  if (!last || Math.hypot(point.x - last.x, point.y - last.y) > minDistance) {
+    entry.points.push(point);
   }
 
-  if ( entry.points.length > maxPoints ) {
-    entry.points.splice(
-      0,
-      entry.points.length - maxPoints
-    );
+  if (entry.points.length > maxPoints) {
+    entry.points.splice(0, entry.points.length - maxPoints);
   }
 }
 
@@ -97,40 +71,35 @@ function pushTrailPoint(
 // spline (a single point can't form a curve). Re-aggregate same-source
 // singletons here so the source still draws as one connected polyline in live
 // mode, matching the prior look while keeping trail/recall split per-point.
-function collectLive( groups ) {
+function collectLive(groups) {
   const lists = [];
   const singletonsBySource = new Map();
 
-  groups.forEach( ( group ) => {
-    if ( group.points.length >= 2 ) {
-      lists.push( group.points );
+  groups.forEach((group) => {
+    if (group.points.length >= 2) {
+      lists.push(group.points);
 
       return;
     }
 
-    if ( group.points.length === 1 ) {
-      const accumulator = singletonsBySource.get( group.source ) ?? [];
+    if (group.points.length === 1) {
+      const accumulator = singletonsBySource.get(group.source) ?? [];
 
-      accumulator.push( group.points[ 0 ] );
-      singletonsBySource.set(
-        group.source,
-        accumulator
-      );
+      accumulator.push(group.points[0]);
+      singletonsBySource.set(group.source, accumulator);
     }
-  } );
+  });
 
-  for ( const points of singletonsBySource.values() ) {
-    if ( points.length >= 2 ) {
-      lists.push( points );
+  for (const points of singletonsBySource.values()) {
+    if (points.length >= 2) {
+      lists.push(points);
     }
   }
 
   return lists;
 }
 
-function collectTrails(
-  groups, mode, behaviour = "trail", pullSpeed = 0
-) {
+function collectTrails(groups, mode, behaviour = "trail", pullSpeed = 0) {
   const maxPoints = mode.maxPoints ?? 90;
   const minDistance = mode.minDistance ?? 6;
   const present = new Set();
@@ -138,14 +107,12 @@ function collectTrails(
   // Grow the history of every entity present this frame. Finger groups are
   // ordered base → tip, so their last point is the fingertip — the natural
   // pen point — while other groups trail their centroid.
-  groups.forEach( ( group ) => {
-    present.add( group.id );
+  groups.forEach((group) => {
+    present.add(group.id);
 
-    const anchor = group.source === "fingers"
-      ? group.points[ group.points.length - 1 ]
-      : centroid( group.points );
+    const anchor = group.source === "fingers" ? group.points[group.points.length - 1] : centroid(group.points);
 
-    const entry = trails.get( group.id );
+    const entry = trails.get(group.id);
 
     // Both `recall` and `chase` retract the existing trail toward the live
     // anchor each frame; what differs is how the points get there.
@@ -161,73 +128,65 @@ function collectTrails(
     // them with new ones, because the per-frame allocation churn ( N points ×
     // M entities × hundreds of frames ) was triggering enough GC to slow the
     // sketch down by itself in long recall sessions.
-    if ( entry && entry.points.length > 0 && pullSpeed > 0 ) {
+    if (entry && entry.points.length > 0 && pullSpeed > 0) {
       const points = entry.points;
       const n = points.length;
 
-      if ( behaviour === "chase" ) {
+      if (behaviour === "chase") {
         // Older first: each point's new target is the NEWER neighbour BEFORE
         // we mutate it, so the chain shifts smoothly along the recorded path
         // instead of compressing in a single frame.
-        for ( let i = 0; i < n - 1; i++ ) {
-          const target = points[ i + 1 ];
+        for (let i = 0; i < n - 1; i++) {
+          const target = points[i + 1];
 
-          points[ i ].x += ( target.x - points[ i ].x ) * pullSpeed;
-          points[ i ].y += ( target.y - points[ i ].y ) * pullSpeed;
+          points[i].x += (target.x - points[i].x) * pullSpeed;
+          points[i].y += (target.y - points[i].y) * pullSpeed;
         }
 
-        const head = points[ n - 1 ];
+        const head = points[n - 1];
 
-        head.x += ( anchor.x - head.x ) * pullSpeed;
-        head.y += ( anchor.y - head.y ) * pullSpeed;
+        head.x += (anchor.x - head.x) * pullSpeed;
+        head.y += (anchor.y - head.y) * pullSpeed;
       } else {
         // recall: straight pull toward the anchor.
-        for ( let i = 0; i < n; i++ ) {
-          const pt = points[ i ];
+        for (let i = 0; i < n; i++) {
+          const pt = points[i];
 
-          pt.x += ( anchor.x - pt.x ) * pullSpeed;
-          pt.y += ( anchor.y - pt.y ) * pullSpeed;
+          pt.x += (anchor.x - pt.x) * pullSpeed;
+          pt.y += (anchor.y - pt.y) * pullSpeed;
         }
       }
     }
 
-    pushTrailPoint(
-      group.id,
-      anchor,
-      maxPoints,
-      minDistance
-    );
-  } );
+    pushTrailPoint(group.id, anchor, maxPoints, minDistance);
+  });
 
   // Collect every ribbon; entities that disappeared retract from the tail until
   // empty so the trail gracefully shrinks away instead of vanishing instantly.
   const lists = [];
 
-  for ( const [
-    id,
-    entry
-  ] of trails ) {
-    if ( !present.has( id ) ) {
+  for (const [id, entry] of trails) {
+    if (!present.has(id)) {
       entry.points.shift();
 
-      if ( entry.points.length === 0 ) {
-        trails.delete( id );
+      if (entry.points.length === 0) {
+        trails.delete(id);
 
         continue;
       }
     }
 
-    lists.push( entry.points );
+    lists.push(entry.points);
   }
 
   return lists;
 }
 
-sketch.setup( async() => {
-  await initInteraction( options.sketch?.interaction ?? {} );
-} );
+sketch.setup(async () => {
+  await initInteraction(options.sketch?.interaction ?? {});
+});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const interaction = o.interaction ?? {};
@@ -235,32 +194,26 @@ sketch.draw( () => {
   const modeType = mode.type ?? "live";
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0,
-        255
-      ],
-      palette: o.stroke?.palette
-    }
-  ) );
-  p.strokeCap( p.ROUND );
-  p.strokeJoin( p.ROUND );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0, 255],
+      palette: o.stroke?.palette,
+    }),
+  );
+  p.strokeCap(p.ROUND);
+  p.strokeJoin(p.ROUND);
 
   // Temporal smoothing lives in the mode block but is consumed by the
   // interaction layer, so fold it into the options it receives.
-  const groups = getPointerGroups( {
+  const groups = getPointerGroups({
     ...interaction,
-    smoothing: mode.smoothing ?? 0
-  } );
+    smoothing: mode.smoothing ?? 0,
+  });
 
   const curve = o.curve ?? {};
   const stroke = o.stroke ?? {};
 
-  if ( modeType === "trail" || modeType === "recall" || modeType === "chase" ) {
+  if (modeType === "trail" || modeType === "recall" || modeType === "chase") {
     // Trails are time-series ribbons, so the raw-polygon / point markers overlay
     // (which annotates the source points) is intentionally suppressed. `recall`
     // and `chase` are `trail` with non-zero pull-back factors — recall pulls
@@ -270,50 +223,39 @@ sketch.draw( () => {
     let behaviour = "trail";
     let pullSpeed = 0;
 
-    if ( modeType === "recall" ) {
+    if (modeType === "recall") {
       behaviour = "recall";
       pullSpeed = mode.recallSpeed ?? 0.08;
-    } else if ( modeType === "chase" ) {
+    } else if (modeType === "chase") {
       behaviour = "chase";
       pullSpeed = mode.chaseSpeed ?? 0.12;
     }
 
-    renderSplines(
-      collectTrails(
-        groups,
-        mode,
-        behaviour,
-        pullSpeed
-      ),
-      {
-        curve,
-        stroke,
-        overlay: {
-          polygon: {
-            show: false
-          },
-          points: {
-            show: false
-          }
-        }
-      }
-    );
+    renderSplines(collectTrails(groups, mode, behaviour, pullSpeed), {
+      curve,
+      stroke,
+      overlay: {
+        polygon: {
+          show: false,
+        },
+        points: {
+          show: false,
+        },
+      },
+    });
   } else {
     const overlay = o.overlay ?? {};
 
-    renderSplines(
-      collectLive( groups ),
-      {
-        curve,
-        stroke,
-        overlay
-      }
-    );
+    renderSplines(collectLive(groups), {
+      curve,
+      stroke,
+      overlay,
+    });
   }
 
   // The shared debug overlay (crosshairs, pointer markers, finger chains,
   // camera preview, legend) is drawn LAST so it stacks on top of the splines.
   // Every piece is gated by the form's Interaction → Visualization and
   // Vision → Camera options, so it only shows up when the user asks for it.
-  drawInteractionOverlay( interaction );
-} );
+  drawInteractionOverlay(interaction);
+});

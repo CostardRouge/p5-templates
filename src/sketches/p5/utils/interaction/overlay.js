@@ -11,88 +11,26 @@
 
 import mediapipe from "@/p5/utils/mediapipe/mediapipe.js";
 import shapes from "@/p5/utils/shapes.js";
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
-import {
-  getPointersDebug,
-  getPointerGroups,
-  getGyroscopeStatus
-} from "./index.js";
+import { getP5 } from "@/p5/utils/sketch.js";
+import { getPointersDebug, getPointerGroups, getGyroscopeStatus } from "./index.js";
 
 // Per-source colour palette (RGB). Shared so the legend dot, the crosshair,
 // the pointer ring and the finger chain are all the same colour for one source.
 export const INTERACTION_SOURCE_COLORS = {
-  mouse: [
-    66,
-    133,
-    244
-  ], // blue
-  touch: [
-    52,
-    168,
-    83
-  ], // green
-  hands: [
-    255,
-    109,
-    0
-  ], // orange
-  fingers: [
-    139,
-    195,
-    74
-  ], // light green
-  face: [
-    233,
-    30,
-    99
-  ], // pink
-  faceMesh: [
-    236,
-    64,
-    122
-  ], // rose
-  body: [
-    0,
-    188,
-    212
-  ], // cyan
-  orbit: [
-    251,
-    188,
-    4
-  ], // yellow
-  perlinNoise: [
-    0,
-    150,
-    136
-  ], // teal
-  gyroscope: [
-    96,
-    125,
-    139
-  ], // blue-grey
-  midi: [
-    156,
-    39,
-    176
-  ], // purple
-  audio: [
-    244,
-    67,
-    54
-  ], // red
-  joypad: [
-    77,
-    182,
-    172
-  ], // teal-green
-  joypadRight: [
-    255,
-    202,
-    40
-  ] // amber
+  mouse: [66, 133, 244], // blue
+  touch: [52, 168, 83], // green
+  hands: [255, 109, 0], // orange
+  fingers: [139, 195, 74], // light green
+  face: [233, 30, 99], // pink
+  faceMesh: [236, 64, 122], // rose
+  body: [0, 188, 212], // cyan
+  orbit: [251, 188, 4], // yellow
+  perlinNoise: [0, 150, 136], // teal
+  gyroscope: [96, 125, 139], // blue-grey
+  midi: [156, 39, 176], // purple
+  audio: [244, 67, 54], // red
+  joypad: [77, 182, 172], // teal-green
+  joypadRight: [255, 202, 40], // amber
 };
 
 export const INTERACTION_SOURCE_LABELS = {
@@ -109,49 +47,40 @@ export const INTERACTION_SOURCE_LABELS = {
   midi: "MIDI",
   audio: "Audio (Mic)",
   joypad: "Joypad / Gamepad (left stick)",
-  joypadRight: "Joypad / Gamepad (right stick)"
+  joypadRight: "Joypad / Gamepad (right stick)",
 };
 
-const DEFAULT_COLOR = [
-  200,
-  200,
-  200
-];
+const DEFAULT_COLOR = [200, 200, 200];
 
-function _sourceColor( source ) {
-  return INTERACTION_SOURCE_COLORS[ source ] ?? DEFAULT_COLOR;
+function _sourceColor(source) {
+  return INTERACTION_SOURCE_COLORS[source] ?? DEFAULT_COLOR;
 }
 
 /**
  * Crosshair lines (full-width and full-height) anchored on each pointer,
  * coloured by source. Gated by `visualization.showLines`.
  */
-export function drawInteractionCrosshairs( opts ) {
+export function drawInteractionCrosshairs(opts) {
   const viz = opts?.visualization ?? {};
 
-  if ( viz.enabled === false || !viz.showLines ) {
+  if (viz.enabled === false || !viz.showLines) {
     return;
   }
 
   const p = getP5();
   const w = viz.linesStrokeWeight ?? 1;
-  const pointers = getPointersDebug( opts );
+  const pointers = getPointersDebug(opts);
 
   p.push();
-  p.strokeWeight( w );
+  p.strokeWeight(w);
 
-  pointers.forEach( ( {
-    vector, source
-  } ) => {
-    const col = _sourceColor( source );
+  pointers.forEach(({ vector, source }) => {
+    const col = _sourceColor(source);
 
-    p.stroke(
-      ...col,
-      55
-    );
-    shapes.vl( vector.x );
-    shapes.hl( vector.y );
-  } );
+    p.stroke(...col, 55);
+    shapes.vl(vector.x);
+    shapes.hl(vector.y);
+  });
 
   p.pop();
 }
@@ -160,10 +89,10 @@ export function drawInteractionCrosshairs( opts ) {
  * Finger joint chains drawn as polylines (base → tip) so per-finger ordering is
  * visible, not just the bare joints. Only renders when fingers tracking is on.
  */
-export function drawInteractionFingerChains( opts ) {
+export function drawInteractionFingerChains(opts) {
   const vision = opts?.vision;
 
-  if ( vision?.enabled === false || !vision?.fingers?.enabled ) {
+  if (vision?.enabled === false || !vision?.fingers?.enabled) {
     return;
   }
 
@@ -171,22 +100,16 @@ export function drawInteractionFingerChains( opts ) {
 
   p.push();
   p.noFill();
-  p.stroke(
-    ...INTERACTION_SOURCE_COLORS.fingers,
-    160
-  );
-  p.strokeWeight( 3 );
+  p.stroke(...INTERACTION_SOURCE_COLORS.fingers, 160);
+  p.strokeWeight(3);
 
-  getPointerGroups( opts )
-    .filter( ( group ) => group.source === "fingers" )
-    .forEach( ( group ) => {
+  getPointerGroups(opts)
+    .filter((group) => group.source === "fingers")
+    .forEach((group) => {
       p.beginShape();
-      group.points.forEach( ( v ) => p.vertex(
-        v.x,
-        v.y
-      ) );
+      group.points.forEach((v) => p.vertex(v.x, v.y));
       p.endShape();
-    } );
+    });
 
   p.pop();
 }
@@ -195,10 +118,10 @@ export function drawInteractionFingerChains( opts ) {
  * Face-mesh point cloud — the 468 FaceLandmarker points per face drawn as small
  * dots (the classic MediaPipe FaceMesh look). Gated by `vision.faceMesh.drawOverlay`.
  */
-export function drawInteractionFaceMesh( opts ) {
+export function drawInteractionFaceMesh(opts) {
   const vision = opts?.vision;
 
-  if ( vision?.enabled === false || !vision?.faceMesh?.enabled || !vision?.faceMesh?.drawOverlay ) {
+  if (vision?.enabled === false || !vision?.faceMesh?.enabled || !vision?.faceMesh?.drawOverlay) {
     return;
   }
 
@@ -206,20 +129,13 @@ export function drawInteractionFaceMesh( opts ) {
 
   p.push();
   p.noStroke();
-  p.fill(
-    ...INTERACTION_SOURCE_COLORS.faceMesh,
-    200
-  );
+  p.fill(...INTERACTION_SOURCE_COLORS.faceMesh, 200);
 
-  getPointerGroups( opts )
-    .filter( ( group ) => group.source === "faceMesh" )
-    .forEach( ( group ) => {
-      group.points.forEach( ( v ) => p.circle(
-        v.x,
-        v.y,
-        3
-      ) );
-    } );
+  getPointerGroups(opts)
+    .filter((group) => group.source === "faceMesh")
+    .forEach((group) => {
+      group.points.forEach((v) => p.circle(v.x, v.y, 3));
+    });
 
   p.pop();
 }
@@ -228,43 +144,30 @@ export function drawInteractionFaceMesh( opts ) {
  * Pointer markers — an outer ring + a centre dot — coloured per source. Finger
  * joints come 21 per hand so they shrink to stay readable.
  */
-export function drawInteractionPointers( opts ) {
+export function drawInteractionPointers(opts) {
   const viz = opts?.visualization ?? {};
 
-  if ( viz.enabled === false || viz.showPointers === false ) {
+  if (viz.enabled === false || viz.showPointers === false) {
     return;
   }
 
   const p = getP5();
-  const pointers = getPointersDebug( opts );
+  const pointers = getPointersDebug(opts);
 
-  pointers.forEach( ( {
-    vector, source
-  } ) => {
-    const col = _sourceColor( source );
+  pointers.forEach(({ vector, source }) => {
+    const col = _sourceColor(source);
     const ringSize = source === "fingers" ? 22 : 56;
     const dotSize = source === "fingers" ? 5 : 12;
 
     p.noFill();
-    p.stroke(
-      ...col,
-      200
-    );
-    p.strokeWeight( 1.5 );
-    p.circle(
-      vector.x,
-      vector.y,
-      ringSize
-    );
+    p.stroke(...col, 200);
+    p.strokeWeight(1.5);
+    p.circle(vector.x, vector.y, ringSize);
 
     p.noStroke();
-    p.fill( ...col );
-    p.circle(
-      vector.x,
-      vector.y,
-      dotSize
-    );
-  } );
+    p.fill(...col);
+    p.circle(vector.x, vector.y, dotSize);
+  });
 }
 
 /**
@@ -272,12 +175,11 @@ export function drawInteractionPointers( opts ) {
  * asset inference runs on). Gated by `vision.source.showPreview` — with a
  * fallback to the legacy `vision.camera.showPreview`.
  */
-export function drawInteractionCameraPreview( opts ) {
+export function drawInteractionCameraPreview(opts) {
   const vision = opts?.vision;
-  const showPreview =
-    vision?.source?.showPreview ?? vision?.camera?.showPreview;
+  const showPreview = vision?.source?.showPreview ?? vision?.camera?.showPreview;
 
-  if ( !showPreview || !mediapipe.capture?.element ) {
+  if (!showPreview || !mediapipe.capture?.element) {
     return;
   }
 
@@ -285,19 +187,10 @@ export function drawInteractionCameraPreview( opts ) {
   const previewW = p.width / 5;
   const previewH = p.height / 5;
 
-  if ( mediapipe.capture.owned ) {
+  if (mediapipe.capture.owned) {
     p.push();
-    p.tint(
-      255,
-      160
-    );
-    p.image(
-      mediapipe.capture.element,
-      p.width - previewW - 8,
-      8,
-      previewW,
-      previewH
-    );
+    p.tint(255, 160);
+    p.image(mediapipe.capture.element, p.width - previewW - 8, 8, previewW, previewH);
     p.pop();
   } else {
     // Adopted video/image source: capture holds a bare { elt } wrapper, not
@@ -305,15 +198,9 @@ export function drawInteractionCameraPreview( opts ) {
     // instead (2D renderer only; WEBGL has no drawImage on its context).
     const elt = mediapipe.capture.element.elt;
 
-    if ( elt && typeof p.drawingContext?.drawImage === "function" ) {
+    if (elt && typeof p.drawingContext?.drawImage === "function") {
       try {
-        p.drawingContext.drawImage(
-          elt,
-          p.width - previewW - 8,
-          8,
-          previewW,
-          previewH
-        );
+        p.drawingContext.drawImage(elt, p.width - previewW - 8, 8, previewW, previewH);
       } catch {
         // Frame not decodable yet — skip this frame's preview.
       }
@@ -322,17 +209,9 @@ export function drawInteractionCameraPreview( opts ) {
 
   p.push();
   p.noFill();
-  p.stroke(
-    255,
-    60
-  );
-  p.strokeWeight( 1 );
-  p.rect(
-    p.width - previewW - 8,
-    8,
-    previewW,
-    previewH
-  );
+  p.stroke(255, 60);
+  p.strokeWeight(1);
+  p.rect(p.width - previewW - 8, 8, previewW, previewH);
   p.pop();
 }
 
@@ -341,123 +220,86 @@ export function drawInteractionCameraPreview( opts ) {
  * a vision-status line (starting hint or live inference stats). Disable with
  * `visualization.showLegend === false`.
  */
-export function drawInteractionLegend( opts ) {
+export function drawInteractionLegend(opts) {
   const viz = opts?.visualization ?? {};
 
-  if ( viz.enabled === false || viz.showLegend === false ) {
+  if (viz.enabled === false || viz.showLegend === false) {
     return;
   }
 
   const p = getP5();
-  const pointers = getPointersDebug( opts );
+  const pointers = getPointersDebug(opts);
   const counts = {};
 
-  pointers.forEach( ( {
-    source
-  } ) => {
-    counts[ source ] = ( counts[ source ] ?? 0 ) + 1;
-  } );
+  pointers.forEach(({ source }) => {
+    counts[source] = (counts[source] ?? 0) + 1;
+  });
 
-  const sources = Object.keys( INTERACTION_SOURCE_COLORS );
+  const sources = Object.keys(INTERACTION_SOURCE_COLORS);
   const lineH = 20;
   const startX = 14;
   let y = 18;
 
   p.push();
-  p.textSize( 12 );
-  p.textAlign(
-    p.LEFT,
-    p.CENTER
-  );
+  p.textSize(12);
+  p.textAlign(p.LEFT, p.CENTER);
   p.noStroke();
 
   // Total
-  p.fill(
-    255,
-    200
-  );
-  p.text(
-    `${ pointers.length } pointer${ pointers.length !== 1 ? "s" : "" }`,
-    startX,
-    y
-  );
+  p.fill(255, 200);
+  p.text(`${pointers.length} pointer${pointers.length !== 1 ? "s" : ""}`, startX, y);
   y += lineH + 4;
 
-  sources.forEach( ( source ) => {
-    const count = counts[ source ] ?? 0;
+  sources.forEach((source) => {
+    const count = counts[source] ?? 0;
     const active = count > 0;
-    const col = INTERACTION_SOURCE_COLORS[ source ];
-    const label = INTERACTION_SOURCE_LABELS[ source ] ?? source;
+    const col = INTERACTION_SOURCE_COLORS[source];
+    const label = INTERACTION_SOURCE_LABELS[source] ?? source;
 
-    p.fill( active ? col : [
-      80,
-      80,
-      80
-    ] );
-    p.circle(
-      startX + 5,
-      y,
-      8
-    );
+    p.fill(active ? col : [80, 80, 80]);
+    p.circle(startX + 5, y, 8);
 
-    p.fill( active ? 220 : 90 );
-    p.text(
-      active ? `${ label } (${ count })` : label,
-      startX + 16,
-      y
-    );
+    p.fill(active ? 220 : 90);
+    p.text(active ? `${label} (${count})` : label, startX + 16, y);
 
     y += lineH;
-  } );
+  });
 
   // Gyroscope status: why no pointer is arriving (permission tap, HTTPS, no
   // sensor) — the one source whose silence is otherwise indistinguishable
   // from a phone held still.
-  if ( opts?.gyroscope?.enabled ) {
-    const gyro = getGyroscopeStatus( opts.gyroscope );
+  if (opts?.gyroscope?.enabled) {
+    const gyro = getGyroscopeStatus(opts.gyroscope);
 
-    if ( gyro.hint ) {
-      p.textSize( 11 );
-      p.fill(
-        251,
-        188,
-        4,
-        180
-      );
-      p.text(
-        `gyroscope: ${ gyro.hint }`,
-        startX,
-        y + 8
-      );
+    if (gyro.hint) {
+      p.textSize(11);
+      p.fill(251, 188, 4, 180);
+      p.text(`gyroscope: ${gyro.hint}`, startX, y + 8);
       y += lineH;
-      p.textSize( 12 );
+      p.textSize(12);
     }
   }
 
   // Vision status: starting hint, then live inference stats once running.
   const vision = opts?.vision;
-  const needsCamera = vision?.hands?.enabled || vision?.fingers?.enabled || vision?.face?.enabled || vision?.faceMesh?.enabled || vision?.body?.enabled;
+  const needsCamera =
+    vision?.hands?.enabled ||
+    vision?.fingers?.enabled ||
+    vision?.face?.enabled ||
+    vision?.faceMesh?.enabled ||
+    vision?.body?.enabled;
 
-  if ( !needsCamera || vision?.enabled === false ) {
+  if (!needsCamera || vision?.enabled === false) {
     p.pop();
 
     return;
   }
 
-  p.textSize( 11 );
+  p.textSize(11);
 
-  if ( !mediapipe.capture?.element || !mediapipe.processor.ready ) {
-    p.fill(
-      251,
-      188,
-      4,
-      180
-    );
-    p.text(
-      "Starting camera…",
-      startX,
-      y + 8
-    );
+  if (!mediapipe.capture?.element || !mediapipe.processor.ready) {
+    p.fill(251, 188, 4, 180);
+    p.text("Starting camera…", startX, y + 8);
     p.pop();
 
     return;
@@ -467,14 +309,11 @@ export function drawInteractionLegend( opts ) {
   const thread = mediapipe.config.useWorker ? "worker" : "main";
   const state = mediapipe.idle ? " · idle" : "";
 
-  p.fill(
-    255,
-    140
-  );
+  p.fill(255, 140);
   p.text(
-    `vision: ${ thread } · ${ stats.inferenceMilliseconds.toFixed( 1 ) } ms · ${ stats.inferencesPerSecond.toFixed( 0 ) }/s${ state }`,
+    `vision: ${thread} · ${stats.inferenceMilliseconds.toFixed(1)} ms · ${stats.inferencesPerSecond.toFixed(0)}/s${state}`,
     startX,
-    y + 8
+    y + 8,
   );
   p.pop();
 }
@@ -487,8 +326,8 @@ export function drawInteractionLegend( opts ) {
  * The whole overlay short-circuits when interaction itself or its visualization
  * are disabled, so a sketch can call this unconditionally at the end of draw().
  */
-export function drawInteractionOverlay( opts ) {
-  if ( !opts || opts.enabled === false ) {
+export function drawInteractionOverlay(opts) {
+  if (!opts || opts.enabled === false) {
     return;
   }
 
@@ -497,15 +336,15 @@ export function drawInteractionOverlay( opts ) {
   // The camera preview lives under `vision.camera`, so it stays available even
   // when the visualization block is muted — the preview is the only way to
   // see what the camera is feeding the trackers.
-  drawInteractionCameraPreview( opts );
+  drawInteractionCameraPreview(opts);
 
-  if ( viz.enabled === false ) {
+  if (viz.enabled === false) {
     return;
   }
 
-  drawInteractionCrosshairs( opts );
-  drawInteractionFingerChains( opts );
-  drawInteractionFaceMesh( opts );
-  drawInteractionPointers( opts );
-  drawInteractionLegend( opts );
+  drawInteractionCrosshairs(opts);
+  drawInteractionFingerChains(opts);
+  drawInteractionFaceMesh(opts);
+  drawInteractionPointers(opts);
+  drawInteractionLegend(opts);
 }

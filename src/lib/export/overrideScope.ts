@@ -1,25 +1,11 @@
-import {
-  resolveAnimation
-} from "@/lib/animationConfig";
-import {
-  getEffectiveSlideSettings
-} from "@/lib/effectiveSlideSettings";
-import {
-  resumeReactSketchOptionsSync,
-  setSketchOptions,
-  suspendReactSketchOptionsSync
-} from "@/lib/syncSketchOptions";
+import { resolveAnimation } from "@/lib/animationConfig";
+import { getEffectiveSlideSettings } from "@/lib/effectiveSlideSettings";
+import { resumeReactSketchOptionsSync, setSketchOptions, suspendReactSketchOptionsSync } from "@/lib/syncSketchOptions";
 import deepClone from "@/utils/deepClone";
 import nextFrame from "./nextFrame";
-import type {
-  SketchEngine
-} from "@/engines/types";
-import type {
-  SketchOption
-} from "@/types/sketch.types";
-import type {
-  ExportSize
-} from "./variants";
+import type { SketchEngine } from "@/engines/types";
+import type { SketchOption } from "@/types/sketch.types";
+import type { ExportSize } from "./variants";
 
 /**
  * The runner's own writes carry their own origin.
@@ -81,20 +67,16 @@ export type OverrideHandle = {
  * which is also what makes a mid-run `setSlide()` re-apply *our* override
  * rather than the slide's.
  */
-function stripSlideOverrides( slides: SketchOption[ "slides" ] ): SketchOption[ "slides" ] {
-  if ( !Array.isArray( slides ) ) {
+function stripSlideOverrides(slides: SketchOption["slides"]): SketchOption["slides"] {
+  if (!Array.isArray(slides)) {
     return slides;
   }
 
-  return slides.map( ( slide ) => {
-    const {
-      size: _size,
-      animation: _animation,
-      ...rest
-    } = slide as Record<string, unknown>;
+  return slides.map((slide) => {
+    const { size: _size, animation: _animation, ...rest } = slide as Record<string, unknown>;
 
     return rest;
-  } ) as SketchOption[ "slides" ];
+  }) as SketchOption["slides"];
 }
 
 /**
@@ -103,17 +85,17 @@ function stripSlideOverrides( slides: SketchOption[ "slides" ] ): SketchOption[ 
  * p5 calls `pixelDensity( 1 )`, so the backing store matches the declared
  * canvas size 1:1 and a direct comparison against the target is meaningful.
  */
-function readSurface( engine: SketchEngine ): ExportSize | null {
+function readSurface(engine: SketchEngine): ExportSize | null {
   try {
     const source = engine.getCaptureSource();
 
-    if ( !source.width || !source.height ) {
+    if (!source.width || !source.height) {
       return null;
     }
 
     return {
       width: source.width,
-      height: source.height
+      height: source.height,
     };
   } catch {
     return null;
@@ -130,42 +112,33 @@ function readSurface( engine: SketchEngine ): ExportSize | null {
  * `AsyncLoopRecorder` snapshots the encoder's dimensions once at `start()`, so
  * an early read bakes the wrong size into the whole clip.
  */
-async function waitForSurface(
-  engine: SketchEngine,
-  target: ExportSize,
-  signal?: AbortSignal
-): Promise<void> {
+async function waitForSurface(engine: SketchEngine, target: ExportSize, signal?: AbortSignal): Promise<void> {
   const deadline = Date.now() + SETTLE_CEILING_MS;
   let framesPolled = 0;
   let sawMismatch = false;
   let stable = 0;
 
-  for ( ;; ) {
-    if ( signal?.aborted ) {
-      throw new DOMException(
-        "Export cancelled.",
-        "AbortError"
-      );
+  for (;;) {
+    if (signal?.aborted) {
+      throw new DOMException("Export cancelled.", "AbortError");
     }
 
-    const surface = readSurface( engine );
-    const matches = Boolean( surface &&
-        surface.width === target.width &&
-        surface.height === target.height );
+    const surface = readSurface(engine);
+    const matches = Boolean(surface && surface.width === target.width && surface.height === target.height);
 
-    if ( matches ) {
+    if (matches) {
       // Already the right size on the very first look: no resize was needed,
       // so there is nothing to settle. Waiting out the stability window here
       // would cost two frames on every variant that happens to match the live
       // canvas — the most common case there is, and seconds of it on a slow
       // renderer.
-      if ( !sawMismatch ) {
+      if (!sawMismatch) {
         return;
       }
 
       stable++;
 
-      if ( stable >= STABLE_FRAMES ) {
+      if (stable >= STABLE_FRAMES) {
         return;
       }
     } else {
@@ -173,19 +146,15 @@ async function waitForSurface(
       stable = 0;
     }
 
-    if ( framesPolled >= SETTLE_FRAME_BUDGET || Date.now() > deadline ) {
-      const seen = surface
-        ? `${ surface.width }x${ surface.height }`
-        : "an unreadable surface";
+    if (framesPolled >= SETTLE_FRAME_BUDGET || Date.now() > deadline) {
+      const seen = surface ? `${surface.width}x${surface.height}` : "an unreadable surface";
 
-      throw new Error( `Canvas did not resize to ${ target.width }x${ target.height } (still ${ seen }).` );
+      throw new Error(`Canvas did not resize to ${target.width}x${target.height} (still ${seen}).`);
     }
 
-    const {
-      framed
-    } = await nextFrame();
+    const { framed } = await nextFrame();
 
-    if ( framed ) {
+    if (framed) {
       framesPolled++;
     }
   }
@@ -220,20 +189,17 @@ const RESTORE_CEILING_MS = 2_000;
  * When a slide override keeps the surface at the export size, the short
  * ceiling ends the wait.
  */
-async function waitForRestore(
-  engine: SketchEngine,
-  exported: ExportSize
-): Promise<void> {
+async function waitForRestore(engine: SketchEngine, exported: ExportSize): Promise<void> {
   const deadline = Date.now() + RESTORE_CEILING_MS;
   let stable = 0;
 
-  while ( Date.now() < deadline ) {
-    const surface = readSurface( engine );
-    const left = Boolean( surface && ( surface.width !== exported.width || surface.height !== exported.height ) );
+  while (Date.now() < deadline) {
+    const surface = readSurface(engine);
+    const left = Boolean(surface && (surface.width !== exported.width || surface.height !== exported.height));
 
     stable = left ? stable + 1 : 0;
 
-    if ( stable >= STABLE_FRAMES ) {
+    if (stable >= STABLE_FRAMES) {
       return;
     }
 
@@ -245,31 +211,27 @@ export async function applyExportOverrides(
   engine: SketchEngine,
   options: SketchOption,
   override: ExportOverride,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<OverrideHandle> {
-  const baseline = deepClone( {
+  const baseline = deepClone({
     size: options.size,
     animation: options.animation,
-    slides: options.slides
-  } );
+    slides: options.slides,
+  });
 
-  const {
-    animation
-  } = getEffectiveSlideSettings( options );
-  const {
-    duration
-  } = resolveAnimation( animation );
+  const { animation } = getEffectiveSlideSettings(options);
+  const { duration } = resolveAnimation(animation);
 
   const partial = {
     size: {
-      ...override.size
+      ...override.size,
     },
     animation: {
-      ...( options.animation ?? {} ),
+      ...(options.animation ?? {}),
       duration,
-      framerate: override.framerate
+      framerate: override.framerate,
     },
-    slides: stripSlideOverrides( options.slides )
+    slides: stripSlideOverrides(options.slides),
   };
 
   // The runner owns the store from here: the form must not push the user's
@@ -278,17 +240,10 @@ export async function applyExportOverrides(
 
   let restored = false;
 
-  const push = async() => {
-    setSketchOptions(
-      deepClone( partial ),
-      EXPORT_ORIGIN
-    );
+  const push = async () => {
+    setSketchOptions(deepClone(partial), EXPORT_ORIGIN);
 
-    await waitForSurface(
-      engine,
-      override.size,
-      signal
-    );
+    await waitForSurface(engine, override.size, signal);
 
     // p5's resize reallocates the backing store, leaving the canvas blank
     // until something draws. The video path redraws via `resetToStart()`, but
@@ -305,14 +260,11 @@ export async function applyExportOverrides(
 
   try {
     await push();
-  } catch( error ) {
+  } catch (error) {
     // The gate is suspended before the first push, so a push that throws
     // (a resize that never lands, a cancel mid-settle) would otherwise leave
     // the studio permanently deaf to its own form.
-    setSketchOptions(
-      baseline,
-      EXPORT_ORIGIN
-    );
+    setSketchOptions(baseline, EXPORT_ORIGIN);
     resumeReactSketchOptionsSync();
 
     throw error;
@@ -320,18 +272,15 @@ export async function applyExportOverrides(
 
   return {
     reapply: push,
-    restore: async() => {
-      if ( restored ) {
+    restore: async () => {
+      if (restored) {
         return;
       }
 
       restored = true;
 
       try {
-        setSketchOptions(
-          baseline,
-          EXPORT_ORIGIN
-        );
+        setSketchOptions(baseline, EXPORT_ORIGIN);
       } finally {
         // Resuming replays whatever the form tried to push during the run, so
         // an edit made mid-export lands rather than being dropped.
@@ -347,20 +296,17 @@ export async function applyExportOverrides(
       // the run is over and the files are made.
       const own = baseline.size as ExportSize | undefined;
 
-      if ( !own || ( own.width === override.size.width && own.height === override.size.height ) ) {
+      if (!own || (own.width === override.size.width && own.height === override.size.height)) {
         return;
       }
 
       try {
-        await waitForRestore(
-          engine,
-          override.size
-        );
+        await waitForRestore(engine, override.size);
         // Synchronous on p5: the canvas holds the frame once this returns.
         engine.redraw();
       } catch {
         // A canvas that never settles is not worth failing a finished run over.
       }
-    }
+    },
   };
 }

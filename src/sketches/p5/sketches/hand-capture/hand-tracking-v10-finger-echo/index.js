@@ -1,22 +1,10 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
-import {
-  initInteraction,
-  getPointerGroups
-} from "@/p5/utils/interaction/index.js";
-import {
-  drawInteractionOverlay
-} from "@/p5/utils/interaction/overlay.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
+import { initInteraction, getPointerGroups } from "@/p5/utils/interaction/index.js";
+import { drawInteractionOverlay } from "@/p5/utils/interaction/overlay.js";
 import mediapipe from "@/p5/utils/mediapipe/mediapipe.js";
-import {
-  renderSplines
-} from "../../splines/_shared.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { renderSplines } from "../../splines/_shared.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ── video-finger-echo ──────────────────────────────────────────────────────
 // A POV-camera sketch built for the "first-person hands" footage you get from
@@ -50,12 +38,7 @@ import {
 // Camera-sourced interaction groups that sit on the body in the frame. Pointer
 // sources (mouse, orbit, …) are excluded from the default "vision" region but
 // can be opted back in with the "all" region for camera-less previewing.
-const VISION_SOURCES = new Set( [
-  "fingers",
-  "hands",
-  "body",
-  "face"
-] );
+const VISION_SOURCES = new Set(["fingers", "hands", "body", "face"]);
 
 // Persistent feedback buffer the glowing hand accumulates into (the trail), at
 // full canvas resolution — the spline pass is GPU, so a full-res self-blit per
@@ -66,26 +49,18 @@ let echoSignature = "";
 // Previous centroid of the tracked points, for the motion-follow drift mode.
 let prevCentroid = null;
 
-function clamp(
-  value, min, max
-) {
-  return Math.max(
-    min,
-    Math.min(
-      max,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
 }
 
 // Mirror handling mirrors the interaction layer's own rule (_visionFlip): a
 // webcam is mirrored by default, a recorded video / image is not. Drawing the
 // source with this same flip keeps the footage and the (already flipped)
 // landmarks in the same orientation.
-function visionFlip( vision ) {
+function visionFlip(vision) {
   const mode = vision?.source?.mode || "webcam";
 
-  if ( mode === "video" || mode === "image" ) {
+  if (mode === "video" || mode === "image") {
     return vision?.source?.flip ?? false;
   }
 
@@ -100,50 +75,36 @@ function sourceElement() {
   return mediapipe.capture?.element?.elt ?? null;
 }
 
-function sourceReady( elt ) {
-  if ( !elt ) {
+function sourceReady(elt) {
+  if (!elt) {
     return false;
   }
 
   // <canvas>: always drawable. <video>: needs decoded dimensions. <img>: needs
   // a natural size. A zero-sized element makes drawImage draw nothing / throw.
-  if ( typeof elt.getContext === "function" ) {
+  if (typeof elt.getContext === "function") {
     return elt.width > 0 && elt.height > 0;
   }
 
-  if ( elt.videoWidth !== undefined ) {
+  if (elt.videoWidth !== undefined) {
     return elt.videoWidth > 0 && elt.videoHeight > 0;
   }
 
-  return ( elt.naturalWidth ?? 0 ) > 0;
+  return (elt.naturalWidth ?? 0) > 0;
 }
 
 // Stretch-draw the source frame to fill a (w × h) context, mirrored when the
 // vision layer is mirroring its landmarks.
-function drawSourceFill(
-  ctx, elt, w, h, flip
-) {
+function drawSourceFill(ctx, elt, w, h, flip) {
   ctx.save();
 
-  if ( flip ) {
-    ctx.translate(
-      w,
-      0
-    );
-    ctx.scale(
-      -1,
-      1
-    );
+  if (flip) {
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
   }
 
   try {
-    ctx.drawImage(
-      elt,
-      0,
-      0,
-      w,
-      h
-    );
+    ctx.drawImage(elt, 0, 0, w, h);
   } catch {
     // Frame not decodable this tick — keep whatever was already there.
   }
@@ -152,16 +113,16 @@ function drawSourceFill(
 }
 
 // (Re)allocate the trail buffer when the canvas size changes.
-function ensureEchoLayer( p ) {
-  const signature = `${ p.width }x${ p.height }`;
+function ensureEchoLayer(p) {
+  const signature = `${p.width}x${p.height}`;
 
-  if ( signature === echoSignature && echoLayer ) {
+  if (signature === echoSignature && echoLayer) {
     return;
   }
 
   echoSignature = signature;
 
-  if ( echoLayer ) {
+  if (echoLayer) {
     try {
       echoLayer.remove();
     } catch {
@@ -170,214 +131,150 @@ function ensureEchoLayer( p ) {
     }
   }
 
-  echoLayer = p.createGraphics(
-    p.width,
-    p.height
-  );
-  echoLayer.pixelDensity( 1 );
+  echoLayer = p.createGraphics(p.width, p.height);
+  echoLayer.pixelDensity(1);
 }
 
 // The interaction groups that should be drawn this frame, filtered by region.
 // "vision" keeps every camera-detected entity; "fingers" / "hands" isolate one
 // tracker; "all" also lets pointer sources (mouse, orbit, …) drive the splines
 // — handy for previewing over a video asset with no camera.
-function selectGroups(
-  groups, region
-) {
-  if ( region === "all" ) {
+function selectGroups(groups, region) {
+  if (region === "all") {
     return groups;
   }
 
-  if ( region === "fingers" || region === "hands" ) {
-    return groups.filter( ( group ) => group.source === region );
+  if (region === "fingers" || region === "hands") {
+    return groups.filter((group) => group.source === region);
   }
 
-  return groups.filter( ( group ) => VISION_SOURCES.has( group.source ) );
+  return groups.filter((group) => VISION_SOURCES.has(group.source));
 }
 
 // One ordered point list per spline. Multi-point groups (finger chains, the
 // hand fan, body) pass through as their own spline; same-source single points
 // (e.g. fingertip-only, orbit) are re-aggregated into one polyline so they can
 // still form a curve — matching splines-v1-interactive's live collector.
-function collectLive( groups ) {
+function collectLive(groups) {
   const lists = [];
   const singletonsBySource = new Map();
 
-  groups.forEach( ( group ) => {
-    if ( group.points.length >= 2 ) {
-      lists.push( group.points );
+  groups.forEach((group) => {
+    if (group.points.length >= 2) {
+      lists.push(group.points);
 
       return;
     }
 
-    if ( group.points.length === 1 ) {
-      const accumulator = singletonsBySource.get( group.source ) ?? [];
+    if (group.points.length === 1) {
+      const accumulator = singletonsBySource.get(group.source) ?? [];
 
-      accumulator.push( group.points[ 0 ] );
-      singletonsBySource.set(
-        group.source,
-        accumulator
-      );
+      accumulator.push(group.points[0]);
+      singletonsBySource.set(group.source, accumulator);
     }
-  } );
+  });
 
-  for ( const points of singletonsBySource.values() ) {
-    if ( points.length >= 2 ) {
-      lists.push( points );
+  for (const points of singletonsBySource.values()) {
+    if (points.length >= 2) {
+      lists.push(points);
     }
   }
 
   return lists;
 }
 
-function groupsCentroid(
-  groups, p
-) {
+function groupsCentroid(groups, p) {
   let sx = 0;
   let sy = 0;
   let count = 0;
 
-  for ( const group of groups ) {
-    for ( const point of group.points ) {
+  for (const group of groups) {
+    for (const point of group.points) {
       sx += point.x;
       sy += point.y;
       count += 1;
     }
   }
 
-  if ( count === 0 ) {
+  if (count === 0) {
     return null;
   }
 
-  return p.createVector(
-    sx / count,
-    sy / count
-  );
+  return p.createVector(sx / count, sy / count);
 }
 
 // Transform the accumulator for one ageing step, per the chosen drift mode.
-function applyDriftTransform(
-  ctx, opts, w, h, velocity
-) {
+function applyDriftTransform(ctx, opts, w, h, velocity) {
   const mode = opts.mode;
 
-  if ( mode === "grow" ) {
+  if (mode === "grow") {
     const factor = 1 + opts.grow;
     const cx = w / 2;
     const cy = h / 2;
 
-    ctx.translate(
-      cx,
-      cy
-    );
-    ctx.scale(
-      factor,
-      factor
-    );
-    ctx.translate(
-      -cx,
-      -cy
-    );
+    ctx.translate(cx, cy);
+    ctx.scale(factor, factor);
+    ctx.translate(-cx, -cy);
 
     return;
   }
 
-  if ( mode === "motion" && velocity ) {
+  if (mode === "motion" && velocity) {
     // Push the trail a fraction of the hand's per-frame travel, so the echoes
     // smear toward where the hand is heading.
-    ctx.translate(
-      velocity.x * opts.amount * 0.1,
-      velocity.y * opts.amount * 0.1
-    );
+    ctx.translate(velocity.x * opts.amount * 0.1, velocity.y * opts.amount * 0.1);
 
     return;
   }
 
-  if ( mode === "up" ) {
-    ctx.translate(
-      0,
-      -opts.amount
-    );
-  } else if ( mode === "down" ) {
-    ctx.translate(
-      0,
-      opts.amount
-    );
-  } else if ( mode === "left" ) {
-    ctx.translate(
-      -opts.amount,
-      0
-    );
-  } else if ( mode === "right" ) {
-    ctx.translate(
-      opts.amount,
-      0
-    );
+  if (mode === "up") {
+    ctx.translate(0, -opts.amount);
+  } else if (mode === "down") {
+    ctx.translate(0, opts.amount);
+  } else if (mode === "left") {
+    ctx.translate(-opts.amount, 0);
+  } else if (mode === "right") {
+    ctx.translate(opts.amount, 0);
   }
 }
 
 // Age the trail (fade + drift) with a single self-copy, then optionally bleed it
 // toward a colour as it ages. The fresh hand is stamped in by the draw loop.
-function ageEcho(
-  opts, velocity
-) {
+function ageEcho(opts, velocity) {
   const ctx = echoLayer.drawingContext;
   const w = echoLayer.width;
   const h = echoLayer.height;
 
   ctx.save();
   ctx.globalCompositeOperation = "copy";
-  ctx.globalAlpha = clamp(
-    opts.decay,
-    0,
-    0.999
-  );
-  applyDriftTransform(
-    ctx,
-    opts,
-    w,
-    h,
-    velocity
-  );
-  ctx.drawImage(
-    ctx.canvas,
-    0,
-    0
-  );
+  ctx.globalAlpha = clamp(opts.decay, 0, 0.999);
+  applyDriftTransform(ctx, opts, w, h, velocity);
+  ctx.drawImage(ctx.canvas, 0, 0);
   ctx.restore();
 
-  if ( opts.tintAmount > 0 ) {
+  if (opts.tintAmount > 0) {
     // source-atop only touches pixels that already exist, so the trail's shape
     // and alpha are kept while its colour drifts toward the tint.
     ctx.save();
     ctx.globalCompositeOperation = "source-atop";
-    ctx.globalAlpha = clamp(
-      opts.tintAmount,
-      0,
-      1
-    );
-    ctx.fillStyle = `rgb(${ opts.tintColor[ 0 ] }, ${ opts.tintColor[ 1 ] }, ${ opts.tintColor[ 2 ] })`;
-    ctx.fillRect(
-      0,
-      0,
-      w,
-      h
-    );
+    ctx.globalAlpha = clamp(opts.tintAmount, 0, 1);
+    ctx.fillStyle = `rgb(${opts.tintColor[0]}, ${opts.tintColor[1]}, ${opts.tintColor[2]})`;
+    ctx.fillRect(0, 0, w, h);
     ctx.restore();
   }
 }
 
-sketch.setup( async() => {
+sketch.setup(async () => {
   const p = getP5();
 
   p.clear();
   prevCentroid = null;
   echoSignature = "";
 
-  await initInteraction( options.sketch?.interaction ?? {} );
-} );
+  await initInteraction(options.sketch?.interaction ?? {});
+});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const interaction = o.interaction ?? {};
@@ -386,42 +283,26 @@ sketch.draw( () => {
   const stroke = o.stroke ?? {};
   const curve = o.curve ?? {};
   const echo = o.echo ?? {};
-  const background = resolveBackground(
-    display.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ]
-    }
-  );
+  const background = resolveBackground(display.backgroundColor, {
+    fallback: [0, 0, 0],
+  });
 
-  ensureEchoLayer( p );
+  ensureEchoLayer(p);
 
-  const groups = getPointerGroups( {
+  const groups = getPointerGroups({
     ...interaction,
-    smoothing: hand.smoothing ?? 0
-  } );
-  const selected = selectGroups(
-    groups,
-    hand.region ?? "vision"
-  );
-  const lists = collectLive( selected );
-  const flip = visionFlip( interaction.vision ?? {} );
+    smoothing: hand.smoothing ?? 0,
+  });
+  const selected = selectGroups(groups, hand.region ?? "vision");
+  const lists = collectLive(selected);
+  const flip = visionFlip(interaction.vision ?? {});
   const elt = sourceElement();
-  const ready = sourceReady( elt );
-  const centroid = groupsCentroid(
-    selected,
-    p
-  );
+  const ready = sourceReady(elt);
+  const centroid = groupsCentroid(selected, p);
   let velocity = null;
 
-  if ( centroid && prevCentroid ) {
-    velocity = p.createVector(
-      centroid.x - prevCentroid.x,
-      centroid.y - prevCentroid.y
-    );
+  if (centroid && prevCentroid) {
+    velocity = p.createVector(centroid.x - prevCentroid.x, centroid.y - prevCentroid.y);
   }
 
   prevCentroid = centroid;
@@ -433,90 +314,61 @@ sketch.draw( () => {
       mode: echo.mode ?? "fade",
       amount: echo.amount ?? 8,
       grow: echo.grow ?? 0.02,
-      tintColor: echo.tintColor ?? [
-        120,
-        0,
-        255
-      ],
-      tintAmount: echo.tintAmount ?? 0
+      tintColor: echo.tintColor ?? [120, 0, 255],
+      tintAmount: echo.tintAmount ?? 0,
     },
-    velocity
+    velocity,
   );
 
   // 2. Draw the live hand as glowing GPU splines onto the cleared main canvas,
   //    then stamp it into the trail so it becomes the newest, brightest echo.
   p.clear();
 
-  if ( lists.length > 0 ) {
-    renderSplines(
-      lists,
-      {
-        curve: {
-          method: "chaikin",
-          closed: curve.closed ?? false,
-          iterations: curve.iterations ?? 5
+  if (lists.length > 0) {
+    renderSplines(lists, {
+      curve: {
+        method: "chaikin",
+        closed: curve.closed ?? false,
+        iterations: curve.iterations ?? 5,
+      },
+      stroke: {
+        weight: stroke.weight ?? 16,
+        glow: stroke.glow ?? 2,
+        hueSpeed: stroke.hueSpeed ?? 1.5,
+        hueSpread: stroke.hueSpread ?? 2,
+        gradient: stroke.gradient ?? true,
+      },
+      overlay: {
+        polygon: {
+          show: false,
         },
-        stroke: {
-          weight: stroke.weight ?? 16,
-          glow: stroke.glow ?? 2,
-          hueSpeed: stroke.hueSpeed ?? 1.5,
-          hueSpread: stroke.hueSpread ?? 2,
-          gradient: stroke.gradient ?? true
+        points: {
+          show: false,
         },
-        overlay: {
-          polygon: {
-            show: false
-          },
-          points: {
-            show: false
-          }
-        }
-      }
-    );
-    echoLayer.drawingContext.drawImage(
-      p.drawingContext.canvas,
-      0,
-      0
-    );
+      },
+    });
+    echoLayer.drawingContext.drawImage(p.drawingContext.canvas, 0, 0);
   }
 
   // 3. Compose: background, the full source frame, then the glowing trail.
   p.clear();
-  paintBackground( background );
+  paintBackground(background);
 
   const ctx = p.drawingContext;
 
-  if ( ready && display.showVideo !== false ) {
+  if (ready && display.showVideo !== false) {
     ctx.save();
-    ctx.globalAlpha = clamp(
-      display.videoOpacity ?? 1,
-      0,
-      1
-    );
-    drawSourceFill(
-      ctx,
-      elt,
-      p.width,
-      p.height,
-      flip
-    );
+    ctx.globalAlpha = clamp(display.videoOpacity ?? 1, 0, 1);
+    drawSourceFill(ctx, elt, p.width, p.height, flip);
     ctx.restore();
   }
 
   ctx.save();
-  ctx.globalAlpha = clamp(
-    echo.opacity ?? 1,
-    0,
-    1
-  );
-  ctx.drawImage(
-    echoLayer.canvas,
-    0,
-    0
-  );
+  ctx.globalAlpha = clamp(echo.opacity ?? 1, 0, 1);
+  ctx.drawImage(echoLayer.canvas, 0, 0);
   ctx.restore();
 
   // Optional debug overlay (finger chains, camera preview, legend), gated by
   // the interaction → Visualization options like the other vision sketches.
-  drawInteractionOverlay( interaction );
-} );
+  drawInteractionOverlay(interaction);
+});

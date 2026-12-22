@@ -1,24 +1,12 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createSpikeMeshRenderer from "@/p5/utils/spikeMeshGpu.js";
-import {
-  easingId
-} from "@/p5/utils/easingGlsl.js";
+import { easingId } from "@/p5/utils/easingGlsl.js";
 
-import {
-  resolveLook,
-  materialRender,
-  renderingSettings,
-  drawBackground,
-  wobbleRotation
-} from "../_iridescence.js";
+import { resolveLook, materialRender, renderingSettings, drawBackground, wobbleRotation } from "../_iridescence.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // iridescent-v5-spiral-bloom
@@ -132,102 +120,79 @@ const SPIKE_BODY = `
   }
 `;
 
-const renderer = createSpikeMeshRenderer( {
-  spikeBody: SPIKE_BODY
-} );
+const renderer = createSpikeMeshRenderer({
+  spikeBody: SPIKE_BODY,
+});
 
-const radians = ( degrees ) => degrees * Math.PI / 180;
+const radians = (degrees) => (degrees * Math.PI) / 180;
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
   p.clear();
 
-  const look = resolveLook(
-    o.material,
-    o.background
-  );
+  const look = resolveLook(o.material, o.background);
 
-  drawBackground(
-    p,
-    look.background
-  );
+  drawBackground(p, look.background);
 
   const spiral = {
     ...defaults.spiral,
-    ...o.spiral
+    ...o.spiral,
   };
   const receptacle = {
     ...defaults.receptacle,
-    ...o.receptacle
+    ...o.receptacle,
   };
   const petals = {
     ...defaults.petals,
-    ...o.petals
+    ...o.petals,
   };
   const bloom = {
     ...defaults.bloom,
-    ...o.bloom
+    ...o.bloom,
   };
   const ripple = {
     ...defaults.ripple,
-    ...o.ripple
+    ...o.ripple,
   };
   const noise = {
     ...defaults.noise,
-    ...o.noise
+    ...o.noise,
   };
   const rotationOptions = {
     ...defaults.rotation,
-    ...o.rotation
+    ...o.rotation,
   };
 
   // Every clock below is a whole number of cycles of the loop phase.
   const phase = animation.progression;
   const angle = animation.angle;
-  const breath = radians( spiral.breath ) * Math.sin( angle * Math.round( spiral.breathCycles ) );
+  const breath = radians(spiral.breath) * Math.sin(angle * Math.round(spiral.breathCycles));
 
-  const rendering = renderingSettings(
-    o.rendering,
-    {
-      spikeRings: 40,
-      spikeSegments: 20
-    }
-  );
+  const rendering = renderingSettings(o.rendering, {
+    spikeRings: 40,
+    spikeSegments: 20,
+  });
 
   const lengthOuter = petals.lengthOuter;
-  const material = materialRender(
-    look.material,
-    look.background,
-    {
-      scale: receptacle.radius + Math.max(
-        petals.lengthInner,
-        lengthOuter
-      ),
-      axis: "z",
-      pixelScale: rendering.supersample
-    }
-  );
+  const material = materialRender(look.material, look.background, {
+    scale: receptacle.radius + Math.max(petals.lengthInner, lengthOuter),
+    axis: "z",
+    pixelScale: rendering.supersample,
+  });
 
-  const rotation = wobbleRotation(
-    p,
-    rotationOptions,
-    defaults.rotation
-  );
+  const rotation = wobbleRotation(p, rotationOptions, defaults.rotation);
 
-  rotation.x += radians( rotationOptions.tilt );
+  rotation.x += radians(rotationOptions.tilt);
 
-  renderer.render( {
+  renderer.render({
     rotation,
     grid: {
       cols: spiral.count,
-      rows: 1
+      rows: 1,
     },
     ...rendering,
     body: receptacle.body,
@@ -235,63 +200,43 @@ sketch.draw( () => {
     octaves: noise.detail,
     falloff: noise.falloff,
     profile: {
-      lengthEasing: easingId( petals.taperEasing ),
+      lengthEasing: easingId(petals.taperEasing),
       radiusMin: petals.tip,
       radiusMax: petals.width,
-      radiusEasing: easingId( petals.widthEasing )
+      radiusEasing: easingId(petals.widthEasing),
     },
     ramp: material.ramp,
     shade: material.shade,
     uniforms: {
       ...material.uniforms,
-      uCount: Math.round( spiral.count ),
-      uDivergence: radians( spiral.divergence ) + breath,
-      uTwist: Math.round( spiral.turns ) * angle,
-      uSwirl: radians( spiral.swirl ),
+      uCount: Math.round(spiral.count),
+      uDivergence: radians(spiral.divergence) + breath,
+      uTwist: Math.round(spiral.turns) * angle,
+      uSwirl: radians(spiral.swirl),
       uDomeRadius: receptacle.radius,
-      uSpread: radians( receptacle.spread ),
+      uSpread: radians(receptacle.spread),
       uPacking: receptacle.packing,
       uElongation: receptacle.elongation,
       uBodyScale: receptacle.bodyScale,
-      uOpen: [
-        radians( petals.leanInner ),
-        radians( petals.leanOuter )
-      ],
-      uOpenEaseId: easingId( petals.leanEasing ),
+      uOpen: [radians(petals.leanInner), radians(petals.leanOuter)],
+      uOpenEaseId: easingId(petals.leanEasing),
       uBloomAmount: bloom.amount,
-      uBloomPhase: Math.round( bloom.cycles ) * phase,
+      uBloomPhase: Math.round(bloom.cycles) * phase,
       uBloomLag: bloom.lag,
       uBloomCurl: bloom.curl,
-      uLength: [
-        petals.lengthInner,
-        lengthOuter
-      ],
-      uGrowEaseId: easingId( petals.growEasing ),
-      uWidth: [
-        petals.widthInner,
-        1
-      ],
-      uCurl: [
-        petals.curlInner,
-        petals.curlOuter
-      ],
+      uLength: [petals.lengthInner, lengthOuter],
+      uGrowEaseId: easingId(petals.growEasing),
+      uWidth: [petals.widthInner, 1],
+      uCurl: [petals.curlInner, petals.curlOuter],
       uThickness: petals.thickness,
       uPinch: petals.pinch,
       uCup: petals.cup,
       uRipple: ripple.amount,
       uRippleWaves: ripple.waves,
-      uRipplePhase: Math.round( ripple.speed ) * phase,
+      uRipplePhase: Math.round(ripple.speed) * phase,
       uVariation: noise.variation,
       uNoiseScale: noise.scale,
-      uNoiseLoop: noise.animated
-        ? [
-          noise.drift * Math.cos( angle ),
-          noise.drift * Math.sin( angle )
-        ]
-        : [
-          0,
-          0
-        ]
-    }
-  } );
-} );
+      uNoiseLoop: noise.animated ? [noise.drift * Math.cos(angle), noise.drift * Math.sin(angle)] : [0, 0],
+    },
+  });
+});

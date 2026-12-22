@@ -1,56 +1,27 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 import string from "@/p5/utils/string.js";
-import {
-  splitContours,
-  resampleContour,
-  distance
-} from "@/p5/utils/letterPaths.js";
+import { splitContours, resampleContour, distance } from "@/p5/utils/letterPaths.js";
 import {
   BRAID_UNIFORMS_GLSL,
   PALETTE_IRIDESCENT_GLSL,
   braidShadingGlsl,
   BRAID_CAMERA_MAIN_GLSL,
   lightDirFrom,
-  focalFromFov
+  focalFromFov,
 } from "@/p5/utils/braidShader.js";
-import {
-  setSketchOptions
-} from "@/p5/shared/syncSketchOptions.js";
-import {
-  initInteraction,
-  getPointerGroups
-} from "@/p5/utils/interaction/index.js";
-import {
-  createDraggable
-} from "@/p5/utils/interaction/draggable.js";
-import {
-  createPinchTracker
-} from "@/p5/utils/interaction/handPinch.js";
-import {
-  createDragClicks
-} from "@/p5/utils/interaction/dragClicks.js";
-import {
-  drawInteractionCameraPreview
-} from "@/p5/utils/interaction/overlay.js";
-import {
-  renderSplines
-} from "../../splines/_shared.js";
-import {
-  createPointerTroupe,
-  VIRTUAL_POINTER_PREFIX
-} from "./virtualPointers.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { setSketchOptions } from "@/p5/shared/syncSketchOptions.js";
+import { initInteraction, getPointerGroups } from "@/p5/utils/interaction/index.js";
+import { createDraggable } from "@/p5/utils/interaction/draggable.js";
+import { createPinchTracker } from "@/p5/utils/interaction/handPinch.js";
+import { createDragClicks } from "@/p5/utils/interaction/dragClicks.js";
+import { drawInteractionCameraPreview } from "@/p5/utils/interaction/overlay.js";
+import { renderSplines } from "../../splines/_shared.js";
+import { createPointerTroupe, VIRTUAL_POINTER_PREFIX } from "./virtualPointers.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // rings v7 — hyper interactive.
@@ -130,18 +101,18 @@ const MAX_STEPS = 96; // sphere-trace iterations per ray
 const BUILD_SIZE = 100; // glyph sampling size; geometry normalised by it
 
 const FRAGMENT = `
-  ${ BRAID_UNIFORMS_GLSL }
+  ${BRAID_UNIFORMS_GLSL}
 
   // ── Sculpted letter field (glyph units, scaled to world by uScale) ──
   uniform int   uSegCount;              // capsules active this frame
-  uniform vec4  uSegA[${ MAX_POINTS }]; // capsule start: xyz + arc identity in w
-  uniform vec4  uSegB[${ MAX_POINTS }]; // capsule end: xyz
+  uniform vec4  uSegA[${MAX_POINTS}]; // capsule start: xyz + arc identity in w
+  uniform vec4  uSegB[${MAX_POINTS}]; // capsule end: xyz
   uniform float uRad;                   // bounding radius (offsets included)
   uniform float uScale;                 // world size of one glyph unit
   uniform float uTubeR;                 // tube radius (world)
   uniform float uSmoothK;               // smooth-union fillet (world)
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Polynomial smooth-minimum (iq): melts nearby capsules into a rounded fillet.
   float smin(float a, float b, float k) {
@@ -175,7 +146,7 @@ const FRAGMENT = `
 
     float d = 1e9;
 
-    for (int s = 0; s < ${ MAX_POINTS }; s++) {
+    for (int s = 0; s < ${MAX_POINTS}; s++) {
       if (s >= uSegCount) { break; }
 
       d = smin(d, segDist3D(q, uSegA[s].xyz, uSegB[s].xyz), kn);
@@ -191,7 +162,7 @@ const FRAGMENT = `
     float best = 1e9;
     float ident = 0.0;
 
-    for (int s = 0; s < ${ MAX_POINTS }; s++) {
+    for (int s = 0; s < ${MAX_POINTS}; s++) {
       if (s >= uSegCount) { break; }
 
       float d = segDist3D(q, uSegA[s].xyz, uSegB[s].xyz);
@@ -202,39 +173,28 @@ const FRAGMENT = `
     return ident;
   }
 
-  ${ braidShadingGlsl( {
-    maxSteps: MAX_STEPS
-  } ) }
+  ${braidShadingGlsl({
+    maxSteps: MAX_STEPS,
+  })}
 
-  ${ BRAID_CAMERA_MAIN_GLSL }
+  ${BRAID_CAMERA_MAIN_GLSL}
 `;
 
-const sculptRenderer = createNoiseFieldRenderer( FRAGMENT );
+const sculptRenderer = createNoiseFieldRenderer(FRAGMENT);
 
-function clamp(
-  value, min, max
-) {
-  return Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
 // ── Letter geometry (built once per letter/font/detail/handles, memoised) ────
 const geometryMemo = new Map();
 const GEOMETRY_MEMO_MAX = 8;
 
-function perimeterOf( points ) {
+function perimeterOf(points) {
   let total = 0;
 
-  for ( let i = 0; i < points.length; i++ ) {
-    total += distance(
-      points[ i ],
-      points[ ( i + 1 ) % points.length ]
-    );
+  for (let i = 0; i < points.length; i++) {
+    total += distance(points[i], points[(i + 1) % points.length]);
   }
 
   return total;
@@ -246,129 +206,83 @@ function perimeterOf( points ) {
 // normalised to glyph space (bbox centre at the origin, y up). `next` closes
 // each ring (index → following index within the same contour) and `ids` is the
 // 0..1 arc identity the shader uses for the outline hue drift.
-function buildLetter( {
-  letter,
-  fontName,
-  sampleFactor,
-  simplifyThreshold,
-  handles
-} ) {
+function buildLetter({ letter, fontName, sampleFactor, simplifyThreshold, handles }) {
   const p = getP5();
-  const font = string.fonts[ fontName ] ?? string.fonts.sans;
+  const font = string.fonts[fontName] ?? string.fonts.sans;
 
-  if ( !font?.font || !letter ) {
+  if (!font?.font || !letter) {
     return null;
   }
 
   p.push();
-  p.textFont( font );
-  p.textSize( BUILD_SIZE );
+  p.textFont(font);
+  p.textSize(BUILD_SIZE);
 
-  const raw = font.textToPoints(
-    letter,
-    0,
-    0,
-    BUILD_SIZE,
-    {
-      sampleFactor,
-      simplifyThreshold
-    }
-  );
+  const raw = font.textToPoints(letter, 0, 0, BUILD_SIZE, {
+    sampleFactor,
+    simplifyThreshold,
+  });
 
   p.pop();
 
-  if ( !raw.length ) {
+  if (!raw.length) {
     return null;
   }
 
-  const contours = splitContours(
-    raw,
-    0.2 * BUILD_SIZE
-  )
-    .filter( ( pts ) => pts.length >= 3 )
-    .map( ( pts ) => ( {
+  const contours = splitContours(raw, 0.2 * BUILD_SIZE)
+    .filter((pts) => pts.length >= 3)
+    .map((pts) => ({
       pts,
-      perimeter: perimeterOf( pts )
-    } ) )
-    .sort( (
-      a, b
-    ) => b.perimeter - a.perimeter )
-    .slice(
-      0,
-      MAX_CONTOURS
-    );
+      perimeter: perimeterOf(pts),
+    }))
+    .sort((a, b) => b.perimeter - a.perimeter)
+    .slice(0, MAX_CONTOURS);
 
-  if ( !contours.length ) {
+  if (!contours.length) {
     return null;
   }
 
-  const budget = clamp(
-    Math.round( handles ),
-    12,
-    MAX_POINTS
-  );
-  const totalPerimeter = contours.reduce(
-    (
-      sum, contour
-    ) => sum + contour.perimeter,
-    0
-  );
-  const counts = contours.map( ( contour ) => Math.max(
-    3,
-    Math.round( budget * contour.perimeter / totalPerimeter )
-  ) );
+  const budget = clamp(Math.round(handles), 12, MAX_POINTS);
+  const totalPerimeter = contours.reduce((sum, contour) => sum + contour.perimeter, 0);
+  const counts = contours.map((contour) => Math.max(3, Math.round((budget * contour.perimeter) / totalPerimeter)));
 
   // Trim the largest rings until the budget fits the uniform array (the ≥ 3
   // floors can push the proportional split past it).
-  let sum = counts.reduce(
-    (
-      total, n
-    ) => total + n,
-    0
-  );
+  let sum = counts.reduce((total, n) => total + n, 0);
 
-  while ( sum > budget ) {
-    const i = counts.indexOf( Math.max( ...counts ) );
+  while (sum > budget) {
+    const i = counts.indexOf(Math.max(...counts));
 
-    if ( counts[ i ] <= 3 ) {
+    if (counts[i] <= 3) {
       break;
     }
 
-    counts[ i ]--;
+    counts[i]--;
     sum--;
   }
 
   const sampled = [];
   const next = [];
 
-  contours.forEach( (
-    contour, contourIndex
-  ) => {
+  contours.forEach((contour, contourIndex) => {
     // Spacing = perimeter / n yields exactly n ring samples (the closing
     // duplicate is dropped by the util).
-    const samples = resampleContour(
-      contour.pts,
-      contour.perimeter / counts[ contourIndex ],
-      true
-    );
-    const count = Math.min(
-      samples.length,
-      MAX_POINTS - sampled.length
-    );
+    const samples = resampleContour(contour.pts, contour.perimeter / counts[contourIndex], true);
+    const count = Math.min(samples.length, MAX_POINTS - sampled.length);
 
-    if ( count < 3 ) {
+    if (count < 3) {
       return;
     }
 
     const start = sampled.length;
 
-    for ( let i = 0; i < count; i++ ) {
-      sampled.push( samples[ i ] );
-      next.push( start + ( i + 1 ) % count );
+    for (let i = 0; i < count; i++) {
+      sampled.push(samples[i]);
+      next.push(start + ((i + 1) % count));
     }
-  } );
+  });
 
-  if ( sampled.length < 3 ) {
+  if (sampled.length < 3) {
     return null;
   }
 
@@ -378,80 +292,57 @@ function buildLetter( {
   let minY = Infinity;
   let maxY = -Infinity;
 
-  for ( const pt of sampled ) {
-    minX = Math.min(
-      minX,
-      pt.x
-    );
-    maxX = Math.max(
-      maxX,
-      pt.x
-    );
-    minY = Math.min(
-      minY,
-      pt.y
-    );
-    maxY = Math.max(
-      maxY,
-      pt.y
-    );
+  for (const pt of sampled) {
+    minX = Math.min(minX, pt.x);
+    maxX = Math.max(maxX, pt.x);
+    minY = Math.min(minY, pt.y);
+    maxY = Math.max(maxY, pt.y);
   }
 
-  const ctrX = ( minX + maxX ) / 2;
-  const ctrY = ( minY + maxY ) / 2;
+  const ctrX = (minX + maxX) / 2;
+  const ctrY = (minY + maxY) / 2;
 
-  const points = sampled.map( ( pt ) => ( {
-    x: ( pt.x - ctrX ) / BUILD_SIZE,
-    y: -( pt.y - ctrY ) / BUILD_SIZE
-  } ) );
-  const ids = points.map( (
-    _, i
-  ) => i / points.length );
+  const points = sampled.map((pt) => ({
+    x: (pt.x - ctrX) / BUILD_SIZE,
+    y: -(pt.y - ctrY) / BUILD_SIZE,
+  }));
+  const ids = points.map((_, i) => i / points.length);
 
   return {
     count: points.length,
     points,
     next,
-    ids
+    ids,
   };
 }
 
-function getLetter( cfg ) {
-  const font = string.fonts[ cfg.fontName ] ?? string.fonts.sans;
+function getLetter(cfg) {
+  const font = string.fonts[cfg.fontName] ?? string.fonts.sans;
   const fontFamily = font?.font?.names?.fontFamily?.en || "unknown";
-  const key = [
-    cfg.letter,
-    fontFamily,
-    cfg.sampleFactor,
-    cfg.simplifyThreshold,
-    cfg.handles
-  ].join( "|" );
+  const key = [cfg.letter, fontFamily, cfg.sampleFactor, cfg.simplifyThreshold, cfg.handles].join("|");
 
-  const cached = geometryMemo.get( key );
+  const cached = geometryMemo.get(key);
 
-  if ( cached ) {
+  if (cached) {
     return cached;
   }
 
-  const built = buildLetter( cfg );
+  const built = buildLetter(cfg);
 
   // Font still loading → don't cache the null, retry next frame.
-  if ( !built ) {
+  if (!built) {
     return null;
   }
 
   const geometry = {
     key,
-    ...built
+    ...built,
   };
 
-  geometryMemo.set(
-    key,
-    geometry
-  );
+  geometryMemo.set(key, geometry);
 
-  if ( geometryMemo.size > GEOMETRY_MEMO_MAX ) {
-    geometryMemo.delete( geometryMemo.keys().next().value );
+  if (geometryMemo.size > GEOMETRY_MEMO_MAX) {
+    geometryMemo.delete(geometryMemo.keys().next().value);
   }
 
   return geometry;
@@ -463,42 +354,39 @@ function getLetter( cfg ) {
 // reloads, resets), and every release persists — so a sculpt survives reloads
 // and is exported with the template. The signature ties offsets to the glyph
 // build they belong to; any letter/font/detail/handles change resets the relief.
-const state = sketch.state( () => ( {
+const state = sketch.state(() => ({
   // Working copy: one { x, y, z } offset (glyph units) per handle.
   offsets: [],
   // Geometry key the offsets belong to.
   signature: null,
   // JSON of the items last exchanged with the store (detects external edits).
-  syncHash: null
-} ) );
+  syncHash: null,
+}));
 
 const draggable = createDraggable();
 const pinch = createPinchTracker();
 
-function isOffset( value ) {
-  return !!value
-    && typeof value.x === "number"
-    && typeof value.y === "number"
-    && typeof value.z === "number";
+function isOffset(value) {
+  return !!value && typeof value.x === "number" && typeof value.y === "number" && typeof value.z === "number";
 }
 
-function adoptOffsets( items ) {
-  state.offsets = items.map( ( n ) => ( {
+function adoptOffsets(items) {
+  state.offsets = items.map((n) => ({
     x: n.x,
     y: n.y,
-    z: n.z
-  } ) );
-  state.syncHash = JSON.stringify( items );
+    z: n.z,
+  }));
+  state.syncHash = JSON.stringify(items);
 }
 
-function persistOffsets( signature ) {
-  const items = state.offsets.map( ( n ) => ( {
+function persistOffsets(signature) {
+  const items = state.offsets.map((n) => ({
     x: n.x,
     y: n.y,
-    z: n.z
-  } ) );
+    z: n.z,
+  }));
 
-  state.syncHash = JSON.stringify( items );
+  state.syncHash = JSON.stringify(items);
 
   // deepMerge preserves the sibling keys (range, depthGain…); origin "p5" so
   // the options module skips its own change handler (no feedback loop).
@@ -507,45 +395,36 @@ function persistOffsets( signature ) {
       sketch: {
         sculpt: {
           signature,
-          offsets: items
-        }
-      }
+          offsets: items,
+        },
+      },
     },
-    "p5"
+    "p5",
   );
 }
 
-function resetOffsets(
-  count, signature
-) {
-  adoptOffsets( new Array( count )
-    .fill( null )
-    .map( () => ( {
+function resetOffsets(count, signature) {
+  adoptOffsets(
+    new Array(count).fill(null).map(() => ({
       x: 0,
       y: 0,
-      z: 0
-    } ) ) );
-  persistOffsets( signature );
+      z: 0,
+    })),
+  );
+  persistOffsets(signature);
 }
 
 // Reconcile the working copy with the stored options (skipped while a drag is
 // in flight so a grabbed handle isn't snapped back to a stale value).
-function syncOffsets(
-  cfg, geometry
-) {
-  const items = Array.isArray( cfg.offsets ) ? cfg.offsets : [];
-  const valid = cfg.signature === geometry.key
-    && items.length === geometry.count
-    && items.every( isOffset );
+function syncOffsets(cfg, geometry) {
+  const items = Array.isArray(cfg.offsets) ? cfg.offsets : [];
+  const valid = cfg.signature === geometry.key && items.length === geometry.count && items.every(isOffset);
 
-  if ( state.signature !== geometry.key ) {
-    if ( valid ) {
-      adoptOffsets( items );
+  if (state.signature !== geometry.key) {
+    if (valid) {
+      adoptOffsets(items);
     } else {
-      resetOffsets(
-        geometry.count,
-        geometry.key
-      );
+      resetOffsets(geometry.count, geometry.key);
     }
 
     state.signature = geometry.key;
@@ -553,17 +432,14 @@ function syncOffsets(
     return;
   }
 
-  if ( !valid ) {
-    resetOffsets(
-      geometry.count,
-      geometry.key
-    );
+  if (!valid) {
+    resetOffsets(geometry.count, geometry.key);
 
     return;
   }
 
-  if ( JSON.stringify( items ) !== state.syncHash ) {
-    adoptOffsets( items );
+  if (JSON.stringify(items) !== state.syncHash) {
+    adoptOffsets(items);
   }
 }
 
@@ -572,81 +448,38 @@ function syncOffsets(
 // projectPoint/unprojectPoint agree with the shader to the pixel for any
 // yaw/pitch — that agreement is what lets the sculpt stay grabbable off-axis.
 
-function vNormalize( v ) {
-  const len = Math.hypot(
-    v[ 0 ],
-    v[ 1 ],
-    v[ 2 ]
-  ) || 1;
+function vNormalize(v) {
+  const len = Math.hypot(v[0], v[1], v[2]) || 1;
 
-  return [
-    v[ 0 ] / len,
-    v[ 1 ] / len,
-    v[ 2 ] / len
-  ];
+  return [v[0] / len, v[1] / len, v[2] / len];
 }
 
-function vCross(
-  a, b
-) {
-  return [
-    a[ 1 ] * b[ 2 ] - a[ 2 ] * b[ 1 ],
-    a[ 2 ] * b[ 0 ] - a[ 0 ] * b[ 2 ],
-    a[ 0 ] * b[ 1 ] - a[ 1 ] * b[ 0 ]
-  ];
+function vCross(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
 
-function vDot(
-  a, b
-) {
-  return a[ 0 ] * b[ 0 ] + a[ 1 ] * b[ 1 ] + a[ 2 ] * b[ 2 ];
+function vDot(a, b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-function cameraRig(
-  camera, t, progress
-) {
-  const dist = Math.max(
-    camera.distance ?? 6.5,
-    0.5
-  );
-  const focal = focalFromFov( camera.fov ?? 60 );
-  const orbitTurns = Math.round( camera.orbit ?? 0 ); // whole turns: loop-safe
-  const yaw = ( camera.phase ?? 0 ) + progress * orbitTurns * 2 * Math.PI;
+function cameraRig(camera, t, progress) {
+  const dist = Math.max(camera.distance ?? 6.5, 0.5);
+  const focal = focalFromFov(camera.fov ?? 60);
+  const orbitTurns = Math.round(camera.orbit ?? 0); // whole turns: loop-safe
+  const yaw = (camera.phase ?? 0) + progress * orbitTurns * 2 * Math.PI;
   const sway = camera.sway ?? 0;
-  const swayCycles = Math.round( camera.swayCycles ?? 2 ); // whole cycles: loop-safe
-  const pitch = clamp(
-    ( camera.elevation ?? 0 ) + sway * Math.sin( swayCycles * t ),
-    -1.4,
-    1.4
-  );
+  const swayCycles = Math.round(camera.swayCycles ?? 2); // whole cycles: loop-safe
+  const pitch = clamp((camera.elevation ?? 0) + sway * Math.sin(swayCycles * t), -1.4, 1.4);
 
-  const cp = Math.cos( pitch );
-  const sp = Math.sin( pitch );
-  const cy = Math.cos( yaw );
-  const sy = Math.sin( yaw );
+  const cp = Math.cos(pitch);
+  const sp = Math.sin(pitch);
+  const cy = Math.cos(yaw);
+  const sy = Math.sin(yaw);
 
-  const ro = [
-    dist * cp * sy,
-    dist * sp,
-    -dist * cp * cy
-  ];
-  const fwd = vNormalize( [
-    -ro[ 0 ],
-    -ro[ 1 ],
-    -ro[ 2 ]
-  ] );
-  const right = vNormalize( vCross(
-    [
-      0,
-      1,
-      0
-    ],
-    fwd
-  ) );
-  const up = vCross(
-    fwd,
-    right
-  );
+  const ro = [dist * cp * sy, dist * sp, -dist * cp * cy];
+  const fwd = vNormalize([-ro[0], -ro[1], -ro[2]]);
+  const right = vNormalize(vCross([0, 1, 0], fwd));
+  const up = vCross(fwd, right);
 
   return {
     ro,
@@ -656,53 +489,33 @@ function cameraRig(
     focal,
     dist,
     yaw,
-    pitch
+    pitch,
   };
 }
 
 // World point → canvas pixel (+ its view depth along fwd, needed to invert).
-function projectPoint(
-  p, rig, world
-) {
-  const v = [
-    world[ 0 ] - rig.ro[ 0 ],
-    world[ 1 ] - rig.ro[ 1 ],
-    world[ 2 ] - rig.ro[ 2 ]
-  ];
-  const depth = Math.max(
-    vDot(
-      v,
-      rig.fwd
-    ),
-    0.05
-  );
-  const x = vDot(
-    v,
-    rig.right
-  );
-  const y = vDot(
-    v,
-    rig.up
-  );
+function projectPoint(p, rig, world) {
+  const v = [world[0] - rig.ro[0], world[1] - rig.ro[1], world[2] - rig.ro[2]];
+  const depth = Math.max(vDot(v, rig.fwd), 0.05);
+  const x = vDot(v, rig.right);
+  const y = vDot(v, rig.up);
 
   return {
-    x: p.width / 2 + rig.focal * x / depth * p.height,
-    y: p.height / 2 - rig.focal * y / depth * p.height,
-    depth
+    x: p.width / 2 + ((rig.focal * x) / depth) * p.height,
+    y: p.height / 2 - ((rig.focal * y) / depth) * p.height,
+    depth,
   };
 }
 
 // Canvas pixel + view depth → world point (the inverse of projectPoint).
-function unprojectPoint(
-  p, rig, point, depth
-) {
-  const x = ( point.x - p.width / 2 ) / p.height * depth / rig.focal;
-  const y = ( p.height / 2 - point.y ) / p.height * depth / rig.focal;
+function unprojectPoint(p, rig, point, depth) {
+  const x = (((point.x - p.width / 2) / p.height) * depth) / rig.focal;
+  const y = (((p.height / 2 - point.y) / p.height) * depth) / rig.focal;
 
   return [
-    rig.ro[ 0 ] + rig.right[ 0 ] * x + rig.up[ 0 ] * y + rig.fwd[ 0 ] * depth,
-    rig.ro[ 1 ] + rig.right[ 1 ] * x + rig.up[ 1 ] * y + rig.fwd[ 1 ] * depth,
-    rig.ro[ 2 ] + rig.right[ 2 ] * x + rig.up[ 2 ] * y + rig.fwd[ 2 ] * depth
+    rig.ro[0] + rig.right[0] * x + rig.up[0] * y + rig.fwd[0] * depth,
+    rig.ro[1] + rig.right[1] * x + rig.up[1] * y + rig.fwd[1] * depth,
+    rig.ro[2] + rig.right[2] * x + rig.up[2] * y + rig.fwd[2] * depth,
   ];
 }
 
@@ -721,95 +534,67 @@ function createDepthPinch() {
   return {
     hands,
 
-    update(
-      groups, {
-        pinch: pinchDist = 70,
-        smoothing = 0.4,
-        releaseRatio = 1.6,
-        indexClearRatio = 1.25
-      } = {}
-    ) {
-      const present = new Set( groups.map( ( group ) => group.id ) );
+    update(groups, { pinch: pinchDist = 70, smoothing = 0.4, releaseRatio = 1.6, indexClearRatio = 1.25 } = {}) {
+      const present = new Set(groups.map((group) => group.id));
 
-      for ( const id of [
-        ...hands.keys()
-      ] ) {
-        if ( !present.has( id ) ) {
-          hands.delete( id );
-          smooth.delete( id );
-          latch.delete( id );
+      for (const id of [...hands.keys()]) {
+        if (!present.has(id)) {
+          hands.delete(id);
+          smooth.delete(id);
+          latch.delete(id);
         }
       }
 
-      const lag = clamp(
-        smoothing,
-        0,
-        0.95
-      );
+      const lag = clamp(smoothing, 0, 0.95);
       const pointers = [];
 
-      groups.forEach( ( group ) => {
+      groups.forEach((group) => {
         const points = group.points;
 
-        if ( !points || points.length < 5 ) {
+        if (!points || points.length < 5) {
           return;
         }
 
-        const thumb = points[ points.length - 5 ];
-        const index = points[ points.length - 4 ];
-        const middle = points[ points.length - 3 ];
-        const gap = Math.hypot(
-          thumb.x - middle.x,
-          thumb.y - middle.y
-        );
-        const indexGap = Math.hypot(
-          thumb.x - index.x,
-          thumb.y - index.y
-        );
-        const engaged = latch.get( group.id )
+        const thumb = points[points.length - 5];
+        const index = points[points.length - 4];
+        const middle = points[points.length - 3];
+        const gap = Math.hypot(thumb.x - middle.x, thumb.y - middle.y);
+        const indexGap = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+        const engaged = latch.get(group.id)
           ? gap < pinchDist * releaseRatio
           : gap < pinchDist && indexGap > pinchDist * indexClearRatio;
 
-        const rawX = ( thumb.x + middle.x ) / 2;
-        const rawY = ( thumb.y + middle.y ) / 2;
-        let mid = smooth.get( group.id );
+        const rawX = (thumb.x + middle.x) / 2;
+        const rawY = (thumb.y + middle.y) / 2;
+        let mid = smooth.get(group.id);
 
-        if ( !mid ) {
+        if (!mid) {
           mid = {
             x: rawX,
-            y: rawY
+            y: rawY,
           };
-          smooth.set(
-            group.id,
-            mid
-          );
+          smooth.set(group.id, mid);
         }
 
-        mid.x += ( rawX - mid.x ) * ( 1 - lag );
-        mid.y += ( rawY - mid.y ) * ( 1 - lag );
+        mid.x += (rawX - mid.x) * (1 - lag);
+        mid.y += (rawY - mid.y) * (1 - lag);
 
-        latch.set(
-          group.id,
-          engaged
-        );
-        hands.set(
-          group.id,
-          {
-            thumb,
-            middle,
-            mid,
-            pinching: engaged
-          }
-        );
+        latch.set(group.id, engaged);
+        hands.set(group.id, {
+          thumb,
+          middle,
+          mid,
+          pinching: engaged,
+        });
 
-        pointers.push( {
-          key: `camz-${ group.id }`,
+        pointers.push({
+          key: `camz-${group.id}`,
           x: mid.x,
           y: mid.y,
           pressed: engaged,
-          kind: "cameraZ"
-        } );
-      } );
+          kind: "cameraZ",
+        });
+      });
 
       return pointers;
     },
@@ -817,7 +602,7 @@ function createDepthPinch() {
     // Thumb + middle markers (amber while a depth grab is engaged) so the
     // second gesture is as visible as the shared tracker's first.
     draw() {
-      if ( hands.size === 0 ) {
+      if (hands.size === 0) {
         return;
       }
 
@@ -825,42 +610,17 @@ function createDepthPinch() {
 
       p.push();
 
-      hands.forEach( ( hand ) => {
-        const color = hand.pinching
-          ? [
-            255,
-            180,
-            80
-          ]
-          : [
-            255,
-            255,
-            255
-          ];
+      hands.forEach((hand) => {
+        const color = hand.pinching ? [255, 180, 80] : [255, 255, 255];
 
-        p.stroke(
-          ...color,
-          hand.pinching ? 230 : 90
-        );
-        p.strokeWeight( hand.pinching ? 4 : 2 );
-        p.line(
-          hand.thumb.x,
-          hand.thumb.y,
-          hand.middle.x,
-          hand.middle.y
-        );
+        p.stroke(...color, hand.pinching ? 230 : 90);
+        p.strokeWeight(hand.pinching ? 4 : 2);
+        p.line(hand.thumb.x, hand.thumb.y, hand.middle.x, hand.middle.y);
 
         p.noStroke();
-        p.fill(
-          ...color,
-          hand.pinching ? 255 : 100
-        );
-        p.circle(
-          hand.mid.x,
-          hand.mid.y,
-          hand.pinching ? 14 : 8
-        );
-      } );
+        p.fill(...color, hand.pinching ? 255 : 100);
+        p.circle(hand.mid.x, hand.mid.y, hand.pinching ? 14 : 8);
+      });
 
       p.pop();
     },
@@ -869,7 +629,7 @@ function createDepthPinch() {
       hands.clear();
       smooth.clear();
       latch.clear();
-    }
+    },
   };
 }
 
@@ -884,29 +644,20 @@ const clicks = createDragClicks();
 // recreates between runs, so one global listener is both simpler and reliable.
 let shiftDown = false;
 
-if ( typeof window !== "undefined" ) {
-  window.addEventListener(
-    "keydown",
-    ( event ) => {
-      if ( event.key === "Shift" ) {
-        shiftDown = true;
-      }
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Shift") {
+      shiftDown = true;
     }
-  );
-  window.addEventListener(
-    "keyup",
-    ( event ) => {
-      if ( event.key === "Shift" ) {
-        shiftDown = false;
-      }
-    }
-  );
-  window.addEventListener(
-    "blur",
-    () => {
+  });
+  window.addEventListener("keyup", (event) => {
+    if (event.key === "Shift") {
       shiftDown = false;
     }
-  );
+  });
+  window.addEventListener("blur", () => {
+    shiftDown = false;
+  });
 }
 
 // Last pointer position per drag key, for delta-based depth moves.
@@ -914,16 +665,10 @@ const dragCursor = new Map();
 // Handle indices moved in depth this frame (drawn with the amber accent).
 const depthActive = new Set();
 
-function clampOffset(
-  offset, range
-) {
-  const len = Math.hypot(
-    offset.x,
-    offset.y,
-    offset.z
-  );
+function clampOffset(offset, range) {
+  const len = Math.hypot(offset.x, offset.y, offset.z);
 
-  if ( len > range ) {
+  if (len > range) {
     const s = range / len;
 
     offset.x *= s;
@@ -934,157 +679,100 @@ function clampOffset(
 
 // The usual hand-capture look for every detected hand: one glowing spline
 // through the fingertips (batched in a single GPU pass by renderSplines).
-function drawHandRibbons(
-  handGroups, cfg
-) {
-  if ( cfg?.show === false ) {
+function drawHandRibbons(handGroups, cfg) {
+  if (cfg?.show === false) {
     return;
   }
 
-  const lists = handGroups
-    .map( ( group ) => group.points )
-    .filter( ( points ) => points.length >= 2 );
+  const lists = handGroups.map((group) => group.points).filter((points) => points.length >= 2);
 
-  if ( lists.length === 0 ) {
+  if (lists.length === 0) {
     return;
   }
 
-  renderSplines(
-    lists,
-    {
-      curve: {
-        method: "chaikin",
-        closed: false,
-        iterations: cfg?.iterations ?? 5
+  renderSplines(lists, {
+    curve: {
+      method: "chaikin",
+      closed: false,
+      iterations: cfg?.iterations ?? 5,
+    },
+    stroke: {
+      weight: cfg?.weight ?? 14,
+      glow: cfg?.glow ?? 2,
+      hueSpeed: cfg?.hueSpeed ?? 1.5,
+      hueSpread: cfg?.hueSpread ?? 2,
+      gradient: true,
+    },
+    overlay: {
+      polygon: {
+        show: false,
       },
-      stroke: {
-        weight: cfg?.weight ?? 14,
-        glow: cfg?.glow ?? 2,
-        hueSpeed: cfg?.hueSpeed ?? 1.5,
-        hueSpread: cfg?.hueSpread ?? 2,
-        gradient: true
+      points: {
+        show: false,
       },
-      overlay: {
-        polygon: {
-          show: false
-        },
-        points: {
-          show: false
-        }
-      }
-    }
-  );
+    },
+  });
 }
 
 // Handle markers (dot + core, perspective-scaled by view depth) with the
 // braid-v6 hover/grab accents — plus amber for handles held by a depth grab.
-function drawHandles(
-  p, targets, rig, hovers, grabbed, overlay
-) {
+function drawHandles(p, targets, rig, hovers, grabbed, overlay) {
   const cfg = overlay?.points ?? {};
 
-  if ( cfg.show === false ) {
+  if (cfg.show === false) {
     return;
   }
 
   const size = cfg.size ?? 14;
   const coreRatio = cfg.coreRatio ?? 0.5;
-  const color = cfg.color ?? [
-    255,
-    255,
-    255,
-    255
-  ];
-  const coreColor = cfg.coreColor ?? [
-    10,
-    10,
-    14,
-    255
-  ];
+  const color = cfg.color ?? [255, 255, 255, 255];
+  const coreColor = cfg.coreColor ?? [10, 10, 14, 255];
 
-  const scaleOf = ( target ) => clamp(
-    rig.dist / target.depth,
-    0.55,
-    2
-  );
+  const scaleOf = (target) => clamp(rig.dist / target.depth, 0.55, 2);
 
   p.push();
   p.noStroke();
 
-  targets.forEach( ( target ) => {
-    const s = size * scaleOf( target );
+  targets.forEach((target) => {
+    const s = size * scaleOf(target);
 
-    p.fill( ...color );
-    p.circle(
-      target.x,
-      target.y,
-      s
-    );
-    p.fill( ...coreColor );
-    p.circle(
-      target.x,
-      target.y,
-      s * coreRatio
-    );
-  } );
+    p.fill(...color);
+    p.circle(target.x, target.y, s);
+    p.fill(...coreColor);
+    p.circle(target.x, target.y, s * coreRatio);
+  });
 
   p.noFill();
 
-  hovers.forEach( ( index ) => {
-    if ( grabbed.has( index ) ) {
+  hovers.forEach((index) => {
+    if (grabbed.has(index)) {
       return;
     }
 
-    const target = targets[ index ];
+    const target = targets[index];
 
-    p.stroke(
-      255,
-      255,
-      255,
-      170
-    );
-    p.strokeWeight( 2 );
-    p.circle(
-      target.x,
-      target.y,
-      size * scaleOf( target ) * 1.8 + 10
-    );
-  } );
+    p.stroke(255, 255, 255, 170);
+    p.strokeWeight(2);
+    p.circle(target.x, target.y, size * scaleOf(target) * 1.8 + 10);
+  });
 
-  grabbed.forEach( ( index ) => {
-    const target = targets[ index ];
-    const accent = depthActive.has( index )
-      ? [
-        255,
-        180,
-        80
-      ]
-      : [
-        120,
-        200,
-        255
-      ];
+  grabbed.forEach((index) => {
+    const target = targets[index];
+    const accent = depthActive.has(index) ? [255, 180, 80] : [120, 200, 255];
 
-    p.stroke(
-      ...accent,
-      230
-    );
-    p.strokeWeight( 3 );
-    p.circle(
-      target.x,
-      target.y,
-      size * scaleOf( target ) * 2.1 + 12
-    );
-  } );
+    p.stroke(...accent, 230);
+    p.strokeWeight(3);
+    p.circle(target.x, target.y, size * scaleOf(target) * 2.1 + 12);
+  });
 
   p.pop();
 }
 
 // Per-frame capsule scratch (reused to avoid per-frame garbage).
-const segA = new Float32Array( MAX_POINTS * 4 );
-const segB = new Float32Array( MAX_POINTS * 4 );
+const segA = new Float32Array(MAX_POINTS * 4);
+const segB = new Float32Array(MAX_POINTS * 4);
 
-sketch.setup( async() => {
+sketch.setup(async () => {
   state.offsets = [];
   state.signature = null;
   state.syncHash = null;
@@ -1099,10 +787,10 @@ sketch.setup( async() => {
   troupe.reset();
   clicks.reset();
 
-  await initInteraction( options.sketch?.interaction ?? {} );
-} );
+  await initInteraction(options.sketch?.interaction ?? {});
+});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const textCfg = o.text ?? {};
@@ -1116,103 +804,68 @@ sketch.draw( () => {
   const grab = o.grab ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
-  const geometry = getLetter( {
-    letter: [
-      ...( textCfg.value ?? "R" ).toString().trim()
-    ][ 0 ] ?? "",
+  const geometry = getLetter({
+    letter: [...(textCfg.value ?? "R").toString().trim()][0] ?? "",
     fontName: textCfg.font ?? "agiro",
     sampleFactor: textCfg.detail ?? 1,
     simplifyThreshold: textCfg.simplify ?? 0,
-    handles: sculpt.handles ?? 48
-  } );
+    handles: sculpt.handles ?? 48,
+  });
 
   // Font still loading (or empty text) — background only until it resolves.
-  if ( !geometry ) {
+  if (!geometry) {
     return;
   }
 
   // Re-sync from the store only when nothing is being dragged — except on a
   // geometry change, which must win (it releases stale drags via the target
   // count anyway).
-  if ( !draggable.dragging || state.signature !== geometry.key ) {
-    syncOffsets(
-      sculpt,
-      geometry
-    );
+  if (!draggable.dragging || state.signature !== geometry.key) {
+    syncOffsets(sculpt, geometry);
   }
 
   const t = animation.angle;
-  const progress = ( ( t / p.TAU ) % 1 + 1 ) % 1;
-  const rig = cameraRig(
-    camera,
-    t,
-    progress
-  );
+  const progress = (((t / p.TAU) % 1) + 1) % 1;
+  const rig = cameraRig(camera, t, progress);
 
-  const scale = Math.max(
-    material.size ?? 3,
-    0.1
-  );
+  const scale = Math.max(material.size ?? 3, 0.1);
   const range = sculpt.range ?? 1;
 
   // Sculpted handle positions (glyph units) and their screen projections —
   // the drag targets. onMove mutates entries in place so later pointers in the
   // same frame see updated positions.
-  const glyphAt = ( index ) => {
-    const base = geometry.points[ index ];
-    const offset = state.offsets[ index ];
+  const glyphAt = (index) => {
+    const base = geometry.points[index];
+    const offset = state.offsets[index];
 
-    return [
-      base.x + ( offset?.x ?? 0 ),
-      base.y + ( offset?.y ?? 0 ),
-      offset?.z ?? 0
-    ];
+    return [base.x + (offset?.x ?? 0), base.y + (offset?.y ?? 0), offset?.z ?? 0];
   };
   const targets = [];
 
-  for ( let i = 0; i < geometry.count; i++ ) {
-    const g = glyphAt( i );
-    const projected = projectPoint(
-      p,
-      rig,
-      [
-        g[ 0 ] * scale,
-        g[ 1 ] * scale,
-        g[ 2 ] * scale
-      ]
-    );
+  for (let i = 0; i < geometry.count; i++) {
+    const g = glyphAt(i);
+    const projected = projectPoint(p, rig, [g[0] * scale, g[1] * scale, g[2] * scale]);
 
-    targets.push( projected );
+    targets.push(projected);
   }
 
   // One groups fetch per frame, shared by the drag layer (mouse + touch), both
   // pinch trackers and the hand visuals.
-  const groups = getPointerGroups( interaction );
-  const handGroups = groups.filter( ( group ) => group.source === "hands" );
+  const groups = getPointerGroups(interaction);
+  const handGroups = groups.filter((group) => group.source === "hands");
   const pinchCfg = {
     pinch: grab.pinch ?? 70,
-    smoothing: grab.cameraSmoothing ?? 0.4
+    smoothing: grab.cameraSmoothing ?? 0.4,
   };
-  const camPointers = pinch.update(
-    handGroups,
-    pinchCfg
-  );
-  const depthPointers = depthPinch.update(
-    handGroups,
-    pinchCfg
-  );
+  const camPointers = pinch.update(handGroups, pinchCfg);
+  const depthPointers = depthPinch.update(handGroups, pinchCfg);
 
   depthActive.clear();
 
@@ -1220,42 +873,26 @@ sketch.draw( () => {
   // through the exact same path as the mouse this very frame. It reads the
   // live targets/offsets and returns plain { key, x, y, pressed } pointers.
   const vpCfg = interaction.virtualPointers ?? {};
-  const virtualPointers = troupe.update( {
+  const virtualPointers = troupe.update({
     now: animation.loopTime,
     config: vpCfg,
     targets,
     offsets: state.offsets,
-    glyphBase: ( i ) => geometry.points[ i ],
-    projectGlyph: ( g ) => projectPoint(
-      p,
-      rig,
-      [
-        g.x * scale,
-        g.y * scale,
-        g.z * scale
-      ]
-    ),
+    glyphBase: (i) => geometry.points[i],
+    projectGlyph: (g) => projectPoint(p, rig, [g.x * scale, g.y * scale, g.z * scale]),
     range,
     width: p.width,
     height: p.height,
-    geometryKey: geometry.key
-  } );
+    geometryKey: geometry.key,
+  });
 
-  const refreshTarget = ( index ) => {
-    const g = glyphAt( index );
-    const projected = projectPoint(
-      p,
-      rig,
-      [
-        g[ 0 ] * scale,
-        g[ 1 ] * scale,
-        g[ 2 ] * scale
-      ]
-    );
+  const refreshTarget = (index) => {
+    const g = glyphAt(index);
+    const projected = projectPoint(p, rig, [g[0] * scale, g[1] * scale, g[2] * scale]);
 
-    targets[ index ].x = projected.x;
-    targets[ index ].y = projected.y;
-    targets[ index ].depth = projected.depth;
+    targets[index].x = projected.x;
+    targets[index].y = projected.y;
+    targets[index].depth = projected.depth;
   };
 
   // A troupe grab must never miss its handle: on a frame that lands mid-drag
@@ -1263,179 +900,131 @@ sketch.draw( () => {
   // pick would leave the handle behind. The troupe knows which handle each
   // dragging cursor holds, so bind the drag explicitly; a handle already held
   // by another pointer (mouse, touch, pinch) is left alone.
-  const heldHandles = new Set( draggable.drags.values() );
+  const heldHandles = new Set(draggable.drags.values());
 
-  virtualPointers.forEach( ( pointer ) => {
-    if ( !pointer.pressed || pointer.targetIndex === undefined ) {
+  virtualPointers.forEach((pointer) => {
+    if (!pointer.pressed || pointer.targetIndex === undefined) {
       return;
     }
 
     if (
-      draggable.drags.get( pointer.key ) === pointer.targetIndex
-        || heldHandles.has( pointer.targetIndex )
-        || pointer.targetIndex >= targets.length
+      draggable.drags.get(pointer.key) === pointer.targetIndex ||
+      heldHandles.has(pointer.targetIndex) ||
+      pointer.targetIndex >= targets.length
     ) {
       return;
     }
 
-    draggable.drags.set(
-      pointer.key,
-      pointer.targetIndex
-    );
-    heldHandles.add( pointer.targetIndex );
-  } );
+    draggable.drags.set(pointer.key, pointer.targetIndex);
+    heldHandles.add(pointer.targetIndex);
+  });
 
   // Who is holding what before this frame's update — the released-key diff
   // below tells human releases (persist) apart from virtual ones (ephemeral).
-  const heldBefore = [
-    ...draggable.drags.keys()
-  ];
+  const heldBefore = [...draggable.drags.keys()];
 
-  const {
-    hovers,
-    grabbed,
-    released
-  } = draggable.update( {
+  const { hovers, grabbed, released } = draggable.update({
     targets,
     radius: grab.radius ?? 44,
     groups,
-    extraPointers: [
-      ...camPointers,
-      ...depthPointers,
-      ...virtualPointers
-    ],
-    onMove: (
-      index, pointer
-    ) => {
-      const offset = state.offsets[ index ];
+    extraPointers: [...camPointers, ...depthPointers, ...virtualPointers],
+    onMove: (index, pointer) => {
+      const offset = state.offsets[index];
 
-      if ( !offset ) {
+      if (!offset) {
         return;
       }
 
-      const last = dragCursor.get( pointer.key );
-      const depthMode = pointer.kind === "cameraZ"
-        || ( pointer.kind === "mouse" && shiftDown );
+      const last = dragCursor.get(pointer.key);
+      const depthMode = pointer.kind === "cameraZ" || (pointer.kind === "mouse" && shiftDown);
 
-      if ( depthMode ) {
+      if (depthMode) {
         // Vertical pointer travel → push/pull along world z, converted through
         // the letter-plane pixel scale so hand travel and depth travel feel
         // 1:1 on screen (then scaled by the depth gain).
-        if ( last ) {
-          const pxPerWorld = rig.focal / rig.dist * p.height;
+        if (last) {
+          const pxPerWorld = (rig.focal / rig.dist) * p.height;
           const gain = sculpt.depthGain ?? 1;
 
-          offset.z += ( last.y - pointer.y ) / pxPerWorld * gain / scale;
+          offset.z += (((last.y - pointer.y) / pxPerWorld) * gain) / scale;
         }
 
-        depthActive.add( index );
+        depthActive.add(index);
       } else {
         // Move in the view-parallel plane through the handle (its view depth
         // stays what it was this frame), so the marker tracks the pointer
         // exactly for any camera yaw/pitch.
-        const world = unprojectPoint(
-          p,
-          rig,
-          pointer,
-          targets[ index ].depth
-        );
-        const base = geometry.points[ index ];
+        const world = unprojectPoint(p, rig, pointer, targets[index].depth);
+        const base = geometry.points[index];
 
-        offset.x = world[ 0 ] / scale - base.x;
-        offset.y = world[ 1 ] / scale - base.y;
+        offset.x = world[0] / scale - base.x;
+        offset.y = world[1] / scale - base.y;
       }
 
-      clampOffset(
-        offset,
-        range
-      );
-      refreshTarget( index );
-      dragCursor.set(
-        pointer.key,
-        {
-          x: pointer.x,
-          y: pointer.y
-        }
-      );
-    }
-  } );
+      clampOffset(offset, range);
+      refreshTarget(index);
+      dragCursor.set(pointer.key, {
+        x: pointer.x,
+        y: pointer.y,
+      });
+    },
+  });
 
   // The sound of the sculpting: one click when a pointer takes a handle,
   // another when it lets go — the mouse-down / mouse-up pair. Reading the drag
   // layer's own state means a mouse, a finger, a camera pinch and a scripted
   // cursor all click on exactly the frame they take hold, and a press over
   // empty canvas stays silent.
-  clicks.update(
-    draggable.drags,
-    o.sound
-  );
+  clicks.update(draggable.drags, o.sound);
 
   // Forget delta anchors of pointers that stopped dragging.
-  for ( const key of [
-    ...dragCursor.keys()
-  ] ) {
-    if ( !draggable.drags.has( key ) ) {
-      dragCursor.delete( key );
+  for (const key of [...dragCursor.keys()]) {
+    if (!draggable.drags.has(key)) {
+      dragCursor.delete(key);
     }
   }
 
   // Persist on HUMAN releases only. The troupe's displacements stay ephemeral
   // (each loop replays the show from the saved sculpt), so the performance
   // never rewrites what was authored by hand.
-  const humanReleased = released && heldBefore.some( ( key ) => !draggable.drags.has( key )
-    && !key.startsWith( VIRTUAL_POINTER_PREFIX ) );
+  const humanReleased =
+    released && heldBefore.some((key) => !draggable.drags.has(key) && !key.startsWith(VIRTUAL_POINTER_PREFIX));
 
-  if ( humanReleased ) {
-    persistOffsets( geometry.key );
+  if (humanReleased) {
+    persistOffsets(geometry.key);
   }
 
   // ── Upload the sculpted capsule field (glyph units) ────────────────────────
   let radius = 0;
 
-  for ( let i = 0; i < geometry.count; i++ ) {
-    const a = glyphAt( i );
-    const b = glyphAt( geometry.next[ i ] );
+  for (let i = 0; i < geometry.count; i++) {
+    const a = glyphAt(i);
+    const b = glyphAt(geometry.next[i]);
 
-    radius = Math.max(
-      radius,
-      Math.hypot(
-        a[ 0 ],
-        a[ 1 ],
-        a[ 2 ]
-      )
-    );
+    radius = Math.max(radius, Math.hypot(a[0], a[1], a[2]));
 
-    segA[ i * 4 ] = a[ 0 ];
-    segA[ i * 4 + 1 ] = a[ 1 ];
-    segA[ i * 4 + 2 ] = a[ 2 ];
-    segA[ i * 4 + 3 ] = geometry.ids[ i ];
-    segB[ i * 4 ] = b[ 0 ];
-    segB[ i * 4 + 1 ] = b[ 1 ];
-    segB[ i * 4 + 2 ] = b[ 2 ];
-    segB[ i * 4 + 3 ] = 0;
+    segA[i * 4] = a[0];
+    segA[i * 4 + 1] = a[1];
+    segA[i * 4 + 2] = a[2];
+    segA[i * 4 + 3] = geometry.ids[i];
+    segB[i * 4] = b[0];
+    segB[i * 4 + 1] = b[1];
+    segB[i * 4 + 2] = b[2];
+    segB[i * 4 + 3] = 0;
   }
 
   const timeScale = o.timeScale ?? 1;
-  const tubeR = Math.max(
-    material.thickness ?? 0.06,
-    0.005
-  );
-  const smoothK = Math.max(
-    material.fusion ?? 0.12,
-    0.001
-  );
+  const tubeR = Math.max(material.thickness ?? 0.06, 0.005);
+  const smoothK = Math.max(material.fusion ?? 0.12, 0.001);
 
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0.5 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0.5) * timeScale * p.TAU * hueSpread);
 
-  const lightDir = lightDirFrom(
-    light.azimuth ?? -1.1,
-    light.elevation ?? 0.45
-  );
+  const lightDir = lightDirFrom(light.azimuth ?? -1.1, light.elevation ?? 0.45);
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  sculptRenderer.render( {
+  sculptRenderer.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -1443,13 +1032,13 @@ sketch.draw( () => {
     uniforms: {
       uT: t,
       uSegCount: {
-        int: geometry.count
+        int: geometry.count,
       },
       uSegA: {
-        vec4v: segA
+        vec4v: segA,
       },
       uSegB: {
-        vec4v: segB
+        vec4v: segB,
       },
       uRad: radius,
       uScale: scale,
@@ -1460,7 +1049,7 @@ sketch.draw( () => {
       uPitch: rig.pitch,
       uRoll: 0,
       uFocal: rig.focal,
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 2.6,
@@ -1482,33 +1071,20 @@ sketch.draw( () => {
       uFogDensity: camera.fogDensity ?? 0.06,
       uFogStart: rig.dist,
       uMaxDist: rig.dist + radius * scale + 2,
-      uAberration: 0
-    }
-  } );
+      uAberration: 0,
+    },
+  });
 
-  drawHandles(
-    p,
-    targets,
-    rig,
-    hovers,
-    grabbed,
-    o.overlay
-  );
+  drawHandles(p, targets, rig, hovers, grabbed, o.overlay);
 
   // Hands (usual glowing ribbons), the per-hand XY pinch markers, the depth
   // pinch markers and the optional webcam preview, drawn last so they stack on
   // top of the letter. All no-op unless Vision is on / a hand is seen.
-  drawHandRibbons(
-    handGroups,
-    o.hands
-  );
+  drawHandRibbons(handGroups, o.hands);
   pinch.draw();
   depthPinch.draw();
-  drawInteractionCameraPreview( interaction );
+  drawInteractionCameraPreview(interaction);
 
   // The scripted hands go on top of everything — they are the show.
-  troupe.draw(
-    p,
-    vpCfg
-  );
-} );
+  troupe.draw(p, vpCfg);
+});

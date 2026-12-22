@@ -14,44 +14,26 @@
 export const SOUND_FADE_SECONDS = 0.3;
 
 /** The latest start that still leaves a whole loop of sound after it. */
-export function maxStart(
-  soundSeconds: number, loopSeconds: number
-): number {
-  return Math.max(
-    0,
-    soundSeconds - loopSeconds
-  );
+export function maxStart(soundSeconds: number, loopSeconds: number): number {
+  return Math.max(0, soundSeconds - loopSeconds);
 }
 
 /** A start the sound can actually honour: inside the file, never past `maxStart`, never negative. */
-export function clampStart(
-  start: number, soundSeconds: number, loopSeconds: number
-): number {
-  if ( !Number.isFinite( start ) ) {
+export function clampStart(start: number, soundSeconds: number, loopSeconds: number): number {
+  if (!Number.isFinite(start)) {
     return 0;
   }
 
-  return Math.min(
-    Math.max(
-      0,
-      start
-    ),
-    maxStart(
-      soundSeconds,
-      loopSeconds
-    )
-  );
+  return Math.min(Math.max(0, start), maxStart(soundSeconds, loopSeconds));
 }
 
 /** How many times a sound shorter than the loop is played to fill it (1 when it is long enough). */
-export function repeatsFor(
-  soundSeconds: number, loopSeconds: number
-): number {
-  if ( soundSeconds <= 0 ) {
+export function repeatsFor(soundSeconds: number, loopSeconds: number): number {
+  if (soundSeconds <= 0) {
     return 0;
   }
 
-  return soundSeconds >= loopSeconds ? 1 : Math.ceil( loopSeconds / soundSeconds );
+  return soundSeconds >= loopSeconds ? 1 : Math.ceil(loopSeconds / soundSeconds);
 }
 
 /**
@@ -60,52 +42,46 @@ export function repeatsFor(
  * linear fade of `fade` seconds at each end. Every channel of the result has
  * the same length; an empty source gives silence.
  */
-export function fitWindow( {
-  channels, sampleRate, start, seconds, fade = SOUND_FADE_SECONDS
+export function fitWindow({
+  channels,
+  sampleRate,
+  start,
+  seconds,
+  fade = SOUND_FADE_SECONDS,
 }: {
   channels: readonly Float32Array[];
   sampleRate: number;
   start: number;
   seconds: number;
   fade?: number;
-} ): Float32Array[] {
-  const length = Math.max(
-    0,
-    Math.round( seconds * sampleRate )
-  );
-  const sourceLength = channels[ 0 ]?.length ?? 0;
-  const from = Math.round( clampStart(
-    start,
-    sourceLength / sampleRate,
-    seconds
-  ) * sampleRate );
-  const fadeLength = Math.min(
-    Math.round( fade * sampleRate ),
-    Math.floor( length / 2 )
-  );
+}): Float32Array[] {
+  const length = Math.max(0, Math.round(seconds * sampleRate));
+  const sourceLength = channels[0]?.length ?? 0;
+  const from = Math.round(clampStart(start, sourceLength / sampleRate, seconds) * sampleRate);
+  const fadeLength = Math.min(Math.round(fade * sampleRate), Math.floor(length / 2));
 
-  return channels.map( ( source ) => {
-    const out = new Float32Array( length );
+  return channels.map((source) => {
+    const out = new Float32Array(length);
 
-    if ( !sourceLength ) {
+    if (!sourceLength) {
       return out;
     }
 
-    for ( let i = 0; i < length; i++ ) {
+    for (let i = 0; i < length; i++) {
       const at = from + i;
 
-      out[ i ] = source[ at < sourceLength ? at : ( at - sourceLength ) % sourceLength ];
+      out[i] = source[at < sourceLength ? at : (at - sourceLength) % sourceLength];
     }
 
-    for ( let i = 0; i < fadeLength; i++ ) {
+    for (let i = 0; i < fadeLength; i++) {
       const gain = i / fadeLength;
 
-      out[ i ] *= gain;
-      out[ length - 1 - i ] *= gain;
+      out[i] *= gain;
+      out[length - 1 - i] *= gain;
     }
 
     return out;
-  } );
+  });
 }
 
 /**
@@ -113,52 +89,41 @@ export function fitWindow( {
  * each slice, over every channel) — what the strip draws and what the
  * library keeps beside the file, so a list of sounds never decodes them all.
  */
-export function peaksOf(
-  channels: readonly Float32Array[], count: number
-): number[] {
-  const length = channels[ 0 ]?.length ?? 0;
+export function peaksOf(channels: readonly Float32Array[], count: number): number[] {
+  const length = channels[0]?.length ?? 0;
 
-  if ( !length || count <= 0 ) {
+  if (!length || count <= 0) {
     return [];
   }
 
   const peaks: number[] = [];
 
-  for ( let p = 0; p < count; p++ ) {
-    const a = Math.floor( p * length / count );
-    const b = Math.max(
-      a + 1,
-      Math.floor( ( p + 1 ) * length / count )
-    );
+  for (let p = 0; p < count; p++) {
+    const a = Math.floor((p * length) / count);
+    const b = Math.max(a + 1, Math.floor(((p + 1) * length) / count));
     let peak = 0;
 
-    for ( const channel of channels ) {
-      for ( let i = a; i < b && i < length; i++ ) {
-        const v = Math.abs( channel[ i ] );
+    for (const channel of channels) {
+      for (let i = a; i < b && i < length; i++) {
+        const v = Math.abs(channel[i]);
 
-        if ( v > peak ) {
+        if (v > peak) {
           peak = v;
         }
       }
     }
 
-    peaks.push( Math.round( Math.min(
-      1,
-      peak
-    ) * 1000 ) / 1000 );
+    peaks.push(Math.round(Math.min(1, peak) * 1000) / 1000);
   }
 
   return peaks;
 }
 
 /** Seconds as the strip says them: `0:07.5`, `1:12.0`. */
-export function clock( seconds: number ): string {
-  const s = Math.max(
-    0,
-    seconds
-  );
-  const m = Math.floor( s / 60 );
+export function clock(seconds: number): string {
+  const s = Math.max(0, seconds);
+  const m = Math.floor(s / 60);
   const rest = s - m * 60;
 
-  return `${ m }:${ rest < 10 ? "0" : "" }${ rest.toFixed( 1 ) }`;
+  return `${m}:${rest < 10 ? "0" : ""}${rest.toFixed(1)}`;
 }

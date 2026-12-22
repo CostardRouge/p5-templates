@@ -1,31 +1,26 @@
-
 export const formValues = {
   layout: {
     xCount: 1,
     yCount: 10,
     sizeDivisor: 3.5,
-    axis: "horizontal" as "vertical" | "horizontal"
+    axis: "horizontal" as "vertical" | "horizontal",
   },
   spiral: {
     lerpSteps: 15,
     waveMultMin: 3,
     waveMultMax: 8,
     angleScale: 3,
-    circleSize: 100
+    circleSize: 100,
   },
   motion: {
     timeSpeed: 1,
-    indexScale: 10
+    indexScale: 10,
   },
   colors: {
     invertHue: true,
-    hueSpeed: 1
+    hueSpeed: 1,
   },
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -38,21 +33,21 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 20,
-        step: 1
+        step: 1,
       },
       yCount: {
         label: "Y count",
         component: "slider",
         min: 1,
         max: 30,
-        step: 1
+        step: 1,
       },
       sizeDivisor: {
         label: "Size divisor",
         component: "slider",
         min: 1,
         max: 12,
-        step: 0.1
+        step: 0.1,
       },
       axis: {
         label: "Axis",
@@ -60,15 +55,15 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Vertical",
-            value: "vertical"
+            value: "vertical",
           },
           {
             label: "Horizontal",
-            value: "horizontal"
-          }
-        ]
-      }
-    }
+            value: "horizontal",
+          },
+        ],
+      },
+    },
   },
   spiral: {
     component: "nested-object",
@@ -79,37 +74,37 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 5,
         max: 2000,
-        step: 1
+        step: 1,
       },
       waveMultMin: {
         label: "Wave mult min",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       waveMultMax: {
         label: "Wave mult max",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       angleScale: {
         label: "Angle scale",
         component: "slider",
         min: 0.1,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       circleSize: {
         label: "Circle size",
         component: "slider",
         min: 1,
         max: 500,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   motion: {
     component: "nested-object",
@@ -120,16 +115,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       indexScale: {
         label: "Index scale",
         component: "slider",
         min: 1,
         max: 30,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -137,19 +132,19 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       invertHue: {
         label: "Invert hue",
-        component: "checkbox"
+        component: "checkbox",
       },
       hueSpeed: {
         label: "Hue speed",
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

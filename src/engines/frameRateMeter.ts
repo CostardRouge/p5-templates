@@ -18,34 +18,28 @@ const DEFAULT_WINDOW_MS = 1000;
 export class FrameRateMeter {
   private samples: FrameSample[] = [];
 
-  constructor( private readonly windowMs: number = DEFAULT_WINDOW_MS ) {}
+  constructor(private readonly windowMs: number = DEFAULT_WINDOW_MS) {}
 
   /**
    * Record the frame counter at `time` (ms) and return the rate over the
    * current window.
    */
-  sample(
-    time: number,
-    frameCount: number
-  ): number {
-    const last = this.samples[ this.samples.length - 1 ];
+  sample(time: number, frameCount: number): number {
+    const last = this.samples[this.samples.length - 1];
 
     // A backwards counter or clock means the engine was rewound (seek,
     // stop, restart) — the old window no longer measures continuous
     // playback.
-    if ( last && ( frameCount < last.frameCount || time < last.time ) ) {
+    if (last && (frameCount < last.frameCount || time < last.time)) {
       this.samples.length = 0;
     }
 
-    this.samples.push( {
+    this.samples.push({
       time,
-      frameCount
-    } );
+      frameCount,
+    });
 
-    while (
-      this.samples.length > 1 &&
-      time - this.samples[ 0 ].time > this.windowMs
-    ) {
+    while (this.samples.length > 1 && time - this.samples[0].time > this.windowMs) {
       this.samples.shift();
     }
 
@@ -53,19 +47,19 @@ export class FrameRateMeter {
   }
 
   get fps(): number {
-    if ( this.samples.length < 2 ) {
+    if (this.samples.length < 2) {
       return 0;
     }
 
-    const first = this.samples[ 0 ];
-    const last = this.samples[ this.samples.length - 1 ];
+    const first = this.samples[0];
+    const last = this.samples[this.samples.length - 1];
     const elapsed = last.time - first.time;
 
-    if ( elapsed <= 0 ) {
+    if (elapsed <= 0) {
       return 0;
     }
 
-    return ( ( last.frameCount - first.frameCount ) * 1000 ) / elapsed;
+    return ((last.frameCount - first.frameCount) * 1000) / elapsed;
   }
 
   reset(): void {

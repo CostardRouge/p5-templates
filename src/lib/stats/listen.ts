@@ -9,39 +9,17 @@
  * handed in; asks Postiz nothing.
  */
 
-import type {
-  GallerySend
-} from "../gallery/sends";
-import {
-  buildSends, foreignSends
-} from "../gallery/sends";
-import type {
-  GalleryEntry
-} from "../gallery/types";
-import type {
-  PostizChannel, PostizPost
-} from "../postiz/client";
-import type {
-  Publication
-} from "../postiz/publishStore";
-import type {
-  Rhythm
-} from "../postiz/rhythm";
-import type {
-  PlanSignal, PlanSketch
-} from "../planner/planner";
-import {
-  measure, type Measured
-} from "./measure";
-import {
-  getStatsLevel, type StatsLevel
-} from "./settings";
-import {
-  planSignal, signalFacts, type SignalFacts
-} from "./signal";
-import {
-  getStats, type StatsState
-} from "./store";
+import type { GallerySend } from "../gallery/sends";
+import { buildSends, foreignSends } from "../gallery/sends";
+import type { GalleryEntry } from "../gallery/types";
+import type { PostizChannel, PostizPost } from "../postiz/client";
+import type { Publication } from "../postiz/publishStore";
+import type { Rhythm } from "../postiz/rhythm";
+import type { PlanSignal, PlanSketch } from "../planner/planner";
+import { measure, type Measured } from "./measure";
+import { getStatsLevel, type StatsLevel } from "./settings";
+import { planSignal, signalFacts, type SignalFacts } from "./signal";
+import { getStats, type StatsState } from "./store";
 
 export interface Listening {
   level: StatsLevel;
@@ -51,36 +29,29 @@ export interface Listening {
   signal: PlanSignal | undefined;
 }
 
-export function listening( input: {
+export function listening(input: {
   sends: readonly GallerySend[];
   catalogue: readonly PlanSketch[];
   rhythm: Rhythm;
   now: number;
   level?: StatsLevel;
   state?: StatsState;
-} ): Listening {
+}): Listening {
   const level = input.level ?? getStatsLevel();
-  const measured = measure( {
+  const measured = measure({
     sends: level === "off" ? [] : input.sends,
     state: input.state ?? getStats(),
     catalogue: input.catalogue,
     rhythm: input.rhythm,
-    now: input.now
-  } );
-  const facts = signalFacts(
-    measured,
-    input.rhythm
-  );
+    now: input.now,
+  });
+  const facts = signalFacts(measured, input.rhythm);
 
   return {
     level,
     measured,
     facts,
-    signal: level === "listen" ? planSignal(
-      facts,
-      input.rhythm,
-      input.catalogue
-    ) : undefined
+    signal: level === "listen" ? planSignal(facts, input.rhythm, input.catalogue) : undefined,
   };
 }
 
@@ -90,26 +61,20 @@ export function listening( input: {
  * the gallery's own two lists, with the pieces when they are handed in.
  */
 export function knownSends(
-  publications: readonly { key: string;
-    publication: Publication }[],
+  publications: readonly { key: string; publication: Publication }[],
   posts: readonly PostizPost[] | null,
   channels: readonly PostizChannel[],
   now: number,
-  entries: readonly GalleryEntry[] = []
+  entries: readonly GalleryEntry[] = [],
 ): GallerySend[] {
   return [
-    ...buildSends( {
+    ...buildSends({
       publications,
       posts,
       channels,
       entries,
-      now
-    } ),
-    ...( posts ? foreignSends(
-      posts,
-      publications
-    ) : [] )
-  ].sort( (
-    a, b
-  ) => b.at - a.at );
+      now,
+    }),
+    ...(posts ? foreignSends(posts, publications) : []),
+  ].sort((a, b) => b.at - a.at);
 }

@@ -8,56 +8,40 @@
  * Pure and DOM-free.
  */
 
-import {
-  providerOf, type PostizPost, type Provider
-} from "./client";
-import {
-  sketchbookPosts
-} from "./own";
+import { providerOf, type PostizPost, type Provider } from "./client";
+import { sketchbookPosts } from "./own";
 
 export interface PublishingPeek {
   /** The next send still to go out: when, and its networks in order. */
-  next: { at: number;
-    providers: Provider[] } | null;
+  next: { at: number; providers: Provider[] } | null;
   /** Sends with at least one failed account, over what was read. */
   failed: number;
 }
 
-const sendOf = ( p: PostizPost ) => p.group ?? `${ p.publishDate }|${ p.id }`;
+const sendOf = (p: PostizPost) => p.group ?? `${p.publishDate}|${p.id}`;
 
-export function publishingPeek(
-  posts: readonly PostizPost[], keptIds: Iterable<string>, now: number
-): PublishingPeek {
-  const {
-    mine
-  } = sketchbookPosts(
-    posts,
-    keptIds
-  );
+export function publishingPeek(posts: readonly PostizPost[], keptIds: Iterable<string>, now: number): PublishingPeek {
+  const { mine } = sketchbookPosts(posts, keptIds);
   const ahead = mine
-    .filter( ( p ) => p.state === "queue" && Date.parse( p.publishDate ) > now )
-    .sort( (
-      a, b
-    ) => Date.parse( a.publishDate ) - Date.parse( b.publishDate ) );
-  const first = ahead[ 0 ];
-  const failed = new Set( mine.filter( ( p ) => p.state === "error" ).map( sendOf ) );
+    .filter((p) => p.state === "queue" && Date.parse(p.publishDate) > now)
+    .sort((a, b) => Date.parse(a.publishDate) - Date.parse(b.publishDate));
+  const first = ahead[0];
+  const failed = new Set(mine.filter((p) => p.state === "error").map(sendOf));
 
-  if ( !first ) {
+  if (!first) {
     return {
       next: null,
-      failed: failed.size
+      failed: failed.size,
     };
   }
 
-  const together = ahead.filter( ( p ) => sendOf( p ) === sendOf( first ) || p.publishDate === first.publishDate );
+  const together = ahead.filter((p) => sendOf(p) === sendOf(first) || p.publishDate === first.publishDate);
 
   return {
     next: {
-      at: Date.parse( first.publishDate ),
-      providers: [
-        ...new Set( together.map( ( p ) => providerOf( p.channel?.identifier ?? "" ) ) )
-      ]
+      at: Date.parse(first.publishDate),
+      providers: [...new Set(together.map((p) => providerOf(p.channel?.identifier ?? "")))],
     },
-    failed: failed.size
+    failed: failed.size,
   };
 }

@@ -7,9 +7,7 @@
  * (`pendingImportOptions`). Pure.
  */
 
-import {
-  REEL_HOST, type Proposal
-} from "./planner";
+import { REEL_HOST, type Proposal } from "./planner";
 
 /** What the opening card and each sketch get of the loop, in seconds. */
 const CARD_SECONDS = 1.5;
@@ -22,49 +20,46 @@ const ENTRANCES = [
   {
     kind: "wipe",
     angle: 0,
-    softness: 0.08
+    softness: 0.08,
   },
   {
     kind: "iris",
     shape: "circle",
     center: {
       x: 0.5,
-      y: 0.5
+      y: 0.5,
     },
-    softness: 0.05
+    softness: 0.05,
   },
   {
     kind: "wipe",
     angle: 90,
-    softness: 0.08
+    softness: 0.08,
   },
   {
     kind: "wipe",
     angle: 180,
-    softness: 0.08
-  }
+    softness: 0.08,
+  },
 ] as const;
 
 /** How long the reel of `scenes` sketches loops, in seconds. */
-export function reelSeconds( scenes: number ): number {
-  return Math.min(
-    MAX_SECONDS,
-    Math.round( CARD_SECONDS + scenes * SCENE_SECONDS )
-  );
+export function reelSeconds(scenes: number): number {
+  return Math.min(MAX_SECONDS, Math.round(CARD_SECONDS + scenes * SCENE_SECONDS));
 }
 
 /** The document of a series or recap proposal; null for a proposal that is one sketch. */
-export function reelDocument( proposal: Pick<Proposal, "reel"> ): Record<string, unknown> | null {
+export function reelDocument(proposal: Pick<Proposal, "reel">): Record<string, unknown> | null {
   const reel = proposal.reel;
 
-  if ( !reel || !reel.scenes.length ) {
+  if (!reel || !reel.scenes.length) {
     return null;
   }
 
   return {
     name: REEL_HOST.name,
     animation: {
-      duration: reelSeconds( reel.scenes.length )
+      duration: reelSeconds(reel.scenes.length),
     },
     content: [
       {
@@ -76,23 +71,21 @@ export function reelDocument( proposal: Pick<Proposal, "reel"> ): Record<string,
             title: reel.title,
             subtitle: reel.subtitle,
             transition: {
-              effect: ENTRANCES[ 1 ]
-            }
+              effect: ENTRANCES[1],
+            },
           },
-          ...reel.scenes.map( (
-            sketch, i
-          ) => ( {
+          ...reel.scenes.map((sketch, i) => ({
             kind: "sketch",
             sketch,
             settings: {},
             weight: SCENE_SECONDS,
             transition: {
-              effect: ENTRANCES[ i % ENTRANCES.length ]
-            }
-          } ) )
-        ]
-      }
-    ]
+              effect: ENTRANCES[i % ENTRANCES.length],
+            },
+          })),
+        ],
+      },
+    ],
   };
 }
 
@@ -100,8 +93,8 @@ export function reelDocument( proposal: Pick<Proposal, "reel"> ): Record<string,
  * The words a reel's post starts from, for the person to rewrite and approve.
  * No `{link}` nor `{title}`: those pills would name the empty host sketch.
  */
-export function reelCaption( proposal: Pick<Proposal, "title" | "pillar" | "reel"> ): string | null {
-  if ( !proposal.reel ) {
+export function reelCaption(proposal: Pick<Proposal, "title" | "pillar" | "reel">): string | null {
+  if (!proposal.reel) {
     return null;
   }
 
@@ -109,8 +102,10 @@ export function reelCaption( proposal: Pick<Proposal, "title" | "pillar" | "reel
 
   return [
     proposal.title,
-    proposal.pillar === "series" ? `${ count } sketches, one idea pushed further each time.` : `${ count } sketches, cut together.`,
+    proposal.pillar === "series"
+      ? `${count} sketches, one idea pushed further each time.`
+      : `${count} sketches, cut together.`,
     "",
-    "#generativeart #creativecoding"
-  ].join( "\n" );
+    "#generativeart #creativecoding",
+  ].join("\n");
 }

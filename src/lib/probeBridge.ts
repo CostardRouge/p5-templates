@@ -30,18 +30,18 @@ export type ProbeEntry = {
 
 export type ProbeSnapshot = ProbeEntry[];
 
-type Subscriber = ( snapshot: ProbeSnapshot ) => void;
+type Subscriber = (snapshot: ProbeSnapshot) => void;
 
 let latest: ProbeSnapshot = [];
 const subscribers = new Set<Subscriber>();
 
 /** Called by the engine once per frame with the page's live probes. */
-export function publishProbes( snapshot: ProbeSnapshot ): void {
-  latest = Array.isArray( snapshot ) ? snapshot : [];
+export function publishProbes(snapshot: ProbeSnapshot): void {
+  latest = Array.isArray(snapshot) ? snapshot : [];
 
-  for ( const subscriber of subscribers ) {
+  for (const subscriber of subscribers) {
     try {
-      subscriber( latest );
+      subscriber(latest);
     } catch {
       // A subscriber must never break the publish loop.
     }
@@ -54,11 +54,11 @@ export function getProbesSnapshot(): ProbeSnapshot {
 }
 
 /** Subscribe to per-frame probe snapshots. Returns an unsubscribe function. */
-export function subscribeProbes( cb: Subscriber ): () => void {
-  subscribers.add( cb );
+export function subscribeProbes(cb: Subscriber): () => void {
+  subscribers.add(cb);
 
   return () => {
-    subscribers.delete( cb );
+    subscribers.delete(cb);
   };
 }
 
@@ -67,46 +67,42 @@ export function subscribeProbes( cb: Subscriber ): () => void {
  * float noise (or to the probe's own `decimals`), booleans as ON / OFF, points
  * as "x, y", lists joined, an absent value as an em dash.
  */
-export function formatProbeValue(
-  value: unknown, decimals: number | null = null
-): string {
-  if ( value === null || value === undefined || value === "" ) {
+export function formatProbeValue(value: unknown, decimals: number | null = null): string {
+  if (value === null || value === undefined || value === "") {
     return "—";
   }
 
-  if ( typeof value === "boolean" ) {
+  if (typeof value === "boolean") {
     return value ? "ON" : "OFF";
   }
 
-  if ( typeof value === "number" ) {
-    if ( !Number.isFinite( value ) ) {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) {
       return "—";
     }
 
-    if ( decimals !== null ) {
-      return value.toFixed( decimals );
+    if (decimals !== null) {
+      return value.toFixed(decimals);
     }
 
-    return String( Math.round( value * 10000 ) / 10000 );
+    return String(Math.round(value * 10000) / 10000);
   }
 
-  if ( Array.isArray( value ) ) {
-    return value.map( ( entry ) => formatProbeValue( entry ) )
-      .join( ", " );
+  if (Array.isArray(value)) {
+    return value.map((entry) => formatProbeValue(entry)).join(", ");
   }
 
-  if ( typeof value === "object" ) {
-    const point = value as { x?: unknown;
-      y?: unknown; };
+  if (typeof value === "object") {
+    const point = value as { x?: unknown; y?: unknown };
 
-    if ( typeof point.x === "number" && typeof point.y === "number" ) {
-      return `${ formatProbeValue( point.x ) }, ${ formatProbeValue( point.y ) }`;
+    if (typeof point.x === "number" && typeof point.y === "number") {
+      return `${formatProbeValue(point.x)}, ${formatProbeValue(point.y)}`;
     }
 
-    return Object.values( value as Record<string, unknown> )
-      .map( ( entry ) => formatProbeValue( entry ) )
-      .join( ", " );
+    return Object.values(value as Record<string, unknown>)
+      .map((entry) => formatProbeValue(entry))
+      .join(", ");
   }
 
-  return String( value );
+  return String(value);
 }

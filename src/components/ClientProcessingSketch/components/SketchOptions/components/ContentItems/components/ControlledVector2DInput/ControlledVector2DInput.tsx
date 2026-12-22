@@ -1,16 +1,13 @@
 "use client";
 
 import type React from "react";
-import {
-  useController, useFormContext
-} from "react-hook-form";
+import { useController, useFormContext } from "react-hook-form";
 
-import Vector2DPad, {
-  type Vector2DInputConfig, type Vector2DValue
-} from "./Vector2DPad";
+import Vector2DPad, { type Vector2DInputConfig, type Vector2DValue } from "./Vector2DPad";
 
 export type {
-  Vector2DInputConfig, Vector2DValue
+  Vector2DInputConfig,
+  Vector2DValue,
 } from "./Vector2DPad";
 
 type Props = Pick<React.ComponentProps<typeof Vector2DPad>, "live"> & {
@@ -23,35 +20,29 @@ type Props = Pick<React.ComponentProps<typeof Vector2DPad>, "live"> & {
  * `{ x, y }` on the field while preserving any sibling keys stored alongside
  * them, so the pad can edit a position nested inside a larger value object.
  */
-export default function ControlledVector2DInput( {
-  name, config, live
-}: Props ) {
-  const {
-    control
-  } = useFormContext();
+export default function ControlledVector2DInput({ name, config, live }: Props) {
+  const { control } = useFormContext();
 
-  const {
-    field
-  } = useController( {
+  const { field } = useController({
     name,
-    control
-  } );
+    control,
+  });
 
   const raw = field.value as Partial<Vector2DValue> | undefined;
 
   return (
     <Vector2DPad
-      value={ raw }
-      onChange={ ( next ) =>
-        field.onChange( {
-          ...( raw && typeof raw === "object" ? raw : {} ),
+      value={raw}
+      onChange={(next) =>
+        field.onChange({
+          ...(raw && typeof raw === "object" ? raw : {}),
           x: next.x,
-          y: next.y
-        } )
+          y: next.y,
+        })
       }
-      config={ config }
-      ariaLabel={ name }
-      live={ live }
+      config={config}
+      ariaLabel={name}
+      live={live}
     />
   );
 }

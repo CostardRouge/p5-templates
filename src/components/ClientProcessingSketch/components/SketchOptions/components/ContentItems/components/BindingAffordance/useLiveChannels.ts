@@ -17,48 +17,36 @@
  * is tied to the component's lifetime: mount it inside the popover panel, which
  * Headless UI unmounts on close, and nothing is subscribed the rest of the time.
  */
-import {
-  useCallback, useEffect, useRef, useState
-} from "react";
-import {
-  getChannelsSnapshot, subscribeChannels, type ChannelSnapshot
-} from "@/lib/channelBridge";
-import {
-  observeForLearn
-} from "./bindingUtils";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getChannelsSnapshot, subscribeChannels, type ChannelSnapshot } from "@/lib/channelBridge";
+import { observeForLearn } from "./bindingUtils";
 
-function idsOf( snapshot: ChannelSnapshot ): string[] {
-  return Object.keys( snapshot ?? {} ).sort();
+function idsOf(snapshot: ChannelSnapshot): string[] {
+  return Object.keys(snapshot ?? {}).sort();
 }
 
 export function useLiveChannelIds(): string[] {
-  const [
-    ids,
-    setIds
-  ] = useState<string[]>( () => idsOf( getChannelsSnapshot() ) );
-  const signature = useRef( ids.join( "|" ) );
+  const [ids, setIds] = useState<string[]>(() => idsOf(getChannelsSnapshot()));
+  const signature = useRef(ids.join("|"));
 
-  useEffect(
-    () => {
-      const read = ( snapshot: ChannelSnapshot ) => {
-        const next = idsOf( snapshot );
-        const nextSignature = next.join( "|" );
+  useEffect(() => {
+    const read = (snapshot: ChannelSnapshot) => {
+      const next = idsOf(snapshot);
+      const nextSignature = next.join("|");
 
-        if ( nextSignature === signature.current ) {
-          return;
-        }
+      if (nextSignature === signature.current) {
+        return;
+      }
 
-        signature.current = nextSignature;
-        setIds( next );
-      };
+      signature.current = nextSignature;
+      setIds(next);
+    };
 
-      // The engine may have published since the initial state was computed.
-      read( getChannelsSnapshot() );
+    // The engine may have published since the initial state was computed.
+    read(getChannelsSnapshot());
 
-      return subscribeChannels( read );
-    },
-    []
-  );
+    return subscribeChannels(read);
+  }, []);
 
   return ids;
 }
@@ -84,86 +72,58 @@ export function useLiveChannelIds(): string[] {
  * the popover disarms it. No timeout: one that fired while someone was reaching
  * for a knob would be worse than an armed button they can see.
  */
-export function useChannelLearn( onLearn: ( id: string ) => void ): {
+export function useChannelLearn(onLearn: (id: string) => void): {
   armed: boolean;
   seenSignal: boolean;
   arm: () => void;
   disarm: () => void;
 } {
-  const [
-    armed,
-    setArmed
-  ] = useState( false );
-  const [
-    seenSignal,
-    setSeenSignal
-  ] = useState( false );
-  const handler = useRef( onLearn );
+  const [armed, setArmed] = useState(false);
+  const [seenSignal, setSeenSignal] = useState(false);
+  const handler = useRef(onLearn);
 
-  useEffect(
-    () => {
-      handler.current = onLearn;
-    },
-    [
-      onLearn
-    ]
-  );
+  useEffect(() => {
+    handler.current = onLearn;
+  }, [onLearn]);
 
-  useEffect(
-    () => {
-      if ( !armed ) {
-        return;
+  useEffect(() => {
+    if (!armed) {
+      return;
+    }
+
+    const references = new Map<string, number>();
+    let signalled = false;
+
+    // Seed every channel already publishing, so one sitting still is not
+    // mistaken for one that just moved. On this pass nothing can win.
+    observeForLearn(getChannelsSnapshot(), references);
+
+    return subscribeChannels((snapshot: ChannelSnapshot) => {
+      if (!signalled) {
+        signalled = true;
+        setSeenSignal(true);
       }
 
-      const references = new Map<string, number>();
-      let signalled = false;
+      const id = observeForLearn(snapshot, references);
 
-      // Seed every channel already publishing, so one sitting still is not
-      // mistaken for one that just moved. On this pass nothing can win.
-      observeForLearn(
-        getChannelsSnapshot(),
-        references
-      );
+      if (id) {
+        setArmed(false);
+        handler.current(id);
+      }
+    });
+  }, [armed]);
 
-      return subscribeChannels( ( snapshot: ChannelSnapshot ) => {
-        if ( !signalled ) {
-          signalled = true;
-          setSeenSignal( true );
-        }
+  const arm = useCallback(() => {
+    setSeenSignal(false);
+    setArmed(true);
+  }, []);
 
-        const id = observeForLearn(
-          snapshot,
-          references
-        );
-
-        if ( id ) {
-          setArmed( false );
-          handler.current( id );
-        }
-      } );
-    },
-    [
-      armed
-    ]
-  );
-
-  const arm = useCallback(
-    () => {
-      setSeenSignal( false );
-      setArmed( true );
-    },
-    []
-  );
-
-  const disarm = useCallback(
-    () => setArmed( false ),
-    []
-  );
+  const disarm = useCallback(() => setArmed(false), []);
 
   return {
     armed,
     seenSignal,
     arm,
-    disarm
+    disarm,
   };
 }

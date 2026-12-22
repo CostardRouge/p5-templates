@@ -1,7 +1,4 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
 
 // Default values only — exposed at runtime as `options.sketch.*`
 export const formValues = {
@@ -10,7 +7,7 @@ export const formValues = {
     ...interactionFormValues,
     orbit: {
       ...interactionFormValues.orbit,
-      enabled: false
+      enabled: false,
     },
     vision: {
       ...interactionFormValues.vision,
@@ -20,29 +17,25 @@ export const formValues = {
         enabled: false,
         landmarks: {
           fingertips: true,
-          palm: true
-        }
+          palm: true,
+        },
       },
       fingers: {
         ...interactionFormValues.vision.fingers,
-        enabled: true
-      }
-    }
+        enabled: true,
+      },
+    },
   },
 
   // Dark background makes the smeared asset colours pop
-  backgroundColor: [
-    12,
-    12,
-    14
-  ],
+  backgroundColor: [12, 12, 14],
 
   // What you paint FROM
   source: {
     mode: "webcam",
     image: null,
     mirror: true,
-    assetOpacity: 0
+    assetOpacity: 0,
   },
 
   // Video asset (used when source mode is "video")
@@ -53,14 +46,14 @@ export const formValues = {
     size: 36,
     spacing: 0.35,
     opacity: 200,
-    maxStamps: 2000
+    maxStamps: 2000,
   },
 
   // Permanent trail, or one that retraces itself backward when the hand pauses
   trail: {
     mode: "permanent",
     hold: 20,
-    rewindSpeed: 8
+    rewindSpeed: 8,
   },
 
   // The live hand overlay
@@ -68,12 +61,12 @@ export const formValues = {
     show: true,
     size: 24,
     glow: 2,
-    resolution: 0.1
+    resolution: 0.1,
   },
 
   // Legacy centred splash (rendered by @/p5/utils/title/renderLegacyTitle.js)
   title: "",
-  subtitle: "smear · hand tracking v8"
+  subtitle: "smear · hand tracking v8",
 };
 
 // UI configuration only
@@ -82,7 +75,7 @@ export const formConfiguration: Record<string, any> = {
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
+    label: "Background color",
   },
 
   source: {
@@ -96,40 +89,40 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Webcam",
-            value: "webcam"
+            value: "webcam",
           },
           {
             label: "Image",
-            value: "image"
+            value: "image",
           },
           {
             label: "Video",
-            value: "video"
-          }
-        ]
+            value: "video",
+          },
+        ],
       },
       image: {
         component: "image",
-        label: "Image (image mode)"
+        label: "Image (image mode)",
       },
       mirror: {
         component: "checkbox",
-        label: "Mirror source"
+        label: "Mirror source",
       },
       assetOpacity: {
         component: "slider",
         label: "Show asset under strokes",
         min: 0,
         max: 1,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   videos: {
     component: "asset-stack",
     kind: "videos",
-    label: "Video (video mode)"
+    label: "Video (video mode)",
   },
 
   brush: {
@@ -142,30 +135,30 @@ export const formConfiguration: Record<string, any> = {
         label: "Brush size",
         min: 4,
         max: 200,
-        step: 1
+        step: 1,
       },
       spacing: {
         component: "slider",
         label: "Stamp spacing",
         min: 0.1,
         max: 1,
-        step: 0.05
+        step: 0.05,
       },
       opacity: {
         component: "slider",
         label: "Stamp opacity",
         min: 10,
         max: 255,
-        step: 5
+        step: 5,
       },
       maxStamps: {
         component: "slider",
         label: "Max stamps",
         min: 200,
         max: 6000,
-        step: 100
-      }
-    }
+        step: 100,
+      },
+    },
   },
 
   trail: {
@@ -179,29 +172,29 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Permanent",
-            value: "permanent"
+            value: "permanent",
           },
           {
             label: "Rewind",
-            value: "rewind"
-          }
-        ]
+            value: "rewind",
+          },
+        ],
       },
       hold: {
         component: "slider",
         label: "Hold before rewind (frames)",
         min: 0,
         max: 120,
-        step: 1
+        step: 1,
       },
       rewindSpeed: {
         component: "slider",
         label: "Rewind speed (stamps/frame)",
         min: 1,
         max: 40,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
 
   hands: {
@@ -210,39 +203,39 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         component: "checkbox",
-        label: "Show hand"
+        label: "Show hand",
       },
       size: {
         component: "slider",
         label: "Stroke / dot size",
         min: 5,
         max: 200,
-        step: 1
+        step: 1,
       },
       glow: {
         component: "slider",
         label: "Glow layers",
         min: 1,
         max: 12,
-        step: 1
+        step: 1,
       },
       resolution: {
         component: "slider",
         label: "Stroke resolution (lower = denser)",
         min: 0.01,
         max: 0.3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   title: {
     label: "Title",
-    component: "text"
+    component: "text",
   },
 
   subtitle: {
     label: "Subtitle",
-    component: "text"
-  }
+    component: "text",
+  },
 };

@@ -1,6 +1,4 @@
-import {
-  fontSelectOptions
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { fontSelectOptions } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
 
 export const formValues = {
   text: {
@@ -8,25 +6,15 @@ export const formValues = {
     font: "agiro",
     size: 173,
     letterSpacing: 11,
-    fill: [
-      235,
-      235,
-      240,
-      255
-    ] as number[],
-    stroke: [
-      0,
-      0,
-      0,
-      255
-    ] as number[],
-    strokeWeight: 6
+    fill: [235, 235, 240, 255] as number[],
+    stroke: [0, 0, 0, 255] as number[],
+    strokeWeight: 6,
   },
   // Normalised screen position of the word's centre. { x: 0.5, y: 0.5 } is the
   // middle of the canvas (the pad's Y axis points down to match screen space).
   position: {
     x: 0.5,
-    y: 0.5
+    y: 0.5,
   },
   layering: {
     // alternate → the coil weaves in front of / behind every other letter.
@@ -35,7 +23,7 @@ export const formValues = {
     mode: "alternate" as "alternate" | "front" | "back",
     // Flip which letters lead the weave (front vs back) without re-typing the
     // word — handy to find the most pleasing over/under pattern.
-    offset: 1
+    offset: 1,
   },
   spiral: {
     // How many full loops the coil makes across the word.
@@ -54,11 +42,11 @@ export const formValues = {
     // Animation speed of the travelling helix (0 freezes it).
     speed: 1,
     // Spin the coil clockwise (1) or counter-clockwise (-1).
-    direction: 1 as 1 | -1
+    direction: 1 as 1 | -1,
   },
   curve: {
     // Chaikin corner-cutting passes applied by the shared splines renderer.
-    iterations: 4
+    iterations: 4,
   },
   stroke: {
     weight: 16,
@@ -70,14 +58,9 @@ export const formValues = {
     hueSpread: 1.5,
     hueOffset: 0,
     hueEasing: "linear",
-    gradient: true
+    gradient: true,
   },
-  backgroundColor: [
-    8,
-    8,
-    12,
-    255
-  ] as number[]
+  backgroundColor: [8, 8, 12, 255] as number[],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -88,43 +71,43 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       content: {
         label: "Content",
-        component: "text"
+        component: "text",
       },
       font: {
         label: "Font",
         component: "select",
-        options: fontSelectOptions
+        options: fontSelectOptions,
       },
       size: {
         label: "Size",
         component: "slider",
         min: 40,
         max: 600,
-        step: 1
+        step: 1,
       },
       letterSpacing: {
         label: "Letter spacing",
         component: "slider",
         min: -40,
         max: 120,
-        step: 1
+        step: 1,
       },
       fill: {
         label: "Fill",
-        component: "color"
+        component: "color",
       },
       stroke: {
         label: "Stroke",
-        component: "color"
+        component: "color",
       },
       strokeWeight: {
         label: "Stroke weight",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.5
-      }
-    }
+        step: 0.5,
+      },
+    },
   },
   position: {
     label: "Position",
@@ -133,7 +116,7 @@ export const formConfiguration: Record<string, any> = {
     min: 0,
     max: 1,
     step: 0.01,
-    yDown: true
+    yDown: true,
   },
   layering: {
     label: "Layering (weave)",
@@ -146,26 +129,26 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Alternate (weave)",
-            value: "alternate"
+            value: "alternate",
           },
           {
             label: "Word in front",
-            value: "front"
+            value: "front",
           },
           {
             label: "Word behind",
-            value: "back"
-          }
-        ]
+            value: "back",
+          },
+        ],
       },
       offset: {
         label: "Weave offset (0/1)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   spiral: {
     label: "Spiral",
@@ -176,42 +159,42 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 24,
-        step: 0.5
+        step: 0.5,
       },
       heightRatio: {
         label: "Height × text size",
         component: "slider",
         min: 0,
         max: 1.5,
-        step: 0.01
+        step: 0.01,
       },
       loopWidthRatio: {
         label: "Loop width × text size",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       extend: {
         label: "Overshoot × text size",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.05
+        step: 0.05,
       },
       pointCount: {
         label: "Point count",
         component: "slider",
         min: 16,
         max: 600,
-        step: 1
+        step: 1,
       },
       speed: {
         label: "Animation speed",
         component: "slider",
         min: 0,
         max: 6,
-        step: 0.1
+        step: 0.1,
       },
       direction: {
         label: "Direction",
@@ -220,15 +203,15 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Clockwise",
-            value: 1
+            value: 1,
           },
           {
             label: "Counter-clockwise",
-            value: -1
-          }
-        ]
-      }
-    }
+            value: -1,
+          },
+        ],
+      },
+    },
   },
   curve: {
     label: "Curve",
@@ -239,9 +222,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 6,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   stroke: {
     label: "Stroke",
@@ -252,66 +235,66 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       weightStart: {
         label: "Weight × at start",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       weightEnd: {
         label: "Weight × at end",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       weightEasing: {
         label: "Weight taper easing",
-        component: "easing"
+        component: "easing",
       },
       glow: {
         label: "Glow layers",
         component: "slider",
         min: 0,
         max: 8,
-        step: 1
+        step: 1,
       },
       hueSpeed: {
         label: "Hue speed (over time)",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.1
+        step: 0.1,
       },
       hueSpread: {
         label: "Hue spread along path",
         component: "slider",
         min: 0,
         max: 8,
-        step: 0.05
+        step: 0.05,
       },
       hueOffset: {
         label: "Hue offset",
         component: "slider",
         min: -Math.PI,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       hueEasing: {
         label: "Hue spread easing",
-        component: "easing"
+        component: "easing",
       },
       gradient: {
         label: "Gradient along path",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

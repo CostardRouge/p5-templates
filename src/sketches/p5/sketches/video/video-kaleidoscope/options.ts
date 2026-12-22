@@ -1,13 +1,11 @@
-import {
-  getTestVideoPath
-} from "@/utils/getTestVideoPaths";
+import { getTestVideoPath } from "@/utils/getTestVideoPaths";
 
 // Default values only
 export const formValues = {
   videos: [
     {
       id: "test-gradient-flow",
-      path: await getTestVideoPath( "gradient-flow" ),
+      path: await getTestVideoPath("gradient-flow"),
       params: {
         repeat: 1,
         speed: 1,
@@ -16,9 +14,9 @@ export const formValues = {
         scale: 1,
         posX: 0,
         posY: 0,
-        fit: "cover"
-      }
-    }
+        fit: "cover",
+      },
+    },
   ],
 
   segments: 8,
@@ -28,11 +26,7 @@ export const formValues = {
   sourceOffsetX: 0,
   sourceOffsetY: 0,
 
-  backgroundColor: [
-    10,
-    10,
-    12
-  ]
+  backgroundColor: [10, 10, 12],
 };
 
 // UI configuration only
@@ -40,7 +34,7 @@ export const formConfiguration: Record<string, any> = {
   videos: {
     component: "asset-stack",
     kind: "videos",
-    label: "Videos"
+    label: "Videos",
   },
 
   segments: {
@@ -48,12 +42,12 @@ export const formConfiguration: Record<string, any> = {
     label: "Segments",
     min: 2,
     max: 24,
-    step: 2
+    step: 2,
   },
 
   autoSpin: {
     component: "checkbox",
-    label: "Auto spin"
+    label: "Auto spin",
   },
 
   rotation: {
@@ -61,7 +55,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Rotation (deg)",
     min: 0,
     max: 360,
-    step: 1
+    step: 1,
   },
 
   sourceZoom: {
@@ -69,7 +63,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Source zoom",
     min: 0.5,
     max: 3,
-    step: 0.05
+    step: 0.05,
   },
 
   sourceOffsetX: {
@@ -77,7 +71,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Source offset X",
     min: -1,
     max: 1,
-    step: 0.01
+    step: 0.01,
   },
 
   sourceOffsetY: {
@@ -85,11 +79,11 @@ export const formConfiguration: Record<string, any> = {
     label: "Source offset Y",
     min: -1,
     max: 1,
-    step: 0.01
+    step: 0.01,
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

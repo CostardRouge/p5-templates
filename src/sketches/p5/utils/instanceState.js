@@ -36,74 +36,64 @@
  * Keys are objects (a surface proxy, a p5 instance); a nullish key selects the
  * `host` record, which is held strongly so it outlives any one p5 instance.
  */
-export function createKeyedStore(
-  getKey, init
-) {
+export function createKeyedStore(getKey, init) {
   const records = new WeakMap();
   let host = null;
 
   function current() {
     const key = getKey();
 
-    if ( !key ) {
+    if (!key) {
       host ??= init();
 
       return host;
     }
 
-    let record = records.get( key );
+    let record = records.get(key);
 
-    if ( !record ) {
+    if (!record) {
       record = init();
-      records.set(
-        key,
-        record
-      );
+      records.set(key, record);
     }
 
     return record;
   }
 
   return {
-    current
+    current,
   };
 }
 
 // JSON round-trip standing in for structuredClone where the platform lacks it
 // (jsdom under Jest). JSON silently drops functions, which is exactly the case
 // that must NOT pass, so the replacer refuses them.
-function jsonClone( value ) {
-  return JSON.parse( JSON.stringify(
-    value,
-    (
-      _key, entry
-    ) => {
-      if ( typeof entry === "function" ) {
-        throw new TypeError( "function" );
+function jsonClone(value) {
+  return JSON.parse(
+    JSON.stringify(value, (_key, entry) => {
+      if (typeof entry === "function") {
+        throw new TypeError("function");
       }
 
       return entry;
-    }
-  ) );
+    }),
+  );
 }
 
-function toInitialiser( init ) {
-  if ( typeof init === "function" ) {
+function toInitialiser(init) {
+  if (typeof init === "function") {
     return init;
   }
 
-  const clone = typeof globalThis.structuredClone === "function"
-    ? globalThis.structuredClone
-    : jsonClone;
+  const clone = typeof globalThis.structuredClone === "function" ? globalThis.structuredClone : jsonClone;
 
   // A plain object is accepted for convenience, cloned per instance. Anything
   // the clone cannot copy (a class instance, a function) is a sign the sketch
   // wanted an initialiser, so say so rather than silently sharing it.
   return () => {
     try {
-      return clone( init );
+      return clone(init);
     } catch {
-      throw new TypeError( "sketch.state(): pass an initialiser function for state that holds non-cloneable values" );
+      throw new TypeError("sketch.state(): pass an initialiser function for state that holds non-cloneable values");
     }
   };
 }
@@ -116,60 +106,42 @@ function toInitialiser( init ) {
  * loop pay one WeakMap lookup each — cheap, but a sketch that reads the same
  * field thousands of times per frame can hoist it into a local.
  */
-export function createInstanceState(
-  getKey, init
-) {
-  const store = createKeyedStore(
-    getKey,
-    toInitialiser( init )
-  );
+export function createInstanceState(getKey, init) {
+  const store = createKeyedStore(getKey, toInitialiser(init));
   const resolve = store.current;
 
   return new Proxy(
     {},
     {
-      get(
-        _target, prop
-      ) {
-        return resolve()[ prop ];
+      get(_target, prop) {
+        return resolve()[prop];
       },
-      set(
-        _target, prop, value
-      ) {
-        resolve()[ prop ] = value;
+      set(_target, prop, value) {
+        resolve()[prop] = value;
 
         return true;
       },
-      has(
-        _target, prop
-      ) {
+      has(_target, prop) {
         return prop in resolve();
       },
-      deleteProperty(
-        _target, prop
-      ) {
-        return delete resolve()[ prop ];
+      deleteProperty(_target, prop) {
+        return delete resolve()[prop];
       },
       ownKeys() {
-        return Reflect.ownKeys( resolve() );
+        return Reflect.ownKeys(resolve());
       },
-      getOwnPropertyDescriptor(
-        _target, prop
-      ) {
-        const descriptor = Object.getOwnPropertyDescriptor(
-          resolve(),
-          prop
-        );
+      getOwnPropertyDescriptor(_target, prop) {
+        const descriptor = Object.getOwnPropertyDescriptor(resolve(), prop);
 
         // The proxy's own target is an empty object, and the Proxy invariants
         // forbid reporting a non-configurable property it does not have.
         return descriptor
           ? {
-            ...descriptor,
-            configurable: true
-          }
+              ...descriptor,
+              configurable: true,
+            }
           : undefined;
-      }
-    }
+      },
+    },
   );
 }

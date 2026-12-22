@@ -7,15 +7,12 @@ declare module "libheif-js/wasm-bundle" {
   interface HeifImage {
     get_width(): number;
     get_height(): number;
-    display(
-      target: ImageData,
-      callback: ( result: ImageData | null ) => void
-    ): void;
+    display(target: ImageData, callback: (result: ImageData | null) => void): void;
     free(): void;
   }
 
   class HeifDecoder {
-    decode( buffer: ArrayBuffer | Uint8Array ): HeifImage[];
+    decode(buffer: ArrayBuffer | Uint8Array): HeifImage[];
   }
 
   const libheif: {
@@ -24,10 +21,6 @@ declare module "libheif-js/wasm-bundle" {
   };
 
   export default libheif;
-  export {
-    HeifDecoder
-  };
-  export type {
-    HeifImage
-  };
+  export { HeifDecoder };
+  export type { HeifImage };
 }

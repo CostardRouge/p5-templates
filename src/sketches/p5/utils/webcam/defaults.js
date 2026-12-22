@@ -16,7 +16,7 @@ export const webcamSourceFormValues = {
   deviceId: "",
   width: 1280,
   height: 720,
-  flip: true
+  flip: true,
 };
 
 export const webcamSourceFormConfiguration = {
@@ -26,7 +26,7 @@ export const webcamSourceFormConfiguration = {
   fields: {
     deviceId: {
       component: "webcam-device-select",
-      label: "Camera"
+      label: "Camera",
     },
     width: {
       component: "select",
@@ -35,17 +35,17 @@ export const webcamSourceFormConfiguration = {
       options: [
         {
           label: "640",
-          value: "640"
+          value: "640",
         },
         {
           label: "1280",
-          value: "1280"
+          value: "1280",
         },
         {
           label: "1920",
-          value: "1920"
-        }
-      ]
+          value: "1920",
+        },
+      ],
     },
     height: {
       component: "select",
@@ -54,22 +54,22 @@ export const webcamSourceFormConfiguration = {
       options: [
         {
           label: "480",
-          value: "480"
+          value: "480",
         },
         {
           label: "720",
-          value: "720"
+          value: "720",
         },
         {
           label: "1080",
-          value: "1080"
-        }
-      ]
+          value: "1080",
+        },
+      ],
     },
     flip: {
       component: "checkbox",
       label: "Flip (mirror)",
-      default: true
-    }
-  }
+      default: true,
+    },
+  },
 };

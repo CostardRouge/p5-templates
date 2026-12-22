@@ -1,10 +1,6 @@
-import {
-  z
-} from "zod";
+import { z } from "zod";
 
-import {
-  OptionsSchema
-} from "@/types/sketch.types";
+import { OptionsSchema } from "@/types/sketch.types";
 
 /**
  * The options DOCUMENT — everything the studio stores for a piece: canvas
@@ -22,15 +18,12 @@ let cachedSchema: Record<string, unknown> | null = null;
 
 /** `OptionsSchema` as JSON Schema (input side: defaults are optional). */
 export function optionsJsonSchema(): Record<string, unknown> {
-  cachedSchema ??= z.toJSONSchema(
-    OptionsSchema,
-    {
-      io: "input",
-      // `z.any()` slots (`sketch`, `interactive`) and preprocessors have no
-      // JSON Schema form: they are described as "anything" rather than refused.
-      unrepresentable: "any"
-    }
-  ) as Record<string, unknown>;
+  cachedSchema ??= z.toJSONSchema(OptionsSchema, {
+    io: "input",
+    // `z.any()` slots (`sketch`, `interactive`) and preprocessors have no
+    // JSON Schema form: they are described as "anything" rather than refused.
+    unrepresentable: "any",
+  }) as Record<string, unknown>;
 
   return cachedSchema;
 }
@@ -41,8 +34,8 @@ export type OptionsIssue = {
   message: string;
 };
 
-function isPlainObject( value: unknown ): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray( value );
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -50,49 +43,29 @@ function isPlainObject( value: unknown ): value is Record<string, unknown> {
  * keys without a word, so a misspelt `text` (the field is `content`) would
  * "validate" and render nothing — the failure a caller cannot see.
  */
-function droppedKeys(
-  input: unknown, parsed: unknown, path: string[], out: OptionsIssue[]
-): void {
-  if ( Array.isArray( input ) && Array.isArray( parsed ) ) {
-    input.forEach( (
-      item, i
-    ) => droppedKeys(
-      item,
-      parsed[ i ],
-      [
-        ...path,
-        String( i )
-      ],
-      out
-    ) );
+function droppedKeys(input: unknown, parsed: unknown, path: string[], out: OptionsIssue[]): void {
+  if (Array.isArray(input) && Array.isArray(parsed)) {
+    input.forEach((item, i) => droppedKeys(item, parsed[i], [...path, String(i)], out));
     return;
   }
 
-  if ( !isPlainObject( input ) || !isPlainObject( parsed ) ) {
+  if (!isPlainObject(input) || !isPlainObject(parsed)) {
     return;
   }
 
-  for ( const key of Object.keys( input ) ) {
-    const at = [
-      ...path,
-      key
-    ];
+  for (const key of Object.keys(input)) {
+    const at = [...path, key];
 
-    if ( !( key in parsed ) ) {
-      const known = Object.keys( parsed );
+    if (!(key in parsed)) {
+      const known = Object.keys(parsed);
 
-      out.push( {
-        path: at.join( "." ),
-        message: `Unknown key, not part of the options schema${ known.length ? ` — known here: ${ known.join( ", " ) }` : "" }`
-      } );
+      out.push({
+        path: at.join("."),
+        message: `Unknown key, not part of the options schema${known.length ? ` — known here: ${known.join(", ")}` : ""}`,
+      });
       continue;
     }
-    droppedKeys(
-      input[ key ],
-      parsed[ key ],
-      at,
-      out
-    );
+    droppedKeys(input[key], parsed[key], at, out);
   }
 }
 
@@ -114,30 +87,25 @@ export type OptionsVerdict = {
  * The document's problems as the page's own parse would see them, plus every
  * key the parse would silently drop; no issues when it parses clean.
  */
-export function validateOptionsDocument( value: unknown ): OptionsVerdict {
-  const result = OptionsSchema.safeParse( value );
+export function validateOptionsDocument(value: unknown): OptionsVerdict {
+  const result = OptionsSchema.safeParse(value);
 
-  if ( result.success ) {
+  if (result.success) {
     const issues: OptionsIssue[] = [];
 
-    droppedKeys(
-      value,
-      result.data,
-      [],
-      issues
-    );
+    droppedKeys(value, result.data, [], issues);
 
     return {
       issues,
-      normalized: issues.length ? null : result.data as Record<string, unknown>
+      normalized: issues.length ? null : (result.data as Record<string, unknown>),
     };
   }
 
   return {
-    issues: result.error.issues.map( ( issue ) => ( {
-      path: issue.path.map( String ).join( "." ),
-      message: issue.message
-    } ) ),
-    normalized: null
+    issues: result.error.issues.map((issue) => ({
+      path: issue.path.map(String).join("."),
+      message: issue.message,
+    })),
+    normalized: null,
   };
 }

@@ -43,42 +43,35 @@ type AnyRecord = Record<string, any>;
  * Undefined when neither side carries anything.
  */
 export function effectiveSlideInteractive(
-  root: AnyRecord | undefined, slide: AnyRecord | undefined
+  root: AnyRecord | undefined,
+  slide: AnyRecord | undefined,
 ): AnyRecord | undefined {
   const merged: AnyRecord = {};
 
-  for ( const key of new Set( [
-    ...Object.keys( root ?? {} ),
-    ...Object.keys( slide ?? {} )
-  ] ) ) {
-    const value = slide?.[ key ] ?? root?.[ key ];
+  for (const key of new Set([...Object.keys(root ?? {}), ...Object.keys(slide ?? {})])) {
+    const value = slide?.[key] ?? root?.[key];
 
-    if ( value !== undefined && value !== null ) {
-      merged[ key ] = value;
+    if (value !== undefined && value !== null) {
+      merged[key] = value;
     }
   }
 
-  return Object.keys( merged ).length > 0 ? deepClone( merged ) : undefined;
+  return Object.keys(merged).length > 0 ? deepClone(merged) : undefined;
 }
 
 // True when the slide is missing a key the root would fill in at runtime.
-function inheritsFromRoot(
-  root: AnyRecord | undefined, slide: AnyRecord | undefined
-): boolean {
-  return Object.keys( root ?? {} ).some( ( key ) =>
-    root?.[ key ] != null && slide?.[ key ] == null );
+function inheritsFromRoot(root: AnyRecord | undefined, slide: AnyRecord | undefined): boolean {
+  return Object.keys(root ?? {}).some((key) => root?.[key] != null && slide?.[key] == null);
 }
 
-function migrateScope<T extends AnyRecord>( holder: T ): T {
+function migrateScope<T extends AnyRecord>(holder: T): T {
   const sketch = holder?.sketch;
 
-  if ( !sketch || typeof sketch !== "object" || !Array.isArray( sketch.bindings ) ) {
+  if (!sketch || typeof sketch !== "object" || !Array.isArray(sketch.bindings)) {
     return holder;
   }
 
-  const {
-    bindings, ...sketchRest
-  } = sketch;
+  const { bindings, ...sketchRest } = sketch;
 
   return {
     ...holder,
@@ -88,53 +81,45 @@ function migrateScope<T extends AnyRecord>( holder: T ): T {
       // An existing interactive.bindings wins — the sketch-scope copy is
       // stale legacy data at that point, and is dropped either way so it
       // stops leaking into sketch-scope consumers.
-      bindings: holder.interactive?.bindings ?? bindings
-    }
+      bindings: holder.interactive?.bindings ?? bindings,
+    },
   };
 }
 
-export default function migrateInteractiveOptions<T extends AnyRecord>( options: T ): T {
-  let migrated = migrateScope( options );
+export default function migrateInteractiveOptions<T extends AnyRecord>(options: T): T {
+  let migrated = migrateScope(options);
 
-  if ( Array.isArray( migrated?.slides ) ) {
+  if (Array.isArray(migrated?.slides)) {
     let slidesChanged = false;
     const rootInteractive = migrated.interactive;
-    const slides = migrated.slides.map( ( slide: AnyRecord ) => {
-      let next = migrateScope( slide );
+    const slides = migrated.slides.map((slide: AnyRecord) => {
+      let next = migrateScope(slide);
 
       // Render-preserving: the slide gets the keys the engine was already
       // reading from the root, so the picture is unchanged and the editor
       // finally shows what plays.
-      if ( inheritsFromRoot(
-        rootInteractive,
-        next?.interactive
-      ) ) {
+      if (inheritsFromRoot(rootInteractive, next?.interactive)) {
         next = {
           ...next,
-          interactive: effectiveSlideInteractive(
-            rootInteractive,
-            next.interactive
-          )
+          interactive: effectiveSlideInteractive(rootInteractive, next.interactive),
         };
       }
 
       slidesChanged ||= next !== slide;
 
       return next;
-    } );
+    });
 
-    if ( slidesChanged ) {
-      migrated = migrated === options
-        ? {
-          ...migrated,
-          slides
-        }
-        : Object.assign(
-          migrated,
-          {
-            slides
-          }
-        );
+    if (slidesChanged) {
+      migrated =
+        migrated === options
+          ? {
+              ...migrated,
+              slides,
+            }
+          : Object.assign(migrated, {
+              slides,
+            });
     }
   }
 

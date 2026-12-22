@@ -8,9 +8,7 @@ import sparkline from "../../hud/widgets/sparkline.js";
 import swatch from "../../hud/widgets/swatch.js";
 import vector from "../../hud/widgets/vector.js";
 import vector3d from "../../hud/widgets/vector3d.js";
-import {
-  withinWindow
-} from "../../hud/widgets/common.js";
+import { withinWindow } from "../../hud/widgets/common.js";
 
 /**
  * Standalone HUD / telemetry content-item renderer.
@@ -35,57 +33,36 @@ const RENDERERS = {
   "hud-readout": readout,
   "hud-vector": vector,
   "hud-vector3d": vector3d,
-  "hud-bounding-box": boundingBox
+  "hud-bounding-box": boundingBox,
 };
 
-export default function drawHudElement( item ) {
-  if ( !item || item.enabled === false ) {
+export default function drawHudElement(item) {
+  if (!item || item.enabled === false) {
     return;
   }
 
-  const render = RENDERERS[ item.type ];
+  const render = RENDERERS[item.type];
 
-  if ( !render || !withinWindow( item ) ) {
+  if (!render || !withinWindow(item)) {
     return;
   }
 
   // Widgets read `cfg.fill ?? style.fill` etc. — cfg IS the item now, so the
   // style object only backstops raw (unparsed) option trees missing a field.
   const style = {
-    fill: item.fill ?? [
-      0,
-      255,
-      120,
-      255
-    ],
+    fill: item.fill ?? [0, 255, 120, 255],
     font: item.font ?? "spaceMonoRegular",
     blend: item.blend ?? "source-over",
-    background: item.backgroundColor ?? [
-      0,
-      0,
-      0,
-      0
-    ],
-    backgroundStroke: item.backgroundStroke ?? [
-      0,
-      0,
-      0,
-      0
-    ],
+    background: item.backgroundColor ?? [0, 0, 0, 0],
+    backgroundStroke: item.backgroundStroke ?? [0, 0, 0, 0],
     backgroundRadius: item.backgroundRadius ?? 0,
-    backgroundPadding: item.backgroundPadding ?? 0
+    backgroundPadding: item.backgroundPadding ?? 0,
   };
 
   try {
-    render(
-      item,
-      style
-    );
-  } catch( error ) {
+    render(item, style);
+  } catch (error) {
     // An overlay widget must never break the sketch's render loop.
-    console.warn(
-      `[hud] element "${ item.type }" failed:`,
-      error
-    );
+    console.warn(`[hud] element "${item.type}" failed:`, error);
   }
 }

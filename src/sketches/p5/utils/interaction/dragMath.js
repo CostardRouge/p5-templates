@@ -19,22 +19,20 @@
  * @param {number} radius
  * @param {Set<number>} [taken]
  */
-export function nearestTargetIndex(
-  targets, x, y, radius, taken = null
-) {
+export function nearestTargetIndex(targets, x, y, radius, taken = null) {
   let best = -1;
   let bestDistance = radius * radius;
 
-  for ( let i = 0; i < targets.length; i++ ) {
-    if ( taken?.has( i ) ) {
+  for (let i = 0; i < targets.length; i++) {
+    if (taken?.has(i)) {
       continue;
     }
 
-    const dx = targets[ i ].x - x;
-    const dy = targets[ i ].y - y;
+    const dx = targets[i].x - x;
+    const dy = targets[i].y - y;
     const distance = dx * dx + dy * dy;
 
-    if ( distance < bestDistance ) {
+    if (distance < bestDistance) {
       bestDistance = distance;
       best = i;
     }
@@ -63,64 +61,45 @@ export function nearestTargetIndex(
  *   `targets[index]` so later pointers in the same step see the new position.
  * @returns {{ hovers: Set<number>, grabbed: Set<number>, released: boolean }}
  */
-export function stepDrag(
-  drags, pointers, targets, radius, onMove
-) {
-  const activeKeys = new Set( pointers.map( ( pointer ) => pointer.key ) );
+export function stepDrag(drags, pointers, targets, radius, onMove) {
+  const activeKeys = new Set(pointers.map((pointer) => pointer.key));
   let released = false;
 
   // Release any drag whose pointer vanished (finger lifted, hand left the
   // frame) or whose target index no longer exists (item removed mid-drag).
-  for ( const key of [
-    ...drags.keys()
-  ] ) {
-    if ( !activeKeys.has( key ) || drags.get( key ) >= targets.length ) {
-      drags.delete( key );
+  for (const key of [...drags.keys()]) {
+    if (!activeKeys.has(key) || drags.get(key) >= targets.length) {
+      drags.delete(key);
       released = true;
     }
   }
 
   // Indices currently held, so no two pointers fight over the same target.
-  const grabbed = new Set( drags.values() );
+  const grabbed = new Set(drags.values());
   const hovers = new Set();
 
-  pointers.forEach( ( pointer ) => {
-    if ( drags.has( pointer.key ) ) {
-      const index = drags.get( pointer.key );
+  pointers.forEach((pointer) => {
+    if (drags.has(pointer.key)) {
+      const index = drags.get(pointer.key);
 
-      if ( pointer.pressed ) {
-        onMove(
-          index,
-          pointer
-        );
+      if (pointer.pressed) {
+        onMove(index, pointer);
       } else {
-        drags.delete( pointer.key );
-        grabbed.delete( index );
+        drags.delete(pointer.key);
+        grabbed.delete(index);
         released = true;
       }
 
       return;
     }
 
-    if ( pointer.pressed ) {
-      const index = nearestTargetIndex(
-        targets,
-        pointer.x,
-        pointer.y,
-        radius,
-        grabbed
-      );
+    if (pointer.pressed) {
+      const index = nearestTargetIndex(targets, pointer.x, pointer.y, radius, grabbed);
 
-      if ( index !== -1 ) {
-        drags.set(
-          pointer.key,
-          index
-        );
-        grabbed.add( index );
-        onMove(
-          index,
-          pointer
-        );
+      if (index !== -1) {
+        drags.set(pointer.key, index);
+        grabbed.add(index);
+        onMove(index, pointer);
       }
 
       return;
@@ -128,24 +107,19 @@ export function stepDrag(
 
     // Aiming (not pressed): highlight the target the mouse / open hand is
     // over. Touch can't hover — a finger is always a press.
-    if ( pointer.kind !== "touch" ) {
-      const index = nearestTargetIndex(
-        targets,
-        pointer.x,
-        pointer.y,
-        radius
-      );
+    if (pointer.kind !== "touch") {
+      const index = nearestTargetIndex(targets, pointer.x, pointer.y, radius);
 
-      if ( index !== -1 ) {
-        hovers.add( index );
+      if (index !== -1) {
+        hovers.add(index);
       }
     }
-  } );
+  });
 
   return {
     hovers,
     grabbed,
-    released
+    released,
   };
 }
 
@@ -163,51 +137,45 @@ export function stepDrag(
  * @returns {{ downs: Array<{key: string, index: number}>,
  *   ups: Array<{key: string, index: number}> }}
  */
-export function diffDrags(
-  previous, current
-) {
+export function diffDrags(previous, current) {
   const downs = [];
   const ups = [];
 
-  current.forEach( (
-    index, key
-  ) => {
-    if ( !previous.has( key ) ) {
-      downs.push( {
+  current.forEach((index, key) => {
+    if (!previous.has(key)) {
+      downs.push({
         key,
-        index
-      } );
+        index,
+      });
 
       return;
     }
 
-    const before = previous.get( key );
+    const before = previous.get(key);
 
-    if ( before !== index ) {
-      ups.push( {
+    if (before !== index) {
+      ups.push({
         key,
-        index: before
-      } );
-      downs.push( {
+        index: before,
+      });
+      downs.push({
         key,
-        index
-      } );
+        index,
+      });
     }
-  } );
+  });
 
-  previous.forEach( (
-    index, key
-  ) => {
-    if ( !current.has( key ) ) {
-      ups.push( {
+  previous.forEach((index, key) => {
+    if (!current.has(key)) {
+      ups.push({
         key,
-        index
-      } );
+        index,
+      });
     }
-  } );
+  });
 
   return {
     downs,
-    ups
+    ups,
   };
 }

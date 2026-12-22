@@ -1,6 +1,4 @@
-import {
-  useSyncExternalStore
-} from "react";
+import { useSyncExternalStore } from "react";
 
 /**
  * Whether a surface that owns the whole screen covers the global menu button.
@@ -19,7 +17,7 @@ let covers = 0;
 const listeners = new Set<() => void>();
 
 function notify(): void {
-  for ( const listener of listeners ) {
+  for (const listener of listeners) {
     listener();
   }
 }
@@ -32,7 +30,7 @@ export function coverMenu(): () => void {
   notify();
 
   return () => {
-    if ( released ) {
+    if (released) {
       return;
     }
 
@@ -46,19 +44,15 @@ export function isMenuCovered(): boolean {
   return covers > 0;
 }
 
-export function subscribeMenuCover( listener: () => void ): () => void {
-  listeners.add( listener );
+export function subscribeMenuCover(listener: () => void): () => void {
+  listeners.add(listener);
 
   return () => {
-    listeners.delete( listener );
+    listeners.delete(listener);
   };
 }
 
 /** Live: true while a full-screen surface covers the menu button; false on the server. */
 export function useMenuCovered(): boolean {
-  return useSyncExternalStore(
-    subscribeMenuCover,
-    isMenuCovered,
-    () => false
-  );
+  return useSyncExternalStore(subscribeMenuCover, isMenuCovered, () => false);
 }

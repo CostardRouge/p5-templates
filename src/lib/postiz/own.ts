@@ -8,9 +8,7 @@
  *
  * Pure and DOM-free.
  */
-import {
-  hasSketchbookTag, type PostizPost
-} from "./client";
+import { hasSketchbookTag, type PostizPost } from "./client";
 
 /**
  * Sketchbook's posts: tagged `Sketchbook` (case aside), or one whose id this
@@ -20,19 +18,20 @@ import {
  * belongs to no app, so it is not ours. `others` counts what is left out.
  */
 export function sketchbookPosts(
-  posts: readonly PostizPost[], keptIds: Iterable<string>
-): { mine: PostizPost[];
-  others: number } {
-  const kept = new Set( keptIds );
-  const own = ( p: PostizPost ) => hasSketchbookTag( p ) || kept.has( p.id );
-  const groups = new Set( posts.filter( ( p ) => p.group && own( p ) ).map( ( p ) => p.group as string ) );
-  const mine = posts.filter( ( p ) => own( p ) || ( p.group !== null && groups.has( p.group ) ) );
+  posts: readonly PostizPost[],
+  keptIds: Iterable<string>,
+): { mine: PostizPost[]; others: number } {
+  const kept = new Set(keptIds);
+  const own = (p: PostizPost) => hasSketchbookTag(p) || kept.has(p.id);
+  const groups = new Set(posts.filter((p) => p.group && own(p)).map((p) => p.group as string));
+  const mine = posts.filter((p) => own(p) || (p.group !== null && groups.has(p.group)));
 
   return {
     mine,
-    others: posts.length - mine.length
+    others: posts.length - mine.length,
   };
 }
 
 /** What a view says of the posts it leaves out: hidden, and still counted. */
-export const HIDDEN_NOTE = "Only what Sketchbook sent is listed. Posts from your other apps on this Postiz are hidden, yet they still take their slots of your rhythm.";
+export const HIDDEN_NOTE =
+  "Only what Sketchbook sent is listed. Posts from your other apps on this Postiz are hidden, yet they still take their slots of your rhythm.";

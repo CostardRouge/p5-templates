@@ -1,13 +1,6 @@
-import {
-  webcamSourceFormConfiguration,
-  webcamSourceFormValues
-} from "@/p5/utils/webcam/defaults.js";
-import {
-  getTestVideoPath
-} from "@/utils/getTestVideoPaths";
-import {
-  housePaletteField
-} from "@/p5/utils/palettes.js";
+import { webcamSourceFormConfiguration, webcamSourceFormValues } from "@/p5/utils/webcam/defaults.js";
+import { getTestVideoPath } from "@/utils/getTestVideoPaths";
+import { housePaletteField } from "@/p5/utils/palettes.js";
 
 // Default values only
 export const formValues = {
@@ -22,7 +15,7 @@ export const formValues = {
     videos: [
       {
         id: "test-photos-zoom",
-        path: await getTestVideoPath( "photos-zoom" ),
+        path: await getTestVideoPath("photos-zoom"),
         params: {
           repeat: 1,
           speed: 1,
@@ -31,10 +24,10 @@ export const formValues = {
           scale: 1,
           posX: 0,
           posY: 0,
-          fit: "cover"
-        }
-      }
-    ]
+          fit: "cover",
+        },
+      },
+    ],
   },
 
   // Active depth algorithm.
@@ -43,7 +36,7 @@ export const formValues = {
   // Point grid. Rows are derived from the source aspect ratio at runtime.
   grid: {
     columns: 100,
-    fit: "contain"
+    fit: "contain",
   },
 
   // Depth post-processing shared by every mode.
@@ -53,13 +46,13 @@ export const formValues = {
     far: -320,
     easing: "easeInOutSine",
     invert: false,
-    smoothing: 0.25
+    smoothing: 0.25,
   },
 
   // Point look.
   point: {
     size: 4,
-    sizeByDepth: 0.4
+    sizeByDepth: 0.4,
   },
 
   // How points are coloured.
@@ -67,7 +60,7 @@ export const formValues = {
     source: "palette",
     opacity: 255,
     hueOffset: 0,
-    hueScale: 3
+    hueScale: 3,
   },
 
   // Subtle camera wobble that sells the relief.
@@ -78,7 +71,7 @@ export const formValues = {
     angleMax: 0.15,
     xMultiplier: 0,
     yMultiplier: 0.5,
-    zMultiplier: 0
+    zMultiplier: 0,
   },
 
   // Per-mode parameters (only the active mode's sub-tree is read).
@@ -87,34 +80,30 @@ export const formValues = {
       normalization: "relative",
       rangeSmoothing: 0.1,
       fixedLow: 0,
-      fixedHigh: 1
+      fixedHigh: 1,
     },
     wave: {
       freqX: 3,
       freqY: 3,
       speed: 1,
-      amplitude: 1
+      amplitude: 1,
     },
     perlin: {
       scale: 2,
-      speed: 0.3
+      speed: 0.3,
     },
     motion: {
       gain: 6,
       threshold: 0.04,
       decay: 0.9,
-      direction: "forward"
-    }
+      direction: "forward",
+    },
   },
 
-  backgroundColor: [
-    8,
-    8,
-    10
-  ],
+  backgroundColor: [8, 8, 10],
   colors: {
-    palette: "rainbow"
-  }
+    palette: "rainbow",
+  },
 };
 
 // UI configuration only
@@ -130,21 +119,21 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Webcam",
-            value: "webcam"
+            value: "webcam",
           },
           {
             label: "Video asset",
-            value: "video"
-          }
-        ]
+            value: "video",
+          },
+        ],
       },
       ...webcamSourceFormConfiguration.fields,
       videos: {
         component: "asset-stack",
         kind: "videos",
-        label: "Video asset (when Input = Video)"
-      }
-    }
+        label: "Video asset (when Input = Video)",
+      },
+    },
   },
 
   mode: {
@@ -153,21 +142,21 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Couleur → profondeur",
-        value: "color"
+        value: "color",
       },
       {
         label: "Vague / ondulation",
-        value: "wave"
+        value: "wave",
       },
       {
         label: "Aléatoire / Perlin",
-        value: "perlin"
+        value: "perlin",
       },
       {
         label: "Mouvement",
-        value: "motion"
-      }
-    ]
+        value: "motion",
+      },
+    ],
   },
 
   grid: {
@@ -179,7 +168,7 @@ export const formConfiguration: Record<string, any> = {
         label: "Columns (density)",
         min: 16,
         max: 240,
-        step: 1
+        step: 1,
       },
       fit: {
         component: "select",
@@ -187,19 +176,19 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Contain",
-            value: "contain"
+            value: "contain",
           },
           {
             label: "Cover",
-            value: "cover"
+            value: "cover",
           },
           {
             label: "Stretch",
-            value: "stretch"
-          }
-        ]
-      }
-    }
+            value: "stretch",
+          },
+        ],
+      },
+    },
   },
 
   depth: {
@@ -212,60 +201,60 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Luminance",
-            value: "luminance"
+            value: "luminance",
           },
           {
             label: "Hue",
-            value: "hue"
+            value: "hue",
           },
           {
             label: "Saturation",
-            value: "saturation"
+            value: "saturation",
           },
           {
             label: "Red",
-            value: "red"
+            value: "red",
           },
           {
             label: "Green",
-            value: "green"
+            value: "green",
           },
           {
             label: "Blue",
-            value: "blue"
-          }
-        ]
+            value: "blue",
+          },
+        ],
       },
       near: {
         component: "slider",
         label: "Nearest point (Z)",
         min: 0,
         max: 1000,
-        step: 1
+        step: 1,
       },
       far: {
         component: "slider",
         label: "Deepest point (Z)",
         min: -1000,
         max: 0,
-        step: 1
+        step: 1,
       },
       easing: {
         component: "easing",
-        label: "Depth easing"
+        label: "Depth easing",
       },
       invert: {
         component: "checkbox",
-        label: "Invert depth"
+        label: "Invert depth",
       },
       smoothing: {
         component: "slider",
         label: "Temporal smoothing",
         min: 0,
         max: 0.98,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   point: {
@@ -277,16 +266,16 @@ export const formConfiguration: Record<string, any> = {
         label: "Point size",
         min: 0.5,
         max: 40,
-        step: 0.5
+        step: 0.5,
       },
       sizeByDepth: {
         component: "slider",
         label: "Size by depth",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   color: {
@@ -299,36 +288,36 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "Video pixel",
-            value: "video"
+            value: "video",
           },
           {
             label: "Palette (by depth)",
-            value: "palette"
-          }
-        ]
+            value: "palette",
+          },
+        ],
       },
       opacity: {
         component: "slider",
         label: "Opacity",
         min: 0,
         max: 255,
-        step: 1
+        step: 1,
       },
       hueOffset: {
         component: "slider",
         label: "Palette hue offset",
         min: -Math.PI,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       hueScale: {
         component: "slider",
         label: "Palette hue scale",
         min: 0,
         max: 12,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
 
   rotation: {
@@ -337,51 +326,51 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         component: "checkbox",
-        label: "Animated wobble?"
+        label: "Animated wobble?",
       },
       xBase: {
         component: "slider",
         label: "Base X tilt",
         min: -Math.PI,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       yBase: {
         component: "slider",
         label: "Base Y tilt",
         min: -Math.PI,
         max: Math.PI,
-        step: 0.01
+        step: 0.01,
       },
       angleMax: {
         component: "slider",
         label: "Wobble amplitude",
         min: 0,
         max: Math.PI / 2,
-        step: 0.01
+        step: 0.01,
       },
       xMultiplier: {
         component: "slider",
         label: "X wobble speed",
         min: -9,
         max: 9,
-        step: 0.1
+        step: 0.1,
       },
       yMultiplier: {
         component: "slider",
         label: "Y wobble speed",
         min: -9,
         max: 9,
-        step: 0.1
+        step: 0.1,
       },
       zMultiplier: {
         component: "slider",
         label: "Z wobble speed",
         min: -9,
         max: 9,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
 
   modes: {
@@ -398,40 +387,40 @@ export const formConfiguration: Record<string, any> = {
             options: [
               {
                 label: "Relative (frame min/max)",
-                value: "relative"
+                value: "relative",
               },
               {
                 label: "Absolute (0–255)",
-                value: "absolute"
+                value: "absolute",
               },
               {
                 label: "Fixed range",
-                value: "fixed"
-              }
-            ]
+                value: "fixed",
+              },
+            ],
           },
           rangeSmoothing: {
             component: "slider",
             label: "Range smoothing (relative)",
             min: 0.01,
             max: 1,
-            step: 0.01
+            step: 0.01,
           },
           fixedLow: {
             component: "slider",
             label: "Fixed low",
             min: 0,
             max: 1,
-            step: 0.01
+            step: 0.01,
           },
           fixedHigh: {
             component: "slider",
             label: "Fixed high",
             min: 0,
             max: 1,
-            step: 0.01
-          }
-        }
+            step: 0.01,
+          },
+        },
       },
       wave: {
         component: "nested-object",
@@ -442,30 +431,30 @@ export const formConfiguration: Record<string, any> = {
             label: "Frequency X",
             min: 0,
             max: 16,
-            step: 0.1
+            step: 0.1,
           },
           freqY: {
             component: "slider",
             label: "Frequency Y",
             min: 0,
             max: 16,
-            step: 0.1
+            step: 0.1,
           },
           speed: {
             component: "slider",
             label: "Speed",
             min: 0,
             max: 8,
-            step: 0.1
+            step: 0.1,
           },
           amplitude: {
             component: "slider",
             label: "Amplitude",
             min: 0,
             max: 1,
-            step: 0.01
-          }
-        }
+            step: 0.01,
+          },
+        },
       },
       perlin: {
         component: "nested-object",
@@ -476,16 +465,16 @@ export const formConfiguration: Record<string, any> = {
             label: "Noise scale",
             min: 0.1,
             max: 10,
-            step: 0.1
+            step: 0.1,
           },
           speed: {
             component: "slider",
             label: "Animation speed",
             min: 0,
             max: 3,
-            step: 0.01
-          }
-        }
+            step: 0.01,
+          },
+        },
       },
       motion: {
         component: "nested-object",
@@ -496,21 +485,21 @@ export const formConfiguration: Record<string, any> = {
             label: "Gain",
             min: 0,
             max: 20,
-            step: 0.1
+            step: 0.1,
           },
           threshold: {
             component: "slider",
             label: "Threshold",
             min: 0,
             max: 0.5,
-            step: 0.005
+            step: 0.005,
           },
           decay: {
             component: "slider",
             label: "Decay (return to flat)",
             min: 0.5,
             max: 0.99,
-            step: 0.01
+            step: 0.01,
           },
           direction: {
             component: "select",
@@ -518,31 +507,29 @@ export const formConfiguration: Record<string, any> = {
             options: [
               {
                 label: "Forward",
-                value: "forward"
+                value: "forward",
               },
               {
                 label: "Backward",
-                value: "backward"
-              }
-            ]
-          }
-        }
-      }
-    }
+                value: "backward",
+              },
+            ],
+          },
+        },
+      },
+    },
   },
 
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
+    label: "Background color",
   },
   colors: {
     component: "nested-object",
     label: "Colors",
     fields: {
-      palette: housePaletteField( [
-        "rainbow"
-      ] )
-    }
-  }
+      palette: housePaletteField(["rainbow"]),
+    },
+  },
 };

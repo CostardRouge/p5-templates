@@ -1,6 +1,4 @@
-import type {
-  JobStatusEnum
-} from "@/types/recording.types";
+import type { JobStatusEnum } from "@/types/recording.types";
 
 /**
  * Checks for the values a client sends to the recording API that end up as
@@ -18,8 +16,8 @@ import type {
  */
 const SAFE_JOB_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
-export function isSafeJobId( value: unknown ): value is string {
-  return typeof value === "string" && SAFE_JOB_ID.test( value );
+export function isSafeJobId(value: unknown): value is string {
+  return typeof value === "string" && SAFE_JOB_ID.test(value);
 }
 
 /**
@@ -29,16 +27,16 @@ export function isSafeJobId( value: unknown ): value is string {
  * allowed — an empty, `.` or `..` segment, a backslash or a control character
  * is not.
  */
-export function isSafeObjectPath( value: string ): boolean {
-  if ( value.length === 0 || value.length > 512 ) {
+export function isSafeObjectPath(value: string): boolean {
+  if (value.length === 0 || value.length > 512) {
     return false;
   }
 
-  if ( /[\\\u0000-\u001f\u007f]/.test( value ) ) {
+  if (/[\\\u0000-\u001f\u007f]/.test(value)) {
     return false;
   }
 
-  return value.split( "/" ).every( ( segment ) => segment !== "" && segment !== "." && segment !== ".." );
+  return value.split("/").every((segment) => segment !== "" && segment !== "." && segment !== "..");
 }
 
 /**
@@ -46,13 +44,10 @@ export function isSafeObjectPath( value: string ): boolean {
  * other statuses are the worker's to set — a client that sends `completed`
  * would create a finished job with no recording behind it.
  */
-export const SUBMITTABLE_STATUSES = [
-  "draft",
-  "queued"
-] as const satisfies readonly JobStatusEnum[];
+export const SUBMITTABLE_STATUSES = ["draft", "queued"] as const satisfies readonly JobStatusEnum[];
 
-export type SubmittableStatus = ( typeof SUBMITTABLE_STATUSES )[ number ];
+export type SubmittableStatus = (typeof SUBMITTABLE_STATUSES)[number];
 
-export function isSubmittableStatus( value: unknown ): value is SubmittableStatus {
-  return typeof value === "string" && ( SUBMITTABLE_STATUSES as readonly string[] ).includes( value );
+export function isSubmittableStatus(value: unknown): value is SubmittableStatus {
+  return typeof value === "string" && (SUBMITTABLE_STATUSES as readonly string[]).includes(value);
 }

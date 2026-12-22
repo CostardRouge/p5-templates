@@ -6,9 +6,7 @@
 // sequence item: the index it watches is the scene being entered, so the hit
 // lands as the cut begins.
 
-import {
-  createMontageSoundScheduler
-} from "../slides/morph/montageSound.js";
+import { createMontageSoundScheduler } from "../slides/morph/montageSound.js";
 
 const schedulers = new Map();
 
@@ -20,28 +18,19 @@ const schedulers = new Map();
  * @param {{ activeIndex: number, count: number }} meta
  * @param {number} now the sketch clock, seconds
  */
-export function updateSequenceSound(
-  key, sound, meta, now
-) {
-  if ( !sound?.enabled ) {
+export function updateSequenceSound(key, sound, meta, now) {
+  if (!sound?.enabled) {
     return;
   }
 
-  let scheduler = schedulers.get( key );
+  let scheduler = schedulers.get(key);
 
-  if ( !scheduler ) {
+  if (!scheduler) {
     scheduler = createMontageSoundScheduler();
-    schedulers.set(
-      key,
-      scheduler
-    );
+    schedulers.set(key, scheduler);
   }
 
-  scheduler.update(
-    now,
-    sound,
-    meta
-  );
+  scheduler.update(now, sound, meta);
 }
 
 export function disposeSequenceSound() {

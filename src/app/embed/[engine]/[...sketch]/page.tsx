@@ -1,17 +1,8 @@
-import type {
-  Metadata
-} from "next";
-import {
-  notFound
-} from "next/navigation";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
-import {
-  isKnownEngine, getEngineLabel
-} from "@/engines/engineCatalog";
-import {
-  findSketchMeta,
-  getMetadata
-} from "@/engines/metadata";
+import { isKnownEngine, getEngineLabel } from "@/engines/engineCatalog";
+import { findSketchMeta, getMetadata } from "@/engines/metadata";
 import {
   buildCanonicalPath,
   buildOgTitle,
@@ -20,15 +11,10 @@ import {
   buildThumbnailUrl,
   formatSketchTitle,
   getBaseUrl,
-  SITE_NAME
+  SITE_NAME,
 } from "@/lib/seo";
-import {
-  OptionsSchema
-} from "@/types/sketch.types";
-import {
-  getJSONSketchOptions,
-  getSketchMeta
-} from "@/utils/getSketchOptions";
+import { OptionsSchema } from "@/types/sketch.types";
+import { getJSONSketchOptions, getSketchMeta } from "@/utils/getSketchOptions";
 import getSketchThumbnailURL from "@/utils/getSketchThumbnailURL";
 import EmbedSketchClient from "@/components/EmbedSketch/EmbedSketchClient";
 
@@ -46,17 +32,10 @@ type RouteParams = {
 export const dynamicParams = false;
 
 export function generateStaticParams(): RouteParams[] {
-  return getMetadata().map( ( sketch ) => ( {
+  return getMetadata().map((sketch) => ({
     engine: sketch.engine,
-    sketch: sketch.category
-      ? [
-        sketch.category,
-        sketch.name
-      ]
-      : [
-        sketch.name
-      ]
-  } ) );
+    sketch: sketch.category ? [sketch.category, sketch.name] : [sketch.name],
+  }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -66,57 +45,35 @@ export function generateStaticParams(): RouteParams[] {
 /*  page). It stays noindex — the canonical studio page is what        */
 /*  search engines should rank — and the canonical link points there.  */
 /* ------------------------------------------------------------------ */
-export async function generateMetadata( {
-  params
-}: {
-  params: Promise<RouteParams>;
-} ): Promise<Metadata> {
-  const {
-    engine: engineId, sketch: sketchSegments
-  } = await params;
+export async function generateMetadata({ params }: { params: Promise<RouteParams> }): Promise<Metadata> {
+  const { engine: engineId, sketch: sketchSegments } = await params;
   const robots = {
     index: false,
-    follow: false
+    follow: false,
   };
 
-  if ( !isKnownEngine( engineId ) ) {
+  if (!isKnownEngine(engineId)) {
     return {
-      robots
+      robots,
     };
   }
 
-  const sketchName = sketchSegments[ sketchSegments.length - 1 ];
-  const sketchMeta = findSketchMeta(
-    sketchName,
-    engineId
-  );
+  const sketchName = sketchSegments[sketchSegments.length - 1];
+  const sketchMeta = findSketchMeta(sketchName, engineId);
 
-  if ( !sketchMeta ) {
+  if (!sketchMeta) {
     return {
-      robots
+      robots,
     };
   }
 
   const baseUrl = getBaseUrl();
-  const engineLabel = getEngineLabel( engineId );
-  const sketchTitle = formatSketchTitle( sketchName );
-  const title = buildShareTitle( sketchTitle );
-  const description = buildShareDescription(
-    sketchTitle,
-    engineLabel
-  );
-  const canonicalPath = buildCanonicalPath(
-    engineId,
-    sketchName,
-    sketchMeta.category
-  );
-  const thumbnailUrl = sketchMeta.hasThumbnail
-    ? buildThumbnailUrl(
-      engineId,
-      sketchName,
-      baseUrl
-    )
-    : undefined;
+  const engineLabel = getEngineLabel(engineId);
+  const sketchTitle = formatSketchTitle(sketchName);
+  const title = buildShareTitle(sketchTitle);
+  const description = buildShareDescription(sketchTitle, engineLabel);
+  const canonicalPath = buildCanonicalPath(engineId, sketchName, sketchMeta.category);
+  const thumbnailUrl = sketchMeta.hasThumbnail ? buildThumbnailUrl(engineId, sketchName, baseUrl) : undefined;
 
   return {
     // Let the root layout template handle "| SITE_NAME" — only pass the page title
@@ -124,35 +81,33 @@ export async function generateMetadata( {
     description,
     robots,
     alternates: {
-      canonical: canonicalPath
+      canonical: canonicalPath,
     },
     openGraph: {
-      title: buildOgTitle( title ),
+      title: buildOgTitle(title),
       description,
       url: canonicalPath,
       siteName: SITE_NAME,
       type: "website",
-      ...( thumbnailUrl && {
+      ...(thumbnailUrl && {
         images: [
           {
             url: thumbnailUrl,
             width: 1200,
             height: 630,
-            alt: `${ sketchTitle } sketch preview`
-          }
-        ]
-      } )
+            alt: `${sketchTitle} sketch preview`,
+          },
+        ],
+      }),
     },
     twitter: {
       card: "summary_large_image",
-      title: buildOgTitle( title ),
+      title: buildOgTitle(title),
       description,
-      ...( thumbnailUrl && {
-        images: [
-          thumbnailUrl
-        ]
-      } )
-    }
+      ...(thumbnailUrl && {
+        images: [thumbnailUrl],
+      }),
+    },
   };
 }
 
@@ -164,74 +119,48 @@ export async function generateMetadata( {
 /*  so a sketch boots identically, then hands off to the client, which */
 /*  layers the URL-fragment delta on top. No job, no snapshot, no DB.  */
 /* ------------------------------------------------------------------ */
-export default async function EmbedPage( {
-  params
-}: {
-  params: Promise<RouteParams>;
-} ) {
-  const {
-    engine: engineId, sketch: sketchSegments
-  } = await params;
+export default async function EmbedPage({ params }: { params: Promise<RouteParams> }) {
+  const { engine: engineId, sketch: sketchSegments } = await params;
 
-  if ( !isKnownEngine( engineId ) ) {
+  if (!isKnownEngine(engineId)) {
     return notFound();
   }
 
-  const sketchName = sketchSegments[ sketchSegments.length - 1 ];
-  const sketchMeta = findSketchMeta(
-    sketchName,
-    engineId
-  );
+  const sketchName = sketchSegments[sketchSegments.length - 1];
+  const sketchMeta = findSketchMeta(sketchName, engineId);
 
-  if ( !sketchMeta ) {
+  if (!sketchMeta) {
     return notFound();
   }
 
-  const sketchOptions = OptionsSchema.parse( {} );
+  const sketchOptions = OptionsSchema.parse({});
 
-  const {
-    formValues, formConfiguration
-  } = await getSketchMeta(
-    sketchName,
-    engineId
-  );
+  const { formValues, formConfiguration } = await getSketchMeta(sketchName, engineId);
 
-  const jsonOptions = await getJSONSketchOptions(
-    sketchName,
-    engineId
-  );
+  const jsonOptions = await getJSONSketchOptions(sketchName, engineId);
 
-  if ( jsonOptions ) {
-    Object.assign(
-      sketchOptions,
-      jsonOptions
-    );
+  if (jsonOptions) {
+    Object.assign(sketchOptions, jsonOptions);
   }
 
-  if ( formValues ) {
-    Object.assign(
-      sketchOptions,
-      {
-        sketch: structuredClone( formValues )
-      }
-    );
+  if (formValues) {
+    Object.assign(sketchOptions, {
+      sketch: structuredClone(formValues),
+    });
   }
 
   sketchOptions.name = sketchName;
 
   return (
     <EmbedSketchClient
-      engineId={ engineId }
-      name={ sketchName }
-      baseOptions={ sketchOptions }
-      formConfiguration={ formConfiguration }
-      thumbnailUrl={ getSketchThumbnailURL(
-        engineId,
-        sketchName
-      ) }
-      hasThumbnail={ sketchMeta.hasThumbnail }
-      width={ sketchOptions.size.width }
-      height={ sketchOptions.size.height }
+      engineId={engineId}
+      name={sketchName}
+      baseOptions={sketchOptions}
+      formConfiguration={formConfiguration}
+      thumbnailUrl={getSketchThumbnailURL(engineId, sketchName)}
+      hasThumbnail={sketchMeta.hasThumbnail}
+      width={sketchOptions.size.width}
+      height={sketchOptions.size.height}
     />
   );
 }

@@ -18,32 +18,27 @@ const P5_CONTEXT_ERROR = /error creating webgl context/i;
 
 export const WEBGL_UNAVAILABLE = "WebGLUnavailableError";
 
-export const WEBGL_UNAVAILABLE_MESSAGE = "This sketch needs WebGL, and the browser would not create a WebGL context. Close other tabs or apps that use 3D graphics, check that hardware acceleration is on, then reload the page.";
+export const WEBGL_UNAVAILABLE_MESSAGE =
+  "This sketch needs WebGL, and the browser would not create a WebGL context. Close other tabs or apps that use 3D graphics, check that hardware acceleration is on, then reload the page.";
 
 /** True for the failure p5 throws when `getContext( "webgl" )` answers null. */
-export function isWebGLUnavailable( error ) {
-  return error?.name === WEBGL_UNAVAILABLE ||
-    P5_CONTEXT_ERROR.test( String( error?.message ?? "" ) );
+export function isWebGLUnavailable(error) {
+  return error?.name === WEBGL_UNAVAILABLE || P5_CONTEXT_ERROR.test(String(error?.message ?? ""));
 }
 
 /** The same failure, worded for the person looking at an empty canvas. */
-export function toWebGLUnavailableError( cause ) {
-  const error = new Error(
-    WEBGL_UNAVAILABLE_MESSAGE,
-    {
-      cause
-    }
-  );
+export function toWebGLUnavailableError(cause) {
+  const error = new Error(WEBGL_UNAVAILABLE_MESSAGE, {
+    cause,
+  });
 
   error.name = WEBGL_UNAVAILABLE;
 
   return error;
 }
 
-function contextOf( element ) {
-  const context = element?.drawingContext ??
-    element?._renderer?.drawingContext ??
-    element?.GL;
+function contextOf(element) {
+  const context = element?.drawingContext ?? element?._renderer?.drawingContext ?? element?.GL;
 
   // A 2D context has no extensions; it is not a budgeted resource either.
   return typeof context?.getExtension === "function" ? context : null;
@@ -57,21 +52,21 @@ function contextOf( element ) {
  * backing store is shrunk too, because a lost context's drawing buffer is not
  * reclaimed everywhere until the canvas itself goes.
  */
-export function releaseGlContext( element ) {
-  const gl = contextOf( element );
+export function releaseGlContext(element) {
+  const gl = contextOf(element);
 
-  if ( !gl ) {
+  if (!gl) {
     return false;
   }
 
   try {
-    if ( !gl.isContextLost?.() ) {
-      gl.getExtension( "WEBGL_lose_context" )?.loseContext();
+    if (!gl.isContextLost?.()) {
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
     }
 
     const canvas = gl.canvas;
 
-    if ( canvas && "width" in canvas ) {
+    if (canvas && "width" in canvas) {
       canvas.width = 1;
       canvas.height = 1;
     }
@@ -83,8 +78,8 @@ export function releaseGlContext( element ) {
 }
 
 /** `graphics.remove()`, giving its context back first. */
-export function removeGraphics( graphics ) {
-  releaseGlContext( graphics );
+export function removeGraphics(graphics) {
+  releaseGlContext(graphics);
   graphics?.remove?.();
 }
 
@@ -94,22 +89,19 @@ export function removeGraphics( graphics ) {
  * records in `_elements`. Call it right before `instance.remove()`.
  * Returns the number of contexts released.
  */
-export function releaseInstanceContexts( instance ) {
-  if ( !instance ) {
+export function releaseInstanceContexts(instance) {
+  if (!instance) {
     return 0;
   }
 
-  const elements = new Set( [
-    ...( Array.isArray( instance._elements ) ? instance._elements : [] ),
-    instance._renderer
-  ] );
+  const elements = new Set([...(Array.isArray(instance._elements) ? instance._elements : []), instance._renderer]);
   let released = 0;
 
-  elements.forEach( ( element ) => {
-    if ( releaseGlContext( element ) ) {
+  elements.forEach((element) => {
+    if (releaseGlContext(element)) {
       released++;
     }
-  } );
+  });
 
   return released;
 }

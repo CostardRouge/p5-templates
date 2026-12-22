@@ -13,28 +13,14 @@
 // other input. Pure function of the loop phase, like everything the recorder
 // captures.
 
-import sketch, {
-  getP5
-} from "../../sketch.js";
+import sketch, { getP5 } from "../../sketch.js";
 import time from "../../time.js";
-import {
-  resolveAnimation
-} from "@/lib/animationConfig";
-import {
-  IDENTITY_CAMERA, resolveSceneCut, wrapUnit
-} from "../../sequence/timeline.js";
-import {
-  renderComposite
-} from "../../sequence/compositor.js";
-import {
-  effectUniforms
-} from "../../sequence/transitionGlsl.js";
-import {
-  sceneGraphics
-} from "../../sequence/sceneCanvas.js";
-import {
-  paintPlate, paletteRamp
-} from "../../sequence/plate.js";
+import { resolveAnimation } from "@/lib/animationConfig";
+import { IDENTITY_CAMERA, resolveSceneCut, wrapUnit } from "../../sequence/timeline.js";
+import { renderComposite } from "../../sequence/compositor.js";
+import { effectUniforms } from "../../sequence/transitionGlsl.js";
+import { sceneGraphics } from "../../sequence/sceneCanvas.js";
+import { paintPlate, paletteRamp } from "../../sequence/plate.js";
 
 /** One cut is on screen at a time, so one composite record and one plate. */
 const CUT_KEY = "scene-cut";
@@ -43,25 +29,19 @@ const CUT_KEY = "scene-cut";
  * Draw the cut over the finished frame. Called last in the slide's post-draw,
  * with the slide's own `cut` block (falling back to the root's).
  */
-export default function drawSceneCut( cut ) {
+export default function drawSceneCut(cut) {
   const p = getP5();
 
-  if ( !p || !cut?.enabled ) {
+  if (!p || !cut?.enabled) {
     return;
   }
 
-  const {
-    duration: loopSeconds
-  } = resolveAnimation( sketch.sketchOptions?.animation );
-  const phase = wrapUnit( time.phase() );
+  const { duration: loopSeconds } = resolveAnimation(sketch.sketchOptions?.animation);
+  const phase = wrapUnit(time.phase());
   const seconds = phase * loopSeconds;
-  const cue = resolveSceneCut(
-    cut,
-    seconds,
-    loopSeconds
-  );
+  const cue = resolveSceneCut(cut, seconds, loopSeconds);
 
-  if ( !cue ) {
+  if (!cue) {
     return;
   }
 
@@ -69,17 +49,13 @@ export default function drawSceneCut( cut ) {
   const width = p.width;
   const height = p.height;
 
-  if ( !canvas || !( width > 0 ) || !( height > 0 ) ) {
+  if (!canvas || !(width > 0) || !(height > 0)) {
     return;
   }
 
-  const plate = sceneGraphics(
-    `${ CUT_KEY }:plate`,
-    width,
-    height
-  );
+  const plate = sceneGraphics(`${CUT_KEY}:plate`, width, height);
 
-  if ( !plate ) {
+  if (!plate) {
     return;
   }
 
@@ -87,13 +63,7 @@ export default function drawSceneCut( cut ) {
   plate.clear();
   // The plate drifts over the whole loop, so an exit lands on the colours the
   // next entrance starts from.
-  paintPlate(
-    plate,
-    cut.plate,
-    width,
-    height,
-    phase
-  );
+  paintPlate(plate, cut.plate, width, height, phase);
   plate.pop();
 
   const plateCanvas = plate.elt ?? plate.canvas;
@@ -101,51 +71,39 @@ export default function drawSceneCut( cut ) {
   // A rewound exit is the entrance played backwards: plate → picture, as on
   // the way in, with its progress running down.
   const entering = cue.side === "in" || cue.rewind === true;
-  const composite = renderComposite(
-    CUT_KEY,
-    {
-      width,
-      height,
-      kind: spec.effect?.kind ?? "fade",
-      from: entering ? plateCanvas : canvas,
-      to: entering ? canvas : plateCanvas,
-      progress: cue.mix,
-      time: seconds,
-      fromXform: IDENTITY_CAMERA,
-      toXform: IDENTITY_CAMERA,
-      color: spec.color,
-      glow: spec.glow ?? 0,
-      ramp: paletteRamp( spec.palette ),
-      effect: effectUniforms( spec.effect ),
-      grade: null
-    }
-  );
+  const composite = renderComposite(CUT_KEY, {
+    width,
+    height,
+    kind: spec.effect?.kind ?? "fade",
+    from: entering ? plateCanvas : canvas,
+    to: entering ? canvas : plateCanvas,
+    progress: cue.mix,
+    time: seconds,
+    fromXform: IDENTITY_CAMERA,
+    toXform: IDENTITY_CAMERA,
+    color: spec.color,
+    glow: spec.glow ?? 0,
+    ramp: paletteRamp(spec.palette),
+    effect: effectUniforms(spec.effect),
+    grade: null,
+  });
 
-  if ( !composite ) {
+  if (!composite) {
     return;
   }
 
   p.push();
 
-  if ( sketch.sketchOptions?.type === "webgl" ) {
+  if (sketch.sketchOptions?.type === "webgl") {
     // The whole frame, as a flat quad over a WEBGL host: same origin
     // correction as every content item (drawSlideSketch).
     p.resetMatrix();
-    p.translate(
-      -width / 2,
-      -height / 2
-    );
+    p.translate(-width / 2, -height / 2);
   }
 
-  p.blendMode( p.BLEND );
+  p.blendMode(p.BLEND);
   p.noTint();
-  p.imageMode( p.CORNER );
-  p.image(
-    composite,
-    0,
-    0,
-    width,
-    height
-  );
+  p.imageMode(p.CORNER);
+  p.image(composite, 0, 0, width, height);
   p.pop();
 }

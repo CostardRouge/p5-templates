@@ -1,53 +1,45 @@
-import {
-  textForm,
-  textStyleForm,
-  gridForm,
-  tracedForm,
-  colorsForm,
-  loopForm,
-  baseDefaults
-} from "../_form";
+import { textForm, textStyleForm, gridForm, tracedForm, colorsForm, loopForm, baseDefaults } from "../_form";
 
 export const formValues = {
   ...baseDefaults,
   text: {
     mode: "single",
-    value: "123"
+    value: "123",
   },
   textStyle: {
     ...baseDefaults.textStyle,
     size: 0.37,
-    sampleFactor: 0.41
+    sampleFactor: 0.41,
   },
   grid: {
     show: true,
     columns: 3,
     rows: 1,
-    weight: 0.5
+    weight: 0.5,
   },
   qualityLine: {
     show: true,
-    weight: 6
+    weight: 6,
   },
   traced: {
     steps: 103,
-    weight: 2
+    weight: 2,
   },
   extremes: {
     show: true,
-    weight: 8.6
+    weight: 8.6,
   },
   colors: {
     palette: "rainbow",
     hueIndexMultiplier: 7.1,
     hueOffset: 0,
     opacityMin: 1.2,
-    opacityMax: 3.8
+    opacityMax: 3.8,
   },
   loop: {
     timeScale: 2,
-    timeOffset: 0
-  }
+    timeOffset: 0,
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -60,16 +52,16 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show?",
-        component: "checkbox"
+        component: "checkbox",
       },
       weight: {
         label: "Stroke weight",
         component: "slider",
         min: 0.1,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   traced: tracedForm,
   extremes: {
@@ -78,22 +70,22 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show?",
-        component: "checkbox"
+        component: "checkbox",
       },
       weight: {
         label: "Stroke weight",
         component: "slider",
         min: 0.5,
         max: 16,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   colors: colorsForm,
   loop: loopForm,
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

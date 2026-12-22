@@ -1,13 +1,9 @@
-import React, {
-  CSSProperties, JSX, useEffect, useId, useRef, useState
-} from "react";
-import {
-  useDrag
-} from "@use-gesture/react";
+import React, { CSSProperties, JSX, useEffect, useId, useRef, useState } from "react";
+import { useDrag } from "@use-gesture/react";
 import clsx from "clsx";
 
 type CollapsibleItemProps = {
-  header: ( expanded: boolean, title: string ) => JSX.Element;
+  header: (expanded: boolean, title: string) => JSX.Element;
   initialExpandedValue?: boolean;
   children: React.ReactNode;
   className?: string;
@@ -22,7 +18,7 @@ type CollapsibleItemProps = {
   contentClassName?: string;
   style?: CSSProperties;
   expanded?: boolean;
-  onToggle?: ( expanded: boolean ) => void;
+  onToggle?: (expanded: boolean) => void;
   /**
    * Enable touch swipe gestures on the header: swipe down to collapse an open
    * panel, swipe up to expand a closed one. Disabled automatically when the
@@ -50,7 +46,7 @@ const SWIPE_EXPAND_THRESHOLD = 30;
 // Flick velocity (px/ms) that commits an expand even on a short swipe.
 const SWIPE_EXPAND_VELOCITY = 0.3;
 
-const CollapsibleItem = ( {
+const CollapsibleItem = ({
   header,
   children,
   className,
@@ -62,229 +58,166 @@ const CollapsibleItem = ( {
   onToggle,
   swipeToCollapse = false,
   keepMounted = false,
-  rootRef
-}: CollapsibleItemProps ) => {
-  const [
-    internalExpanded,
-    setInternalExpanded
-  ] = useState( initialExpandedValue );
+  rootRef,
+}: CollapsibleItemProps) => {
+  const [internalExpanded, setInternalExpanded] = useState(initialExpandedValue);
 
   const isControlled = controlledExpanded !== undefined;
   const expanded = isControlled ? controlledExpanded : internalExpanded;
 
-  const setExpanded = ( next: boolean ) => {
-    if ( isControlled ) {
-      onToggle?.( next );
+  const setExpanded = (next: boolean) => {
+    if (isControlled) {
+      onToggle?.(next);
     } else {
-      setInternalExpanded( next );
+      setInternalExpanded(next);
     }
   };
 
   const handleToggle = () => {
-    setExpanded( !expanded );
+    setExpanded(!expanded);
   };
 
   // Detect prefers-reduced-motion to disable animations and swipe gestures.
-  const [
-    prefersReducedMotion,
-    setPrefersReducedMotion
-  ] = useState( false );
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
-  useEffect(
-    () => {
-      const mq = window.matchMedia( "(prefers-reduced-motion: reduce)" );
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-      setPrefersReducedMotion( mq.matches );
-      const handler = ( e: MediaQueryListEvent ) => setPrefersReducedMotion( e.matches );
+    setPrefersReducedMotion(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
 
-      mq.addEventListener(
-        "change",
-        handler
-      );
+    mq.addEventListener("change", handler);
 
-      return () => mq.removeEventListener(
-        "change",
-        handler
-      );
-    },
-    []
-  );
+    return () => mq.removeEventListener("change", handler);
+  }, []);
 
   // `render` keeps children in the DOM while open and during the closing
   // animation, then unmounts them — preserving the original lazy behaviour
   // where collapsed sections were never rendered. `gridOpen` drives the
   // grid-template-rows transition and only flips true after children have
   // been painted at 0fr, so the open animation reliably interpolates.
-  const [
-    render,
-    setRender
-  ] = useState( expanded );
-  const [
-    gridOpen,
-    setGridOpen
-  ] = useState( expanded );
+  const [render, setRender] = useState(expanded);
+  const [gridOpen, setGridOpen] = useState(expanded);
   // True only while fully open and settled. Drives overflow: we clip during
   // the open/close animation, then release to natural overflow so nested
   // scroll containers keep working when the panel exceeds its max-height.
-  const [
-    settledOpen,
-    setSettledOpen
-  ] = useState( expanded );
+  const [settledOpen, setSettledOpen] = useState(expanded);
 
   // Mount children as soon as we start expanding.
-  useEffect(
-    () => {
-      if ( expanded ) {
-        setRender( true );
-      } else {
-        setSettledOpen( false );
-      }
-    },
-    [
-      expanded
-    ]
-  );
+  useEffect(() => {
+    if (expanded) {
+      setRender(true);
+    } else {
+      setSettledOpen(false);
+    }
+  }, [expanded]);
 
   // Flip the grid open once children are mounted (and painted at 0fr); flip
   // it closed immediately when collapsing.
-  useEffect(
-    () => {
-      if ( expanded && render ) {
-        setGridOpen( true );
-      } else if ( !expanded ) {
-        setGridOpen( false );
-      }
-    },
-    [
-      expanded,
-      render
-    ]
-  );
+  useEffect(() => {
+    if (expanded && render) {
+      setGridOpen(true);
+    } else if (!expanded) {
+      setGridOpen(false);
+    }
+  }, [expanded, render]);
 
   // Fallback in case the transitionend event doesn't fire (unmount on close,
   // release overflow on open).
-  useEffect(
-    () => {
-      if ( !expanded && render ) {
-        const timer = setTimeout(
-          () => setRender( false ),
-          COLLAPSE_TRANSITION_MS + 50
-        );
+  useEffect(() => {
+    if (!expanded && render) {
+      const timer = setTimeout(() => setRender(false), COLLAPSE_TRANSITION_MS + 50);
 
-        return () => clearTimeout( timer );
-      }
+      return () => clearTimeout(timer);
+    }
 
-      if ( expanded && gridOpen && !settledOpen ) {
-        const timer = setTimeout(
-          () => setSettledOpen( true ),
-          COLLAPSE_TRANSITION_MS + 50
-        );
+    if (expanded && gridOpen && !settledOpen) {
+      const timer = setTimeout(() => setSettledOpen(true), COLLAPSE_TRANSITION_MS + 50);
 
-        return () => clearTimeout( timer );
-      }
-    },
-    [
-      expanded,
-      render,
-      gridOpen,
-      settledOpen
-    ]
-  );
+      return () => clearTimeout(timer);
+    }
+  }, [expanded, render, gridOpen, settledOpen]);
 
-  const handleTransitionEnd = ( event: React.TransitionEvent<HTMLDivElement> ) => {
+  const handleTransitionEnd = (event: React.TransitionEvent<HTMLDivElement>) => {
     // Ignore transitions bubbling up from nested collapsibles / children.
-    if ( event.target !== event.currentTarget ) {
+    if (event.target !== event.currentTarget) {
       return;
     }
 
-    if ( event.propertyName !== "grid-template-rows" ) {
+    if (event.propertyName !== "grid-template-rows") {
       return;
     }
 
-    if ( expanded ) {
-      setSettledOpen( true );
+    if (expanded) {
+      setSettledOpen(true);
     } else {
-      setRender( false );
+      setRender(false);
     }
   };
 
   // --- Swipe gestures (touch only) ----------------------------------------
-  const [
-    dragY,
-    setDragY
-  ] = useState( 0 );
+  const [dragY, setDragY] = useState(0);
   // Suppresses the synthetic click that follows a real swipe, so the gesture
   // doesn't immediately re-toggle the panel via the header onClick.
-  const suppressClickRef = useRef( false );
+  const suppressClickRef = useRef(false);
 
   // Gestures are disabled when the user prefers reduced motion.
   const gesturesEnabled = swipeToCollapse && !prefersReducedMotion;
 
   const bindSwipe = useDrag(
-    ( state ) => {
+    (state) => {
       const {
-        last, tap, movement: [
-          , my
-        ], velocity: [
-          , vy
-        ], direction: [
-          , dy
-        ], event
+        last,
+        tap,
+        movement: [, my],
+        velocity: [, vy],
+        direction: [, dy],
+        event,
       } = state;
 
-      const pointerType = ( event as PointerEvent )?.pointerType;
+      const pointerType = (event as PointerEvent)?.pointerType;
 
-      if ( pointerType && pointerType !== "touch" ) {
+      if (pointerType && pointerType !== "touch") {
         return;
       }
 
-      if ( expanded ) {
+      if (expanded) {
         // Swipe down to collapse.
-        const down = Math.max(
-          0,
-          my
-        );
+        const down = Math.max(0, my);
 
-        if ( !last ) {
-          setDragY( down );
+        if (!last) {
+          setDragY(down);
 
           return;
         }
 
-        setDragY( 0 );
+        setDragY(0);
 
-        if ( !tap ) {
+        if (!tap) {
           suppressClickRef.current = true;
         }
 
-        const shouldCollapse =
-          down > SWIPE_COLLAPSE_THRESHOLD ||
-          ( dy > 0 && vy > SWIPE_COLLAPSE_VELOCITY );
+        const shouldCollapse = down > SWIPE_COLLAPSE_THRESHOLD || (dy > 0 && vy > SWIPE_COLLAPSE_VELOCITY);
 
-        if ( shouldCollapse ) {
-          setExpanded( false );
+        if (shouldCollapse) {
+          setExpanded(false);
         }
       } else {
         // Swipe up to expand.
-        if ( !last ) {
+        if (!last) {
           return;
         }
 
-        if ( !tap ) {
+        if (!tap) {
           // Suppress the pointer-up click so it doesn't immediately re-collapse.
           suppressClickRef.current = true;
         }
 
-        const up = Math.max(
-          0,
-          -my
-        );
-        const shouldExpand =
-          up > SWIPE_EXPAND_THRESHOLD ||
-          ( dy < 0 && vy > SWIPE_EXPAND_VELOCITY );
+        const up = Math.max(0, -my);
+        const shouldExpand = up > SWIPE_EXPAND_THRESHOLD || (dy < 0 && vy > SWIPE_EXPAND_VELOCITY);
 
-        if ( shouldExpand ) {
-          setExpanded( true );
+        if (shouldExpand) {
+          setExpanded(true);
         }
       }
     },
@@ -293,17 +226,14 @@ const CollapsibleItem = ( {
       axis: "y",
       filterTaps: true,
       pointer: {
-        touch: true
+        touch: true,
       },
-      from: () => [
-        0,
-        0
-      ]
-    }
+      from: () => [0, 0],
+    },
   );
 
   const handleHeaderClick = () => {
-    if ( suppressClickRef.current ) {
+    if (suppressClickRef.current) {
       suppressClickRef.current = false;
 
       return;
@@ -316,12 +246,12 @@ const CollapsibleItem = ( {
   // remove…), so it cannot be a <button>. It is made one for the keyboard
   // instead: focusable, announced with its state, and toggled by Enter/Space
   // — only when the header itself has focus, never from a control inside it.
-  const handleHeaderKeyDown = ( event: React.KeyboardEvent<HTMLDivElement> ) => {
-    if ( event.target !== event.currentTarget ) {
+  const handleHeaderKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) {
       return;
     }
 
-    if ( event.key === "Enter" || event.key === " " ) {
+    if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       handleToggle();
     }
@@ -333,47 +263,48 @@ const CollapsibleItem = ( {
 
   return (
     <div
-      ref={ rootRef }
-      className={ className }
-      style={ {
+      ref={rootRef}
+      className={className}
+      style={{
         ...style,
-        transform: isDragging ? `translateY(${ dragY }px)` : undefined,
-        transition: isDragging || prefersReducedMotion ? "none" : "transform 0.15s ease-out"
-      } }
+        transform: isDragging ? `translateY(${dragY}px)` : undefined,
+        transition: isDragging || prefersReducedMotion ? "none" : "transform 0.15s ease-out",
+      }}
     >
       <div
-        className={ clsx(
+        className={clsx(
           headerContainerClassName,
-          "outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
-        ) }
-        role="button"
-        tabIndex={ 0 }
-        aria-expanded={ expanded }
-        aria-controls={ contentId }
-        onClick={ handleHeaderClick }
-        onKeyDown={ handleHeaderKeyDown }
-        style={ gesturesEnabled ? {
-          touchAction: "pan-x"
-        } : undefined }
-        { ...( gesturesEnabled ? bindSwipe() : {} ) }
-      >
-        {header(
-          expanded,
-          expanded ? "click to collapse" : "click to expand"
+          "outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus",
         )}
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        aria-controls={contentId}
+        onClick={handleHeaderClick}
+        onKeyDown={handleHeaderKeyDown}
+        style={
+          gesturesEnabled
+            ? {
+                touchAction: "pan-x",
+              }
+            : undefined
+        }
+        {...(gesturesEnabled ? bindSwipe() : {})}
+      >
+        {header(expanded, expanded ? "click to collapse" : "click to expand")}
       </div>
 
       <div
-        id={ contentId }
+        id={contentId}
         className="grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none"
-        style={ {
-          gridTemplateRows: gridOpen ? "1fr" : "0fr"
-        } }
-        aria-hidden={ !expanded }
-        onTransitionEnd={ handleTransitionEnd }
+        style={{
+          gridTemplateRows: gridOpen ? "1fr" : "0fr",
+        }}
+        aria-hidden={!expanded}
+        onTransitionEnd={handleTransitionEnd}
       >
         <div
-          className={ clsx(
+          className={clsx(
             // min-w-0 matters as much as min-h-0: grid items default to
             // min-width auto, letting wide content (long select labels…)
             // stretch the panel instead of truncating.
@@ -383,8 +314,8 @@ const CollapsibleItem = ( {
             // Kept-mounted content must also drop out of the focus order
             // while collapsed.
             keepMounted && !gridOpen && "invisible",
-            contentClassName
-          ) }
+            contentClassName,
+          )}
         >
           {render || keepMounted ? children : null}
         </div>

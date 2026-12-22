@@ -1,9 +1,5 @@
-import {
-  useRef, useState, useCallback
-} from "react";
-import type {
-  CSSProperties
-} from "react";
+import { useRef, useState, useCallback } from "react";
+import type { CSSProperties } from "react";
 
 interface MarqueeState {
   dx: number;
@@ -39,67 +35,44 @@ interface UseMarqueeOnHoverReturn<T extends HTMLElement> {
  * Pair the returned `style` with the `animate-marquee-hover` Tailwind animation,
  * which reads `--marquee-dx` / `--marquee-duration` CSS variables.
  */
-export function useMarqueeOnHover<T extends HTMLElement = HTMLElement>( options: UseMarqueeOnHoverOptions = {} ): UseMarqueeOnHoverReturn<T> {
-  const {
-    speed = 40,
-    minDuration = 3,
-    maxDuration = 12,
-    paddingDuration = 2
-  } = options;
+export function useMarqueeOnHover<T extends HTMLElement = HTMLElement>(
+  options: UseMarqueeOnHoverOptions = {},
+): UseMarqueeOnHoverReturn<T> {
+  const { speed = 40, minDuration = 3, maxDuration = 12, paddingDuration = 2 } = options;
 
-  const ref = useRef<T>( null );
-  const [
-    marquee,
-    setMarquee
-  ] = useState<MarqueeState | null>( null );
+  const ref = useRef<T>(null);
+  const [marquee, setMarquee] = useState<MarqueeState | null>(null);
 
-  const onMouseEnter = useCallback(
-    () => {
-      const el = ref.current;
+  const onMouseEnter = useCallback(() => {
+    const el = ref.current;
 
-      if ( !el ) {
-        return;
-      }
+    if (!el) {
+      return;
+    }
 
-      const overflow = el.scrollWidth - el.clientWidth;
+    const overflow = el.scrollWidth - el.clientWidth;
 
-      if ( overflow <= 0 ) {
-        return;
-      }
+    if (overflow <= 0) {
+      return;
+    }
 
-      const duration = Math.min(
-        maxDuration,
-        Math.max(
-          minDuration,
-          overflow / speed + paddingDuration
-        )
-      );
+    const duration = Math.min(maxDuration, Math.max(minDuration, overflow / speed + paddingDuration));
 
-      setMarquee( {
-        dx: -overflow,
-        duration
-      } );
-    },
-    [
-      speed,
-      minDuration,
-      maxDuration,
-      paddingDuration
-    ]
-  );
+    setMarquee({
+      dx: -overflow,
+      duration,
+    });
+  }, [speed, minDuration, maxDuration, paddingDuration]);
 
-  const onMouseLeave = useCallback(
-    () => {
-      setMarquee( null );
-    },
-    []
-  );
+  const onMouseLeave = useCallback(() => {
+    setMarquee(null);
+  }, []);
 
   const style: CSSProperties | undefined = marquee
-    ? ( {
-      "--marquee-dx": `${ marquee.dx }px`,
-      "--marquee-duration": `${ marquee.duration }s`
-    } as CSSProperties )
+    ? ({
+        "--marquee-dx": `${marquee.dx}px`,
+        "--marquee-duration": `${marquee.duration}s`,
+      } as CSSProperties)
     : undefined;
 
   return {
@@ -107,6 +80,6 @@ export function useMarqueeOnHover<T extends HTMLElement = HTMLElement>( options:
     onMouseEnter,
     onMouseLeave,
     isActive: marquee !== null,
-    style
+    style,
   };
 }

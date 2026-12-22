@@ -1,7 +1,4 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
 
 // ── Interaction (fingers / mouse / touch / gyroscope) ──────────────────────
 // Reuse the shared interaction layer but expose only the four sources this
@@ -15,11 +12,11 @@ const interactionDefaults = {
   enabled: interactionFormValues.enabled,
   mouse: {
     ...interactionFormValues.mouse,
-    enabled: true
+    enabled: true,
   },
   touch: {
     ...interactionFormValues.touch,
-    enabled: true
+    enabled: true,
   },
   vision: {
     ...interactionFormValues.vision,
@@ -27,17 +24,17 @@ const interactionDefaults = {
     // When the camera is switched on, track fingers (not the whole hand).
     fingers: {
       ...interactionFormValues.vision.fingers,
-      enabled: true
-    }
+      enabled: true,
+    },
   },
   gyroscope: {
     ...interactionFormValues.gyroscope,
-    enabled: false
+    enabled: false,
   },
   visualization: {
     ...interactionFormValues.visualization,
-    enabled: false
-  }
+    enabled: false,
+  },
 };
 
 // A fingers-focused slice of the shared Vision panel (drop hands/face/body).
@@ -48,8 +45,8 @@ const visionFingersConfiguration = {
     enabled: interactionFormConfiguration.fields.vision.fields.enabled,
     source: interactionFormConfiguration.fields.vision.fields.source,
     fingers: interactionFormConfiguration.fields.vision.fields.fingers,
-    performance: interactionFormConfiguration.fields.vision.fields.performance
-  }
+    performance: interactionFormConfiguration.fields.vision.fields.performance,
+  },
 };
 
 const interactionConfiguration = {
@@ -61,38 +58,38 @@ const interactionConfiguration = {
     touch: interactionFormConfiguration.fields.touch,
     vision: visionFingersConfiguration,
     gyroscope: interactionFormConfiguration.fields.gyroscope,
-    visualization: interactionFormConfiguration.fields.visualization
-  }
+    visualization: interactionFormConfiguration.fields.visualization,
+  },
 };
 
 const SOUND_OPTIONS = [
   {
     label: "Bounce (triangle, pitch drop)",
-    value: "bounce"
+    value: "bounce",
   },
   {
     label: "Beep (sine)",
-    value: "beep"
+    value: "beep",
   },
   {
     label: "Tick (noise click)",
-    value: "tick"
-  }
+    value: "tick",
+  },
 ];
 
 const BALL_MODE_OPTIONS = [
   {
     label: "Only automatic ball",
-    value: "auto"
+    value: "auto",
   },
   {
     label: "Auto ball + interactive",
-    value: "both"
+    value: "both",
   },
   {
     label: "Interactive only",
-    value: "interactive"
-  }
+    value: "interactive",
+  },
 ];
 
 export const formValues = {
@@ -100,17 +97,12 @@ export const formValues = {
     radius: 186,
     speedX: 666,
     speedY: 666,
-    color: [
-      255,
-      255,
-      255,
-      255
-    ] as number[]
+    color: [255, 255, 255, 255] as number[],
   },
   flash: {
     show: true,
     duration: 0.35,
-    size: 4
+    size: 4,
   },
   audio: {
     enabled: true,
@@ -118,21 +110,16 @@ export const formValues = {
     sound: "beep",
     freqMin: 220,
     freqMax: 819,
-    duration: 0.55
+    duration: 0.55,
   },
   background: {
-    color: [
-      0,
-      0,
-      0,
-      255
-    ] as number[]
+    color: [0, 0, 0, 255] as number[],
   },
   mode: {
     composition: "auto",
-    ballCollisions: false
+    ballCollisions: false,
   },
-  interaction: interactionDefaults
+  interaction: interactionDefaults,
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -145,27 +132,27 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 5,
         max: 200,
-        step: 1
+        step: 1,
       },
       speedX: {
         label: "Speed X (px/s)",
         component: "slider",
         min: 0,
         max: 2000,
-        step: 1
+        step: 1,
       },
       speedY: {
         label: "Speed Y (px/s)",
         component: "slider",
         min: 0,
         max: 2000,
-        step: 1
+        step: 1,
       },
       color: {
         component: "color",
-        label: "Color"
-      }
-    }
+        label: "Color",
+      },
+    },
   },
   flash: {
     component: "nested-object",
@@ -173,23 +160,23 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show",
-        component: "checkbox"
+        component: "checkbox",
       },
       duration: {
         label: "Duration (s)",
         component: "slider",
         min: 0.05,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       size: {
         label: "Size factor",
         component: "slider",
         min: 0.5,
         max: 12,
-        step: 0.5
-      }
-    }
+        step: 0.5,
+      },
+    },
   },
   audio: {
     component: "nested-object",
@@ -197,42 +184,42 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Enabled",
-        component: "checkbox"
+        component: "checkbox",
       },
       volume: {
         label: "Volume",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       sound: {
         label: "Sound",
         component: "select",
-        options: SOUND_OPTIONS
+        options: SOUND_OPTIONS,
       },
       freqMin: {
         label: "Frequency min (Hz)",
         component: "slider",
         min: 40,
         max: 2000,
-        step: 1
+        step: 1,
       },
       freqMax: {
         label: "Frequency max (Hz)",
         component: "slider",
         min: 40,
         max: 4000,
-        step: 1
+        step: 1,
       },
       duration: {
         label: "Bip duration (s)",
         component: "slider",
         min: 0.02,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   background: {
     component: "nested-object",
@@ -240,9 +227,9 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       color: {
         component: "background",
-        label: "Background color"
-      }
-    }
+        label: "Background color",
+      },
+    },
   },
   mode: {
     component: "nested-object",
@@ -251,13 +238,13 @@ export const formConfiguration: Record<string, any> = {
       composition: {
         label: "Mode",
         component: "select",
-        options: BALL_MODE_OPTIONS
+        options: BALL_MODE_OPTIONS,
       },
       ballCollisions: {
         label: "Ball-to-ball collision sound",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
-  interaction: interactionConfiguration
+  interaction: interactionConfiguration,
 };

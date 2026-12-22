@@ -11,13 +11,13 @@ export const interactionFormValues = {
     smoothing: 0,
     offset: {
       x: 0,
-      y: 0
-    }
+      y: 0,
+    },
   },
 
   touch: {
     enabled: false,
-    maxTouches: 5
+    maxTouches: 5,
   },
 
   vision: {
@@ -31,17 +31,17 @@ export const interactionFormValues = {
       width: 320,
       height: 240,
       flip: true,
-      showPreview: false
+      showPreview: false,
     },
     hands: {
       enabled: false,
       maxHands: 2,
       landmarks: {
         fingertips: true,
-        palm: false
+        palm: false,
       },
       confidence: 0.5,
-      drawOverlay: false
+      drawOverlay: false,
     },
     fingers: {
       enabled: false,
@@ -50,13 +50,13 @@ export const interactionFormValues = {
       index: true,
       middle: true,
       ring: true,
-      pinky: true
+      pinky: true,
     },
     face: {
       enabled: false,
       maxFaces: 1,
       confidence: 0.5,
-      drawOverlay: false
+      drawOverlay: false,
     },
     faceMesh: {
       enabled: false,
@@ -65,7 +65,7 @@ export const interactionFormValues = {
       // The 468-point mesh always tracks; blendshapes add the expression
       // scores (mouth open, blink, smile, brow) as bindable face.* scalars.
       blendshapes: true,
-      drawOverlay: false
+      drawOverlay: false,
     },
     body: {
       enabled: false,
@@ -75,17 +75,17 @@ export const interactionFormValues = {
         wrists: true,
         elbows: false,
         shoulders: false,
-        hips: false
+        hips: false,
       },
       confidence: 0.3,
-      drawOverlay: false
+      drawOverlay: false,
     },
     performance: {
       useWorker: true,
       inferenceInterval: 20,
       idleInterval: 280,
-      idleAfter: 3000
-    }
+      idleAfter: 3000,
+    },
   },
 
   orbit: {
@@ -96,7 +96,7 @@ export const interactionFormValues = {
     sinAngleMultiplier: 2,
     cosAngleMultiplier: 1,
     sinProgressionMultiplier: 1,
-    cosProgressionMultiplier: 4
+    cosProgressionMultiplier: 4,
   },
 
   perlinNoise: {
@@ -104,7 +104,7 @@ export const interactionFormValues = {
     count: 3,
     speed: 0.005,
     margin: 50,
-    seed: 0
+    seed: 0,
   },
 
   gyroscope: {
@@ -115,7 +115,7 @@ export const interactionFormValues = {
     // own unit — the excursion that reaches the canvas edge.
     source: {
       mode: "tilt",
-      range: 30
+      range: 30,
     },
     // Which pose reads as the centre: the pose the phone is held in when the
     // source is enabled, flat on a table, or the custom angles below.
@@ -124,13 +124,13 @@ export const interactionFormValues = {
     // is a phone held in the hand at reading height.
     neutral: {
       x: 0,
-      y: 40
+      y: 40,
     },
     // Per-axis flip. Off, the pointer rolls toward the low edge like a marble
     // (raise the top edge → pointer down); `y` on gives the "aim" feel.
     invert: {
       x: false,
-      y: false
+      y: false,
     },
     smoothing: 0.5,
     // Re-express the device axes in the viewport's frame when the phone is
@@ -138,15 +138,15 @@ export const interactionFormValues = {
     screenRotation: true,
     offset: {
       x: 0,
-      y: 0
-    }
+      y: 0,
+    },
   },
 
   midi: {
     enabled: false,
     // "" listens to every MIDI input; a specific input id restricts it to one.
     deviceId: "",
-    maxNotes: 10
+    maxNotes: 10,
   },
 
   audio: {
@@ -165,21 +165,21 @@ export const interactionFormValues = {
       kick: false,
       onset: false,
       pitch: false,
-      voice: false
+      voice: false,
     },
     kick: {
       sensitivity: 1.4,
-      refractoryMs: 100
+      refractoryMs: 100,
     },
     onset: {
       sensitivity: 1.5,
-      refractoryMs: 60
+      refractoryMs: 60,
     },
     pitch: {
       minHz: 60,
       maxHz: 1500,
-      everyNFrames: 2
-    }
+      everyNFrames: 2,
+    },
   },
 
   joypad: {
@@ -187,7 +187,7 @@ export const interactionFormValues = {
     // "" reads any connected gamepad; a specific gamepad id restricts it.
     deviceId: "",
     count: 1,
-    deadzone: 0.1
+    deadzone: 0.1,
   },
 
   visualization: {
@@ -196,13 +196,9 @@ export const interactionFormValues = {
     showLines: true,
     showPointers: true,
     showLegend: true,
-    linesStroke: [
-      200,
-      200,
-      200
-    ],
-    linesStrokeWeight: 1
-  }
+    linesStroke: [200, 200, 200],
+    linesStrokeWeight: 1,
+  },
 };
 
 // A clone of `interactionFormValues` with the top-level and orbit `enabled`
@@ -215,7 +211,7 @@ export const interactionFormValues = {
 // seed (BindingAffordance, the first time a binding picks a live input
 // source) so both start from the identical inert shape.
 export function inertInteractionFormValues() {
-  const values = structuredClone( interactionFormValues );
+  const values = structuredClone(interactionFormValues);
 
   values.enabled = false;
   values.orbit.enabled = false;
@@ -232,7 +228,7 @@ export const interactionFormConfiguration = {
   fields: {
     enabled: {
       component: "checkbox",
-      label: "Enabled"
+      label: "Enabled",
     },
 
     mouse: {
@@ -241,14 +237,14 @@ export const interactionFormConfiguration = {
       fields: {
         enabled: {
           component: "checkbox",
-          label: "Enabled"
+          label: "Enabled",
         },
         smoothing: {
           component: "slider",
           label: "Smoothing",
           min: 0,
           max: 0.99,
-          step: 0.01
+          step: 0.01,
         },
         offset: {
           component: "vector2d",
@@ -256,9 +252,9 @@ export const interactionFormConfiguration = {
           min: -500,
           max: 500,
           step: 1,
-          yDown: true
-        }
-      }
+          yDown: true,
+        },
+      },
     },
 
     touch: {
@@ -267,16 +263,16 @@ export const interactionFormConfiguration = {
       fields: {
         enabled: {
           component: "checkbox",
-          label: "Enabled"
+          label: "Enabled",
         },
         maxTouches: {
           component: "slider",
           label: "Max touches",
           min: 1,
           max: 10,
-          step: 1
-        }
-      }
+          step: 1,
+        },
+      },
     },
 
     vision: {
@@ -285,7 +281,7 @@ export const interactionFormConfiguration = {
       fields: {
         enabled: {
           component: "checkbox",
-          label: "Enabled"
+          label: "Enabled",
         },
 
         source: {
@@ -298,23 +294,23 @@ export const interactionFormConfiguration = {
             options: [
               {
                 label: "Webcam",
-                value: "webcam"
+                value: "webcam",
               },
               {
                 label: "Video asset",
-                value: "video"
+                value: "video",
               },
               {
                 label: "Image asset",
-                value: "image"
-              }
-            ]
+                value: "image",
+              },
+            ],
           },
           configs: {
             webcam: {
               deviceId: {
                 component: "webcam-device-select",
-                label: "Camera"
+                label: "Camera",
               },
               width: {
                 component: "select",
@@ -323,17 +319,17 @@ export const interactionFormConfiguration = {
                 options: [
                   {
                     label: "320",
-                    value: "320"
+                    value: "320",
                   },
                   {
                     label: "640",
-                    value: "640"
+                    value: "640",
                   },
                   {
                     label: "1280",
-                    value: "1280"
-                  }
-                ]
+                    value: "1280",
+                  },
+                ],
               },
               height: {
                 component: "select",
@@ -342,58 +338,58 @@ export const interactionFormConfiguration = {
                 options: [
                   {
                     label: "240",
-                    value: "240"
+                    value: "240",
                   },
                   {
                     label: "480",
-                    value: "480"
+                    value: "480",
                   },
                   {
                     label: "720",
-                    value: "720"
-                  }
-                ]
+                    value: "720",
+                  },
+                ],
               },
               flip: {
                 component: "checkbox",
                 label: "Flip (mirror)",
-                default: true
+                default: true,
               },
               showPreview: {
                 component: "checkbox",
-                label: "Show preview"
-              }
+                label: "Show preview",
+              },
             },
             video: {
               videos: {
                 component: "asset-stack",
                 kind: "videos",
-                label: "Video (first one drives inference)"
+                label: "Video (first one drives inference)",
               },
               flip: {
                 component: "checkbox",
-                label: "Flip (mirror)"
+                label: "Flip (mirror)",
               },
               showPreview: {
                 component: "checkbox",
-                label: "Show preview"
-              }
+                label: "Show preview",
+              },
             },
             image: {
               image: {
                 component: "image",
-                label: "Image"
+                label: "Image",
               },
               flip: {
                 component: "checkbox",
-                label: "Flip (mirror)"
+                label: "Flip (mirror)",
               },
               showPreview: {
                 component: "checkbox",
-                label: "Show preview"
-              }
-            }
-          }
+                label: "Show preview",
+              },
+            },
+          },
         },
 
         hands: {
@@ -402,14 +398,14 @@ export const interactionFormConfiguration = {
           fields: {
             enabled: {
               component: "checkbox",
-              label: "Enabled"
+              label: "Enabled",
             },
             maxHands: {
               component: "slider",
               label: "Max hands",
               min: 1,
               max: 2,
-              step: 1
+              step: 1,
             },
             landmarks: {
               component: "nested-object",
@@ -417,26 +413,26 @@ export const interactionFormConfiguration = {
               fields: {
                 fingertips: {
                   component: "checkbox",
-                  label: "Fingertips (×5 per hand)"
+                  label: "Fingertips (×5 per hand)",
                 },
                 palm: {
                   component: "checkbox",
-                  label: "Palm center"
-                }
-              }
+                  label: "Palm center",
+                },
+              },
             },
             confidence: {
               component: "slider",
               label: "Min confidence",
               min: 0.1,
               max: 0.9,
-              step: 0.05
+              step: 0.05,
             },
             drawOverlay: {
               component: "checkbox",
-              label: "Draw skeleton"
-            }
-          }
+              label: "Draw skeleton",
+            },
+          },
         },
 
         fingers: {
@@ -445,36 +441,36 @@ export const interactionFormConfiguration = {
           fields: {
             enabled: {
               component: "checkbox",
-              label: "Enabled"
+              label: "Enabled",
             },
             maxHands: {
               component: "slider",
               label: "Max hands",
               min: 1,
               max: 2,
-              step: 1
+              step: 1,
             },
             thumb: {
               component: "checkbox",
-              label: "Thumb"
+              label: "Thumb",
             },
             index: {
               component: "checkbox",
-              label: "Index"
+              label: "Index",
             },
             middle: {
               component: "checkbox",
-              label: "Middle"
+              label: "Middle",
             },
             ring: {
               component: "checkbox",
-              label: "Ring"
+              label: "Ring",
             },
             pinky: {
               component: "checkbox",
-              label: "Pinky"
-            }
-          }
+              label: "Pinky",
+            },
+          },
         },
 
         face: {
@@ -483,27 +479,27 @@ export const interactionFormConfiguration = {
           fields: {
             enabled: {
               component: "checkbox",
-              label: "Enabled"
+              label: "Enabled",
             },
             maxFaces: {
               component: "slider",
               label: "Max faces",
               min: 1,
               max: 4,
-              step: 1
+              step: 1,
             },
             confidence: {
               component: "slider",
               label: "Min confidence",
               min: 0.1,
               max: 0.9,
-              step: 0.05
+              step: 0.05,
             },
             drawOverlay: {
               component: "checkbox",
-              label: "Draw bounding box"
-            }
-          }
+              label: "Draw bounding box",
+            },
+          },
         },
 
         faceMesh: {
@@ -512,31 +508,31 @@ export const interactionFormConfiguration = {
           fields: {
             enabled: {
               component: "checkbox",
-              label: "Enabled"
+              label: "Enabled",
             },
             maxFaces: {
               component: "slider",
               label: "Max faces",
               min: 1,
               max: 4,
-              step: 1
+              step: 1,
             },
             confidence: {
               component: "slider",
               label: "Min confidence",
               min: 0.1,
               max: 0.9,
-              step: 0.05
+              step: 0.05,
             },
             blendshapes: {
               component: "checkbox",
-              label: "Expression blendshapes"
+              label: "Expression blendshapes",
             },
             drawOverlay: {
               component: "checkbox",
-              label: "Draw mesh"
-            }
-          }
+              label: "Draw mesh",
+            },
+          },
         },
 
         body: {
@@ -545,14 +541,14 @@ export const interactionFormConfiguration = {
           fields: {
             enabled: {
               component: "checkbox",
-              label: "Enabled"
+              label: "Enabled",
             },
             maxPoses: {
               component: "slider",
               label: "Max poses",
               min: 1,
               max: 2,
-              step: 1
+              step: 1,
             },
             model: {
               component: "select",
@@ -560,13 +556,13 @@ export const interactionFormConfiguration = {
               options: [
                 {
                   label: "Lite (fast)",
-                  value: "lite"
+                  value: "lite",
                 },
                 {
                   label: "Heavy (accurate)",
-                  value: "heavy"
-                }
-              ]
+                  value: "heavy",
+                },
+              ],
             },
             landmarks: {
               component: "nested-object",
@@ -574,34 +570,34 @@ export const interactionFormConfiguration = {
               fields: {
                 wrists: {
                   component: "checkbox",
-                  label: "Wrists"
+                  label: "Wrists",
                 },
                 elbows: {
                   component: "checkbox",
-                  label: "Elbows"
+                  label: "Elbows",
                 },
                 shoulders: {
                   component: "checkbox",
-                  label: "Shoulders"
+                  label: "Shoulders",
                 },
                 hips: {
                   component: "checkbox",
-                  label: "Hips"
-                }
-              }
+                  label: "Hips",
+                },
+              },
             },
             confidence: {
               component: "slider",
               label: "Min confidence",
               min: 0.1,
               max: 0.9,
-              step: 0.05
+              step: 0.05,
             },
             drawOverlay: {
               component: "checkbox",
-              label: "Draw skeleton"
-            }
-          }
+              label: "Draw skeleton",
+            },
+          },
         },
 
         performance: {
@@ -610,32 +606,32 @@ export const interactionFormConfiguration = {
           fields: {
             useWorker: {
               component: "checkbox",
-              label: "Run inference in a worker"
+              label: "Run inference in a worker",
             },
             inferenceInterval: {
               component: "slider",
               label: "Inference interval (ms)",
               min: 10,
               max: 200,
-              step: 5
+              step: 5,
             },
             idleInterval: {
               component: "slider",
               label: "Idle interval (ms)",
               min: 50,
               max: 1000,
-              step: 10
+              step: 10,
             },
             idleAfter: {
               component: "slider",
               label: "Idle after (ms)",
               min: 500,
               max: 10000,
-              step: 100
-            }
-          }
-        }
-      }
+              step: 100,
+            },
+          },
+        },
+      },
     },
 
     orbit: {
@@ -644,58 +640,58 @@ export const interactionFormConfiguration = {
       fields: {
         enabled: {
           component: "checkbox",
-          label: "Enabled"
+          label: "Enabled",
         },
         count: {
           component: "slider",
           label: "Count",
           min: 0,
           max: 24,
-          step: 1
+          step: 1,
         },
         margin: {
           component: "slider",
           label: "Margin",
           min: 0,
           max: 500,
-          step: 1
+          step: 1,
         },
         speed: {
           component: "slider",
           label: "Speed",
           min: 0.1,
           max: 5,
-          step: 0.1
+          step: 0.1,
         },
         sinAngleMultiplier: {
           component: "slider",
           label: "Sin angle ×",
           min: 0.1,
           max: 10,
-          step: 0.1
+          step: 0.1,
         },
         cosAngleMultiplier: {
           component: "slider",
           label: "Cos angle ×",
           min: 0.1,
           max: 10,
-          step: 0.1
+          step: 0.1,
         },
         sinProgressionMultiplier: {
           component: "slider",
           label: "Sin phase ×",
           min: 0.1,
           max: 10,
-          step: 0.1
+          step: 0.1,
         },
         cosProgressionMultiplier: {
           component: "slider",
           label: "Cos phase ×",
           min: 0.1,
           max: 10,
-          step: 0.1
-        }
-      }
+          step: 0.1,
+        },
+      },
     },
 
     perlinNoise: {
@@ -704,37 +700,37 @@ export const interactionFormConfiguration = {
       fields: {
         enabled: {
           component: "checkbox",
-          label: "Enabled"
+          label: "Enabled",
         },
         count: {
           component: "slider",
           label: "Count",
           min: 1,
           max: 20,
-          step: 1
+          step: 1,
         },
         speed: {
           component: "slider",
           label: "Speed",
           min: 0.001,
           max: 0.05,
-          step: 0.001
+          step: 0.001,
         },
         margin: {
           component: "slider",
           label: "Margin",
           min: 0,
           max: 500,
-          step: 1
+          step: 1,
         },
         seed: {
           component: "slider",
           label: "Seed",
           min: 0,
           max: 9999,
-          step: 1
-        }
-      }
+          step: 1,
+        },
+      },
     },
 
     gyroscope: {
@@ -743,7 +739,7 @@ export const interactionFormConfiguration = {
       fields: {
         enabled: {
           component: "checkbox",
-          label: "Enabled"
+          label: "Enabled",
         },
         // Each branch's `default`s mirror GYRO_MODE_DEFAULTS in gyroMath.js —
         // a mode switch rebuilds the object from them.
@@ -757,21 +753,21 @@ export const interactionFormConfiguration = {
             options: [
               {
                 label: "Tilt (angles)",
-                value: "tilt"
+                value: "tilt",
               },
               {
                 label: "Gravity (marble)",
-                value: "gravity"
+                value: "gravity",
               },
               {
                 label: "Acceleration (shake)",
-                value: "acceleration"
+                value: "acceleration",
               },
               {
                 label: "Rotation (joystick)",
-                value: "rotation"
-              }
-            ]
+                value: "rotation",
+              },
+            ],
           },
           configs: {
             tilt: {
@@ -781,8 +777,8 @@ export const interactionFormConfiguration = {
                 min: 5,
                 max: 90,
                 step: 5,
-                default: 30
-              }
+                default: 30,
+              },
             },
             gravity: {
               range: {
@@ -791,8 +787,8 @@ export const interactionFormConfiguration = {
                 min: 0.1,
                 max: 1,
                 step: 0.05,
-                default: 0.5
-              }
+                default: 0.5,
+              },
             },
             acceleration: {
               range: {
@@ -801,7 +797,7 @@ export const interactionFormConfiguration = {
                 min: 1,
                 max: 30,
                 step: 1,
-                default: 8
+                default: 8,
               },
               release: {
                 component: "slider",
@@ -809,8 +805,8 @@ export const interactionFormConfiguration = {
                 min: 0,
                 max: 0.99,
                 step: 0.01,
-                default: 0.9
-              }
+                default: 0.9,
+              },
             },
             rotation: {
               range: {
@@ -819,7 +815,7 @@ export const interactionFormConfiguration = {
                 min: 30,
                 max: 720,
                 step: 10,
-                default: 180
+                default: 180,
               },
               deadzone: {
                 component: "slider",
@@ -827,10 +823,10 @@ export const interactionFormConfiguration = {
                 min: 0,
                 max: 30,
                 step: 1,
-                default: 3
-              }
-            }
-          }
+                default: 3,
+              },
+            },
+          },
         },
         calibration: {
           component: "select",
@@ -838,17 +834,17 @@ export const interactionFormConfiguration = {
           options: [
             {
               label: "Auto (pose when enabled)",
-              value: "auto"
+              value: "auto",
             },
             {
               label: "Flat (lying on a table)",
-              value: "flat"
+              value: "flat",
             },
             {
               label: "Custom angles",
-              value: "custom"
-            }
-          ]
+              value: "custom",
+            },
+          ],
         },
         neutral: {
           component: "vector2d",
@@ -856,7 +852,7 @@ export const interactionFormConfiguration = {
           min: -90,
           max: 90,
           step: 1,
-          yDown: true
+          yDown: true,
         },
         invert: {
           component: "nested-object",
@@ -864,24 +860,24 @@ export const interactionFormConfiguration = {
           fields: {
             x: {
               component: "checkbox",
-              label: "Horizontal (X)"
+              label: "Horizontal (X)",
             },
             y: {
               component: "checkbox",
-              label: "Vertical (Y)"
-            }
-          }
+              label: "Vertical (Y)",
+            },
+          },
         },
         smoothing: {
           component: "slider",
           label: "Smoothing",
           min: 0,
           max: 0.95,
-          step: 0.05
+          step: 0.05,
         },
         screenRotation: {
           component: "checkbox",
-          label: "Follow screen rotation (landscape)"
+          label: "Follow screen rotation (landscape)",
         },
         offset: {
           component: "vector2d",
@@ -889,9 +885,9 @@ export const interactionFormConfiguration = {
           min: -500,
           max: 500,
           step: 1,
-          yDown: true
-        }
-      }
+          yDown: true,
+        },
+      },
     },
 
     midi: {
@@ -900,20 +896,20 @@ export const interactionFormConfiguration = {
       fields: {
         enabled: {
           component: "checkbox",
-          label: "Enabled"
+          label: "Enabled",
         },
         deviceId: {
           component: "midi-input-device-select",
-          label: "Input device"
+          label: "Input device",
         },
         maxNotes: {
           component: "slider",
           label: "Max simultaneous notes",
           min: 1,
           max: 32,
-          step: 1
-        }
-      }
+          step: 1,
+        },
+      },
     },
 
     audio: {
@@ -922,25 +918,25 @@ export const interactionFormConfiguration = {
       fields: {
         enabled: {
           component: "checkbox",
-          label: "Enabled"
+          label: "Enabled",
         },
         deviceId: {
           component: "audio-input-device-select",
-          label: "Input device"
+          label: "Input device",
         },
         count: {
           component: "slider",
           label: "Frequency bands",
           min: 1,
           max: 16,
-          step: 1
+          step: 1,
         },
         smoothing: {
           component: "slider",
           label: "Smoothing",
           min: 0,
           max: 0.99,
-          step: 0.01
+          step: 0.01,
         },
         fftSize: {
           component: "select",
@@ -949,24 +945,24 @@ export const interactionFormConfiguration = {
           options: [
             {
               label: "512",
-              value: "512"
+              value: "512",
             },
             {
               label: "1024",
-              value: "1024"
+              value: "1024",
             },
             {
               label: "2048",
-              value: "2048"
-            }
-          ]
+              value: "2048",
+            },
+          ],
         },
         margin: {
           component: "slider",
           label: "Margin",
           min: 0,
           max: 300,
-          step: 1
+          step: 1,
         },
         engine: {
           component: "select",
@@ -974,17 +970,17 @@ export const interactionFormConfiguration = {
           options: [
             {
               label: "DSP (built-in)",
-              value: "dsp"
+              value: "dsp",
             },
             {
               label: "YAMNet (ML, not yet implemented)",
-              value: "ml-yamnet"
+              value: "ml-yamnet",
             },
             {
               label: "Custom TF.js model (not yet implemented)",
-              value: "ml-custom"
-            }
-          ]
+              value: "ml-custom",
+            },
+          ],
         },
         features: {
           component: "nested-object",
@@ -992,29 +988,29 @@ export const interactionFormConfiguration = {
           fields: {
             bands: {
               component: "checkbox",
-              label: "Named bands (sub/bass/mid/treble…)"
+              label: "Named bands (sub/bass/mid/treble…)",
             },
             spectral: {
               component: "checkbox",
-              label: "Spectral (centroid/rolloff/flatness)"
+              label: "Spectral (centroid/rolloff/flatness)",
             },
             kick: {
               component: "checkbox",
-              label: "Kick / bass-drum detection"
+              label: "Kick / bass-drum detection",
             },
             onset: {
               component: "checkbox",
-              label: "Onset detection (spectral flux)"
+              label: "Onset detection (spectral flux)",
             },
             pitch: {
               component: "checkbox",
-              label: "Pitch tracking (YIN)"
+              label: "Pitch tracking (YIN)",
             },
             voice: {
               component: "checkbox",
-              label: "Voice activity detection"
-            }
-          }
+              label: "Voice activity detection",
+            },
+          },
         },
         kick: {
           component: "nested-object",
@@ -1025,16 +1021,16 @@ export const interactionFormConfiguration = {
               label: "Sensitivity",
               min: 1.05,
               max: 3,
-              step: 0.05
+              step: 0.05,
             },
             refractoryMs: {
               component: "slider",
               label: "Refractory (ms)",
               min: 30,
               max: 500,
-              step: 10
-            }
-          }
+              step: 10,
+            },
+          },
         },
         onset: {
           component: "nested-object",
@@ -1045,16 +1041,16 @@ export const interactionFormConfiguration = {
               label: "Sensitivity",
               min: 1.05,
               max: 3,
-              step: 0.05
+              step: 0.05,
             },
             refractoryMs: {
               component: "slider",
               label: "Refractory (ms)",
               min: 20,
               max: 300,
-              step: 5
-            }
-          }
+              step: 5,
+            },
+          },
         },
         pitch: {
           component: "nested-object",
@@ -1065,25 +1061,25 @@ export const interactionFormConfiguration = {
               label: "Min Hz",
               min: 40,
               max: 400,
-              step: 5
+              step: 5,
             },
             maxHz: {
               component: "slider",
               label: "Max Hz",
               min: 400,
               max: 4000,
-              step: 10
+              step: 10,
             },
             everyNFrames: {
               component: "slider",
               label: "Run every N frames",
               min: 1,
               max: 8,
-              step: 1
-            }
-          }
-        }
-      }
+              step: 1,
+            },
+          },
+        },
+      },
     },
 
     joypad: {
@@ -1092,27 +1088,27 @@ export const interactionFormConfiguration = {
       fields: {
         enabled: {
           component: "checkbox",
-          label: "Enabled"
+          label: "Enabled",
         },
         deviceId: {
           component: "joypad-device-select",
-          label: "Device"
+          label: "Device",
         },
         count: {
           component: "slider",
           label: "Max gamepads",
           min: 1,
           max: 4,
-          step: 1
+          step: 1,
         },
         deadzone: {
           component: "slider",
           label: "Deadzone",
           min: 0,
           max: 0.5,
-          step: 0.01
-        }
-      }
+          step: 0.01,
+        },
+      },
     },
 
     visualization: {
@@ -1121,36 +1117,36 @@ export const interactionFormConfiguration = {
       fields: {
         enabled: {
           component: "checkbox",
-          label: "Enabled"
+          label: "Enabled",
         },
         showImages: {
           component: "checkbox",
-          label: "Show pointer images"
+          label: "Show pointer images",
         },
         showLines: {
           component: "checkbox",
-          label: "Show crosshair lines"
+          label: "Show crosshair lines",
         },
         showPointers: {
           component: "checkbox",
-          label: "Show pointer markers"
+          label: "Show pointer markers",
         },
         showLegend: {
           component: "checkbox",
-          label: "Show source legend"
+          label: "Show source legend",
         },
         linesStroke: {
           component: "color",
-          label: "Lines color"
+          label: "Lines color",
         },
         linesStrokeWeight: {
           component: "slider",
           label: "Lines weight",
           min: 0.5,
           max: 10,
-          step: 0.5
-        }
-      }
-    }
-  }
+          step: 0.5,
+        },
+      },
+    },
+  },
 };

@@ -1,20 +1,12 @@
-import type {
-  FieldConfig
-} from "../components/ContentItems/constants/field-config";
+import type { FieldConfig } from "../components/ContentItems/constants/field-config";
 import {
-  bindingKindFor, makeDefaultBinding
-} from
-  "../components/ContentItems/components/BindingAffordance/bindingUtils";
-import type {
-  DeclaredBinding
-} from "@/lib/declaredBindings";
+  bindingKindFor,
+  makeDefaultBinding,
+} from "../components/ContentItems/components/BindingAffordance/bindingUtils";
+import type { DeclaredBinding } from "@/lib/declaredBindings";
 
-import {
-  walkLiveFields, type ReadValue
-} from "./liveFields";
-import {
-  isButtonRow
-} from "./padFields";
+import { walkLiveFields, type ReadValue } from "./liveFields";
+import { isButtonRow } from "./padFields";
 
 /**
  * Collects the fields a sketch declared a default control on
@@ -26,21 +18,19 @@ import {
  * conditional branch, this one reads declarations and must follow the branch
  * that is actually live. Folding them into one visitor would entangle the two.
  */
-function descriptorFor(
-  field: FieldConfig, path: string
-): DeclaredBinding | null {
+function descriptorFor(field: FieldConfig, path: string): DeclaredBinding | null {
   // A row of buttons is driven by the PADS, one per option (see padFields) —
   // not by a continuous enum binding on a single channel, which would fold a
   // pad's 0/1 onto the first and last options and ignore the rest.
-  if ( !field.binding?.control || isButtonRow( field ) ) {
+  if (!field.binding?.control || isButtonRow(field)) {
     return null;
   }
 
   // Null means nothing knows how to modulate this component (text, an asset
   // picker, a button, …). Skipping is right: the declaration is a hint.
-  const kind = bindingKindFor( field.component );
+  const kind = bindingKindFor(field.component);
 
-  if ( !kind ) {
+  if (!kind) {
     return null;
   }
 
@@ -49,11 +39,7 @@ function descriptorFor(
   // colour ramp. Its `source` (an oscillator) and its random `id` are
   // discarded: the engine supplies the source, and a per-frame uuid would break
   // the smoothing and trigger state keyed on it.
-  const template = makeDefaultBinding(
-    path,
-    kind,
-    field
-  );
+  const template = makeDefaultBinding(path, kind, field);
 
   return {
     target: path,
@@ -64,11 +50,11 @@ function descriptorFor(
     // while the pad is down. Partial, so a sketch states one key, not the lot.
     mapping: field.binding.mapping
       ? {
-        ...( template.mapping as Record<string, unknown> ),
-        ...field.binding.mapping
-      }
+          ...(template.mapping as Record<string, unknown>),
+          ...field.binding.mapping,
+        }
       : template.mapping,
-    smoothing: template.smoothing
+    smoothing: template.smoothing,
   };
 }
 
@@ -79,26 +65,17 @@ function descriptorFor(
  */
 export function collectDeclaredBindings(
   config: Record<string, FieldConfig> | null | undefined,
-  readValue: ReadValue
+  readValue: ReadValue,
 ): DeclaredBinding[] {
   const out: DeclaredBinding[] = [];
 
-  walkLiveFields(
-    config,
-    readValue,
-    (
-      field, path
-    ) => {
-      const descriptor = descriptorFor(
-        field,
-        path
-      );
+  walkLiveFields(config, readValue, (field, path) => {
+    const descriptor = descriptorFor(field, path);
 
-      if ( descriptor ) {
-        out.push( descriptor );
-      }
+    if (descriptor) {
+      out.push(descriptor);
     }
-  );
+  });
 
   return out;
 }

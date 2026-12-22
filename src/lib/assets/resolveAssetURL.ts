@@ -1,6 +1,4 @@
-import {
-  getBlobURL
-} from "./blobMap";
+import { getBlobURL } from "./blobMap";
 
 /**
  * Resolve an asset path (as stored in sketch options) to a URL that can be
@@ -13,34 +11,26 @@ import {
  *  4. Otherwise, when a job `id` is provided, the path resolves through the
  *     S3 proxy route; without an id it falls back to the origin root.
  */
-export function resolveAssetURL(
-  path: string,
-  id?: string
-): string {
-  if ( !path ) {
+export function resolveAssetURL(path: string, id?: string): string {
+  if (!path) {
     return "";
   }
 
-  const blobURL = getBlobURL( path );
+  const blobURL = getBlobURL(path);
 
-  if ( blobURL ) {
+  if (blobURL) {
     return blobURL;
   }
 
-  if ( /^(https?:|blob:)/.test( path ) ) {
+  if (/^(https?:|blob:)/.test(path)) {
     return path;
   }
 
-  const normalizedPath = path.replace(
-    /^\/+/,
-    ""
-  );
+  const normalizedPath = path.replace(/^\/+/, "");
 
-  if ( /^assets\//.test( normalizedPath ) ) {
-    return `${ location.origin }/${ normalizedPath }`;
+  if (/^assets\//.test(normalizedPath)) {
+    return `${location.origin}/${normalizedPath}`;
   }
 
-  return id
-    ? `${ location.origin }/api/s3/${ id }/assets/${ normalizedPath }`
-    : `${ location.origin }/${ normalizedPath }`;
+  return id ? `${location.origin}/api/s3/${id}/assets/${normalizedPath}` : `${location.origin}/${normalizedPath}`;
 }

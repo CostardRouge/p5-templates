@@ -5,10 +5,7 @@
 // throwing — same pattern as the HUD's sketchInfo() reader.
 
 export default function getFormMeta() {
-  if (
-    typeof window !== "undefined" &&
-    typeof window.getSketchFormMeta === "function"
-  ) {
+  if (typeof window !== "undefined" && typeof window.getSketchFormMeta === "function") {
     try {
       return window.getSketchFormMeta() ?? {};
     } catch {

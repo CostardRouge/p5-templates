@@ -1,7 +1,5 @@
 import graphics from "@/p5/utils/graphics.js";
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
+import { getP5 } from "@/p5/utils/sketch.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GPU renderer for video-reveal.
@@ -162,26 +160,15 @@ const FRAG_SRC = `
   }
 `;
 
-function compileShader(
-  gl, type, src
-) {
-  const shader = gl.createShader( type );
+function compileShader(gl, type, src) {
+  const shader = gl.createShader(type);
 
-  gl.shaderSource(
-    shader,
-    src
-  );
-  gl.compileShader( shader );
+  gl.shaderSource(shader, src);
+  gl.compileShader(shader);
 
-  if ( !gl.getShaderParameter(
-    shader,
-    gl.COMPILE_STATUS
-  ) ) {
-    console.error(
-      "[video-reveal] shader compile error:",
-      gl.getShaderInfoLog( shader )
-    );
-    gl.deleteShader( shader );
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.error("[video-reveal] shader compile error:", gl.getShaderInfoLog(shader));
+    gl.deleteShader(shader);
 
     return null;
   }
@@ -189,65 +176,40 @@ function compileShader(
   return shader;
 }
 
-function buildProgram( gl ) {
-  const vert = compileShader(
-    gl,
-    gl.VERTEX_SHADER,
-    VERT_SRC
-  );
-  const frag = compileShader(
-    gl,
-    gl.FRAGMENT_SHADER,
-    FRAG_SRC
-  );
+function buildProgram(gl) {
+  const vert = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+  const frag = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
 
-  if ( !vert || !frag ) {
+  if (!vert || !frag) {
     return null;
   }
 
   const program = gl.createProgram();
 
-  gl.attachShader(
-    program,
-    vert
-  );
-  gl.attachShader(
-    program,
-    frag
-  );
-  gl.linkProgram( program );
+  gl.attachShader(program, vert);
+  gl.attachShader(program, frag);
+  gl.linkProgram(program);
 
-  if ( !gl.getProgramParameter(
-    program,
-    gl.LINK_STATUS
-  ) ) {
-    console.error(
-      "[video-reveal] program link error:",
-      gl.getProgramInfoLog( program )
-    );
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.error("[video-reveal] program link error:", gl.getProgramInfoLog(program));
 
     return null;
   }
 
-  gl.deleteShader( vert );
-  gl.deleteShader( frag );
+  gl.deleteShader(vert);
+  gl.deleteShader(frag);
 
   return program;
 }
 
 // Normalise a [r, g, b, a?] colour in 0..255 to a vec4 in 0..1 (alpha → 1).
-function normalizeColor( color ) {
-  const r = ( color?.[ 0 ] ?? 0 ) / 255;
-  const g = ( color?.[ 1 ] ?? 0 ) / 255;
-  const b = ( color?.[ 2 ] ?? 0 ) / 255;
-  const a = ( color?.[ 3 ] ?? 255 ) / 255;
+function normalizeColor(color) {
+  const r = (color?.[0] ?? 0) / 255;
+  const g = (color?.[1] ?? 0) / 255;
+  const b = (color?.[2] ?? 0) / 255;
+  const a = (color?.[3] ?? 255) / 255;
 
-  return [
-    r,
-    g,
-    b,
-    a
-  ];
+  return [r, g, b, a];
 }
 
 /**
@@ -266,33 +228,29 @@ export default function createRevealRenderer() {
     revealHeight: 0,
     videoTexture: null,
     locs: {},
-    ctxRef: null
+    ctxRef: null,
   };
 
   function ensureGraphics() {
-    if ( !state.graphics ) {
+    if (!state.graphics) {
       const p = getP5();
 
-      state.graphics = graphics.createAutoResizableGraphics(
-        p.width,
-        p.height,
-        "webgl"
-      );
+      state.graphics = graphics.createAutoResizableGraphics(p.width, p.height, "webgl");
     }
 
     return state.graphics;
   }
 
-  function ensureProgram( gl ) {
-    if ( state.ctxRef === gl && state.program ) {
+  function ensureProgram(gl) {
+    if (state.ctxRef === gl && state.program) {
       return true;
     }
 
-    if ( state.program ) {
-      gl.deleteProgram( state.program );
+    if (state.program) {
+      gl.deleteProgram(state.program);
     }
 
-    state.program = buildProgram( gl );
+    state.program = buildProgram(gl);
     state.locs = {};
     state.revealTexture = null;
     state.revealWidth = 0;
@@ -300,255 +258,100 @@ export default function createRevealRenderer() {
     state.videoTexture = null;
     state.ctxRef = gl;
 
-    if ( !state.program ) {
+    if (!state.program) {
       return false;
     }
 
-    state.aPosLoc = gl.getAttribLocation(
-      state.program,
-      "aPos"
-    );
+    state.aPosLoc = gl.getAttribLocation(state.program, "aPos");
 
-    if ( !state.quadVBO ) {
+    if (!state.quadVBO) {
       state.quadVBO = gl.createBuffer();
 
-      const quad = new Float32Array( [
-        -1,
-        -1,
-        1,
-        -1,
-        -1,
-        1,
-        -1,
-        1,
-        1,
-        -1,
-        1,
-        1
-      ] );
+      const quad = new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]);
 
-      gl.bindBuffer(
-        gl.ARRAY_BUFFER,
-        state.quadVBO
-      );
-      gl.bufferData(
-        gl.ARRAY_BUFFER,
-        quad,
-        gl.STATIC_DRAW
-      );
+      gl.bindBuffer(gl.ARRAY_BUFFER, state.quadVBO);
+      gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
     }
 
     return true;
   }
 
-  function getLocation(
-    gl, name
-  ) {
-    if ( !( name in state.locs ) ) {
-      state.locs[ name ] = gl.getUniformLocation(
-        state.program,
-        name
-      );
+  function getLocation(gl, name) {
+    if (!(name in state.locs)) {
+      state.locs[name] = gl.getUniformLocation(state.program, name);
     }
 
-    return state.locs[ name ];
+    return state.locs[name];
   }
 
-  function setFloat(
-    gl, name, value
-  ) {
-    gl.uniform1f(
-      getLocation(
-        gl,
-        name
-      ),
-      value
-    );
+  function setFloat(gl, name, value) {
+    gl.uniform1f(getLocation(gl, name), value);
   }
 
-  function setVec2(
-    gl, name, x, y
-  ) {
-    gl.uniform2f(
-      getLocation(
-        gl,
-        name
-      ),
-      x,
-      y
-    );
+  function setVec2(gl, name, x, y) {
+    gl.uniform2f(getLocation(gl, name), x, y);
   }
 
-  function setVec4(
-    gl, name, value
-  ) {
-    gl.uniform4f(
-      getLocation(
-        gl,
-        name
-      ),
-      value[ 0 ],
-      value[ 1 ],
-      value[ 2 ],
-      value[ 3 ]
-    );
+  function setVec4(gl, name, value) {
+    gl.uniform4f(getLocation(gl, name), value[0], value[1], value[2], value[3]);
   }
 
   // (Re)allocate + upload the reveal grid into a LUMINANCE texture on unit 0.
-  function uploadReveal(
-    gl, data, columns, rows
-  ) {
-    if ( !state.revealTexture ) {
+  function uploadReveal(gl, data, columns, rows) {
+    if (!state.revealTexture) {
       state.revealTexture = gl.createTexture();
     }
 
-    gl.activeTexture( gl.TEXTURE0 );
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      state.revealTexture
-    );
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, state.revealTexture);
 
     // LUMINANCE rows are byte-tight; arbitrary (odd) widths need alignment 1.
-    gl.pixelStorei(
-      gl.UNPACK_ALIGNMENT,
-      1
-    );
-    gl.pixelStorei(
-      gl.UNPACK_FLIP_Y_WEBGL,
-      false
-    );
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 
-    if ( state.revealWidth !== columns || state.revealHeight !== rows ) {
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.LUMINANCE,
-        columns,
-        rows,
-        0,
-        gl.LUMINANCE,
-        gl.UNSIGNED_BYTE,
-        data
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_MIN_FILTER,
-        gl.NEAREST
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_MAG_FILTER,
-        gl.NEAREST
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_WRAP_S,
-        gl.CLAMP_TO_EDGE
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_WRAP_T,
-        gl.CLAMP_TO_EDGE
-      );
+    if (state.revealWidth !== columns || state.revealHeight !== rows) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, columns, rows, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
       state.revealWidth = columns;
       state.revealHeight = rows;
     } else {
-      gl.texSubImage2D(
-        gl.TEXTURE_2D,
-        0,
-        0,
-        0,
-        columns,
-        rows,
-        gl.LUMINANCE,
-        gl.UNSIGNED_BYTE,
-        data
-      );
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, columns, rows, gl.LUMINANCE, gl.UNSIGNED_BYTE, data);
     }
   }
 
   // Upload the live camera frame into a texture on unit 1. Returns whether a
   // decodable frame was available this call.
-  function uploadVideo(
-    gl, video
-  ) {
-    if ( !state.videoTexture ) {
+  function uploadVideo(gl, video) {
+    if (!state.videoTexture) {
       state.videoTexture = gl.createTexture();
 
-      gl.activeTexture( gl.TEXTURE1 );
-      gl.bindTexture(
-        gl.TEXTURE_2D,
-        state.videoTexture
-      );
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, state.videoTexture);
       // Seed a 1×1 pixel so the sampler is always complete, even before the
       // first frame decodes.
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        1,
-        1,
-        0,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        new Uint8Array( [
-          0,
-          0,
-          0,
-          255
-        ] )
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_MIN_FILTER,
-        gl.LINEAR
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_MAG_FILTER,
-        gl.LINEAR
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_WRAP_S,
-        gl.CLAMP_TO_EDGE
-      );
-      gl.texParameteri(
-        gl.TEXTURE_2D,
-        gl.TEXTURE_WRAP_T,
-        gl.CLAMP_TO_EDGE
-      );
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     }
 
-    gl.activeTexture( gl.TEXTURE1 );
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      state.videoTexture
-    );
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, state.videoTexture);
 
-    if ( !video ) {
+    if (!video) {
       return false;
     }
 
-    gl.pixelStorei(
-      gl.UNPACK_ALIGNMENT,
-      4
-    );
-    gl.pixelStorei(
-      gl.UNPACK_FLIP_Y_WEBGL,
-      false
-    );
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 
     try {
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        video
-      );
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
     } catch {
       // A frame can be momentarily unuploadable (dimension change mid-decode);
       // keep the previous texture rather than crashing the draw loop.
@@ -574,7 +377,7 @@ export default function createRevealRenderer() {
    * @param {number}     params.cellGap         0..1
    * @param {object}     params.outline         { show, weight, color, threshold, softEdge }
    */
-  function render( params ) {
+  function render(params) {
     const {
       columns,
       rows,
@@ -586,192 +389,66 @@ export default function createRevealRenderer() {
       hiddenColor,
       grayscale,
       cellGap,
-      outline
+      outline,
     } = params;
 
     const p = getP5();
     const g = ensureGraphics();
     const gl = g.drawingContext;
 
-    if ( !ensureProgram( gl ) ) {
+    if (!ensureProgram(gl)) {
       return;
     }
 
     const width = g.width;
     const height = g.height;
 
-    gl.viewport(
-      0,
-      0,
-      gl.drawingBufferWidth,
-      gl.drawingBufferHeight
-    );
-    gl.disable( gl.DEPTH_TEST );
-    gl.disable( gl.BLEND );
-    gl.clearColor(
-      0,
-      0,
-      0,
-      1
-    );
-    gl.clear( gl.COLOR_BUFFER_BIT );
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
 
-    gl.useProgram( state.program );
+    gl.useProgram(state.program);
 
-    uploadReveal(
-      gl,
-      revealData,
-      columns,
-      rows
-    );
-    const hasVideo = uploadVideo(
-      gl,
-      video
-    );
+    uploadReveal(gl, revealData, columns, rows);
+    const hasVideo = uploadVideo(gl, video);
 
     // Samplers → texture units.
-    gl.uniform1i(
-      getLocation(
-        gl,
-        "uReveal"
-      ),
-      0
-    );
-    gl.uniform1i(
-      getLocation(
-        gl,
-        "uVideo"
-      ),
-      1
-    );
+    gl.uniform1i(getLocation(gl, "uReveal"), 0);
+    gl.uniform1i(getLocation(gl, "uVideo"), 1);
 
-    setVec2(
-      gl,
-      "uResolution",
-      width,
-      height
-    );
-    setFloat(
-      gl,
-      "uColumns",
-      columns
-    );
-    setFloat(
-      gl,
-      "uRows",
-      rows
-    );
-    setVec2(
-      gl,
-      "uVideoRes",
-      Math.max(
-        1,
-        videoWidth || 1
-      ),
-      Math.max(
-        1,
-        videoHeight || 1
-      )
-    );
-    setFloat(
-      gl,
-      "uHasVideo",
-      hasVideo ? 1 : 0
-    );
-    setVec4(
-      gl,
-      "uHiddenColor",
-      normalizeColor( hiddenColor )
-    );
-    setFloat(
-      gl,
-      "uFlip",
-      flip ? 1 : 0
-    );
-    setFloat(
-      gl,
-      "uGrayscale",
-      grayscale ? 1 : 0
-    );
-    setFloat(
-      gl,
-      "uCellGap",
-      Math.max(
-        0,
-        Math.min(
-          0.9,
-          cellGap ?? 0
-        )
-      )
-    );
+    setVec2(gl, "uResolution", width, height);
+    setFloat(gl, "uColumns", columns);
+    setFloat(gl, "uRows", rows);
+    setVec2(gl, "uVideoRes", Math.max(1, videoWidth || 1), Math.max(1, videoHeight || 1));
+    setFloat(gl, "uHasVideo", hasVideo ? 1 : 0);
+    setVec4(gl, "uHiddenColor", normalizeColor(hiddenColor));
+    setFloat(gl, "uFlip", flip ? 1 : 0);
+    setFloat(gl, "uGrayscale", grayscale ? 1 : 0);
+    setFloat(gl, "uCellGap", Math.max(0, Math.min(0.9, cellGap ?? 0)));
 
-    setFloat(
-      gl,
-      "uOutlineShow",
-      outline?.show ? 1 : 0
-    );
-    setFloat(
-      gl,
-      "uOutlineWeight",
-      outline?.weight ?? 2
-    );
-    setVec4(
-      gl,
-      "uOutlineColor",
-      normalizeColor( outline?.color ?? [
-        255,
-        255,
-        255,
-        255
-      ] )
-    );
-    setFloat(
-      gl,
-      "uOutlineThreshold",
-      outline?.threshold ?? 0.18
-    );
-    setFloat(
-      gl,
-      "uSoftEdge",
-      outline?.softEdge ? 1 : 0
-    );
+    setFloat(gl, "uOutlineShow", outline?.show ? 1 : 0);
+    setFloat(gl, "uOutlineWeight", outline?.weight ?? 2);
+    setVec4(gl, "uOutlineColor", normalizeColor(outline?.color ?? [255, 255, 255, 255]));
+    setFloat(gl, "uOutlineThreshold", outline?.threshold ?? 0.18);
+    setFloat(gl, "uSoftEdge", outline?.softEdge ? 1 : 0);
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      state.quadVBO
-    );
-    gl.enableVertexAttribArray( state.aPosLoc );
-    gl.vertexAttribPointer(
-      state.aPosLoc,
-      2,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.quadVBO);
+    gl.enableVertexAttribArray(state.aPosLoc);
+    gl.vertexAttribPointer(state.aPosLoc, 2, gl.FLOAT, false, 0, 0);
 
-    gl.drawArrays(
-      gl.TRIANGLES,
-      0,
-      6
-    );
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     // Restore GL state so p5 keeps using the buffer cleanly.
-    gl.disableVertexAttribArray( state.aPosLoc );
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      null
-    );
+    gl.disableVertexAttribArray(state.aPosLoc);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
     g.resetShader();
 
-    p.image(
-      g,
-      0,
-      0
-    );
+    p.image(g, 0, 0);
   }
 
   return {
-    render
+    render,
   };
 }

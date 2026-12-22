@@ -18,13 +18,13 @@ const FAMILY_TO_GSAP = {
   circ: "circ",
   back: "back",
   elastic: "elastic",
-  bounce: "bounce"
+  bounce: "bounce",
 };
 
 const DIRECTION_TO_GSAP = {
   In: "in",
   Out: "out",
-  InOut: "inOut"
+  InOut: "inOut",
 };
 
 /**
@@ -34,33 +34,28 @@ const DIRECTION_TO_GSAP = {
  *   toGsapEase( "easeOutBack" )    // "back.out"
  *   toGsapEase( "linear" )         // "none"
  */
-export function toGsapEase(
-  key, fallback = "power2.out"
-) {
-  if ( !key || key === "linear" ) {
+export function toGsapEase(key, fallback = "power2.out") {
+  if (!key || key === "linear") {
     return key === "linear" ? "none" : fallback;
   }
 
-  const match = String( key ).match( /^ease(InOut|In|Out)(.+)$/ );
+  const match = String(key).match(/^ease(InOut|In|Out)(.+)$/);
 
-  if ( !match ) {
+  if (!match) {
     return fallback;
   }
 
-  const [
-    , direction,
-    familyRaw
-  ] = match;
-  const family = familyRaw.charAt( 0 ).toLowerCase() + familyRaw.slice( 1 );
-  const gsapFamily = FAMILY_TO_GSAP[ family ];
+  const [, direction, familyRaw] = match;
+  const family = familyRaw.charAt(0).toLowerCase() + familyRaw.slice(1);
+  const gsapFamily = FAMILY_TO_GSAP[family];
 
-  if ( !gsapFamily ) {
+  if (!gsapFamily) {
     return fallback;
   }
 
-  if ( gsapFamily === "none" ) {
+  if (gsapFamily === "none") {
     return "none";
   }
 
-  return `${ gsapFamily }.${ DIRECTION_TO_GSAP[ direction ] ?? "out" }`;
+  return `${gsapFamily}.${DIRECTION_TO_GSAP[direction] ?? "out"}`;
 }

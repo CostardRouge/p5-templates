@@ -1,25 +1,17 @@
 "use client";
 
-import type {
-  AssetInstance, AssetKind, AssetPreviewProps
-} from "../types";
-import {
-  IMAGE_INPUT_ACCEPT
-} from "../exotic";
+import type { AssetInstance, AssetKind, AssetPreviewProps } from "../types";
+import { IMAGE_INPUT_ACCEPT } from "../exotic";
 
 type ImageParams = Record<string, never>;
 
-function ImagePreview( {
-  url, path, className, children
-}: AssetPreviewProps ) {
+function ImagePreview({ url, path, className, children }: AssetPreviewProps) {
   return (
-    <div className={ `relative h-full w-full ${ className ?? "" }` }>
+    <div className={`relative h-full w-full ${className ?? ""}`}>
       {url ? (
-        <img src={ url } alt={ path } className="object-cover h-full w-full" />
+        <img src={url} alt={path} className="object-cover h-full w-full" />
       ) : (
-        <div className="h-full w-full grid place-items-center text-xs text-gray-400 bg-gray-50">
-          Invalid image
-        </div>
+        <div className="h-full w-full grid place-items-center text-xs text-gray-400 bg-gray-50">Invalid image</div>
       )}
       {children}
     </div>
@@ -31,16 +23,14 @@ export const imagesKind: AssetKind<ImageParams> = {
   label: "Image",
   accept: IMAGE_INPUT_ACCEPT,
   hasParams: false,
-  defaultParams: () => ( {} ),
+  defaultParams: () => ({}),
 
-  parseFieldEntry(
-    raw, makeId
-  ): AssetInstance<ImageParams> {
-    if ( typeof raw === "string" ) {
+  parseFieldEntry(raw, makeId): AssetInstance<ImageParams> {
+    if (typeof raw === "string") {
       return {
         id: makeId(),
         path: raw,
-        params: {}
+        params: {},
       };
     }
 
@@ -49,13 +39,13 @@ export const imagesKind: AssetKind<ImageParams> = {
     return {
       id: obj.id ?? makeId(),
       path: obj.path ?? "",
-      params: {}
+      params: {},
     };
   },
 
-  serializeFieldEntry( instance ): string {
+  serializeFieldEntry(instance): string {
     return instance.path;
   },
 
-  PreviewComponent: ImagePreview
+  PreviewComponent: ImagePreview,
 };

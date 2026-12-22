@@ -20,32 +20,16 @@
  * A single template runs at a time, so the runtime is a module-level
  * singleton — same pattern as the p5 runtime.
  */
-import React, {
-  createContext, useContext, useLayoutEffect
-} from "react";
-import {
-  createRoot, type Root
-} from "react-dom/client";
+import React, { createContext, useContext, useLayoutEffect } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import gsap from "gsap";
-import {
-  registerAnimationBridge, unregisterAnimationBridge
-} from "@/lib/animationBridge";
-import {
-  getSketchOptions, setSketchOptions, subscribeSketchOptions
-} from "@/lib/syncSketchOptions";
-import {
-  getEffectiveSlideSettings
-} from "@/lib/effectiveSlideSettings";
-import {
-  resolveEffectiveSketch
-} from "@/lib/effectiveSketch";
-import {
-  resolveAnimation, totalFramesFor
-} from "@/lib/animationConfig";
+import { registerAnimationBridge, unregisterAnimationBridge } from "@/lib/animationBridge";
+import { getSketchOptions, setSketchOptions, subscribeSketchOptions } from "@/lib/syncSketchOptions";
+import { getEffectiveSlideSettings } from "@/lib/effectiveSlideSettings";
+import { resolveEffectiveSketch } from "@/lib/effectiveSketch";
+import { resolveAnimation, totalFramesFor } from "@/lib/animationConfig";
 import nextFrame from "@/lib/export/nextFrame";
-import {
-  toCssColor
-} from "./dom";
+import { toCssColor } from "./dom";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -62,7 +46,7 @@ export type TimelineBuildArgs = {
   options: Record<string, any>;
 };
 
-export type TimelineBuilder = ( args: TimelineBuildArgs ) => void;
+export type TimelineBuilder = (args: TimelineBuildArgs) => void;
 
 type RuntimeContextValue = {
   /** Bumped on every options update so `useTimeline` rebuilds. */
@@ -72,17 +56,17 @@ type RuntimeContextValue = {
 
 const DEFAULT_SIZE = {
   width: 1080,
-  height: 1350
+  height: 1350,
 };
 
 /* ------------------------------------------------------------------ */
 /*  React context (connects templates' `useTimeline` to the runtime)   */
 /* ------------------------------------------------------------------ */
 
-const RuntimeContext = createContext<RuntimeContextValue>( {
+const RuntimeContext = createContext<RuntimeContextValue>({
   version: 0,
-  options: {}
-} );
+  options: {},
+});
 
 /* ------------------------------------------------------------------ */
 /*  Runtime singleton                                                  */
@@ -100,7 +84,7 @@ class GsapRuntime {
 
   private options: Record<string, any> = {};
   private optionsVersion = 0;
-  private unsubscribeOptions: ( () => void ) | null = null;
+  private unsubscribeOptions: (() => void) | null = null;
 
   /**
    * Active slide index, or `undefined` for a single (slide-less) template.
@@ -125,7 +109,7 @@ class GsapRuntime {
   /** Frame-stepped capture mode → progression must not wrap. */
   private recording = false;
 
-  private subscribers = new Set<( progression: number ) => void>();
+  private subscribers = new Set<(progression: number) => void>();
   private mirrorLoopId: number | null = null;
 
   /**
@@ -144,10 +128,7 @@ class GsapRuntime {
    * recorder and the runtime can never disagree.
    */
   private get effectiveSettings() {
-    return getEffectiveSlideSettings(
-      this.options,
-      this.activeSlideIndex
-    );
+    return getEffectiveSlideSettings(this.options, this.activeSlideIndex);
   }
 
   /**
@@ -156,14 +137,9 @@ class GsapRuntime {
    * timeline builder is the active slide's duration, not the global one.
    */
   private get effectiveOptions(): Record<string, any> {
-    const {
-      size, animation
-    } = this.effectiveSettings;
+    const { size, animation } = this.effectiveSettings;
     // Shared, engine-agnostic per-slide merge (same resolver p5 + Three.js use).
-    const sketch = resolveEffectiveSketch(
-      this.options,
-      this.activeSlideIndex
-    );
+    const sketch = resolveEffectiveSketch(this.options, this.activeSlideIndex);
 
     return {
       ...this.options,
@@ -174,8 +150,8 @@ class GsapRuntime {
       // a zero-length timeline while the clock + recorder span the resolved
       // default. Resolving here keeps the builder, the clock and the encoder
       // on the exact same positive duration.
-      animation: resolveAnimation( animation ),
-      sketch
+      animation: resolveAnimation(animation),
+      sketch,
     };
   }
 
@@ -184,65 +160,53 @@ class GsapRuntime {
   }
 
   get framerate(): number {
-    return resolveAnimation( this.effectiveSettings.animation ).framerate;
+    return resolveAnimation(this.effectiveSettings.animation).framerate;
   }
 
   get duration(): number {
-    return resolveAnimation( this.effectiveSettings.animation ).duration;
+    return resolveAnimation(this.effectiveSettings.animation).duration;
   }
 
   get totalFrames(): number {
-    return totalFramesFor( this.effectiveSettings.animation );
+    return totalFramesFor(this.effectiveSettings.animation);
   }
 
   /* ---- lifecycle ------------------------------------------------- */
 
-  async start(
-    container: HTMLElement,
-    component: React.ComponentType<{ options: Record<string, any> }>
-  ): Promise<void> {
+  async start(container: HTMLElement, component: React.ComponentType<{ options: Record<string, any> }>): Promise<void> {
     this.container = container;
     this.options = getSketchOptions();
 
     // Fixed-size stage the template renders into. The ScalableViewport
     // measures + scales this box just like it does the p5 canvas.
-    const stage = document.createElement( "div" );
+    const stage = document.createElement("div");
 
     stage.className = "gsap-stage sketch-surface";
-    stage.setAttribute(
-      "data-capture-surface",
-      "gsap"
-    );
-    stage.setAttribute(
-      "data-slide",
-      "0"
-    );
-    this.applyStageSize( stage );
-    container.appendChild( stage );
+    stage.setAttribute("data-capture-surface", "gsap");
+    stage.setAttribute("data-slide", "0");
+    this.applyStageSize(stage);
+    container.appendChild(stage);
     this.stage = stage;
 
     // Hidden mirror canvas used for client-side recording only.
-    const mirror = document.createElement( "canvas" );
+    const mirror = document.createElement("canvas");
 
     mirror.className = "gsap-mirror-canvas";
     mirror.style.display = "none";
     mirror.width = this.size.width;
     mirror.height = this.size.height;
-    container.appendChild( mirror );
+    container.appendChild(mirror);
     this.mirror = mirror;
 
     // Mount the template. The component renders the DOM structure; the
     // `useTimeline` hook (called inside it) registers the animation.
-    this.root = createRoot( stage );
-    this.renderTree( component );
+    this.root = createRoot(stage);
+    this.renderTree(component);
 
     // Re-render + rebuild whenever options change anywhere in the app.
-    this.unsubscribeOptions = subscribeSketchOptions( ( opts ) => {
-      this.applyOptions(
-        opts,
-        component
-      );
-    } );
+    this.unsubscribeOptions = subscribeSketchOptions((opts) => {
+      this.applyOptions(opts, component);
+    });
 
     this.registerBridge();
 
@@ -256,13 +220,13 @@ class GsapRuntime {
     // prime the mirror. Otherwise the first capture (and the headless recorder,
     // which waits on `data-engine-ready`) can grab a frame with half-loaded or
     // missing photos. Capped so a stuck asset never blocks startup forever.
-    await this.waitForImages( 5000 );
+    await this.waitForImages(5000);
 
     this.scrub();
 
     // Prime the mirror canvas so `getCanvas()` (e.g. the save-frame button)
     // returns a real still before any recording runs.
-    void this.rasterize().catch( () => undefined );
+    void this.rasterize().catch(() => undefined);
 
     // Auto-run on mount — the studio UI starts in the `looping: true` state and
     // expects the engine to be animating already (p5 auto-loops on creation).
@@ -271,105 +235,89 @@ class GsapRuntime {
   }
 
   /** Resolve once every `<img>` in the stage has loaded (or `timeoutMs` lapses). */
-  private async waitForImages( timeoutMs: number ): Promise<void> {
+  private async waitForImages(timeoutMs: number): Promise<void> {
     const stage = this.stage;
 
-    if ( !stage ) {
+    if (!stage) {
       return;
     }
 
-    const images = Array.from( stage.querySelectorAll( "img" ) );
+    const images = Array.from(stage.querySelectorAll("img"));
     const pending = images
-      .filter( ( img ) => !( img.complete && img.naturalWidth > 0 ) )
-      .map( ( img ) => new Promise<void>( ( resolve ) => {
-        const done = () => resolve();
+      .filter((img) => !(img.complete && img.naturalWidth > 0))
+      .map(
+        (img) =>
+          new Promise<void>((resolve) => {
+            const done = () => resolve();
 
-        img.addEventListener(
-          "load",
-          done,
-          {
-            once: true
-          }
-        );
-        img.addEventListener(
-          "error",
-          done,
-          {
-            once: true
-          }
-        );
-      } ) );
+            img.addEventListener("load", done, {
+              once: true,
+            });
+            img.addEventListener("error", done, {
+              once: true,
+            });
+          }),
+      );
 
-    if ( pending.length === 0 ) {
+    if (pending.length === 0) {
       return;
     }
 
-    await Promise.race( [
-      Promise.all( pending ),
-      new Promise<void>( ( resolve ) => setTimeout(
-        resolve,
-        timeoutMs
-      ) )
-    ] );
+    await Promise.race([Promise.all(pending), new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))]);
   }
 
-  private currentComponent:
-    | React.ComponentType<{ options: Record<string, any> }>
-    | null = null;
+  private currentComponent: React.ComponentType<{ options: Record<string, any> }> | null = null;
 
-  private renderTree( component: React.ComponentType<{ options: Record<string, any> }> ): void {
+  private renderTree(component: React.ComponentType<{ options: Record<string, any> }>): void {
     this.currentComponent = component;
 
     const options = this.effectiveOptions;
 
     const value: RuntimeContextValue = {
       version: this.optionsVersion,
-      options
+      options,
     };
 
-    this.root?.render( <RuntimeContext.Provider value={ value }>
-      { React.createElement(
-        component,
-        {
-          options
-        }
-      ) }
-    </RuntimeContext.Provider> );
+    this.root?.render(
+      <RuntimeContext.Provider value={value}>
+        {React.createElement(component, {
+          options,
+        })}
+      </RuntimeContext.Provider>,
+    );
   }
 
   private applyOptions(
     opts: Record<string, any>,
-    component?: React.ComponentType<{ options: Record<string, any> }>
+    component?: React.ComponentType<{ options: Record<string, any> }>,
   ): void {
     this.options = {
-      ...opts
+      ...opts,
     };
     this.optionsVersion += 1;
 
-    if ( this.stage ) {
-      this.applyStageSize( this.stage );
+    if (this.stage) {
+      this.applyStageSize(this.stage);
     }
 
-    if ( this.mirror ) {
+    if (this.mirror) {
       this.mirror.width = this.size.width;
       this.mirror.height = this.size.height;
     }
 
     const target = component ?? this.currentComponent;
 
-    if ( target ) {
-      this.renderTree( target );
+    if (target) {
+      this.renderTree(target);
     }
   }
 
-  private applyStageSize( stage: HTMLElement ): void {
-    const {
-      width, height
-    } = this.size;
+  private applyStageSize(stage: HTMLElement): void {
+    const { width, height } = this.size;
 
     stage.style.position = "relative";
-    stage.style.width = `${ width }px`;
-    stage.style.height = `${ height }px`;
+    stage.style.width = `${width}px`;
+    stage.style.height = `${height}px`;
     stage.style.overflow = "hidden";
 
     // Give the capture surface itself an opaque background derived from the
@@ -377,10 +325,7 @@ class GsapRuntime {
     // in normal display — but it guarantees the headless DOM capture
     // (Playwright `element.screenshot`, which preserves alpha) is never
     // transparent, even before the template has committed its first frame.
-    stage.style.background = toCssColor(
-      this.options?.sketch?.backgroundColor,
-      "#0a0a0c"
-    );
+    stage.style.background = toCssColor(this.options?.sketch?.backgroundColor, "#0a0a0c");
   }
 
   reset(): void {
@@ -429,23 +374,17 @@ class GsapRuntime {
    *   • the timeline is rebuilt against the slide's effective duration, so the
    *     clip plays the whole slide animation instead of a fraction of it.
    */
-  setSlide( index: number ): void {
-    const next =
-      typeof index === "number" && Number.isFinite( index ) && index >= 0
-        ? Math.floor( index )
-        : 0;
+  setSlide(index: number): void {
+    const next = typeof index === "number" && Number.isFinite(index) && index >= 0 ? Math.floor(index) : 0;
 
     this.activeSlideIndex = next;
 
-    if ( this.stage ) {
-      this.stage.setAttribute(
-        "data-slide",
-        String( next )
-      );
-      this.applyStageSize( this.stage );
+    if (this.stage) {
+      this.stage.setAttribute("data-slide", String(next));
+      this.applyStageSize(this.stage);
     }
 
-    if ( this.mirror ) {
+    if (this.mirror) {
       this.mirror.width = this.size.width;
       this.mirror.height = this.size.height;
     }
@@ -454,8 +393,8 @@ class GsapRuntime {
     // template's `useTimeline` rebuilds the timeline at the new duration.
     this.optionsVersion += 1;
 
-    if ( this.currentComponent ) {
-      this.renderTree( this.currentComponent );
+    if (this.currentComponent) {
+      this.renderTree(this.currentComponent);
     }
 
     this.scrub();
@@ -464,13 +403,13 @@ class GsapRuntime {
   /* ---- timeline -------------------------------------------------- */
 
   /** Called by `useTimeline` after the template's DOM is committed. */
-  registerTimeline( builder: TimelineBuilder ): void {
+  registerTimeline(builder: TimelineBuilder): void {
     this.builder = builder;
     this.rebuildTimeline();
   }
 
   private rebuildTimeline(): void {
-    if ( !this.stage || !this.builder ) {
+    if (!this.stage || !this.builder) {
       return;
     }
 
@@ -482,22 +421,19 @@ class GsapRuntime {
     const builder = this.builder;
     const options = this.effectiveOptions;
 
-    this.ctx = gsap.context(
-      () => {
-        const tl = gsap.timeline( {
-          paused: true
-        } );
+    this.ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        paused: true,
+      });
 
-        builder( {
-          tl,
-          gsap,
-          root: stage,
-          options
-        } );
-        this.timeline = tl;
-      },
-      stage
-    );
+      builder({
+        tl,
+        gsap,
+        root: stage,
+        options,
+      });
+      this.timeline = tl;
+    }, stage);
 
     this.scrub();
   }
@@ -512,16 +448,13 @@ class GsapRuntime {
     const time = this.recording ? this.elapsed : this.elapsed % span;
 
     // `suppressEvents = true` keeps callbacks from firing while scrubbing.
-    this.timeline?.time(
-      time,
-      true
-    );
+    this.timeline?.time(time, true);
   }
 
   /* ---- playback -------------------------------------------------- */
 
   play(): void {
-    if ( this.playing ) {
+    if (this.playing) {
       return;
     }
 
@@ -560,12 +493,12 @@ class GsapRuntime {
 
     // Keep the mirror in sync for the save-frame button. Skipped during
     // deterministic capture, where the recorder rasterises each frame itself.
-    if ( !this.recording ) {
-      void this.rasterize().catch( () => undefined );
+    if (!this.recording) {
+      void this.rasterize().catch(() => undefined);
     }
   }
 
-  seekFrame( frame: number ): void {
+  seekFrame(frame: number): void {
     this.elapsed = frame / this.framerate;
     this.scrub();
     this.notify();
@@ -574,24 +507,15 @@ class GsapRuntime {
   getProgression(): number {
     const span = this.duration || 1;
 
-    if ( this.recording ) {
-      return Math.min(
-        this.elapsed / span,
-        1
-      );
+    if (this.recording) {
+      return Math.min(this.elapsed / span, 1);
     }
 
-    return ( this.elapsed % span ) / span;
+    return (this.elapsed % span) / span;
   }
 
-  setProgression( value: number ): void {
-    const clamped = Math.max(
-      0,
-      Math.min(
-        1,
-        value
-      )
-    );
+  setProgression(value: number): void {
+    const clamped = Math.max(0, Math.min(1, value));
 
     this.elapsed = clamped * this.duration;
     this.scrub();
@@ -627,17 +551,17 @@ class GsapRuntime {
   }
 
   private startRaf(): void {
-    if ( this.rafId !== null ) {
+    if (this.rafId !== null) {
       return;
     }
 
-    const tick = ( now: number ) => {
-      if ( !this.playing ) {
+    const tick = (now: number) => {
+      if (!this.playing) {
         this.rafId = null;
         return;
       }
 
-      const delta = ( now - this.lastTick ) / 1000;
+      const delta = (now - this.lastTick) / 1000;
 
       this.lastTick = now;
 
@@ -645,27 +569,24 @@ class GsapRuntime {
       // framerate (choppy at low fps, smooth at high) and lands on exactly the
       // frames the recorder will capture. Real-time speed is preserved because
       // we only step once enough wall-clock time has elapsed per frame.
-      const frameDuration = 1 / Math.max(
-        1,
-        this.framerate
-      );
+      const frameDuration = 1 / Math.max(1, this.framerate);
 
       this.accumulator += delta;
 
       // Cap after a stall (e.g. backgrounded tab) to avoid a burst of steps.
-      if ( this.accumulator > 0.25 ) {
+      if (this.accumulator > 0.25) {
         this.accumulator = frameDuration;
       }
 
       let steps = 0;
 
-      while ( this.accumulator >= frameDuration ) {
+      while (this.accumulator >= frameDuration) {
         this.elapsed += frameDuration;
         this.accumulator -= frameDuration;
         steps += 1;
       }
 
-      if ( steps > 0 ) {
+      if (steps > 0) {
         this.scrub();
         this.notify();
       }
@@ -676,21 +597,21 @@ class GsapRuntime {
       this.fpsFrames += steps;
       this.fpsWindow += delta;
 
-      if ( this.fpsWindow >= 0.5 ) {
+      if (this.fpsWindow >= 0.5) {
         this.measuredFps = this.fpsFrames / this.fpsWindow;
         this.fpsFrames = 0;
         this.fpsWindow = 0;
       }
 
-      this.rafId = requestAnimationFrame( tick );
+      this.rafId = requestAnimationFrame(tick);
     };
 
-    this.rafId = requestAnimationFrame( tick );
+    this.rafId = requestAnimationFrame(tick);
   }
 
   private stopRaf(): void {
-    if ( this.rafId !== null ) {
-      cancelAnimationFrame( this.rafId );
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
   }
@@ -698,28 +619,28 @@ class GsapRuntime {
   /* ---- animation bridge ----------------------------------------- */
 
   private registerBridge(): void {
-    registerAnimationBridge( {
+    registerAnimationBridge({
       getProgression: () => this.getProgression(),
-      setProgression: ( value ) => this.setProgression( value ),
+      setProgression: (value) => this.setProgression(value),
       pause: () => this.pause(),
       resume: () => this.play(),
       redraw: () => this.redraw(),
-      subscribe: ( cb ) => {
-        this.subscribers.add( cb );
+      subscribe: (cb) => {
+        this.subscribers.add(cb);
 
-        return () => this.subscribers.delete( cb );
-      }
-    } );
+        return () => this.subscribers.delete(cb);
+      },
+    });
   }
 
   private notify(): void {
-    if ( this.subscribers.size === 0 ) {
+    if (this.subscribers.size === 0) {
       return;
     }
 
     const progression = this.getProgression();
 
-    this.subscribers.forEach( ( cb ) => cb( progression ) );
+    this.subscribers.forEach((cb) => cb(progression));
   }
 
   /* ---- capture surface ------------------------------------------ */
@@ -733,67 +654,50 @@ class GsapRuntime {
     const stage = this.stage;
     const canvas = this.mirror;
 
-    if ( !stage || !canvas ) {
-      throw new Error( "GsapRuntime: no stage/mirror to rasterise." );
+    if (!stage || !canvas) {
+      throw new Error("GsapRuntime: no stage/mirror to rasterise.");
     }
 
-    const {
-      width, height
-    } = this.size;
+    const { width, height } = this.size;
 
-    if ( canvas.width !== width ) {
+    if (canvas.width !== width) {
       canvas.width = width;
     }
 
-    if ( canvas.height !== height ) {
+    if (canvas.height !== height) {
       canvas.height = height;
     }
 
-    const dataUrl = await this.stageToSvgDataUrl(
-      stage,
-      width,
-      height
-    );
-    const image = await loadImage( dataUrl );
-    const context = canvas.getContext( "2d" );
+    const dataUrl = await this.stageToSvgDataUrl(stage, width, height);
+    const image = await loadImage(dataUrl);
+    const context = canvas.getContext("2d");
 
-    if ( !context ) {
-      throw new Error( "GsapRuntime: 2D context unavailable." );
+    if (!context) {
+      throw new Error("GsapRuntime: 2D context unavailable.");
     }
 
-    context.clearRect(
-      0,
-      0,
-      width,
-      height
-    );
-    context.drawImage(
-      image,
-      0,
-      0,
-      width,
-      height
-    );
+    context.clearRect(0, 0, width, height);
+    context.drawImage(image, 0, 0, width, height);
 
     return canvas;
   }
 
   beginRealtimeMirror(): void {
-    if ( this.mirrorLoopId !== null ) {
+    if (this.mirrorLoopId !== null) {
       return;
     }
 
     const loop = () => {
-      this.rasterize().catch( () => undefined );
-      this.mirrorLoopId = requestAnimationFrame( loop );
+      this.rasterize().catch(() => undefined);
+      this.mirrorLoopId = requestAnimationFrame(loop);
     };
 
-    this.mirrorLoopId = requestAnimationFrame( loop );
+    this.mirrorLoopId = requestAnimationFrame(loop);
   }
 
   stopMirrorLoop(): void {
-    if ( this.mirrorLoopId !== null ) {
-      cancelAnimationFrame( this.mirrorLoopId );
+    if (this.mirrorLoopId !== null) {
+      cancelAnimationFrame(this.mirrorLoopId);
       this.mirrorLoopId = null;
     }
   }
@@ -803,33 +707,26 @@ class GsapRuntime {
    * computed styles inlined. Chromium can `drawImage` this without tainting
    * the canvas as long as embedded media is same-origin / CORS-enabled.
    */
-  private async stageToSvgDataUrl(
-    stage: HTMLElement,
-    width: number,
-    height: number
-  ): Promise<string> {
-    const clone = stage.cloneNode( true ) as HTMLElement;
+  private async stageToSvgDataUrl(stage: HTMLElement, width: number, height: number): Promise<string> {
+    const clone = stage.cloneNode(true) as HTMLElement;
 
-    inlineComputedStyles(
-      stage,
-      clone
-    );
+    inlineComputedStyles(stage, clone);
 
     // An SVG `<foreignObject>` rendered as an image cannot fetch external
     // resources, so any `<img>`/`background-image` would otherwise show the
     // browser's broken-image glyph. Embed them as data-URLs first.
-    await this.inlineMedia( clone );
+    await this.inlineMedia(clone);
 
     // Neutralise the layout transforms applied to the live stage so the
     // clone renders at native resolution inside the SVG.
     clone.style.transform = "none";
     clone.style.margin = "0";
 
-    const xhtml = new XMLSerializer().serializeToString( clone );
+    const xhtml = new XMLSerializer().serializeToString(clone);
     const svg =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${ width }" height="${ height }">` +
-      `<foreignObject x="0" y="0" width="${ width }" height="${ height }">` +
-      `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${ width }px;height:${ height }px;">${ xhtml }</div>` +
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+      `<foreignObject x="0" y="0" width="${width}" height="${height}">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;height:${height}px;">${xhtml}</div>` +
       "</foreignObject></svg>";
 
     // Must be a `data:` URL, NOT a blob object-URL: Chromium taints the canvas
@@ -837,7 +734,7 @@ class GsapRuntime {
     // WebCodecs encoder can't read a tainted canvas (recording would fail). The
     // style-diff + media de-dup above keep this string small enough that the
     // `encodeURIComponent` cost is negligible.
-    return `data:image/svg+xml;charset=utf-8,${ encodeURIComponent( svg ) }`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
 
   /**
@@ -845,23 +742,17 @@ class GsapRuntime {
    * clone with embedded data-URLs so they survive the SVG-image rasterisation.
    * Conversions are cached per URL across frames.
    */
-  private async inlineMedia( root: HTMLElement ): Promise<void> {
-    await inlineMediaInto(
-      root,
-      ( url ) => {
-        let pending = this.mediaCache.get( url );
+  private async inlineMedia(root: HTMLElement): Promise<void> {
+    await inlineMediaInto(root, (url) => {
+      let pending = this.mediaCache.get(url);
 
-        if ( !pending ) {
-          pending = urlToDataUrl( url );
-          this.mediaCache.set(
-            url,
-            pending
-          );
-        }
-
-        return pending;
+      if (!pending) {
+        pending = urlToDataUrl(url);
+        this.mediaCache.set(url, pending);
       }
-    );
+
+      return pending;
+    });
   }
 }
 
@@ -880,117 +771,93 @@ class GsapRuntime {
  * templates fill hundreds of tiles from one photo, and inlining it per tile
  * ballooned the serialised SVG to tens of MB — the dominant per-frame cost.
  */
-export async function inlineMediaInto(
-  root: HTMLElement,
-  load: ( url: string ) => Promise<string | null>
-): Promise<void> {
-  const imgs = Array.from( root.querySelectorAll( "img" ) ).filter( ( img ) => {
-    const src = img.getAttribute( "src" );
+export async function inlineMediaInto(root: HTMLElement, load: (url: string) => Promise<string | null>): Promise<void> {
+  const imgs = Array.from(root.querySelectorAll("img")).filter((img) => {
+    const src = img.getAttribute("src");
 
-    return Boolean( src && !src.startsWith( "data:" ) );
-  } );
+    return Boolean(src && !src.startsWith("data:"));
+  });
 
   // Collect `background-image: url(…)` references (root included) up front so
   // we can count how many elements share each URL before rewriting.
-  const backgrounds: { el: HTMLElement;
-    url: string }[] = [];
-  const candidates = [
-    root,
-    ...Array.from( root.querySelectorAll<HTMLElement>( "*" ) )
-  ];
+  const backgrounds: { el: HTMLElement; url: string }[] = [];
+  const candidates = [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))];
 
-  candidates.forEach( ( el ) => {
+  candidates.forEach((el) => {
     const backgroundImage = el.style?.backgroundImage;
 
-    if ( !backgroundImage || backgroundImage === "none" ) {
+    if (!backgroundImage || backgroundImage === "none") {
       return;
     }
 
-    const match = backgroundImage.match( /url\((['"]?)(.*?)\1\)/ );
-    const url = match?.[ 2 ];
+    const match = backgroundImage.match(/url\((['"]?)(.*?)\1\)/);
+    const url = match?.[2];
 
-    if ( !url || url.startsWith( "data:" ) ) {
+    if (!url || url.startsWith("data:")) {
       return;
     }
 
-    backgrounds.push( {
+    backgrounds.push({
       el,
-      url
-    } );
-  } );
+      url,
+    });
+  });
 
   // Resolve every unique URL once (the upstream `load` is itself cached across
   // frames, so this only fans out the first time a photo is seen).
-  const uniqueUrls = new Set<string>( [
-    ...imgs.map( ( img ) => img.getAttribute( "src" )! ),
-    ...backgrounds.map( ( b ) => b.url )
-  ] );
+  const uniqueUrls = new Set<string>([
+    ...imgs.map((img) => img.getAttribute("src")!),
+    ...backgrounds.map((b) => b.url),
+  ]);
   const dataUrlByUrl = new Map<string, string | null>();
 
-  await Promise.all( Array.from( uniqueUrls ).map( async( url ) => {
-    dataUrlByUrl.set(
-      url,
-      await load( url )
-    );
-  } ) );
+  await Promise.all(
+    Array.from(uniqueUrls).map(async (url) => {
+      dataUrlByUrl.set(url, await load(url));
+    }),
+  );
 
-  imgs.forEach( ( img ) => {
-    const dataUrl = dataUrlByUrl.get( img.getAttribute( "src" )! );
+  imgs.forEach((img) => {
+    const dataUrl = dataUrlByUrl.get(img.getAttribute("src")!);
 
-    if ( dataUrl ) {
-      img.setAttribute(
-        "src",
-        dataUrl
-      );
+    if (dataUrl) {
+      img.setAttribute("src", dataUrl);
     }
-  } );
+  });
 
   // Tally background usages so repeated photos can be hoisted to a custom prop.
   const usage = new Map<string, number>();
 
-  backgrounds.forEach( ( {
-    url
-  } ) => usage.set(
-    url,
-    ( usage.get( url ) ?? 0 ) + 1
-  ) );
+  backgrounds.forEach(({ url }) => usage.set(url, (usage.get(url) ?? 0) + 1));
 
   const varNameByUrl = new Map<string, string>();
 
-  backgrounds.forEach( ( {
-    el, url
-  } ) => {
-    const dataUrl = dataUrlByUrl.get( url );
+  backgrounds.forEach(({ el, url }) => {
+    const dataUrl = dataUrlByUrl.get(url);
 
-    if ( !dataUrl ) {
+    if (!dataUrl) {
       return;
     }
 
     // Single-use background → inline the data-URL directly (no var overhead).
-    if ( ( usage.get( url ) ?? 0 ) < 2 ) {
-      el.style.backgroundImage = `url("${ dataUrl }")`;
+    if ((usage.get(url) ?? 0) < 2) {
+      el.style.backgroundImage = `url("${dataUrl}")`;
 
       return;
     }
 
-    let varName = varNameByUrl.get( url );
+    let varName = varNameByUrl.get(url);
 
-    if ( !varName ) {
-      varName = `--media-${ varNameByUrl.size }`;
-      varNameByUrl.set(
-        url,
-        varName
-      );
+    if (!varName) {
+      varName = `--media-${varNameByUrl.size}`;
+      varNameByUrl.set(url, varName);
       // Custom properties inherit, so defining it once on `root` puts it in
       // scope for every descendant tile that references it.
-      root.style.setProperty(
-        varName,
-        `url("${ dataUrl }")`
-      );
+      root.style.setProperty(varName, `url("${dataUrl}")`);
     }
 
-    el.style.backgroundImage = `var(${ varName })`;
-  } );
+    el.style.backgroundImage = `var(${varName})`;
+  });
 }
 
 /**
@@ -998,29 +865,25 @@ export async function inlineMediaInto(
  * original bytes/encoding. Resolves to `null` on any failure so rasterisation
  * can fall back gracefully rather than throwing.
  */
-async function urlToDataUrl( url: string ): Promise<string | null> {
+async function urlToDataUrl(url: string): Promise<string | null> {
   try {
-    const response = await fetch(
-      url,
-      {
-        cache: "force-cache"
-      }
-    );
+    const response = await fetch(url, {
+      cache: "force-cache",
+    });
 
-    if ( !response.ok ) {
+    if (!response.ok) {
       return null;
     }
 
     const blob = await response.blob();
 
-    return await new Promise<string | null>( ( resolve ) => {
+    return await new Promise<string | null>((resolve) => {
       const reader = new FileReader();
 
-      reader.onload = () =>
-        resolve( typeof reader.result === "string" ? reader.result : null );
-      reader.onerror = () => resolve( null );
-      reader.readAsDataURL( blob );
-    } );
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
   } catch {
     return null;
   }
@@ -1037,7 +900,7 @@ const XHTML_NS = "http://www.w3.org/1999/xhtml";
  * have no such hazard — dropping them falls back to the initial value, which is
  * exactly what `===` against the UA default guarantees.
  */
-const INHERITED_VISUAL_PROPS = new Set( [
+const INHERITED_VISUAL_PROPS = new Set([
   "color",
   "direction",
   "font-family",
@@ -1078,8 +941,8 @@ const INHERITED_VISUAL_PROPS = new Set( [
   "-webkit-font-smoothing",
   "-webkit-text-size-adjust",
   "-webkit-text-stroke-color",
-  "-webkit-text-stroke-width"
-] );
+  "-webkit-text-stroke-width",
+]);
 
 /**
  * Per-tag cache of the browser's *default* computed style, measured in an
@@ -1099,30 +962,26 @@ let defaultsFrame: HTMLIFrameElement | null = null;
 const defaultStyleCache = new Map<string, Record<string, string>>();
 
 function getDefaultsDocument(): Document | null {
-  if ( defaultsFrame?.contentDocument?.body ) {
+  if (defaultsFrame?.contentDocument?.body) {
     return defaultsFrame.contentDocument;
   }
 
-  const frame = document.createElement( "iframe" );
+  const frame = document.createElement("iframe");
 
-  frame.setAttribute(
-    "aria-hidden",
-    "true"
-  );
-  frame.style.cssText =
-    "position:fixed;top:-10000px;left:-10000px;width:0;height:0;border:0;";
-  document.body.appendChild( frame );
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;top:-10000px;left:-10000px;width:0;height:0;border:0;";
+  document.body.appendChild(frame);
 
   const doc = frame.contentDocument;
 
-  if ( !doc ) {
+  if (!doc) {
     frame.remove();
 
     return null;
   }
 
   doc.open();
-  doc.write( "<!DOCTYPE html><html><head></head><body></body></html>" );
+  doc.write("<!DOCTYPE html><html><head></head><body></body></html>");
   doc.close();
   defaultsFrame = frame;
 
@@ -1130,101 +989,83 @@ function getDefaultsDocument(): Document | null {
 }
 
 /** UA default computed style for `tagName`, cached + measured in isolation. */
-function getDefaultStyleFor( tagName: string ): Record<string, string> | null {
+function getDefaultStyleFor(tagName: string): Record<string, string> | null {
   const key = tagName.toLowerCase();
-  const cached = defaultStyleCache.get( key );
+  const cached = defaultStyleCache.get(key);
 
-  if ( cached ) {
+  if (cached) {
     return cached;
   }
 
   const doc = getDefaultsDocument();
 
-  if ( !doc?.defaultView ) {
+  if (!doc?.defaultView) {
     return null;
   }
 
-  const element = doc.createElement( key );
+  const element = doc.createElement(key);
 
-  doc.body.appendChild( element );
+  doc.body.appendChild(element);
 
-  const computed = doc.defaultView.getComputedStyle( element );
+  const computed = doc.defaultView.getComputedStyle(element);
   const map: Record<string, string> = {};
 
-  for ( let i = 0; i < computed.length; i++ ) {
-    const property = computed[ i ];
+  for (let i = 0; i < computed.length; i++) {
+    const property = computed[i];
 
-    map[ property ] = computed.getPropertyValue( property );
+    map[property] = computed.getPropertyValue(property);
   }
 
   element.remove();
-  defaultStyleCache.set(
-    key,
-    map
-  );
+  defaultStyleCache.set(key, map);
 
   return map;
 }
 
-function inlineComputedStyles(
-  source: Element,
-  target: Element
-): void {
-  const computed = window.getComputedStyle( source );
+function inlineComputedStyles(source: Element, target: Element): void {
+  const computed = window.getComputedStyle(source);
 
   // Only HTML elements are default-diffed; foreign (SVG/MathML) elements have
   // namespace-specific UA defaults, so they keep the full dump to stay safe.
   const isHtml = !source.namespaceURI || source.namespaceURI === XHTML_NS;
-  const defaults = isHtml ? getDefaultStyleFor( source.tagName ) : null;
+  const defaults = isHtml ? getDefaultStyleFor(source.tagName) : null;
 
   let cssText = "";
 
-  for ( let i = 0; i < computed.length; i++ ) {
-    const property = computed[ i ];
-    const value = computed.getPropertyValue( property );
+  for (let i = 0; i < computed.length; i++) {
+    const property = computed[i];
+    const value = computed.getPropertyValue(property);
 
     // Skip non-inherited properties already at their UA default — they render
     // identically inside the foreignObject without being spelled out. Inherited
     // visual properties are always emitted (see INHERITED_VISUAL_PROPS).
-    if (
-      defaults &&
-      defaults[ property ] === value &&
-      !INHERITED_VISUAL_PROPS.has( property )
-    ) {
+    if (defaults && defaults[property] === value && !INHERITED_VISUAL_PROPS.has(property)) {
       continue;
     }
 
-    cssText += `${ property }:${ value };`;
+    cssText += `${property}:${value};`;
   }
 
-  ( target as HTMLElement ).setAttribute(
-    "style",
-    cssText
-  );
+  (target as HTMLElement).setAttribute("style", cssText);
 
   const sourceChildren = source.children;
   const targetChildren = target.children;
 
-  for ( let i = 0; i < sourceChildren.length; i++ ) {
-    if ( targetChildren[ i ] ) {
-      inlineComputedStyles(
-        sourceChildren[ i ],
-        targetChildren[ i ]
-      );
+  for (let i = 0; i < sourceChildren.length; i++) {
+    if (targetChildren[i]) {
+      inlineComputedStyles(sourceChildren[i], targetChildren[i]);
     }
   }
 }
 
-function loadImage( src: string ): Promise<HTMLImageElement> {
-  return new Promise( (
-    resolve, reject
-  ) => {
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
     const image = new Image();
 
-    image.onload = () => resolve( image );
-    image.onerror = () => reject( new Error( "GsapRuntime: failed to rasterise stage." ) );
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("GsapRuntime: failed to rasterise stage."));
     image.src = src;
-  } );
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -1241,38 +1082,22 @@ const runtime = new GsapRuntime();
  * frame. Pass option-derived values in `deps` (the hook also rebuilds on any
  * options change automatically).
  */
-export function useTimeline(
-  build: TimelineBuilder,
-  deps: React.DependencyList = []
-): void {
-  const {
-    version
-  } = useContext( RuntimeContext );
+export function useTimeline(build: TimelineBuilder, deps: React.DependencyList = []): void {
+  const { version } = useContext(RuntimeContext);
 
   // The timeline is rebuilt on any options change (`version`) plus the
   // author-declared `deps`. `build` is intentionally excluded — it's a fresh
   // closure each render and would otherwise rebuild the timeline every frame.
   // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
-  useLayoutEffect(
-    () => {
-      runtime.registerTimeline( build );
-    },
-    [
-      ...deps,
-      version
-    ]
-  );
+  useLayoutEffect(() => {
+    runtime.registerTimeline(build);
+  }, [...deps, version]);
 }
 
 /** Imperatively update sketch options (flows through the shared store). */
-export function updateSketchOptions( partial: Record<string, any> ): void {
-  setSketchOptions(
-    partial,
-    "react"
-  );
+export function updateSketchOptions(partial: Record<string, any>): void {
+  setSketchOptions(partial, "react");
 }
 
-export {
-  RuntimeContext, gsap
-};
+export { RuntimeContext, gsap };
 export default runtime;

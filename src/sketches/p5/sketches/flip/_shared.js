@@ -23,18 +23,10 @@
  * @param {number} amount 0 = none, 1 = a pronounced bounce
  * @returns {number} the eased value, which may briefly exceed 1
  */
-export function overshootCurve(
-  v, amount
-) {
+export function overshootCurve(v, amount) {
   const c = 1.70158 * amount;
 
-  return 1 + ( c + 1 ) * Math.pow(
-    v - 1,
-    3
-  ) + c * Math.pow(
-    v - 1,
-    2
-  );
+  return 1 + (c + 1) * Math.pow(v - 1, 3) + c * Math.pow(v - 1, 2);
 }
 
 /**
@@ -53,58 +45,51 @@ export function overshootCurve(
  * @param {number} [overshoot=0] see overshootCurve
  * @returns {{ index: number, u: number, turn: number, fitU: number }}
  */
-export function flipBeat(
-  beats, hold, easeFn, overshoot = 0
-) {
-  const index = Math.floor( beats );
+export function flipBeat(beats, hold, easeFn, overshoot = 0) {
+  const index = Math.floor(beats);
   const u = beats - index;
-  const half = ( 1 - hold ) / 2;
+  const half = (1 - hold) / 2;
 
-  if ( half <= 1e-6 ) {
+  if (half <= 1e-6) {
     return {
       index,
       u,
       turn: 0,
-      fitU: 1
+      fitU: 1,
     };
   }
 
-  const shape = ( v ) => {
-    const base = easeFn( v );
+  const shape = (v) => {
+    const base = easeFn(v);
 
-    return overshoot > 0
-      ? base + ( overshootCurve(
-        v,
-        overshoot
-      ) - base ) * overshoot
-      : base;
+    return overshoot > 0 ? base + (overshootCurve(v, overshoot) - base) * overshoot : base;
   };
 
-  if ( u < half ) {
-    const eased = shape( u / half );
+  if (u < half) {
+    const eased = shape(u / half);
 
     return {
       index,
       u,
       turn: eased - 1,
-      fitU: easeFn( u / half )
+      fitU: easeFn(u / half),
     };
   }
 
-  if ( u < half + hold ) {
+  if (u < half + hold) {
     return {
       index,
       u,
       turn: 0,
-      fitU: 1
+      fitU: 1,
     };
   }
 
   return {
     index,
     u,
-    turn: shape( ( u - half - hold ) / half ),
-    fitU: 1
+    turn: shape((u - half - hold) / half),
+    fitU: 1,
   };
 }
 
@@ -112,10 +97,8 @@ export function flipBeat(
  * Positive modulo. Beat indices run negative as soon as a stagger shifts a
  * subject back past frame 0, and every consumer indexes a cycle with them.
  */
-export function mod(
-  n, m
-) {
-  return ( ( n % m ) + m ) % m;
+export function mod(n, m) {
+  return ((n % m) + m) % m;
 }
 
 /**
@@ -123,14 +106,12 @@ export function mod(
  * this category goes through it rather than Math.random: a capture has to
  * reproduce the same chaos frame for frame, and the same one next week.
  */
-export function hash2(
-  a, b, seed
-) {
-  let h = ( Math.round( a ) * 374761393 + Math.round( b ) * 668265263 + Math.round( seed ) * 2246822519 ) | 0;
+export function hash2(a, b, seed) {
+  let h = (Math.round(a) * 374761393 + Math.round(b) * 668265263 + Math.round(seed) * 2246822519) | 0;
 
-  h = ( h ^ ( h >>> 13 ) ) * 1274126177;
+  h = (h ^ (h >>> 13)) * 1274126177;
 
-  return ( ( h ^ ( h >>> 16 ) ) >>> 0 ) / 4294967296;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 /**
@@ -138,36 +119,18 @@ export function hash2(
  * seedable — p5's own noise() carries a module-level seed that another sketch
  * layer can move under us.
  */
-export function valueNoise(
-  x, y, seed, frequency = 4
-) {
+export function valueNoise(x, y, seed, frequency = 4) {
   const fx = x * frequency;
   const fy = y * frequency;
-  const xi = Math.floor( fx );
-  const yi = Math.floor( fy );
-  const smooth = ( t ) => t * t * ( 3 - 2 * t );
-  const u = smooth( fx - xi );
-  const v = smooth( fy - yi );
-  const a = hash2(
-    xi,
-    yi,
-    seed
-  );
-  const b = hash2(
-    xi + 1,
-    yi,
-    seed
-  );
-  const c = hash2(
-    xi,
-    yi + 1,
-    seed
-  );
-  const d = hash2(
-    xi + 1,
-    yi + 1,
-    seed
-  );
+  const xi = Math.floor(fx);
+  const yi = Math.floor(fy);
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const u = smooth(fx - xi);
+  const v = smooth(fy - yi);
+  const a = hash2(xi, yi, seed);
+  const b = hash2(xi + 1, yi, seed);
+  const c = hash2(xi, yi + 1, seed);
+  const d = hash2(xi + 1, yi + 1, seed);
 
-  return ( a + ( b - a ) * u ) * ( 1 - v ) + ( c + ( d - c ) * u ) * v;
+  return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
 }

@@ -10,7 +10,7 @@ export {
   gsap,
   RuntimeContext,
   type TimelineBuildArgs,
-  type TimelineBuilder
+  type TimelineBuilder,
 } from "./runtime";
 
 export * from "./options";

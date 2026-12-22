@@ -1,17 +1,9 @@
-import {
-  cookies
-} from "next/headers";
+import { cookies } from "next/headers";
 import GalleryPage from "@/components/GalleryPage/GalleryPage";
-import {
-  GALLERY_COOKIE, readGalleryPrefs
-} from "@/lib/gallery/view";
-import {
-  localDay
-} from "@/lib/postiz/rhythm";
+import { GALLERY_COOKIE, readGalleryPrefs } from "@/lib/gallery/view";
+import { localDay } from "@/lib/postiz/rhythm";
 
-export {
-  metadata
-} from "./metadata";
+export { metadata } from "./metadata";
 
 /**
  * The full server's gallery (page.static.tsx is the static front's).
@@ -21,16 +13,13 @@ export {
  * paint Month first and swap after hydration, the reflow he ruled out.
  */
 export default async function Page() {
-  const prefs = readGalleryPrefs( ( await cookies() ).get( GALLERY_COOKIE )?.value );
+  const prefs = readGalleryPrefs((await cookies()).get(GALLERY_COOKIE)?.value);
 
   return (
     <GalleryPage
-      initialView={ prefs.view }
-      initialTimeZone={ prefs.timeZone }
-      initialToday={ localDay(
-        new Date(),
-        prefs.timeZone
-      ) }
+      initialView={prefs.view}
+      initialTimeZone={prefs.timeZone}
+      initialToday={localDay(new Date(), prefs.timeZone)}
     />
   );
 }

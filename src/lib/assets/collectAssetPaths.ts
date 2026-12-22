@@ -21,17 +21,17 @@
 const IMAGE_PATH_RE = /\.(png|jpe?g|webp|gif|svg|avif|bmp|arw)(\?|#|$)/i;
 
 /** True when `value` is a non-empty string naming an image. */
-export function isImagePath( value: unknown ): boolean {
-  if ( typeof value !== "string" || !value ) {
+export function isImagePath(value: unknown): boolean {
+  if (typeof value !== "string" || !value) {
     return false;
   }
 
   // A freshly dropped file has no extension to test — the blob URL is the path.
-  if ( value.startsWith( "blob:" ) ) {
+  if (value.startsWith("blob:")) {
     return true;
   }
 
-  return IMAGE_PATH_RE.test( value );
+  return IMAGE_PATH_RE.test(value);
 }
 
 /**
@@ -40,71 +40,52 @@ export function isImagePath( value: unknown ): boolean {
  * without listing its fields — which is how single `image` components nested
  * anywhere under `sketch.*` (say `sketch.photo.image`) get picked up.
  */
-export function collectImagePathsDeep(
-  node: unknown,
-  acc: string[] = []
-): string[] {
-  visit(
-    node,
-    acc,
-    new Set( acc )
-  );
+export function collectImagePathsDeep(node: unknown, acc: string[] = []): string[] {
+  visit(node, acc, new Set(acc));
 
   return acc;
 }
 
-function visit(
-  node: unknown,
-  acc: string[],
-  seen: Set<string>
-): void {
-  if ( !node ) {
+function visit(node: unknown, acc: string[], seen: Set<string>): void {
+  if (!node) {
     return;
   }
 
-  if ( typeof node === "string" ) {
-    if ( isImagePath( node ) && !seen.has( node ) ) {
-      seen.add( node );
-      acc.push( node );
+  if (typeof node === "string") {
+    if (isImagePath(node) && !seen.has(node)) {
+      seen.add(node);
+      acc.push(node);
     }
 
     return;
   }
 
-  if ( Array.isArray( node ) ) {
-    for ( const value of node ) {
-      visit(
-        value,
-        acc,
-        seen
-      );
+  if (Array.isArray(node)) {
+    for (const value of node) {
+      visit(value, acc, seen);
     }
 
     return;
   }
 
-  if ( typeof node === "object" ) {
-    for ( const value of Object.values( node as Record<string, unknown> ) ) {
-      visit(
-        value,
-        acc,
-        seen
-      );
+  if (typeof node === "object") {
+    for (const value of Object.values(node as Record<string, unknown>)) {
+      visit(value, acc, seen);
     }
   }
 }
 
-type ContentLike = Array<{ type?: string;
-  settings?: unknown } | null | undefined>;
+type ContentLike = Array<{ type?: string; settings?: unknown } | null | undefined>;
 
-type OptionsLike = {
-  assets?: { images?: string[] };
-  sketch?: unknown;
-  content?: ContentLike;
-  slides?: Array<{ assets?: { images?: string[] };
-    sketch?: unknown;
-    content?: ContentLike } | null | undefined>;
-} | null | undefined;
+type OptionsLike =
+  | {
+      assets?: { images?: string[] };
+      sketch?: unknown;
+      content?: ContentLike;
+      slides?: Array<{ assets?: { images?: string[] }; sketch?: unknown; content?: ContentLike } | null | undefined>;
+    }
+  | null
+  | undefined;
 
 /**
  * An embedded-sketch layer (`sketch` content item) carries a WHOLE sketch's
@@ -117,13 +98,10 @@ type OptionsLike = {
  * to the whole content array would inflate the loading planner's total with
  * paths no step ever opens.
  */
-function pushEmbeddedSketchImages(
-  content: ContentLike | undefined,
-  push: ( value: unknown ) => void
-): void {
-  for ( const item of content ?? [] ) {
-    if ( item?.type === "sketch" ) {
-      push( item.settings );
+function pushEmbeddedSketchImages(content: ContentLike | undefined, push: (value: unknown) => void): void {
+  for (const item of content ?? []) {
+    if (item?.type === "sketch") {
+      push(item.settings);
     }
   }
 }
@@ -134,30 +112,20 @@ function pushEmbeddedSketchImages(
  * embedded-sketch layer's own settings, and the same three per slide —
  * de-duplicated, in encounter order.
  */
-export function collectSketchImagePaths( options: OptionsLike ): string[] {
+export function collectSketchImagePaths(options: OptionsLike): string[] {
   const acc: string[] = [];
   const seen = new Set<string>();
 
-  const push = ( value: unknown ) => visit(
-    value,
-    acc,
-    seen
-  );
+  const push = (value: unknown) => visit(value, acc, seen);
 
-  push( options?.assets?.images );
-  push( options?.sketch );
-  pushEmbeddedSketchImages(
-    options?.content,
-    push
-  );
+  push(options?.assets?.images);
+  push(options?.sketch);
+  pushEmbeddedSketchImages(options?.content, push);
 
-  for ( const slide of options?.slides ?? [] ) {
-    push( slide?.assets?.images );
-    push( slide?.sketch );
-    pushEmbeddedSketchImages(
-      slide?.content,
-      push
-    );
+  for (const slide of options?.slides ?? []) {
+    push(slide?.assets?.images);
+    push(slide?.sketch);
+    pushEmbeddedSketchImages(slide?.content, push);
   }
 
   return acc;

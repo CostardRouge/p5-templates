@@ -16,24 +16,20 @@
  * history, recorded in docs/analytics.md; NEXT_PUBLIC_UMAMI_SRC is the one way
  * to point a build elsewhere. The path is `/insight` rather than Umami's
  * default `/script.js`, which appears in filter lists. */
-export const UMAMI_SRC =
-  process.env.NEXT_PUBLIC_UMAMI_SRC || "https://insight.steevepommier.com/insight";
+export const UMAMI_SRC = process.env.NEXT_PUBLIC_UMAMI_SRC || "https://insight.steevepommier.com/insight";
 
 /** Website id created in Umami for p5.steeve.website. An explicitly empty
  * value is a kill switch: no script is emitted and nothing is sent. `??` (not
  * `||`) is what makes that possible — `""` must survive, only an unset var
  * falls back to the default. */
-export const UMAMI_WEBSITE_ID =
-  process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID ?? "3c44d1c6-1c3e-4ef7-aeb8-646012e9b963";
+export const UMAMI_WEBSITE_ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID ?? "3c44d1c6-1c3e-4ef7-aeb8-646012e9b963";
 
 /** Hostnames allowed to report. Keeps previews, `localhost` and clones of this
  * repo out of the numbers. */
-export const UMAMI_DOMAINS =
-  process.env.NEXT_PUBLIC_UMAMI_DOMAINS || "p5.steeve.website";
+export const UMAMI_DOMAINS = process.env.NEXT_PUBLIC_UMAMI_DOMAINS || "p5.steeve.website";
 
 export const isAnalyticsEnabled =
-  Boolean( UMAMI_WEBSITE_ID ) &&
-  ( process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_UMAMI_DEV === "true" );
+  Boolean(UMAMI_WEBSITE_ID) && (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_UMAMI_DEV === "true");
 
 type UmamiPayload = {
   url: string;
@@ -46,7 +42,7 @@ type UmamiProps = Record<string, unknown>;
 declare global {
   interface Window {
     umami?: {
-      track: ( build: ( props: UmamiProps ) => UmamiProps ) => void;
+      track: (build: (props: UmamiProps) => UmamiProps) => void;
     };
   }
 }
@@ -63,24 +59,24 @@ declare global {
  */
 const queue: UmamiPayload[] = [];
 
-function send( payload: UmamiPayload ): void {
-  window.umami?.track( ( props ) => ( {
+function send(payload: UmamiPayload): void {
+  window.umami?.track((props) => ({
     ...props,
-    ...payload
-  } ) );
+    ...payload,
+  }));
 }
 
 /** Drains the queue. Wired to the tracker script's `onLoad`. */
 export function flushUmamiQueue(): void {
-  if ( typeof window === "undefined" || !window.umami ) {
+  if (typeof window === "undefined" || !window.umami) {
     return;
   }
 
-  while ( queue.length > 0 ) {
+  while (queue.length > 0) {
     const payload = queue.shift();
 
-    if ( payload ) {
-      send( payload );
+    if (payload) {
+      send(payload);
     }
   }
 }
@@ -94,23 +90,21 @@ export function flushUmamiQueue(): void {
  * here, so without this every internal page would be credited to the original
  * external source.
  */
-export function trackPageview(
-  url: string, referrer?: string
-): void {
-  if ( !isAnalyticsEnabled || typeof window === "undefined" ) {
+export function trackPageview(url: string, referrer?: string): void {
+  if (!isAnalyticsEnabled || typeof window === "undefined") {
     return;
   }
 
   const payload: UmamiPayload = {
     url,
     referrer: referrer ?? document.referrer,
-    title: document.title
+    title: document.title,
   };
 
-  if ( window.umami ) {
-    send( payload );
+  if (window.umami) {
+    send(payload);
     return;
   }
 
-  queue.push( payload );
+  queue.push(payload);
 }

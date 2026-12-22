@@ -1,20 +1,16 @@
-import {
-  housePaletteOptions
-} from "@/p5/utils/palettes.js";
+import { housePaletteOptions } from "@/p5/utils/palettes.js";
 
-import {
-  createFixedOrVariableOption, createVariableOption
-} from "@/utils/sketchOptionUtils";
+import { createFixedOrVariableOption, createVariableOption } from "@/utils/sketchOptionUtils";
 
 export const formValues = {
   shape: {
     linesCount: 65,
     strokeWeight: 25,
-    incrementStep: 0.05
+    incrementStep: 0.05,
   },
   roughness: {
     mode: "fixed",
-    value: 1.5
+    value: 1.5,
   },
   magnitude: {
     mode: "variable",
@@ -23,7 +19,7 @@ export const formValues = {
     progressionMultiplier: 1,
     start: 125,
     end: 225,
-    easingFn: "easeInOutExpo"
+    easingFn: "easeInOutExpo",
   },
   baseRadius: {
     mode: "variable",
@@ -32,7 +28,7 @@ export const formValues = {
     progressionMultiplier: 1,
     start: 190.5,
     end: 200,
-    easingFn: "easeInOutExpo"
+    easingFn: "easeInOutExpo",
   },
   radiusOffsetMultiplier: {
     mode: "variable",
@@ -40,8 +36,8 @@ export const formValues = {
     speedMultiplier: 1,
     progressionMultiplier: 1,
     start: 4,
-    end: 5.70,
-    easingFn: "easeInOutSine"
+    end: 5.7,
+    easingFn: "easeInOutSine",
   },
   noisePhaseMultiplier: {
     mode: "variable",
@@ -50,7 +46,7 @@ export const formValues = {
     progressionMultiplier: 1,
     start: 0.02,
     end: 0.03,
-    easingFn: "easeInOutBack"
+    easingFn: "easeInOutBack",
   },
   colors: {
     colorFunction: "rainbow",
@@ -61,7 +57,7 @@ export const formValues = {
       generalMultiplier: 6,
       xMultiplier: 1,
       yMultiplier: 2,
-      zMultiplier: 2
+      zMultiplier: 2,
     },
     opacityFactor: {
       easing: "easeInOutSine",
@@ -70,14 +66,10 @@ export const formValues = {
       generalMultiplier: 1,
       xMultiplier: 6,
       yMultiplier: 9,
-      zMultiplier: 9
-    }
+      zMultiplier: 9,
+    },
   },
-  backgroundColor: [
-    0,
-    0,
-    0
-  ]
+  backgroundColor: [0, 0, 0],
 };
 
 // UI configuration only
@@ -91,64 +83,49 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 100,
-        step: 0.1
+        step: 0.1,
       },
       linesCount: {
         label: "Lines count",
         component: "slider",
         min: 1,
         max: 1000,
-        step: 1
+        step: 1,
       },
       incrementStep: {
         label: "Increment step",
         component: "slider",
         min: 0.01,
         max: 3.14,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
-  roughness: createFixedOrVariableOption(
-    "roughness",
-    {
-      min: 0,
-      max: 10,
-      step: 0.1
-    }
-  ),
-  magnitude: createFixedOrVariableOption(
-    "magnitude",
-    {
-      min: 0,
-      max: 500,
-      step: 0.1
-    }
-  ),
-  baseRadius: createFixedOrVariableOption(
-    "baseRadius",
-    {
-      min: 10,
-      max: 500,
-      step: 0.1
-    }
-  ),
-  radiusOffsetMultiplier: createFixedOrVariableOption(
-    "radiusOffsetMultiplier",
-    {
-      min: 0.1,
-      max: 15,
-      step: 0.1
-    }
-  ),
-  noisePhaseMultiplier: createFixedOrVariableOption(
-    "noisePhaseMultiplier",
-    {
-      min: 0.01,
-      max: 1,
-      step: 0.01
-    }
-  ),
+  roughness: createFixedOrVariableOption("roughness", {
+    min: 0,
+    max: 10,
+    step: 0.1,
+  }),
+  magnitude: createFixedOrVariableOption("magnitude", {
+    min: 0,
+    max: 500,
+    step: 0.1,
+  }),
+  baseRadius: createFixedOrVariableOption("baseRadius", {
+    min: 10,
+    max: 500,
+    step: 0.1,
+  }),
+  radiusOffsetMultiplier: createFixedOrVariableOption("radiusOffsetMultiplier", {
+    min: 0.1,
+    max: 15,
+    step: 0.1,
+  }),
+  noisePhaseMultiplier: createFixedOrVariableOption("noisePhaseMultiplier", {
+    min: 0.01,
+    max: 1,
+    step: 0.01,
+  }),
 
   colors: {
     label: "Colors",
@@ -157,32 +134,23 @@ export const formConfiguration: Record<string, any> = {
       colorFunction: {
         component: "palette-picker",
         label: "Palette",
-        options: housePaletteOptions( [
-          "rainbow",
-          "purple"
-        ] )
+        options: housePaletteOptions(["rainbow", "purple"]),
       },
-      opacityFactor: createVariableOption(
-        "opacityFactor",
-        {
-          min: 9,
-          max: 1,
-          step: 0.01
-        }
-      ),
-      hueIndex: createVariableOption(
-        "hueIndex",
-        {
-          min: 3,
-          max: 1,
-          step: 0.01
-        }
-      )
-    }
+      opacityFactor: createVariableOption("opacityFactor", {
+        min: 9,
+        max: 1,
+        step: 0.01,
+      }),
+      hueIndex: createVariableOption("hueIndex", {
+        min: 3,
+        max: 1,
+        step: 0.01,
+      }),
+    },
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

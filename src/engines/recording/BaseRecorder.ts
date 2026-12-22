@@ -5,7 +5,7 @@ import type {
   RecorderResult,
   RecordingFormat,
   RecordingMode,
-  RecorderStartOptions
+  RecorderStartOptions,
 } from "./types";
 
 /**
@@ -18,41 +18,29 @@ export abstract class BaseRecorder implements Recorder {
   abstract readonly format: RecordingFormat;
 
   protected _isRecording = false;
-  private listeners = new Map<string, Set<( payload: any ) => void>>();
+  private listeners = new Map<string, Set<(payload: any) => void>>();
 
   get isRecording(): boolean {
     return this._isRecording;
   }
 
-  abstract start( options?: RecorderStartOptions ): Promise<void>;
+  abstract start(options?: RecorderStartOptions): Promise<void>;
   abstract stop(): Promise<RecorderResult>;
   abstract cancel(): void;
 
-  on<E extends RecorderEventName>(
-    event: E,
-    handler: ( payload: RecorderEventMap[ E ] ) => void
-  ): void {
-    if ( !this.listeners.has( event ) ) {
-      this.listeners.set(
-        event,
-        new Set()
-      );
+  on<E extends RecorderEventName>(event: E, handler: (payload: RecorderEventMap[E]) => void): void {
+    if (!this.listeners.has(event)) {
+      this.listeners.set(event, new Set());
     }
 
-    this.listeners.get( event )!.add( handler );
+    this.listeners.get(event)!.add(handler);
   }
 
-  off<E extends RecorderEventName>(
-    event: E,
-    handler: ( payload: RecorderEventMap[ E ] ) => void
-  ): void {
-    this.listeners.get( event )?.delete( handler );
+  off<E extends RecorderEventName>(event: E, handler: (payload: RecorderEventMap[E]) => void): void {
+    this.listeners.get(event)?.delete(handler);
   }
 
-  protected emit<E extends RecorderEventName>(
-    event: E,
-    payload: RecorderEventMap[ E ]
-  ): void {
-    this.listeners.get( event )?.forEach( ( h ) => h( payload ) );
+  protected emit<E extends RecorderEventName>(event: E, payload: RecorderEventMap[E]): void {
+    this.listeners.get(event)?.forEach((h) => h(payload));
   }
 }

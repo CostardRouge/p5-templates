@@ -5,12 +5,12 @@ export const formValues = {
     // A bundled test image: a `global/...` S3 path only resolves for the
     // account that uploaded it, so it 404s (and falls back to the "add a
     // photo :)" prompt) for everyone else — see photo-segmentation-v1-mask.
-    image: ( await getTestImagePaths() )[ 0 ],
+    image: (await getTestImagePaths())[0],
     margin: 0.1,
     scale: 1.1,
     center: true,
     clip: false,
-    fill: false
+    fill: false,
   },
   // The auto-focus walk: a seeded noise loop that "clicks" points of interest
   // on its own, revealing a different mask on every pick.
@@ -24,14 +24,14 @@ export const formValues = {
     spreadX: 0.9,
     spreadY: 0.9,
     // Keep picks away from the photo edges.
-    margin: 0.08
+    margin: 0.08,
   },
   segmentation: {
     // Normalized (0-1) focus point. Driven by the auto walk when enabled;
     // click the canvas (or use the 2D pad) to pick manually.
     roi: {
       x: 0.5294017091740059,
-      y: 0.4069322968871885
+      y: 0.4069322968871885,
     },
     inverse: true,
     // Feather the cut-out border so the mask blends instead of showing the hard,
@@ -39,18 +39,14 @@ export const formValues = {
     edgeSoftness: 0.25,
     // Grow (positive) or shrink (negative) the mask to trim a halo of
     // background pixels or recover a sliver of the subject.
-    edgeExpand: 0
+    edgeExpand: 0,
   },
   background: {
     // transparent · original · color · blur · dim
     mode: "blur",
-    color: [
-      246,
-      235,
-      225
-    ],
+    color: [246, 235, 225],
     blur: 12,
-    dim: 0.45
+    dim: 0.45,
   },
   subject: {
     // Pop the cut-out subject out of its frame.
@@ -58,31 +54,18 @@ export const formValues = {
     shadow: {
       enabled: true,
       blur: 28,
-      color: [
-        0,
-        0,
-        0,
-        90
-      ],
+      color: [0, 0, 0, 90],
       offsetX: 0,
-      offsetY: 18
-    }
+      offsetY: 18,
+    },
   },
   marker: {
     show: true,
-    color: [
-      255,
-      255,
-      255
-    ],
+    color: [255, 255, 255],
     radius: 61,
-    weight: 3
+    weight: 3,
   },
-  backgroundColor: [
-    246,
-    235,
-    225
-  ]
+  backgroundColor: [246, 235, 225],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -93,35 +76,35 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       image: {
         component: "image",
-        label: "Image"
+        label: "Image",
       },
       margin: {
         label: "Image margin",
         component: "slider",
         min: 0,
         max: 0.45,
-        step: 0.005
+        step: 0.005,
       },
       scale: {
         label: "Scale",
         component: "slider",
         min: 0.1,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       center: {
         label: "Center",
-        component: "checkbox"
+        component: "checkbox",
       },
       clip: {
         label: "Clip",
-        component: "checkbox"
+        component: "checkbox",
       },
       fill: {
         label: "Fill",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
   auto: {
     label: "Auto focus",
@@ -130,51 +113,51 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Enabled",
-        component: "checkbox"
+        component: "checkbox",
       },
       seed: {
         label: "Seed",
         component: "slider",
         min: 0,
         max: 1000,
-        step: 1
+        step: 1,
       },
       picksPerLoop: {
         label: "Picks per loop",
         component: "slider",
         min: 1,
         max: 32,
-        step: 1
+        step: 1,
       },
       variety: {
         label: "Variety",
         component: "slider",
         min: 0.05,
         max: 3,
-        step: 0.05
+        step: 0.05,
       },
       spreadX: {
         label: "Horizontal spread",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       spreadY: {
         label: "Vertical spread",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       margin: {
         label: "Edge margin",
         component: "slider",
         min: 0,
         max: 0.45,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   segmentation: {
     label: "Segmentation",
@@ -187,27 +170,27 @@ export const formConfiguration: Record<string, any> = {
         min: 0,
         max: 1,
         step: 0.01,
-        yDown: true
+        yDown: true,
       },
       inverse: {
         label: "Inverse mask",
-        component: "checkbox"
+        component: "checkbox",
       },
       edgeSoftness: {
         label: "Edge softness",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       edgeExpand: {
         label: "Edge expand",
         component: "slider",
         min: -1,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   background: {
     label: "Background",
@@ -219,45 +202,45 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "transparent",
-            label: "Transparent"
+            label: "Transparent",
           },
           {
             value: "original",
-            label: "Original photo"
+            label: "Original photo",
           },
           {
             value: "color",
-            label: "Solid color"
+            label: "Solid color",
           },
           {
             value: "blur",
-            label: "Blurred photo"
+            label: "Blurred photo",
           },
           {
             value: "dim",
-            label: "Dimmed photo"
-          }
-        ]
+            label: "Dimmed photo",
+          },
+        ],
       },
       color: {
         label: "Color",
-        component: "background"
+        component: "background",
       },
       blur: {
         label: "Blur amount",
         component: "slider",
         min: 0,
         max: 40,
-        step: 1
+        step: 1,
       },
       dim: {
         label: "Dim amount",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   subject: {
     label: "Subject",
@@ -268,7 +251,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.5,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       shadow: {
         label: "Drop shadow",
@@ -276,36 +259,36 @@ export const formConfiguration: Record<string, any> = {
         fields: {
           enabled: {
             label: "Enabled",
-            component: "checkbox"
+            component: "checkbox",
           },
           blur: {
             label: "Blur",
             component: "slider",
             min: 0,
             max: 80,
-            step: 1
+            step: 1,
           },
           color: {
             label: "Color",
-            component: "color"
+            component: "color",
           },
           offsetX: {
             label: "Offset X",
             component: "slider",
             min: -80,
             max: 80,
-            step: 1
+            step: 1,
           },
           offsetY: {
             label: "Offset Y",
             component: "slider",
             min: -80,
             max: 80,
-            step: 1
-          }
-        }
-      }
-    }
+            step: 1,
+          },
+        },
+      },
+    },
   },
   marker: {
     label: "Focus marker",
@@ -313,30 +296,30 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show marker",
-        component: "checkbox"
+        component: "checkbox",
       },
       color: {
         label: "Color",
-        component: "color"
+        component: "color",
       },
       radius: {
         label: "Radius",
         component: "slider",
         min: 0,
         max: 100,
-        step: 1
+        step: 1,
       },
       weight: {
         label: "Stroke weight",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Canvas color"
-  }
+    label: "Canvas color",
+  },
 };

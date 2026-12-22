@@ -1,52 +1,35 @@
-import {
-  useEffect, useRef
-} from "react";
+import { useEffect, useRef } from "react";
 import useSketch from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketch";
-import {
-  useLiveSlideThumbnail
-} from "@/hooks/useLiveSlideThumbnail";
-import {
-  usePendingSlide
-} from "@/lib/slideFrame";
-import {
-  getActiveSketchCanvas
-} from "./thumbnailUtils";
+import { useLiveSlideThumbnail } from "@/hooks/useLiveSlideThumbnail";
+import { usePendingSlide } from "@/lib/slideFrame";
+import { getActiveSketchCanvas } from "./thumbnailUtils";
 
 const TARGET_FPS = 30;
 const FRAME_INTERVAL = 1000 / TARGET_FPS;
 
 /** Blit an engine frame into the thumbnail canvas, sizing it to its CSS box. */
-function blitToThumbnail(
-  frame: CanvasImageSource,
-  thumbCanvas: HTMLCanvasElement
-): void {
+function blitToThumbnail(frame: CanvasImageSource, thumbCanvas: HTMLCanvasElement): void {
   const displayW = thumbCanvas.offsetWidth;
   const displayH = thumbCanvas.offsetHeight;
 
   // Skip if the element isn't laid out yet
-  if ( displayW === 0 || displayH === 0 ) {
+  if (displayW === 0 || displayH === 0) {
     return;
   }
 
   // Sync internal buffer to CSS display size (only when it changes)
-  if ( thumbCanvas.width !== displayW || thumbCanvas.height !== displayH ) {
+  if (thumbCanvas.width !== displayW || thumbCanvas.height !== displayH) {
     thumbCanvas.width = displayW;
     thumbCanvas.height = displayH;
   }
 
-  const ctx = thumbCanvas.getContext( "2d" );
+  const ctx = thumbCanvas.getContext("2d");
 
-  if ( !ctx ) {
+  if (!ctx) {
     return;
   }
 
-  ctx.drawImage(
-    frame,
-    0,
-    0,
-    displayW,
-    displayH
-  );
+  ctx.drawImage(frame, 0, 0, displayW, displayH);
 }
 
 /**
@@ -68,127 +51,105 @@ function blitToThumbnail(
  * Returns the setting, and whether the canvas is being mirrored, so the
  * consumer knows which element to render.
  */
-export function useLiveThumbnail( {
+export function useLiveThumbnail({
   thumbCanvasRef,
-  isActive
+  isActive,
 }: {
   thumbCanvasRef: React.RefObject<HTMLCanvasElement | null>;
   isActive: boolean;
-} ): { liveEnabled: boolean;
-  mirroring: boolean } {
+}): { liveEnabled: boolean; mirroring: boolean } {
   const pendingSlide = usePendingSlide();
   const mirroring = isActive && pendingSlide === null;
-  const [
-    {
-      engine, browserRecording
-    }
-  ] = useSketch();
-  const {
-    liveSlideThumbnail
-  } = useLiveSlideThumbnail();
+  const [{ engine, browserRecording }] = useSketch();
+  const { liveSlideThumbnail } = useLiveSlideThumbnail();
   // Stable ref for the rAF id so we can cancel without adding to deps
-  const rafIdRef = useRef<number | null>( null );
+  const rafIdRef = useRef<number | null>(null);
 
-  useEffect(
-    () => {
-      // While a browser recording/export is running, stay completely idle. For
-      // a DOM engine (GSAP) `readFrame()` rasterises the *same* singleton mirror
-      // canvas the recorder is driving, so mirroring here would double the
-      // per-frame rasterisation cost and race the recorder's own writes.
-      if ( !liveSlideThumbnail || !mirroring || browserRecording ) {
+  useEffect(() => {
+    // While a browser recording/export is running, stay completely idle. For
+    // a DOM engine (GSAP) `readFrame()` rasterises the *same* singleton mirror
+    // canvas the recorder is driving, so mirroring here would double the
+    // per-frame rasterisation cost and race the recorder's own writes.
+    if (!liveSlideThumbnail || !mirroring || browserRecording) {
+      return;
+    }
+
+    // Captured once: for GSAP its methods delegate to the runtime singleton,
+    // so a single instance stays valid for the effect's lifetime.
+    const captureSource = engine?.getCaptureSource() ?? null;
+
+    let lastTime = 0;
+    let readInFlight = false;
+    let cancelled = false;
+
+    const loop = (time: number) => {
+      rafIdRef.current = requestAnimationFrame(loop);
+
+      // Throttle to TARGET_FPS
+      if (time - lastTime < FRAME_INTERVAL) {
         return;
       }
 
-      // Captured once: for GSAP its methods delegate to the runtime singleton,
-      // so a single instance stays valid for the effect's lifetime.
-      const captureSource = engine?.getCaptureSource() ?? null;
+      lastTime = time;
 
-      let lastTime = 0;
-      let readInFlight = false;
-      let cancelled = false;
+      const thumbCanvas = thumbCanvasRef.current;
 
-      const loop = ( time: number ) => {
-        rafIdRef.current = requestAnimationFrame( loop );
+      if (!thumbCanvas) {
+        return;
+      }
 
-        // Throttle to TARGET_FPS
-        if ( time - lastTime < FRAME_INTERVAL ) {
-          return;
+      // No engine yet (still initialising): blit whatever live canvas is in
+      // the preview container. Canvas engines paint it continuously; for a
+      // DOM engine this is the last-primed mirror until the engine is ready.
+      if (!captureSource) {
+        const srcCanvas = getActiveSketchCanvas();
+
+        if (srcCanvas) {
+          blitToThumbnail(srcCanvas, thumbCanvas);
         }
 
-        lastTime = time;
+        return;
+      }
 
-        const thumbCanvas = thumbCanvasRef.current;
+      // Don't stack rasterisations: if a (potentially slow) read is still
+      // running, let it finish before starting the next.
+      if (readInFlight) {
+        return;
+      }
 
-        if ( !thumbCanvas ) {
-          return;
-        }
+      readInFlight = true;
+      captureSource
+        .readFrame()
+        .then((frame) => {
+          readInFlight = false;
 
-        // No engine yet (still initialising): blit whatever live canvas is in
-        // the preview container. Canvas engines paint it continuously; for a
-        // DOM engine this is the last-primed mirror until the engine is ready.
-        if ( !captureSource ) {
-          const srcCanvas = getActiveSketchCanvas();
+          const live = thumbCanvasRef.current;
 
-          if ( srcCanvas ) {
-            blitToThumbnail(
-              srcCanvas,
-              thumbCanvas
-            );
+          if (cancelled || !frame || !live) {
+            return;
           }
 
-          return;
-        }
+          blitToThumbnail(frame, live);
+        })
+        .catch(() => {
+          readInFlight = false;
+        });
+    };
 
-        // Don't stack rasterisations: if a (potentially slow) read is still
-        // running, let it finish before starting the next.
-        if ( readInFlight ) {
-          return;
-        }
+    rafIdRef.current = requestAnimationFrame(loop);
 
-        readInFlight = true;
-        captureSource
-          .readFrame()
-          .then( ( frame ) => {
-            readInFlight = false;
+    return () => {
+      cancelled = true;
 
-            const live = thumbCanvasRef.current;
-
-            if ( cancelled || !frame || !live ) {
-              return;
-            }
-
-            blitToThumbnail(
-              frame,
-              live
-            );
-          } )
-          .catch( () => {
-            readInFlight = false;
-          } );
-      };
-
-      rafIdRef.current = requestAnimationFrame( loop );
-
-      return () => {
-        cancelled = true;
-
-        if ( rafIdRef.current !== null ) {
-          cancelAnimationFrame( rafIdRef.current );
-          rafIdRef.current = null;
-        }
-      };
-    },
-    [
-      liveSlideThumbnail,
-      mirroring,
-      thumbCanvasRef,
-      engine,
-      browserRecording
-    ]
-  );
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, [liveSlideThumbnail, mirroring, thumbCanvasRef, engine, browserRecording]);
 
   return {
     liveEnabled: liveSlideThumbnail,
-    mirroring
+    mirroring,
   };
 }

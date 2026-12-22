@@ -29,372 +29,196 @@
 
 const TAU = Math.PI * 2;
 
-function rng( seed ) {
-  const x = Math.sin( seed * 91.731 + 17.31 ) * 43758.5453;
+function rng(seed) {
+  const x = Math.sin(seed * 91.731 + 17.31) * 43758.5453;
 
-  return x - Math.floor( x );
+  return x - Math.floor(x);
 }
 
 /** Regular polygon path, centered, rotation in radians. */
-function polygon(
-  p, cx, cy, radius, sides, rotation
-) {
+function polygon(p, cx, cy, radius, sides, rotation) {
   p.beginShape();
 
-  for ( let i = 0; i < sides; i++ ) {
-    const angle = rotation + ( i / sides ) * TAU;
+  for (let i = 0; i < sides; i++) {
+    const angle = rotation + (i / sides) * TAU;
 
-    p.vertex(
-      cx + Math.cos( angle ) * radius,
-      cy + Math.sin( angle ) * radius
-    );
+    p.vertex(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
   }
 
-  p.endShape( p.CLOSE );
+  p.endShape(p.CLOSE);
 }
 
 const SHAPE_LIBRARY = {
   // A dot that grows into being, then shrinks away on release.
-  appearing: (
-    p, a
-  ) => {
-    const diameter = Math.max(
-      0,
-      a.size * a.progress
-    );
+  appearing: (p, a) => {
+    const diameter = Math.max(0, a.size * a.progress);
 
     p.noStroke();
-    p.fill(
-      a.color[ 0 ],
-      a.color[ 1 ],
-      a.color[ 2 ],
-      255 * Math.min(
-        1,
-        a.progress * 4
-      )
-    );
-    p.circle(
-      a.cx,
-      a.cy,
-      diameter
-    );
+    p.fill(a.color[0], a.color[1], a.color[2], 255 * Math.min(1, a.progress * 4));
+    p.circle(a.cx, a.cy, diameter);
   },
 
   // A square that scales up, then back down on release.
-  growing: (
-    p, a
-  ) => {
+  growing: (p, a) => {
     const side = a.size * a.progress;
 
     p.noStroke();
-    p.fill(
-      a.color[ 0 ],
-      a.color[ 1 ],
-      a.color[ 2 ],
-      255
-    );
-    p.rectMode( p.CENTER );
-    p.rect(
-      a.cx,
-      a.cy,
-      side,
-      side,
-      side * 0.12
-    );
+    p.fill(a.color[0], a.color[1], a.color[2], 255);
+    p.rectMode(p.CENTER);
+    p.rect(a.cx, a.cy, side, side, side * 0.12);
   },
 
   // A square that collapses inward, then grows back on release.
-  reducing: (
-    p, a
-  ) => {
-    const side = a.size * ( 1 - a.progress );
+  reducing: (p, a) => {
+    const side = a.size * (1 - a.progress);
 
     p.noStroke();
-    p.fill(
-      a.color[ 0 ],
-      a.color[ 1 ],
-      a.color[ 2 ],
-      255 * ( 1 - a.progress * 0.6 )
-    );
-    p.rectMode( p.CENTER );
-    p.rect(
-      a.cx,
-      a.cy,
-      side,
-      side,
-      side * 0.12
-    );
+    p.fill(a.color[0], a.color[1], a.color[2], 255 * (1 - a.progress * 0.6));
+    p.rectMode(p.CENTER);
+    p.rect(a.cx, a.cy, side, side, side * 0.12);
   },
 
   // A square that rattles in place; the amplitude follows `progress` so it
   // builds up and then damps down as the gesture resolves.
-  shaking: (
-    p, a
-  ) => {
+  shaking: (p, a) => {
     const amp = a.size * 0.28 * a.progress;
-    const dx = Math.sin( a.time * 38 + a.seed * 6.28 ) * amp;
-    const dy = Math.cos( a.time * 44 + a.seed * 3.14 ) * amp;
-    const wobble = Math.sin( a.time * 30 ) * 0.12 * a.progress;
+    const dx = Math.sin(a.time * 38 + a.seed * 6.28) * amp;
+    const dy = Math.cos(a.time * 44 + a.seed * 3.14) * amp;
+    const wobble = Math.sin(a.time * 30) * 0.12 * a.progress;
 
     p.push();
-    p.translate(
-      a.cx + dx,
-      a.cy + dy
-    );
-    p.rotate( wobble );
+    p.translate(a.cx + dx, a.cy + dy);
+    p.rotate(wobble);
     p.noStroke();
-    p.fill(
-      a.color[ 0 ],
-      a.color[ 1 ],
-      a.color[ 2 ],
-      255
-    );
-    p.rectMode( p.CENTER );
-    p.rect(
-      0,
-      0,
-      a.size * 0.8,
-      a.size * 0.8,
-      a.size * 0.1
-    );
+    p.fill(a.color[0], a.color[1], a.color[2], 255);
+    p.rectMode(p.CENTER);
+    p.rect(0, 0, a.size * 0.8, a.size * 0.8, a.size * 0.1);
     p.pop();
   },
 
   // A rounded bar that slides across the tile, then slides home on release.
-  sliding: (
-    p, a
-  ) => {
+  sliding: (p, a) => {
     const travel = a.size * 1.1;
     const x = a.cx - travel / 2 + travel * a.progress;
     const w = a.size * 1.1;
     const h = a.size * 0.5;
 
     p.noStroke();
-    p.rectMode( p.CENTER );
+    p.rectMode(p.CENTER);
 
-    if ( a.progress > 0 && a.progress < 1 ) {
-      p.fill(
-        a.color[ 0 ],
-        a.color[ 1 ],
-        a.color[ 2 ],
-        70
-      );
-      p.rect(
-        x - travel * 0.08,
-        a.cy,
-        w,
-        h,
-        h * 0.5
-      );
+    if (a.progress > 0 && a.progress < 1) {
+      p.fill(a.color[0], a.color[1], a.color[2], 70);
+      p.rect(x - travel * 0.08, a.cy, w, h, h * 0.5);
     }
 
-    p.fill(
-      a.color[ 0 ],
-      a.color[ 1 ],
-      a.color[ 2 ],
-      255
-    );
-    p.rect(
-      x,
-      a.cy,
-      w,
-      h,
-      h * 0.5
-    );
+    p.fill(a.color[0], a.color[1], a.color[2], 255);
+    p.rect(x, a.cy, w, h, h * 0.5);
   },
 
   // A disc whose opacity follows `progress`: it fades in on tension and fades
   // out on release.
-  fading: (
-    p, a
-  ) => {
+  fading: (p, a) => {
     const alpha = a.progress * 255;
 
     p.noStroke();
-    p.fill(
-      a.color[ 0 ],
-      a.color[ 1 ],
-      a.color[ 2 ],
-      alpha
-    );
-    p.circle(
-      a.cx,
-      a.cy,
-      a.size
-    );
+    p.fill(a.color[0], a.color[1], a.color[2], alpha);
+    p.circle(a.cx, a.cy, a.size);
   },
 
   // A star that strobes during the action, then settles to a steady glow that
   // fades out as it resolves.
-  flashing: (
-    p, a
-  ) => {
+  flashing: (p, a) => {
     const radius = a.size * 0.5;
     let alpha;
 
-    if ( a.phase === "release" ) {
+    if (a.phase === "release") {
       alpha = a.progress * 255;
     } else {
-      const on = a.progress > 0.08 && Math.sin( a.time * 42 ) > 0;
+      const on = a.progress > 0.08 && Math.sin(a.time * 42) > 0;
 
-      alpha = on
-        ? 255 * Math.min(
-          1,
-          a.progress * 1.5
-        )
-        : 45;
+      alpha = on ? 255 * Math.min(1, a.progress * 1.5) : 45;
     }
 
     p.push();
-    p.translate(
-      a.cx,
-      a.cy
-    );
+    p.translate(a.cx, a.cy);
     p.noStroke();
-    p.fill(
-      a.color[ 0 ],
-      a.color[ 1 ],
-      a.color[ 2 ],
-      alpha
-    );
+    p.fill(a.color[0], a.color[1], a.color[2], alpha);
     p.beginShape();
 
     const points = 5;
 
-    for ( let i = 0; i < points * 2; i++ ) {
-      const angle = -Math.PI / 2 + ( i / ( points * 2 ) ) * TAU;
+    for (let i = 0; i < points * 2; i++) {
+      const angle = -Math.PI / 2 + (i / (points * 2)) * TAU;
       const r = i % 2 === 0 ? radius : radius * 0.45;
 
-      p.vertex(
-        Math.cos( angle ) * r,
-        Math.sin( angle ) * r
-      );
+      p.vertex(Math.cos(angle) * r, Math.sin(angle) * r);
     }
 
-    p.endShape( p.CLOSE );
+    p.endShape(p.CLOSE);
     p.pop();
   },
 
   // A hexagon that twists; `progress` drives the twist, so it winds up and then
   // unwinds back to rest on release.
-  twisting: (
-    p, a
-  ) => {
-    const rotation = a.progress * TAU * 0.75 + Math.sin( a.time * 8 ) * 0.1 * a.progress;
-    const squash = 1 + Math.sin( a.progress * Math.PI ) * 0.18;
+  twisting: (p, a) => {
+    const rotation = a.progress * TAU * 0.75 + Math.sin(a.time * 8) * 0.1 * a.progress;
+    const squash = 1 + Math.sin(a.progress * Math.PI) * 0.18;
 
     p.push();
-    p.translate(
-      a.cx,
-      a.cy
-    );
-    p.rotate( rotation );
-    p.scale(
-      squash,
-      1 / squash
-    );
+    p.translate(a.cx, a.cy);
+    p.rotate(rotation);
+    p.scale(squash, 1 / squash);
     p.noStroke();
-    p.fill(
-      a.color[ 0 ],
-      a.color[ 1 ],
-      a.color[ 2 ],
-      255
-    );
-    polygon(
-      p,
-      0,
-      0,
-      a.size * 0.5,
-      6,
-      0
-    );
+    p.fill(a.color[0], a.color[1], a.color[2], 255);
+    polygon(p, 0, 0, a.size * 0.5, 6, 0);
     p.pop();
   },
 
   // An ellipse pulled wide, then snapped back to a circle on release.
-  stretching: (
-    p, a
-  ) => {
+  stretching: (p, a) => {
     const sx = 1 + a.progress * 1.1;
     const sy = 1 / sx;
 
     p.push();
-    p.translate(
-      a.cx,
-      a.cy
-    );
-    p.scale(
-      sx,
-      sy
-    );
+    p.translate(a.cx, a.cy);
+    p.scale(sx, sy);
     p.noStroke();
-    p.fill(
-      a.color[ 0 ],
-      a.color[ 1 ],
-      a.color[ 2 ],
-      255
-    );
-    p.circle(
-      0,
-      0,
-      a.size
-    );
+    p.fill(a.color[0], a.color[1], a.color[2], 255);
+    p.circle(0, 0, a.size);
     p.pop();
   },
 
   // A disc that bursts into wedge shards, then draws them back together on
   // release — the object reassembles itself.
-  breaking: (
-    p, a
-  ) => {
+  breaking: (p, a) => {
     const shards = 9;
     const radius = a.size * 0.5;
 
     p.push();
-    p.translate(
-      a.cx,
-      a.cy
-    );
+    p.translate(a.cx, a.cy);
     p.noStroke();
 
-    for ( let i = 0; i < shards; i++ ) {
-      const j = rng( i + a.seed * 10 + 1 );
-      const angle = ( i / shards ) * TAU;
-      const fly = a.progress * a.size * ( 0.4 + j * 0.8 );
-      const spin = a.progress * ( j - 0.5 ) * 3;
-      const alpha = 255 * ( 1 - a.progress * 0.7 );
+    for (let i = 0; i < shards; i++) {
+      const j = rng(i + a.seed * 10 + 1);
+      const angle = (i / shards) * TAU;
+      const fly = a.progress * a.size * (0.4 + j * 0.8);
+      const spin = a.progress * (j - 0.5) * 3;
+      const alpha = 255 * (1 - a.progress * 0.7);
 
       p.push();
-      p.translate(
-        Math.cos( angle ) * fly,
-        Math.sin( angle ) * fly
-      );
-      p.rotate( spin );
-      p.fill(
-        a.color[ 0 ],
-        a.color[ 1 ],
-        a.color[ 2 ],
-        alpha
-      );
+      p.translate(Math.cos(angle) * fly, Math.sin(angle) * fly);
+      p.rotate(spin);
+      p.fill(a.color[0], a.color[1], a.color[2], alpha);
       p.beginShape();
-      p.vertex(
-        0,
-        0
-      );
-      p.vertex(
-        Math.cos( angle - 0.35 ) * radius,
-        Math.sin( angle - 0.35 ) * radius
-      );
-      p.vertex(
-        Math.cos( angle + 0.35 ) * radius,
-        Math.sin( angle + 0.35 ) * radius
-      );
-      p.endShape( p.CLOSE );
+      p.vertex(0, 0);
+      p.vertex(Math.cos(angle - 0.35) * radius, Math.sin(angle - 0.35) * radius);
+      p.vertex(Math.cos(angle + 0.35) * radius, Math.sin(angle + 0.35) * radius);
+      p.endShape(p.CLOSE);
       p.pop();
     }
 
     p.pop();
-  }
+  },
 };
 
 export default SHAPE_LIBRARY;

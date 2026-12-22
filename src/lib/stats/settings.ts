@@ -14,58 +14,51 @@
  * can read is an order nobody can contradict.
  */
 
-import {
-  kept
-} from "./kept";
+import { kept } from "./kept";
 
 export type StatsLevel = "off" | "show" | "listen";
 
-export const STATS_LEVELS: readonly { id: StatsLevel;
-  label: string;
-  title: string }[] = [
+export const STATS_LEVELS: readonly { id: StatsLevel; label: string; title: string }[] = [
   {
     id: "off",
     label: "Off",
-    title: "Sketchbook reads no figure and shows none; the Plan is drawn from the calendar alone"
+    title: "Sketchbook reads no figure and shows none; the Plan is drawn from the calendar alone",
   },
   {
     id: "show",
     label: "Figures",
-    title: "Each post's figures, read from your Postiz, where its sends are shown; the Plan does not move"
+    title: "Each post's figures, read from your Postiz, where its sends are shown; the Plan does not move",
   },
   {
     id: "listen",
     label: "Figures + the Plan listens",
-    title: "And the Plan reorders its proposals by them, within fixed bounds, saying why on each line"
-  }
+    title: "And the Plan reorders its proposals by them, within fixed bounds, saying why on each line",
+  },
 ];
 
 export const DEFAULT_STATS_LEVEL: StatsLevel = "off";
 export const STATS_LEVEL_KEY = "sketchbook.stats.level.v1";
 
-export function readLevel( raw: unknown ): StatsLevel {
+export function readLevel(raw: unknown): StatsLevel {
   return raw === "show" || raw === "listen" ? raw : DEFAULT_STATS_LEVEL;
 }
 
-const store = kept(
-  STATS_LEVEL_KEY,
-  readLevel
-);
+const store = kept(STATS_LEVEL_KEY, readLevel);
 
 export const getStatsLevel = store.get;
 export const subscribeStatsLevel = store.subscribe;
 export const clearStatsLevel = store.clear;
 
-export function setStatsLevel( level: StatsLevel ): StatsLevel {
-  return store.update( () => readLevel( level ) );
+export function setStatsLevel(level: StatsLevel): StatsLevel {
+  return store.update(() => readLevel(level));
 }
 
 /** Figures are read and shown. */
-export function statsShown( level: StatsLevel = getStatsLevel() ): boolean {
+export function statsShown(level: StatsLevel = getStatsLevel()): boolean {
   return level !== "off";
 }
 
 /** The Plan listens. */
-export function statsListened( level: StatsLevel = getStatsLevel() ): boolean {
+export function statsListened(level: StatsLevel = getStatsLevel()): boolean {
   return level === "listen";
 }

@@ -1,15 +1,11 @@
-import {
-  layoutFormConfiguration
-} from "../_form";
-import {
-  housePaletteField
-} from "@/p5/utils/palettes.js";
+import { layoutFormConfiguration } from "../_form";
+import { housePaletteField } from "@/p5/utils/palettes.js";
 
 export const formValues = {
   layout: {
     xCount: 1,
     yCount: 1,
-    sizeDivisor: 3
+    sizeDivisor: 3,
   },
   spiral: {
     shadowsCount: 20,
@@ -20,28 +16,23 @@ export const formValues = {
     opacityEnd: 0.5,
     sizeMinFactor: 0.2,
     sizeMaxFactor: 1.2,
-    angleSubdivisions: 4
+    angleSubdivisions: 4,
   },
   motion: {
     shadowOffsetAmp: 50,
     shadowOffsetSpeed: 1,
-    angleDriftSpeed: 1
+    angleDriftSpeed: 1,
   },
   colors: {
     palette: "rainbow",
     hueSpeed: 1,
     opacityPulseSpeed: 3,
     opacityPulseMaxFactor: 100,
-    opacityDivisor: 2
+    opacityDivisor: 2,
   },
   background: {
-    color: [
-      0,
-      0,
-      0,
-      255
-    ] as number[]
-  }
+    color: [0, 0, 0, 255] as number[],
+  },
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -55,65 +46,65 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 50,
-        step: 1
+        step: 1,
       },
       shadowIndexStep: {
         label: "Shadow step",
         component: "slider",
         min: 0.001,
         max: 0.5,
-        step: 0.001
+        step: 0.001,
       },
       weightStart: {
         label: "Weight start",
         component: "slider",
         min: 1,
         max: 600,
-        step: 1
+        step: 1,
       },
       weightEnd: {
         label: "Weight end",
         component: "slider",
         min: 1,
         max: 600,
-        step: 1
+        step: 1,
       },
       opacityStart: {
         label: "Opacity start",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       opacityEnd: {
         label: "Opacity end",
         component: "slider",
         min: 0.1,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       sizeMinFactor: {
         label: "Size min factor",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       sizeMaxFactor: {
         label: "Size max factor",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       angleSubdivisions: {
         label: "Angle subdivisions",
         component: "slider",
         min: 1,
         max: 32,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   motion: {
     component: "nested-object",
@@ -124,60 +115,58 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 200,
-        step: 1
+        step: 1,
       },
       shadowOffsetSpeed: {
         label: "Shadow offset speed",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       angleDriftSpeed: {
         label: "Angle drift speed",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   colors: {
     component: "nested-object",
     label: "Colors",
     fields: {
-      palette: housePaletteField( [
-        "rainbow"
-      ] ),
+      palette: housePaletteField(["rainbow"]),
       hueSpeed: {
         label: "Hue speed",
         component: "slider",
         min: 0,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       opacityPulseSpeed: {
         label: "Opacity pulse speed",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
+        step: 0.1,
       },
       opacityPulseMaxFactor: {
         label: "Opacity pulse max factor",
         component: "slider",
         min: 1,
         max: 200,
-        step: 1
+        step: 1,
       },
       opacityDivisor: {
         label: "Opacity divisor",
         component: "slider",
         min: 0.5,
         max: 10,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   background: {
     component: "nested-object",
@@ -186,8 +175,8 @@ export const formConfiguration: Record<string, any> = {
       color: {
         component: "background",
         palette: "../colors/palette",
-        label: "Background color"
-      }
-    }
-  }
+        label: "Background color",
+      },
+    },
+  },
 };

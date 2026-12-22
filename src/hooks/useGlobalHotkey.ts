@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  useEffect
-} from "react";
+import { useEffect } from "react";
 
 // Elements a bare key already has a native or ARIA meaning on — text entry,
 // buttons/links/controls, and anything inside an open modal dialog. Shared by
@@ -14,25 +12,25 @@ const INTERACTIVE_SELECTOR = [
   "select",
   "button",
   "a[href]",
-  "[contenteditable=\"true\"]",
-  "[role=\"button\"]",
-  "[role=\"checkbox\"]",
-  "[role=\"switch\"]",
-  "[role=\"slider\"]",
-  "[role=\"menuitem\"]",
-  "[role=\"tab\"]",
-  "[role=\"dialog\"]",
-  "[aria-modal=\"true\"]"
-].join( ", " );
+  '[contenteditable="true"]',
+  '[role="button"]',
+  '[role="checkbox"]',
+  '[role="switch"]',
+  '[role="slider"]',
+  '[role="menuitem"]',
+  '[role="tab"]',
+  '[role="dialog"]',
+  '[aria-modal="true"]',
+].join(", ");
 
-function isHotkeyReservedTarget( target: EventTarget | null ) {
+function isHotkeyReservedTarget(target: EventTarget | null) {
   const node = target as HTMLElement | null;
 
-  if ( !node ) {
+  if (!node) {
     return false;
   }
 
-  return node.isContentEditable || Boolean( node.closest( INTERACTIVE_SELECTOR ) );
+  return node.isContentEditable || Boolean(node.closest(INTERACTIVE_SELECTOR));
 }
 
 type UseGlobalHotkeyOptions = {
@@ -56,46 +54,29 @@ type UseGlobalHotkeyOptions = {
  * Cmd/Ctrl/Alt combinations (those are the browser's or OS's) and
  * `event.repeat` (holding the key down triggers once, not repeatedly).
  */
-export default function useGlobalHotkey( {
-  code,
-  onTrigger,
-  enabled = true
-}: UseGlobalHotkeyOptions ) {
-  useEffect(
-    () => {
-      if ( !enabled ) {
+export default function useGlobalHotkey({ code, onTrigger, enabled = true }: UseGlobalHotkeyOptions) {
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== code || event.repeat) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (isHotkeyReservedTarget(event.target)) {
         return;
       }
 
-      const onKeyDown = ( event: KeyboardEvent ) => {
-        if ( event.code !== code || event.repeat ) {
-          return;
-        }
-        if ( event.metaKey || event.ctrlKey || event.altKey ) {
-          return;
-        }
-        if ( isHotkeyReservedTarget( event.target ) ) {
-          return;
-        }
+      event.preventDefault();
+      onTrigger();
+    };
 
-        event.preventDefault();
-        onTrigger();
-      };
+    window.addEventListener("keydown", onKeyDown);
 
-      window.addEventListener(
-        "keydown",
-        onKeyDown
-      );
-
-      return () => window.removeEventListener(
-        "keydown",
-        onKeyDown
-      );
-    },
-    [
-      code,
-      enabled,
-      onTrigger
-    ]
-  );
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [code, enabled, onTrigger]);
 }

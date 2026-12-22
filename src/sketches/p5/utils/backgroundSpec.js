@@ -23,18 +23,9 @@
 
 const TAU = Math.PI * 2;
 
-export const BACKGROUND_KINDS = [
-  "solid",
-  "linear",
-  "radial"
-];
+export const BACKGROUND_KINDS = ["solid", "linear", "radial"];
 
-export const BACKGROUND_MOTIONS = [
-  "none",
-  "rotate",
-  "drift",
-  "breathe"
-];
+export const BACKGROUND_MOTIONS = ["none", "rotate", "drift", "breathe"];
 
 export const BACKGROUND_DEFAULTS = {
   kind: "linear",
@@ -42,13 +33,13 @@ export const BACKGROUND_DEFAULTS = {
   angle: 180,
   center: {
     x: 0.5,
-    y: 0.5
+    y: 0.5,
   },
   radius: 1,
   strength: 1,
   easing: "linear",
   motion: "none",
-  cycles: 1
+  cycles: 1,
 };
 
 // How far a radial centre travels when it rotates, as a fraction of the
@@ -59,31 +50,18 @@ const ORBIT = 0.18;
 // as a curve, not a polyline.
 const STOP_COUNT = 24;
 
-export function isBackgroundObject( value ) {
-  return !!value && typeof value === "object" && !Array.isArray( value );
+export function isBackgroundObject(value) {
+  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-function rgba( color ) {
-  const c = Array.isArray( color ) ? color : [
-    0,
-    0,
-    0
-  ];
+function rgba(color) {
+  const c = Array.isArray(color) ? color : [0, 0, 0];
 
-  return [
-    c[ 0 ] ?? 0,
-    c[ 1 ] ?? 0,
-    c[ 2 ] ?? 0,
-    c[ 3 ] ?? 255
-  ];
+  return [c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, c[3] ?? 255];
 }
 
-function luminance( [
-  r,
-  g,
-  b
-] ) {
-  return ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) / 255;
+function luminance([r, g, b]) {
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 }
 
 /**
@@ -92,35 +70,27 @@ function luminance( [
  * white (or sunk toward black on a light one), so the switch reads as a
  * gradient at once without inventing a hue.
  */
-export function backgroundFromColor(
-  color, kind = "linear"
-) {
-  const from = rgba( color );
-  const target = luminance( from ) < 0.5 ? 255 : 0;
-  const to = from.map( (
-    channel, index
-  ) => ( index === 3
-    ? channel
-    : Math.round( channel + ( target - channel ) * 0.3 ) ) );
+export function backgroundFromColor(color, kind = "linear") {
+  const from = rgba(color);
+  const target = luminance(from) < 0.5 ? 255 : 0;
+  const to = from.map((channel, index) => (index === 3 ? channel : Math.round(channel + (target - channel) * 0.3)));
 
   return {
     ...BACKGROUND_DEFAULTS,
     kind,
-    from: Array.isArray( color ) ? [
-      ...color
-    ] : from,
-    to
+    from: Array.isArray(color) ? [...color] : from,
+    to,
   };
 }
 
 /** A gradient object, or a colour, seen as a whole object (defaults filled). */
-export function normalizeBackground( value ) {
-  if ( !isBackgroundObject( value ) ) {
+export function normalizeBackground(value) {
+  if (!isBackgroundObject(value)) {
     return {
       ...BACKGROUND_DEFAULTS,
       kind: "solid",
-      from: rgba( value ),
-      to: rgba( value )
+      from: rgba(value),
+      to: rgba(value),
     };
   }
 
@@ -134,23 +104,19 @@ export function normalizeBackground( value ) {
     to: value.to ?? value.bottom,
     center: {
       ...BACKGROUND_DEFAULTS.center,
-      ...value.center
-    }
+      ...value.center,
+    },
   };
 }
 
-function triangle( x ) {
-  const f = x - Math.floor( x );
+function triangle(x) {
+  const f = x - Math.floor(x);
 
-  return 1 - Math.abs( 2 * f - 1 );
+  return 1 - Math.abs(2 * f - 1);
 }
 
-function mix(
-  a, b, t
-) {
-  return a.map( (
-    channel, index
-  ) => channel + ( b[ index ] - channel ) * t );
+function mix(a, b, t) {
+  return a.map((channel, index) => channel + (b[index] - channel) * t);
 }
 
 /**
@@ -166,112 +132,71 @@ function mix(
  *   `straight`: the ramp is a straight line from its first to its last stop
  *   (a linear easing, nothing folded), so a painter may lay just those two.
  */
-export function backgroundGeometry(
-  value, {
-    width, height, phase = 0, ease = ( x ) => x, from, to
-  }
-) {
-  const a = rgba( from ?? value.from );
-  const b = rgba( to ?? value.to );
+export function backgroundGeometry(value, { width, height, phase = 0, ease = (x) => x, from, to }) {
+  const a = rgba(from ?? value.from);
+  const b = rgba(to ?? value.to);
   const moving = value.motion !== "none" && value.cycles !== 0;
   const turn = moving ? phase * value.cycles : 0;
-  let strength = Math.max(
-    0,
-    Math.min(
-      1,
-      value.strength
-    )
-  );
+  let strength = Math.max(0, Math.min(1, value.strength));
 
-  if ( moving && value.motion === "breathe" ) {
-    strength *= 0.5 + 0.5 * Math.cos( TAU * turn );
+  if (moving && value.motion === "breathe") {
+    strength *= 0.5 + 0.5 * Math.cos(TAU * turn);
   }
 
   const stops = [];
   // Two stops draw a straight ramp exactly; the 25 sampled ones round every
   // colour on the way, which is a level off a plain two-colour gradient.
-  const straight = value.easing === "linear" && !( moving && value.motion === "drift" );
+  const straight = value.easing === "linear" && !(moving && value.motion === "drift");
 
-  for ( let i = 0; i <= STOP_COUNT; i++ ) {
+  for (let i = 0; i <= STOP_COUNT; i++) {
     const u = i / STOP_COUNT;
     // Drift folds the ramp and slides it, so the colours travel along the
     // axis and come back without a seam.
-    const v = moving && value.motion === "drift" ? triangle( u * 0.5 + turn ) : u;
+    const v = moving && value.motion === "drift" ? triangle(u * 0.5 + turn) : u;
 
-    stops.push( {
+    stops.push({
       offset: u,
-      color: mix(
-        a,
-        b,
-        ease( v ) * strength
-      )
-    } );
+      color: mix(a, b, ease(v) * strength),
+    });
   }
 
-  if ( value.kind === "radial" ) {
+  if (value.kind === "radial") {
     let cx = value.center.x * width;
     let cy = value.center.y * height;
 
-    if ( moving && value.motion === "rotate" ) {
-      const orbit = ORBIT * Math.min(
-        width,
-        height
-      );
+    if (moving && value.motion === "rotate") {
+      const orbit = ORBIT * Math.min(width, height);
 
-      cx += orbit * Math.cos( TAU * turn );
-      cy += orbit * Math.sin( TAU * turn );
+      cx += orbit * Math.cos(TAU * turn);
+      cy += orbit * Math.sin(TAU * turn);
     }
 
     const farthest = Math.max(
-      Math.hypot(
-        cx,
-        cy
-      ),
-      Math.hypot(
-        width - cx,
-        cy
-      ),
-      Math.hypot(
-        cx,
-        height - cy
-      ),
-      Math.hypot(
-        width - cx,
-        height - cy
-      )
+      Math.hypot(cx, cy),
+      Math.hypot(width - cx, cy),
+      Math.hypot(cx, height - cy),
+      Math.hypot(width - cx, height - cy),
     );
 
     return {
       kind: "radial",
       stops,
       straight,
-      circle: [
-        cx,
-        cy,
-        Math.max(
-          1,
-          value.radius * farthest
-        )
-      ]
+      circle: [cx, cy, Math.max(1, value.radius * farthest)],
     };
   }
 
   // CSS's gradient line: through the centre at `angle` (0 = up, clockwise),
   // long enough that the corners sit on the first and last stop.
-  const angle = ( value.angle + ( moving && value.motion === "rotate" ? 360 * turn : 0 ) ) * Math.PI / 180;
-  const dx = Math.sin( angle );
-  const dy = -Math.cos( angle );
-  const half = ( Math.abs( width * dx ) + Math.abs( height * dy ) ) / 2;
+  const angle = ((value.angle + (moving && value.motion === "rotate" ? 360 * turn : 0)) * Math.PI) / 180;
+  const dx = Math.sin(angle);
+  const dy = -Math.cos(angle);
+  const half = (Math.abs(width * dx) + Math.abs(height * dy)) / 2;
 
   return {
     kind: "linear",
     stops,
     straight,
-    line: [
-      width / 2 - dx * half,
-      height / 2 - dy * half,
-      width / 2 + dx * half,
-      height / 2 + dy * half
-    ]
+    line: [width / 2 - dx * half, height / 2 - dy * half, width / 2 + dx * half, height / 2 + dy * half],
   };
 }

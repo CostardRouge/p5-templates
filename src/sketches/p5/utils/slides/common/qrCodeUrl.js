@@ -13,36 +13,25 @@
  */
 
 // Query params injected by the headless capture pipeline (see the studio route).
-const CAPTURE_PARAMS = [
-  "capturing",
-  "previewFramerate",
-  "previewDuration"
-];
+const CAPTURE_PARAMS = ["capturing", "previewFramerate", "previewDuration"];
 
 /**
  * Normalise an origin: trim, drop trailing slashes, and assume https when no
  * scheme is given (production is https). Returns "" for empty input.
  */
-export function normaliseBase( base ) {
-  const trimmed = ( base || "" ).trim()
-    .replace(
-      /\/+$/,
-      ""
-    );
+export function normaliseBase(base) {
+  const trimmed = (base || "").trim().replace(/\/+$/, "");
 
-  if ( !trimmed ) {
+  if (!trimmed) {
     return "";
   }
 
-  return /^https?:\/\//i.test( trimmed ) ? trimmed : `https://${ trimmed }`;
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
 /** Drop the scheme for display — "https://" adds nothing to a printed URL. */
-export function stripScheme( url ) {
-  return ( url || "" ).replace(
-    /^https?:\/\//i,
-    ""
-  );
+export function stripScheme(url) {
+  return (url || "").replace(/^https?:\/\//i, "");
 }
 
 /**
@@ -53,34 +42,27 @@ export function stripScheme( url ) {
  * @param {string} [args.href]           live page href (window.location.href)
  * @returns {string} absolute URL, or "" when no origin can be determined
  */
-export function buildQrUrl( {
-  domainOverride = "",
-  siteUrl = "",
-  href = ""
-} = {} ) {
+export function buildQrUrl({ domainOverride = "", siteUrl = "", href = "" } = {}) {
   let parsed = null;
 
   try {
-    parsed = href ? new URL( href ) : null;
+    parsed = href ? new URL(href) : null;
   } catch {
     parsed = null;
   }
 
-  const base =
-    normaliseBase( domainOverride ) ||
-    normaliseBase( siteUrl ) ||
-    ( parsed ? parsed.origin : "" );
+  const base = normaliseBase(domainOverride) || normaliseBase(siteUrl) || (parsed ? parsed.origin : "");
 
-  if ( !base ) {
+  if (!base) {
     return "";
   }
 
   let path = "";
 
-  if ( parsed ) {
-    CAPTURE_PARAMS.forEach( ( param ) => parsed.searchParams.delete( param ) );
-    path = `${ parsed.pathname }${ parsed.search }${ parsed.hash }`;
+  if (parsed) {
+    CAPTURE_PARAMS.forEach((param) => parsed.searchParams.delete(param));
+    path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
   }
 
-  return `${ base }${ path }`;
+  return `${base}${path}`;
 }

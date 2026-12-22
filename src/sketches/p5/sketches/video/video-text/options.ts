@@ -1,16 +1,12 @@
-import {
-  fontSelectOptions
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
-import {
-  getTestVideoPath
-} from "@/utils/getTestVideoPaths";
+import { fontSelectOptions } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { getTestVideoPath } from "@/utils/getTestVideoPaths";
 
 // Default values only
 export const formValues = {
   videos: [
     {
       id: "test-gradient-flow",
-      path: await getTestVideoPath( "gradient-flow" ),
+      path: await getTestVideoPath("gradient-flow"),
       params: {
         repeat: 1,
         speed: 1,
@@ -19,9 +15,9 @@ export const formValues = {
         scale: 1,
         posX: 0,
         posY: 0,
-        fit: "cover"
-      }
-    }
+        fit: "cover",
+      },
+    },
   ],
   blur: 0,
 
@@ -33,17 +29,13 @@ export const formValues = {
   margin: 0,
   textPosition: {
     x: 0.5,
-    y: 0.5
+    y: 0.5,
   },
   style: "fill",
   outlineWeight: 8,
   invert: false,
 
-  backgroundColor: [
-    10,
-    10,
-    12
-  ]
+  backgroundColor: [10, 10, 12],
 };
 
 // UI configuration only
@@ -51,7 +43,7 @@ export const formConfiguration: Record<string, any> = {
   videos: {
     component: "asset-stack",
     kind: "videos",
-    label: "Videos"
+    label: "Videos",
   },
 
   blur: {
@@ -59,18 +51,18 @@ export const formConfiguration: Record<string, any> = {
     label: "Video blur",
     min: 0,
     max: 20,
-    step: 1
+    step: 1,
   },
 
   text: {
     component: "textarea",
-    label: "Text"
+    label: "Text",
   },
 
   font: {
     component: "select",
     label: "Font",
-    options: fontSelectOptions
+    options: fontSelectOptions,
   },
 
   fontSize: {
@@ -78,7 +70,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Font size (% of height)",
     min: 5,
     max: 150,
-    step: 1
+    step: 1,
   },
 
   align: {
@@ -87,17 +79,17 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Left",
-        value: "left"
+        value: "left",
       },
       {
         label: "Center",
-        value: "center"
+        value: "center",
       },
       {
         label: "Right",
-        value: "right"
-      }
-    ]
+        value: "right",
+      },
+    ],
   },
 
   lineHeight: {
@@ -105,7 +97,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Line height",
     min: 0.7,
     max: 2,
-    step: 0.05
+    step: 0.05,
   },
 
   margin: {
@@ -113,7 +105,7 @@ export const formConfiguration: Record<string, any> = {
     label: "Margin (px)",
     min: 0,
     max: 400,
-    step: 1
+    step: 1,
   },
 
   textPosition: {
@@ -123,7 +115,7 @@ export const formConfiguration: Record<string, any> = {
     min: 0,
     max: 1,
     step: 0.01,
-    yDown: true
+    yDown: true,
   },
 
   style: {
@@ -132,13 +124,13 @@ export const formConfiguration: Record<string, any> = {
     options: [
       {
         label: "Fill",
-        value: "fill"
+        value: "fill",
       },
       {
         label: "Outline",
-        value: "outline"
-      }
-    ]
+        value: "outline",
+      },
+    ],
   },
 
   outlineWeight: {
@@ -146,16 +138,16 @@ export const formConfiguration: Record<string, any> = {
     label: "Outline weight",
     min: 1,
     max: 40,
-    step: 1
+    step: 1,
   },
 
   invert: {
     component: "checkbox",
-    label: "Invert (video around the text)"
+    label: "Invert (video around the text)",
   },
 
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

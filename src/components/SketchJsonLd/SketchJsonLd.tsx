@@ -1,10 +1,4 @@
-import {
-  buildCanonicalPath,
-  buildThumbnailUrl,
-  formatSketchTitle,
-  getBaseUrl,
-  getSketchJsonLd
-} from "@/lib/seo";
+import { buildCanonicalPath, buildThumbnailUrl, formatSketchTitle, getBaseUrl, getSketchJsonLd } from "@/lib/seo";
 
 interface SketchJsonLdProps {
   sketchName: string;
@@ -14,42 +8,26 @@ interface SketchJsonLdProps {
   hasThumbnail: boolean;
 }
 
-export default function SketchJsonLd( {
-  sketchName,
-  engineId,
-  engineLabel,
-  category,
-  hasThumbnail
-}: SketchJsonLdProps ) {
+export default function SketchJsonLd({ sketchName, engineId, engineLabel, category, hasThumbnail }: SketchJsonLdProps) {
   const baseUrl = getBaseUrl();
-  const title = formatSketchTitle( sketchName );
-  const canonicalPath = buildCanonicalPath(
-    engineId,
-    sketchName,
-    category
-  );
-  const thumbnailUrl = hasThumbnail
-    ? buildThumbnailUrl(
-      engineId,
-      sketchName,
-      baseUrl
-    )
-    : undefined;
+  const title = formatSketchTitle(sketchName);
+  const canonicalPath = buildCanonicalPath(engineId, sketchName, category);
+  const thumbnailUrl = hasThumbnail ? buildThumbnailUrl(engineId, sketchName, baseUrl) : undefined;
 
-  const jsonLd = getSketchJsonLd( {
+  const jsonLd = getSketchJsonLd({
     title,
     engineLabel,
-    url: `${ baseUrl }${ canonicalPath }`,
-    thumbnailUrl
-  } );
+    url: `${baseUrl}${canonicalPath}`,
+    thumbnailUrl,
+  });
 
   return (
     <script
       type="application/ld+json"
       suppressHydrationWarning
-      dangerouslySetInnerHTML={ {
-        __html: JSON.stringify( jsonLd )
-      } }
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(jsonLd),
+      }}
     />
   );
 }

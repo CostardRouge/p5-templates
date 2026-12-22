@@ -34,10 +34,7 @@
 // construction.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import {
-  windowMax,
-  windowMin
-} from "./_extremes.js";
+import { windowMax, windowMin } from "./_extremes.js";
 
 const TAU = Math.PI * 2;
 
@@ -59,27 +56,15 @@ export const WEIGHT_MAX = 1.5;
 // south, south-east, south-west. Every link of the grid is owned by exactly
 // one cell, so each is stored — and traced — once.
 export const LINK_DIRS = [
-  [
-    1,
-    0
-  ],
-  [
-    0,
-    1
-  ],
-  [
-    1,
-    1
-  ],
-  [
-    -1,
-    1
-  ]
+  [1, 0],
+  [0, 1],
+  [1, 1],
+  [-1, 1],
 ];
 
 // `reach` 4 keeps the orthogonal links, 8 adds the diagonals.
-export function linkCountForReach( reach ) {
-  return Number( reach ) === 4 ? 2 : 4;
+export function linkCountForReach(reach) {
+  return Number(reach) === 4 ? 2 : 4;
 }
 
 /**
@@ -88,75 +73,35 @@ export function linkCountForReach( reach ) {
  * `_lattice.js`'s `hash01( seed, ...parts )`, which takes its arguments in the
  * other order — one category, two hashes, and a silent mix-up otherwise.
  */
-export function cellHash01(
-  i, j, seed
-) {
-  let h = ( Math.imul(
-    i | 0,
-    374761393
-  ) + Math.imul(
-    j | 0,
-    668265263
-  ) + Math.imul(
-    seed | 0,
-    1013904223
-  ) ) | 0;
+export function cellHash01(i, j, seed) {
+  let h = (Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263) + Math.imul(seed | 0, 1013904223)) | 0;
 
-  h = Math.imul(
-    h ^ ( h >>> 13 ),
-    1274126177
-  );
-  h = ( h ^ ( h >>> 16 ) ) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h = (h ^ (h >>> 16)) >>> 0;
 
   return h / 4294967296;
 }
 
 /** Smooth 2D value noise in [0, 1], seeded, with no p5 dependency. */
-export function valueNoise2(
-  x, y, seed
-) {
-  const xi = Math.floor( x );
-  const yi = Math.floor( y );
+export function valueNoise2(x, y, seed) {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
   const fx = x - xi;
   const fy = y - yi;
-  const sx = fx * fx * ( 3 - 2 * fx );
-  const sy = fy * fy * ( 3 - 2 * fy );
-  const a = cellHash01(
-    xi,
-    yi,
-    seed
-  );
-  const b = cellHash01(
-    xi + 1,
-    yi,
-    seed
-  );
-  const c = cellHash01(
-    xi,
-    yi + 1,
-    seed
-  );
-  const d = cellHash01(
-    xi + 1,
-    yi + 1,
-    seed
-  );
-  const top = a + ( b - a ) * sx;
-  const bottom = c + ( d - c ) * sx;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const a = cellHash01(xi, yi, seed);
+  const b = cellHash01(xi + 1, yi, seed);
+  const c = cellHash01(xi, yi + 1, seed);
+  const d = cellHash01(xi + 1, yi + 1, seed);
+  const top = a + (b - a) * sx;
+  const bottom = c + (d - c) * sx;
 
-  return top + ( bottom - top ) * sy;
+  return top + (bottom - top) * sy;
 }
 
-function clamp(
-  value, min, max
-) {
-  return Math.min(
-    max,
-    Math.max(
-      min,
-      value
-    )
-  );
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
 /**
@@ -172,63 +117,28 @@ function clamp(
  * @returns {{ cols, rows, count, u: Float32Array, v: Float32Array,
  *   jx: Float32Array, jz: Float32Array }}
  */
-export function buildGrid( {
-  cols,
-  aspect = 1,
-  jitter = 0.3,
-  seed = 7,
-  layout = "grid"
-} ) {
-  const c = Math.max(
-    4,
-    Math.round( cols )
-  );
-  const rows = Math.max(
-    3,
-    Math.round( c / Math.max(
-      aspect,
-      1e-3
-    ) )
-  );
+export function buildGrid({ cols, aspect = 1, jitter = 0.3, seed = 7, layout = "grid" }) {
+  const c = Math.max(4, Math.round(cols));
+  const rows = Math.max(3, Math.round(c / Math.max(aspect, 1e-3)));
   const count = c * rows;
-  const u = new Float32Array( count );
-  const v = new Float32Array( count );
-  const jx = new Float32Array( count );
-  const jz = new Float32Array( count );
-  const amount = clamp(
-    jitter,
-    0,
-    MAX_OFFSET * 2
-  );
+  const u = new Float32Array(count);
+  const v = new Float32Array(count);
+  const jx = new Float32Array(count);
+  const jz = new Float32Array(count);
+  const amount = clamp(jitter, 0, MAX_OFFSET * 2);
 
-  for ( let j = 0; j < rows; j++ ) {
-    const hexShift = layout === "hex" && ( j % 2 === 1 ) ? 0.5 : 0;
+  for (let j = 0; j < rows; j++) {
+    const hexShift = layout === "hex" && j % 2 === 1 ? 0.5 : 0;
 
-    for ( let i = 0; i < c; i++ ) {
+    for (let i = 0; i < c; i++) {
       const n = j * c + i;
-      const ox = clamp(
-        hexShift + ( cellHash01(
-          i,
-          j,
-          seed
-        ) - 0.5 ) * amount,
-        -MAX_OFFSET,
-        MAX_OFFSET
-      );
-      const oz = clamp(
-        ( cellHash01(
-          i,
-          j,
-          seed + 31
-        ) - 0.5 ) * amount,
-        -MAX_OFFSET,
-        MAX_OFFSET
-      );
+      const ox = clamp(hexShift + (cellHash01(i, j, seed) - 0.5) * amount, -MAX_OFFSET, MAX_OFFSET);
+      const oz = clamp((cellHash01(i, j, seed + 31) - 0.5) * amount, -MAX_OFFSET, MAX_OFFSET);
 
-      jx[ n ] = ox;
-      jz[ n ] = oz;
-      u[ n ] = ( i + 0.5 + ox ) / c;
-      v[ n ] = ( j + 0.5 + oz ) / rows;
+      jx[n] = ox;
+      jz[n] = oz;
+      u[n] = (i + 0.5 + ox) / c;
+      v[n] = (j + 0.5 + oz) / rows;
     }
   }
 
@@ -239,7 +149,7 @@ export function buildGrid( {
     u,
     v,
     jx,
-    jz
+    jz,
   };
 }
 
@@ -250,62 +160,29 @@ export function buildGrid( {
  * same offsets and the loop closes; spatially it is one coherent field, so
  * neighbours move together and the mesh flows rather than boils.
  */
-export function driftOffsets(
-  grid, {
-    amount = 0,
-    scale = 2,
-    cycles = 1,
-    seed = 7,
-    progression = 0
-  }, outX, outZ
-) {
-  const {
-    count,
-    u,
-    v,
-    jx,
-    jz
-  } = grid;
+export function driftOffsets(grid, { amount = 0, scale = 2, cycles = 1, seed = 7, progression = 0 }, outX, outZ) {
+  const { count, u, v, jx, jz } = grid;
 
-  if ( amount <= 0 ) {
-    outX.set( jx );
-    outZ.set( jz );
+  if (amount <= 0) {
+    outX.set(jx);
+    outZ.set(jz);
 
     return;
   }
 
-  const turns = Math.max(
-    1,
-    Math.round( cycles )
-  );
+  const turns = Math.max(1, Math.round(cycles));
   const phase = progression * turns * TAU;
-  const cx = Math.cos( phase ) * 1.7;
-  const cy = Math.sin( phase ) * 1.7;
+  const cx = Math.cos(phase) * 1.7;
+  const cy = Math.sin(phase) * 1.7;
 
-  for ( let n = 0; n < count; n++ ) {
-    const x = u[ n ] * scale + cx;
-    const y = v[ n ] * scale + cy;
-    const nx = valueNoise2(
-      x,
-      y,
-      seed + 101
-    ) * 2 - 1;
-    const nz = valueNoise2(
-      x + 37.3,
-      y + 11.9,
-      seed + 211
-    ) * 2 - 1;
+  for (let n = 0; n < count; n++) {
+    const x = u[n] * scale + cx;
+    const y = v[n] * scale + cy;
+    const nx = valueNoise2(x, y, seed + 101) * 2 - 1;
+    const nz = valueNoise2(x + 37.3, y + 11.9, seed + 211) * 2 - 1;
 
-    outX[ n ] = clamp(
-      jx[ n ] + nx * amount,
-      -MAX_OFFSET,
-      MAX_OFFSET
-    );
-    outZ[ n ] = clamp(
-      jz[ n ] + nz * amount,
-      -MAX_OFFSET,
-      MAX_OFFSET
-    );
+    outX[n] = clamp(jx[n] + nx * amount, -MAX_OFFSET, MAX_OFFSET);
+    outZ[n] = clamp(jz[n] + nz * amount, -MAX_OFFSET, MAX_OFFSET);
   }
 }
 
@@ -318,7 +195,7 @@ export const ORDER_MODES = [
   "contour-in",
   "contour-out",
   "noise",
-  "random"
+  "random",
 ];
 
 /**
@@ -337,36 +214,24 @@ export const ORDER_MODES = [
  * @param {Float32Array} [opts.edge] per-point depth inside the ink, 0..1
  * @returns {Float32Array}
  */
-export function orderValues(
-  grid, target, {
-    mode = "radial-out",
-    angle = 0,
-    seed = 7,
-    aspect = 1,
-    edge = null
-  } = {}
-) {
-  const {
-    count,
-    u,
-    v
-  } = grid;
-  const order = new Float32Array( count );
+export function orderValues(grid, target, { mode = "radial-out", angle = 0, seed = 7, aspect = 1, edge = null } = {}) {
+  const { count, u, v } = grid;
+  const order = new Float32Array(count);
 
   // Centroid and radius of the raised set.
   let cx = 0;
   let cy = 0;
   let raised = 0;
 
-  for ( let n = 0; n < count; n++ ) {
-    if ( target[ n ] > 0 ) {
-      cx += u[ n ];
-      cy += v[ n ];
+  for (let n = 0; n < count; n++) {
+    if (target[n] > 0) {
+      cx += u[n];
+      cy += v[n];
       raised++;
     }
   }
 
-  if ( raised === 0 ) {
+  if (raised === 0) {
     return order;
   }
 
@@ -375,92 +240,66 @@ export function orderValues(
 
   let maxDist = 1e-6;
 
-  for ( let n = 0; n < count; n++ ) {
-    if ( target[ n ] > 0 ) {
-      maxDist = Math.max(
-        maxDist,
-        Math.hypot(
-          ( u[ n ] - cx ) * aspect,
-          v[ n ] - cy
-        )
-      );
+  for (let n = 0; n < count; n++) {
+    if (target[n] > 0) {
+      maxDist = Math.max(maxDist, Math.hypot((u[n] - cx) * aspect, v[n] - cy));
     }
   }
 
-  const dirX = Math.cos( angle );
-  const dirY = Math.sin( angle );
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
   let min = Infinity;
   let max = -Infinity;
 
-  for ( let n = 0; n < count; n++ ) {
-    if ( target[ n ] <= 0 ) {
+  for (let n = 0; n < count; n++) {
+    if (target[n] <= 0) {
       continue;
     }
 
-    const dx = ( u[ n ] - cx ) * aspect;
-    const dy = v[ n ] - cy;
-    const dist = Math.hypot(
-      dx,
-      dy
-    ) / maxDist;
+    const dx = (u[n] - cx) * aspect;
+    const dy = v[n] - cy;
+    const dist = Math.hypot(dx, dy) / maxDist;
     let value;
 
-    switch ( mode ) {
+    switch (mode) {
       case "reading":
-        value = ( u[ n ] + 0.25 * v[ n ] ) / 1.25;
+        value = (u[n] + 0.25 * v[n]) / 1.25;
         break;
       case "sweep":
-        value = ( u[ n ] - 0.5 ) * aspect * dirX + ( v[ n ] - 0.5 ) * dirY;
+        value = (u[n] - 0.5) * aspect * dirX + (v[n] - 0.5) * dirY;
         break;
       case "radial-in":
         value = 1 - dist;
         break;
       case "spiral":
-        value = ( ( Math.atan2(
-          dy,
-          dx
-        ) / TAU + 0.5 ) + dist * 1.5 ) % 1;
+        value = (Math.atan2(dy, dx) / TAU + 0.5 + dist * 1.5) % 1;
         break;
       case "contour-in":
-        value = edge ? edge[ n ] : dist;
+        value = edge ? edge[n] : dist;
         break;
       case "contour-out":
-        value = edge ? 1 - edge[ n ] : 1 - dist;
+        value = edge ? 1 - edge[n] : 1 - dist;
         break;
       case "noise":
-        value = valueNoise2(
-          u[ n ] * 3 * aspect,
-          v[ n ] * 3,
-          seed + 7
-        );
+        value = valueNoise2(u[n] * 3 * aspect, v[n] * 3, seed + 7);
         break;
       case "random":
-        value = cellHash01(
-          n,
-          17,
-          seed
-        );
+        value = cellHash01(n, 17, seed);
         break;
       default:
         value = dist;
     }
 
-    order[ n ] = value;
-    min = Math.min(
-      min,
-      value
-    );
-    max = Math.max(
-      max,
-      value
-    );
+    order[n] = value;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
   }
 
   const span = max - min || 1;
 
-  for ( let n = 0; n < count; n++ ) {
-    if ( target[ n ] > 0 ) {
-      order[ n ] = ( order[ n ] - min ) / span;
+  for (let n = 0; n < count; n++) {
+    if (target[n] > 0) {
+      order[n] = (order[n] - min) / span;
     }
   }
 
@@ -474,26 +313,13 @@ export function orderValues(
  * Exported for the sketches that morph something other than a height (an
  * offset, an angle) between two units with the same stagger.
  */
-export function stagger(
-  q, order, spread
-) {
-  const s = Math.min(
-    spread,
-    0.95
-  );
+export function stagger(q, order, spread) {
+  const s = Math.min(spread, 0.95);
 
-  return clamp(
-    ( q - order * s ) / ( 1 - s ),
-    0,
-    1
-  );
+  return clamp((q - order * s) / (1 - s), 0, 1);
 }
 
-export const TRANSITIONS = [
-  "sequential",
-  "crossfade",
-  "morph"
-];
+export const TRANSITIONS = ["sequential", "crossfade", "morph"];
 
 /**
  * The height of every point at beat time `tBeats` (whole beats = units).
@@ -523,85 +349,59 @@ export const TRANSITIONS = [
  * @returns {{ current: number, next: number, q: number }} which units are on
  *   stage and how far the handover is (0 = holding)
  */
-export function computeHeights(
-  units, tBeats, rhythm, out
-) {
+export function computeHeights(units, tBeats, rhythm, out) {
   const count = units.length;
-  const hold = clamp(
-    rhythm.hold ?? 0.4,
-    0,
-    0.95
-  );
-  const b = ( ( tBeats % count ) + count ) % count;
-  const current = Math.floor( b );
-  const next = ( current + 1 ) % count;
+  const hold = clamp(rhythm.hold ?? 0.4, 0, 0.95);
+  const b = ((tBeats % count) + count) % count;
+  const current = Math.floor(b);
+  const next = (current + 1) % count;
   const p = b - current;
-  const q = p < hold ? 0 : ( p - hold ) / ( 1 - hold );
-  const a = units[ current ];
-  const n = units[ next ];
-  const riseEase = rhythm.rise?.ease ?? ( ( x ) => x );
-  const fallEase = rhythm.fall?.ease ?? ( ( x ) => x );
+  const q = p < hold ? 0 : (p - hold) / (1 - hold);
+  const a = units[current];
+  const n = units[next];
+  const riseEase = rhythm.rise?.ease ?? ((x) => x);
+  const fallEase = rhythm.fall?.ease ?? ((x) => x);
   const riseSpread = rhythm.rise?.spread ?? 0.6;
   const fallSpread = rhythm.fall?.spread ?? riseSpread;
   const mirror = rhythm.fall?.mirror !== false;
-  const fallOrder = rhythm.fall?.order?.[ current ] ?? null;
+  const fallOrder = rhythm.fall?.order?.[current] ?? null;
   const transition = rhythm.transition ?? "morph";
 
-  if ( q <= 0 ) {
-    out.set( a.target );
+  if (q <= 0) {
+    out.set(a.target);
 
     return {
       current,
       next,
-      q
+      q,
     };
   }
 
-  for ( let i = 0; i < out.length; i++ ) {
-    const ha = a.target[ i ];
-    const hb = n.target[ i ];
-    const oa = fallOrder
-      ? fallOrder[ i ]
-      : ( mirror ? 1 - a.order[ i ] : a.order[ i ] );
-    const ob = n.order[ i ];
+  for (let i = 0; i < out.length; i++) {
+    const ha = a.target[i];
+    const hb = n.target[i];
+    const oa = fallOrder ? fallOrder[i] : mirror ? 1 - a.order[i] : a.order[i];
+    const ob = n.order[i];
     let value;
 
-    if ( transition === "sequential" ) {
-      value = q < 0.5
-        ? ha * ( 1 - fallEase( stagger(
-          q * 2,
-          oa,
-          fallSpread
-        ) ) )
-        : hb * riseEase( stagger(
-          ( q - 0.5 ) * 2,
-          ob,
-          riseSpread
-        ) );
-    } else if ( transition === "morph" && ha > 0 && hb > 0 ) {
-      value = ha + ( hb - ha ) * q;
+    if (transition === "sequential") {
+      value =
+        q < 0.5
+          ? ha * (1 - fallEase(stagger(q * 2, oa, fallSpread)))
+          : hb * riseEase(stagger((q - 0.5) * 2, ob, riseSpread));
+    } else if (transition === "morph" && ha > 0 && hb > 0) {
+      value = ha + (hb - ha) * q;
     } else {
-      value = Math.max(
-        ha * ( 1 - fallEase( stagger(
-          q,
-          oa,
-          fallSpread
-        ) ) ),
-        hb * riseEase( stagger(
-          q,
-          ob,
-          riseSpread
-        ) )
-      );
+      value = Math.max(ha * (1 - fallEase(stagger(q, oa, fallSpread))), hb * riseEase(stagger(q, ob, riseSpread)));
     }
 
-    out[ i ] = value;
+    out[i] = value;
   }
 
   return {
     current,
     next,
-    q
+    q,
   };
 }
 
@@ -619,75 +419,57 @@ export function computeHeights(
  * @param {Float32Array} out
  * @returns {{ current: number, next: number, q: number }}
  */
-export function morphProgress(
-  units, tBeats, rhythm, out
-) {
+export function morphProgress(units, tBeats, rhythm, out) {
   const count = units.length;
-  const hold = clamp(
-    rhythm.hold ?? 0.4,
-    0,
-    0.95
-  );
-  const b = ( ( tBeats % count ) + count ) % count;
-  const current = Math.floor( b );
-  const next = ( current + 1 ) % count;
+  const hold = clamp(rhythm.hold ?? 0.4, 0, 0.95);
+  const b = ((tBeats % count) + count) % count;
+  const current = Math.floor(b);
+  const next = (current + 1) % count;
   const p = b - current;
-  const q = p < hold ? 0 : ( p - hold ) / ( 1 - hold );
-  const a = units[ current ];
-  const n = units[ next ];
-  const riseEase = rhythm.rise?.ease ?? ( ( x ) => x );
-  const fallEase = rhythm.fall?.ease ?? ( ( x ) => x );
+  const q = p < hold ? 0 : (p - hold) / (1 - hold);
+  const a = units[current];
+  const n = units[next];
+  const riseEase = rhythm.rise?.ease ?? ((x) => x);
+  const fallEase = rhythm.fall?.ease ?? ((x) => x);
   const riseSpread = rhythm.rise?.spread ?? 0.6;
   const fallSpread = rhythm.fall?.spread ?? riseSpread;
   const mirror = rhythm.fall?.mirror !== false;
-  const fallOrder = rhythm.fall?.order?.[ current ] ?? null;
+  const fallOrder = rhythm.fall?.order?.[current] ?? null;
 
-  if ( q <= 0 ) {
-    out.fill( 0 );
+  if (q <= 0) {
+    out.fill(0);
 
     return {
       current,
       next,
-      q
+      q,
     };
   }
 
-  for ( let i = 0; i < out.length; i++ ) {
-    if ( n.target[ i ] > 0 ) {
-      out[ i ] = riseEase( stagger(
-        q,
-        n.order[ i ],
-        riseSpread
-      ) );
+  for (let i = 0; i < out.length; i++) {
+    if (n.target[i] > 0) {
+      out[i] = riseEase(stagger(q, n.order[i], riseSpread));
     } else {
-      const oa = fallOrder
-        ? fallOrder[ i ]
-        : ( mirror ? 1 - a.order[ i ] : a.order[ i ] );
+      const oa = fallOrder ? fallOrder[i] : mirror ? 1 - a.order[i] : a.order[i];
 
-      out[ i ] = fallEase( stagger(
-        q,
-        oa,
-        fallSpread
-      ) );
+      out[i] = fallEase(stagger(q, oa, fallSpread));
     }
   }
 
   return {
     current,
     next,
-    q
+    q,
   };
 }
 
 // A half-sine bump over [ from, to ], 0 outside it.
-function bump(
-  q, from, to
-) {
-  if ( q <= from || q >= to ) {
+function bump(q, from, to) {
+  if (q <= from || q >= to) {
     return 0;
   }
 
-  return Math.sin( Math.PI * ( q - from ) / ( to - from ) );
+  return Math.sin((Math.PI * (q - from)) / (to - from));
 }
 
 /**
@@ -697,25 +479,12 @@ function bump(
  * they land (deepest at 0.8) before settling. 1 for the whole hold (q = 0)
  * and at q = 1, so the loop closes.
  */
-export function squeezeAt(
-  q, amount = 0, overshoot = 0
-) {
-  if ( q <= 0 || q >= 1 ) {
+export function squeezeAt(q, amount = 0, overshoot = 0) {
+  if (q <= 0 || q >= 1) {
     return 1;
   }
 
-  return Math.max(
-    0.05,
-    1 - amount * bump(
-      q,
-      0,
-      0.6
-    ) + overshoot * bump(
-      q,
-      0.6,
-      1
-    )
-  );
+  return Math.max(0.05, 1 - amount * bump(q, 0, 0.6) + overshoot * bump(q, 0.6, 1));
 }
 
 /**
@@ -731,43 +500,31 @@ export function squeezeAt(
  * @param {number} aspect
  * @param {Float32Array} out
  */
-export function cursorField(
-  grid, offX, offZ, cursors, radius, falloff, aspect, out
-) {
-  const {
-    count,
-    cols,
-    rows
-  } = grid;
+export function cursorField(grid, offX, offZ, cursors, radius, falloff, aspect, out) {
+  const { count, cols, rows } = grid;
 
-  out.fill( 0 );
+  out.fill(0);
 
-  if ( !cursors.length || radius <= 0 ) {
+  if (!cursors.length || radius <= 0) {
     return;
   }
 
-  for ( let n = 0; n < count; n++ ) {
+  for (let n = 0; n < count; n++) {
     const i = n % cols;
-    const j = ( n - i ) / cols;
-    const u = ( i + 0.5 + offX[ n ] ) / cols;
-    const v = ( j + 0.5 + offZ[ n ] ) / rows;
+    const j = (n - i) / cols;
+    const u = (i + 0.5 + offX[n]) / cols;
+    const v = (j + 0.5 + offZ[n]) / rows;
     let best = 0;
 
-    for ( let c = 0; c < cursors.length; c++ ) {
-      const d = Math.hypot(
-        ( u - cursors[ c ].u ) * aspect,
-        v - cursors[ c ].v
-      ) / radius;
+    for (let c = 0; c < cursors.length; c++) {
+      const d = Math.hypot((u - cursors[c].u) * aspect, v - cursors[c].v) / radius;
 
-      if ( d < 1 ) {
-        best = Math.max(
-          best,
-          falloff( 1 - d )
-        );
+      if (d < 1) {
+        best = Math.max(best, falloff(1 - d));
       }
     }
 
-    out[ n ] = best;
+    out[n] = best;
   }
 }
 
@@ -780,33 +537,18 @@ export function cursorField(
  *
  * @returns {Array<{ u: number, v: number }>}
  */
-export function sheetCursors(
-  groups, basis, width, height, aspect, {
-    screenRay,
-    hitPlaneY
-  }
-) {
+export function sheetCursors(groups, basis, width, height, aspect, { screenRay, hitPlaneY }) {
   const cursors = [];
 
-  for ( const group of groups ) {
-    for ( const point of group.points ) {
-      const hit = hitPlaneY(
-        basis,
-        screenRay(
-          basis,
-          point.x,
-          point.y,
-          width,
-          height
-        ),
-        0
-      );
+  for (const group of groups) {
+    for (const point of group.points) {
+      const hit = hitPlaneY(basis, screenRay(basis, point.x, point.y, width, height), 0);
 
-      if ( hit ) {
-        cursors.push( {
-          u: ( hit[ 0 ] + aspect ) / ( 2 * aspect ),
-          v: ( 1 - hit[ 2 ] ) / 2
-        } );
+      if (hit) {
+        cursors.push({
+          u: (hit[0] + aspect) / (2 * aspect),
+          v: (1 - hit[2]) / 2,
+        });
       }
     }
   }
@@ -840,38 +582,30 @@ export function sheetCursors(
  * @param {Uint8Array} out             count * 4 bytes
  */
 export function linkWeights(
-  grid, heights, offX, offZ, {
-    reach = 8,
-    rule = "ink",
-    maxLength = 1.8,
-    maxRise = Infinity,
-    inkAt = null
-  }, out
+  grid,
+  heights,
+  offX,
+  offZ,
+  { reach = 8, rule = "ink", maxLength = 1.8, maxRise = Infinity, inkAt = null },
+  out,
 ) {
-  const {
-    cols,
-    rows,
-    count
-  } = grid;
-  const dirs = linkCountForReach( reach );
+  const { cols, rows, count } = grid;
+  const dirs = linkCountForReach(reach);
   const useInk = rule === "ink" && typeof inkAt === "function";
   const maxLen2 = maxLength * maxLength;
 
-  out.fill( 0 );
+  out.fill(0);
 
-  for ( let n = 0; n < count; n++ ) {
+  for (let n = 0; n < count; n++) {
     const i = n % cols;
-    const j = ( n - i ) / cols;
-    const ha = Math.max(
-      0,
-      heights[ n ]
-    );
+    const j = (n - i) / cols;
+    const ha = Math.max(0, heights[n]);
 
-    for ( let d = 0; d < dirs; d++ ) {
-      const ii = i + LINK_DIRS[ d ][ 0 ];
-      const jj = j + LINK_DIRS[ d ][ 1 ];
+    for (let d = 0; d < dirs; d++) {
+      const ii = i + LINK_DIRS[d][0];
+      const jj = j + LINK_DIRS[d][1];
 
-      if ( ii < 0 || ii >= cols || jj >= rows ) {
+      if (ii < 0 || ii >= cols || jj >= rows) {
         continue;
       }
 
@@ -879,42 +613,29 @@ export function linkWeights(
 
       // Length in cells, offsets included (rows and columns share a cell
       // unit here; the aspect only stretches the cell, not the rule).
-      const lx = LINK_DIRS[ d ][ 0 ] + offX[ m ] - offX[ n ];
-      const lz = LINK_DIRS[ d ][ 1 ] + offZ[ m ] - offZ[ n ];
+      const lx = LINK_DIRS[d][0] + offX[m] - offX[n];
+      const lz = LINK_DIRS[d][1] + offZ[m] - offZ[n];
 
-      if ( lx * lx + lz * lz > maxLen2 ) {
+      if (lx * lx + lz * lz > maxLen2) {
         continue;
       }
 
-      if ( Math.abs( heights[ n ] - heights[ m ] ) > maxRise ) {
+      if (Math.abs(heights[n] - heights[m]) > maxRise) {
         continue;
       }
 
-      let weight = Math.min(
-        ha,
-        Math.max(
-          0,
-          heights[ m ]
-        )
-      );
+      let weight = Math.min(ha, Math.max(0, heights[m]));
 
-      if ( weight > 0 && useInk ) {
-        const mu = ( i + ii + 1 + offX[ n ] + offX[ m ] ) / ( 2 * cols );
-        const mv = ( j + jj + 1 + offZ[ n ] + offZ[ m ] ) / ( 2 * rows );
+      if (weight > 0 && useInk) {
+        const mu = (i + ii + 1 + offX[n] + offX[m]) / (2 * cols);
+        const mv = (j + jj + 1 + offZ[n] + offZ[m]) / (2 * rows);
 
-        if ( !inkAt(
-          mu,
-          mv
-        ) ) {
+        if (!inkAt(mu, mv)) {
           weight = 0;
         }
       }
 
-      out[ n * 4 + d ] = 1 + Math.round( clamp(
-        weight / WEIGHT_MAX,
-        0,
-        1
-      ) * 254 );
+      out[n * 4 + d] = 1 + Math.round(clamp(weight / WEIGHT_MAX, 0, 1) * 254);
     }
   }
 }
@@ -931,44 +652,28 @@ export function linkWeights(
  * @param {Float32Array} heights
  * @param {Uint8Array} out  count * 4 bytes
  */
-export function packField(
-  grid, offX, offZ, heights, out
-) {
+export function packField(grid, offX, offZ, heights, out) {
   const range = HEIGHT_MAX - HEIGHT_MIN;
 
-  for ( let n = 0; n < grid.count; n++ ) {
-    const q = Math.round( clamp(
-      ( heights[ n ] - HEIGHT_MIN ) / range,
-      0,
-      1
-    ) * 65535 );
+  for (let n = 0; n < grid.count; n++) {
+    const q = Math.round(clamp((heights[n] - HEIGHT_MIN) / range, 0, 1) * 65535);
 
-    out[ n * 4 ] = Math.round( ( clamp(
-      offX[ n ],
-      -1,
-      1
-    ) + 1 ) * 127.5 );
-    out[ n * 4 + 1 ] = Math.round( ( clamp(
-      offZ[ n ],
-      -1,
-      1
-    ) + 1 ) * 127.5 );
-    out[ n * 4 + 2 ] = q >> 8;
-    out[ n * 4 + 3 ] = q & 255;
+    out[n * 4] = Math.round((clamp(offX[n], -1, 1) + 1) * 127.5);
+    out[n * 4 + 1] = Math.round((clamp(offZ[n], -1, 1) + 1) * 127.5);
+    out[n * 4 + 2] = q >> 8;
+    out[n * 4 + 3] = q & 255;
   }
 }
 
 /** The inverse of packField's height, for tests and probes. */
-export function unpackHeight(
-  hi, lo
-) {
-  return HEIGHT_MIN + ( ( hi * 256 + lo ) / 65535 ) * ( HEIGHT_MAX - HEIGHT_MIN );
+export function unpackHeight(hi, lo) {
+  return HEIGHT_MIN + ((hi * 256 + lo) / 65535) * (HEIGHT_MAX - HEIGHT_MIN);
 }
 
 // Scratch for packBounds' two window passes, sized on first use per grid.
 const boundsScratch = {
   max: null,
-  min: null
+  min: null,
 };
 
 /**
@@ -985,78 +690,50 @@ const boundsScratch = {
  * @param {number} [reach=2] cells each way — the shader's 5 × 5 scan
  * @returns {{ min: number, max: number }} the clamped extremes over the sheet
  */
-export function packBounds(
-  grid, heights, out, reach = 2
-) {
-  const {
-    cols,
-    rows,
-    count
-  } = grid;
+export function packBounds(grid, heights, out, reach = 2) {
+  const { cols, rows, count } = grid;
   const range = HEIGHT_MAX - HEIGHT_MIN;
 
-  if ( !boundsScratch.max || boundsScratch.max.length !== count ) {
-    boundsScratch.max = new Float32Array( count );
-    boundsScratch.min = new Float32Array( count );
+  if (!boundsScratch.max || boundsScratch.max.length !== count) {
+    boundsScratch.max = new Float32Array(count);
+    boundsScratch.min = new Float32Array(count);
   }
 
-  const tops = windowMax(
-    heights,
-    cols,
-    rows,
-    reach,
-    boundsScratch.max
-  );
-  const bottoms = windowMin(
-    heights,
-    cols,
-    rows,
-    reach,
-    boundsScratch.min
-  );
+  const tops = windowMax(heights, cols, rows, reach, boundsScratch.max);
+  const bottoms = windowMin(heights, cols, rows, reach, boundsScratch.min);
   let min = HEIGHT_MAX;
   let max = HEIGHT_MIN;
 
-  for ( let n = 0; n < count; n++ ) {
-    const top = clamp(
-      tops[ n ],
-      HEIGHT_MIN,
-      HEIGHT_MAX
-    );
-    const bottom = clamp(
-      bottoms[ n ],
-      HEIGHT_MIN,
-      HEIGHT_MAX
-    );
+  for (let n = 0; n < count; n++) {
+    const top = clamp(tops[n], HEIGHT_MIN, HEIGHT_MAX);
+    const bottom = clamp(bottoms[n], HEIGHT_MIN, HEIGHT_MAX);
 
-    out[ n * 4 ] = Math.ceil( ( ( top - HEIGHT_MIN ) / range ) * 255 );
-    out[ n * 4 + 1 ] = Math.floor( ( ( bottom - HEIGHT_MIN ) / range ) * 255 );
-    out[ n * 4 + 2 ] = 0;
-    out[ n * 4 + 3 ] = 255;
+    out[n * 4] = Math.ceil(((top - HEIGHT_MIN) / range) * 255);
+    out[n * 4 + 1] = Math.floor(((bottom - HEIGHT_MIN) / range) * 255);
+    out[n * 4 + 2] = 0;
+    out[n * 4 + 3] = 255;
 
-    if ( top > max ) {
+    if (top > max) {
       max = top;
     }
-    if ( bottom < min ) {
+    if (bottom < min) {
       min = bottom;
     }
   }
 
   return {
     min,
-    max
+    max,
   };
 }
 
 /** The ceiling / floor a packed bounds quad decodes to (the shader's arithmetic). */
-export function unpackBounds(
-  packed, n
-) {
+export function unpackBounds(packed, n) {
   const range = HEIGHT_MAX - HEIGHT_MIN;
 
   return {
-    top: HEIGHT_MIN + ( packed[ n * 4 ] / 255 ) * range,
-    bottom: HEIGHT_MIN + ( packed[ n * 4 + 1 ] / 255 ) * range
+    top: HEIGHT_MIN + (packed[n * 4] / 255) * range,
+    bottom: HEIGHT_MIN + (packed[n * 4 + 1] / 255) * range,
   };
 }
 
@@ -1065,30 +742,20 @@ export function unpackBounds(
  * at a time (a space is a rest — an empty unit, everything down), a word at a
  * time, or the whole text at once.
  */
-export function textUnits(
-  text, group = "letter"
-) {
-  const value = ( text ?? "" ).toString();
+export function textUnits(text, group = "letter") {
+  const value = (text ?? "").toString();
 
-  if ( group === "all" ) {
-    return value.trim() ? [
-      value.trim()
-    ] : [
-      ""
-    ];
+  if (group === "all") {
+    return value.trim() ? [value.trim()] : [""];
   }
 
-  if ( group === "word" ) {
-    const words = value.split( /\s+/ ).filter( Boolean );
+  if (group === "word") {
+    const words = value.split(/\s+/).filter(Boolean);
 
-    return words.length ? words : [
-      ""
-    ];
+    return words.length ? words : [""];
   }
 
-  const letters = Array.from( value ).map( ( ch ) => ( ch.trim() === "" ? "" : ch ) );
+  const letters = Array.from(value).map((ch) => (ch.trim() === "" ? "" : ch));
 
-  return letters.length ? letters : [
-    ""
-  ];
+  return letters.length ? letters : [""];
 }

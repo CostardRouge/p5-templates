@@ -1,4 +1,3 @@
-
 import getTestImagePaths from "@/utils/getTestImagePaths";
 
 // Default values only
@@ -7,14 +6,8 @@ export const formValues = {
   images: await getTestImagePaths(),
 
   // Colors
-  backgroundColor: [
-    246,
-    235,
-    225
-  ],
-  textColor: [
-    0
-  ]
+  backgroundColor: [246, 235, 225],
+  textColor: [0],
 };
 
 // UI configuration only
@@ -22,16 +15,16 @@ export const formConfiguration: Record<string, any> = {
   // Assets
   images: {
     component: "images-stack",
-    label: "Images"
+    label: "Images",
   },
 
   // Colors
   backgroundColor: {
     component: "background",
-    label: "Background color"
+    label: "Background color",
   },
   textColor: {
     component: "color",
-    label: "Text color"
-  }
+    label: "Text color",
+  },
 };

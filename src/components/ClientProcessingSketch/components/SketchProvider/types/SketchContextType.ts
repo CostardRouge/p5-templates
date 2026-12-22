@@ -1,18 +1,8 @@
-import type {
-  SketchOption
-} from "@/types/sketch.types";
-import {
-  JobModel
-} from "@/types/recording.types";
-import {
-  FieldConfig
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
-import type {
-  SketchEngine
-} from "@/engines/types";
-import type {
-  LoadingProgressSnapshot
-} from "@/lib/assets/loadingProgress";
+import type { SketchOption } from "@/types/sketch.types";
+import { JobModel } from "@/types/recording.types";
+import { FieldConfig } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import type { SketchEngine } from "@/engines/types";
+import type { LoadingProgressSnapshot } from "@/lib/assets/loadingProgress";
 
 export type SketchState = {
   name: string;
@@ -52,39 +42,39 @@ export type SketchState = {
 
 export type SketchAction =
   | {
-    type: "SET_OPTIONS";
-    payload: SketchOption;
-    /** See SketchState.optionsChangedPaths. */
-    changedPaths?: string[]
-  }
+      type: "SET_OPTIONS";
+      payload: SketchOption;
+      /** See SketchState.optionsChangedPaths. */
+      changedPaths?: string[];
+    }
   | {
-    type: "SET_LOADED";
-    payload: boolean
-  }
+      type: "SET_LOADED";
+      payload: boolean;
+    }
   | {
-    type: "SET_ACTIVE_SLIDE";
-    payload: number | undefined
-  }
+      type: "SET_ACTIVE_SLIDE";
+      payload: number | undefined;
+    }
   | {
-    type: "SET_ENGINE";
-    payload: SketchEngine | null
-  }
+      type: "SET_ENGINE";
+      payload: SketchEngine | null;
+    }
   | {
-    type: "SET_LOADING_PROGRESS";
-    payload: LoadingProgressSnapshot | null
-  }
+      type: "SET_LOADING_PROGRESS";
+      payload: LoadingProgressSnapshot | null;
+    }
   | {
-    type: "SET_LOOPING";
-    payload: boolean
-  }
+      type: "SET_LOOPING";
+      payload: boolean;
+    }
   | {
-    type: "SET_CAPTURING";
-    payload: boolean
-  }
+      type: "SET_CAPTURING";
+      payload: boolean;
+    }
   | {
-    type: "SET_BROWSER_RECORDING";
-    payload: boolean
-  };
+      type: "SET_BROWSER_RECORDING";
+      payload: boolean;
+    };
 
 /** Props accepted by SketchContextProvider (initial values from RSC). */
 export type SketchContextProviderProps = {

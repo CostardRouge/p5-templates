@@ -15,23 +15,15 @@
  *
  * Pure: no p5 / DOM dependency.
  */
-export function matchesKeyList(
-  path, keys
-) {
-  if ( !Array.isArray( keys ) || !keys.length ) {
+export function matchesKeyList(path, keys) {
+  if (!Array.isArray(keys) || !keys.length) {
     return false;
   }
 
-  const fullPath = String( path );
-  const leaf = fullPath.includes( "." )
-    ? fullPath.slice( fullPath.lastIndexOf( "." ) + 1 )
-    : fullPath;
+  const fullPath = String(path);
+  const leaf = fullPath.includes(".") ? fullPath.slice(fullPath.lastIndexOf(".") + 1) : fullPath;
 
-  return keys.some( ( key ) => (
-    key === fullPath ||
-    key === leaf ||
-    fullPath.startsWith( `${ key }.` )
-  ) );
+  return keys.some((key) => key === fullPath || key === leaf || fullPath.startsWith(`${key}.`));
 }
 
 export default matchesKeyList;

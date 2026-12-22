@@ -1,10 +1,5 @@
-import {
-  getMetadata,
-  findSketchMeta
-} from "@/engines/metadata";
-import {
-  getSketchMeta
-} from "@/utils/getSketchOptions";
+import { getMetadata, findSketchMeta } from "@/engines/metadata";
+import { getSketchMeta } from "@/utils/getSketchOptions";
 
 /**
  * A sketch's parameter form as a static file: `/api/sketches/form/<engine>/<name>.json`.
@@ -27,60 +22,47 @@ type Params = {
 };
 
 export function generateStaticParams(): Params[] {
-  return getMetadata().map( ( sketch ) => ( {
+  return getMetadata().map((sketch) => ({
     engine: sketch.engine,
-    file: `${ sketch.name }.json`
-  } ) );
+    file: `${sketch.name}.json`,
+  }));
 }
 
 export async function GET(
   _request: Request,
   {
-    params
+    params,
   }: {
     params: Promise<Params>;
-  }
+  },
 ) {
-  const {
-    engine, file
-  } = await params;
-  const sketchName = file.replace(
-    /\.json$/,
-    ""
-  );
-  const meta = file.endsWith( ".json" )
-    ? findSketchMeta(
-      sketchName,
-      engine
-    )
-    : undefined;
+  const { engine, file } = await params;
+  const sketchName = file.replace(/\.json$/, "");
+  const meta = file.endsWith(".json") ? findSketchMeta(sketchName, engine) : undefined;
 
-  if ( !meta ) {
+  if (!meta) {
     return Response.json(
       {
-        error: `Unknown sketch "${ engine }:${ sketchName }"`
+        error: `Unknown sketch "${engine}:${sketchName}"`,
       },
       {
-        status: 404
-      }
+        status: 404,
+      },
     );
   }
 
-  const form = await getSketchMeta(
-    sketchName,
-    engine
-  );
+  const form = await getSketchMeta(sketchName, engine);
 
   return Response.json(
     {
       sketch: meta.sketchPath,
       formValues: form.formValues ?? {},
-      formConfiguration: form.formConfiguration ?? {}
+      formConfiguration: form.formConfiguration ?? {},
     },
     {
       headers: {
-        "Access-Control-Allow-Origin": "*"
-      }
-    }
+        "Access-Control-Allow-Origin": "*",
+      },
+    },
   );
 }

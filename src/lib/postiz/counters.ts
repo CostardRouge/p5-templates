@@ -7,21 +7,17 @@
  * category in; the next numbers out.
  */
 
-import type {
-  Publication
-} from "./publishStore";
+import type { Publication } from "./publishStore";
 
 export function sendNumbers(
-  all: readonly { key: string;
-    publication: Publication }[],
-  categoryOf: ( key: string ) => string | null,
-  category: string | null
-): { postNo: number;
-  catNo: number | null } {
-  const sent = all.filter( ( s ) => s.publication.target !== "draft" );
+  all: readonly { key: string; publication: Publication }[],
+  categoryOf: (key: string) => string | null,
+  category: string | null,
+): { postNo: number; catNo: number | null } {
+  const sent = all.filter((s) => s.publication.target !== "draft");
 
   return {
     postNo: sent.length + 1,
-    catNo: category ? sent.filter( ( s ) => categoryOf( s.key ) === category ).length + 1 : null
+    catNo: category ? sent.filter((s) => categoryOf(s.key) === category).length + 1 : null,
   };
 }

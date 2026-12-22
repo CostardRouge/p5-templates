@@ -1,21 +1,11 @@
 "use client";
 
-import {
-  useCallback, useEffect, useMemo, useState
-} from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import {
-  PostizClient, type PostizPost
-} from "@/lib/postiz/client";
-import {
-  allPublications, subscribePublish, type Publication
-} from "@/lib/postiz/publishStore";
-import {
-  usePostiz
-} from "@/lib/postiz/usePostiz";
-import {
-  recentPosts
-} from "@/lib/postiz/recentPosts";
+import { PostizClient, type PostizPost } from "@/lib/postiz/client";
+import { allPublications, subscribePublish, type Publication } from "@/lib/postiz/publishStore";
+import { usePostiz } from "@/lib/postiz/usePostiz";
+import { recentPosts } from "@/lib/postiz/recentPosts";
 
 export interface GalleryPosts {
   /** The kept Postiz; null without one (and on the server). */
@@ -27,10 +17,9 @@ export interface GalleryPosts {
   error: string | null;
   /** True while Postiz is being asked. */
   asking: boolean;
-  publications: { key: string;
-    publication: Publication }[];
+  publications: { key: string; publication: Publication }[];
   /** Read Postiz again (after a Take back). */
-  reload: ( fresh?: boolean ) => Promise<void>;
+  reload: (fresh?: boolean) => Promise<void>;
 }
 
 /**
@@ -43,91 +32,64 @@ export function useGalleryPosts(): GalleryPosts {
   const conn = usePostiz();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new client only for a new address or key
   const client = useMemo(
-    () => conn ? new PostizClient(
-      conn.apiBase,
-      conn.apiKey
-    ) : null,
-    [
-      conn?.apiBase,
-      conn?.apiKey
-    ]
+    () => (conn ? new PostizClient(conn.apiBase, conn.apiKey) : null),
+    [conn?.apiBase, conn?.apiKey],
   );
-  const [
-    read,
-    setRead
-  ] = useState<{ posts: PostizPost[] | null;
-    error: string | null;
-    asking: boolean }>( {
+  const [read, setRead] = useState<{ posts: PostizPost[] | null; error: string | null; asking: boolean }>({
     posts: null,
     error: null,
-    asking: false
-  } );
-  const [
-    publications,
-    setPublications
-  ] = useState<GalleryPosts[ "publications" ]>( [] );
+    asking: false,
+  });
+  const [publications, setPublications] = useState<GalleryPosts["publications"]>([]);
 
-  useEffect(
-    () => {
-      const sync = () => setPublications( allPublications() );
+  useEffect(() => {
+    const sync = () => setPublications(allPublications());
 
-      sync();
+    sync();
 
-      return subscribePublish( sync );
-    },
-    []
-  );
+    return subscribePublish(sync);
+  }, []);
 
   const reload = useCallback(
-    async( fresh = false ) => {
-      if ( !client ) {
+    async (fresh = false) => {
+      if (!client) {
         return;
       }
 
-      setRead( ( r ) => ( {
+      setRead((r) => ({
         ...r,
-        asking: true
-      } ) );
+        asking: true,
+      }));
 
       try {
-        const posts = await recentPosts(
-          client,
-          fresh
-        );
+        const posts = await recentPosts(client, fresh);
 
-        setRead( {
+        setRead({
           posts,
           error: null,
-          asking: false
-        } );
-      } catch( caught ) {
-        setRead( {
+          asking: false,
+        });
+      } catch (caught) {
+        setRead({
           posts: null,
-          error: caught instanceof Error ? caught.message : String( caught ),
-          asking: false
-        } );
+          error: caught instanceof Error ? caught.message : String(caught),
+          asking: false,
+        });
       }
     },
-    [
-      client
-    ]
+    [client],
   );
 
-  useEffect(
-    () => {
-      // biome-ignore lint/nursery/useReactCompiler: the one read when the page opens
-      void reload();
-    },
-    [
-      reload
-    ]
-  );
+  useEffect(() => {
+    // biome-ignore lint/nursery/useReactCompiler: the one read when the page opens
+    void reload();
+  }, [reload]);
 
   return {
     conn,
     client,
     ...read,
     publications,
-    reload
+    reload,
   };
 }

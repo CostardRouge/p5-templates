@@ -1,17 +1,13 @@
 "use client";
 
-import React, {
-  useEffect, useState
-} from "react";
-import ControlledDeviceSelect, {
-  type DeviceOption
-} from "./ControlledDeviceSelect";
+import React, { useEffect, useState } from "react";
+import ControlledDeviceSelect, { type DeviceOption } from "./ControlledDeviceSelect";
 
 type Props = {
   name: string;
   label?: string;
   isModified?: boolean;
-  onReset?: ( event: React.MouseEvent ) => void;
+  onReset?: (event: React.MouseEvent) => void;
 };
 
 /**
@@ -21,72 +17,64 @@ type Props = {
  * plugged/unplugged. Falls back to just the "All inputs" option when Web MIDI
  * is unsupported or access is denied.
  */
-export default function ControlledMidiInputDeviceSelect( props: Props ) {
-  const [
-    devices,
-    setDevices
-  ] = useState<DeviceOption[]>( [] );
+export default function ControlledMidiInputDeviceSelect(props: Props) {
+  const [devices, setDevices] = useState<DeviceOption[]>([]);
 
-  useEffect(
-    () => {
-      if (
-        typeof navigator === "undefined" ||
-        typeof navigator.requestMIDIAccess !== "function"
-      ) {
+  useEffect(() => {
+    if (typeof navigator === "undefined" || typeof navigator.requestMIDIAccess !== "function") {
+      return;
+    }
+
+    let cancelled = false;
+    let access: MIDIAccess | null = null;
+
+    const refresh = () => {
+      if (!access || cancelled) {
         return;
       }
 
-      let cancelled = false;
-      let access: MIDIAccess | null = null;
+      const inputs: DeviceOption[] = [];
 
-      const refresh = () => {
-        if ( !access || cancelled ) {
+      access.inputs.forEach((input) => {
+        inputs.push({
+          value: input.id,
+          label: input.name || `MIDI input ${inputs.length + 1}`,
+        });
+      });
+      setDevices(inputs);
+    };
+
+    navigator
+      .requestMIDIAccess()
+      .then((midiAccess) => {
+        if (cancelled) {
           return;
         }
 
-        const inputs: DeviceOption[] = [];
+        access = midiAccess;
+        access.onstatechange = refresh;
+        refresh();
+      })
+      .catch(() => {
+        // MIDI permission denied / unavailable — keep only "All inputs".
+      });
 
-        access.inputs.forEach( ( input ) => {
-          inputs.push( {
-            value: input.id,
-            label: input.name || `MIDI input ${ inputs.length + 1 }`
-          } );
-        } );
-        setDevices( inputs );
-      };
+    return () => {
+      cancelled = true;
 
-      navigator.requestMIDIAccess()
-        .then( ( midiAccess ) => {
-          if ( cancelled ) {
-            return;
-          }
-
-          access = midiAccess;
-          access.onstatechange = refresh;
-          refresh();
-        } )
-        .catch( () => {
-          // MIDI permission denied / unavailable — keep only "All inputs".
-        } );
-
-      return () => {
-        cancelled = true;
-
-        if ( access ) {
-          access.onstatechange = null;
-        }
-      };
-    },
-    []
-  );
+      if (access) {
+        access.onstatechange = null;
+      }
+    };
+  }, []);
 
   return (
     <ControlledDeviceSelect
-      { ...props }
-      devices={ devices }
+      {...props}
+      devices={devices}
       defaultLabel="All inputs"
       ariaLabel="MIDI input"
-      formatUnavailable={ () => "Unavailable input" }
+      formatUnavailable={() => "Unavailable input"}
     />
   );
 }

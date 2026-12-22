@@ -1,6 +1,4 @@
-import type {
-  Patch
-} from "immer";
+import type { Patch } from "immer";
 
 // History entry with metadata. Entries hold only the granular patches
 // between two states — never full snapshots, whose retention (up to
@@ -49,23 +47,23 @@ export type FormUndoRedoContextType<T = any> = {
   };
 
   // Jump to specific point
-  jumpTo: ( index: number, direction: "past" | "future" ) => void;
+  jumpTo: (index: number, direction: "past" | "future") => void;
 
   // Manual capture
-  capture: ( description?: string ) => void;
+  capture: (description?: string) => void;
 
   // Batch operations
-  startBatch: ( description?: string ) => string; // Returns batchId
+  startBatch: (description?: string) => string; // Returns batchId
   endBatch: () => void;
 
   // Control
   pause: () => void;
   resume: () => void;
-  runSilently: ( fn: () => void ) => void;
+  runSilently: (fn: () => void) => void;
 
   // Debugging
   getMetrics: () => PerformanceMetrics;
-  enableDebug: ( enabled: boolean ) => void;
+  enableDebug: (enabled: boolean) => void;
 };
 
 // Configuration options

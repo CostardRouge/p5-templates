@@ -1,25 +1,13 @@
 import listDirectory from "@/utils/listDirectory";
 
-const acceptedVideoTypes = [
-  "mp4",
-  "webm",
-  "mov",
-  "m4v"
-];
+const acceptedVideoTypes = ["mp4", "webm", "mov", "m4v"];
 
-const fallbackTestVideoFileNames = [
-  "gradient-flow.mp4",
-  "photos-zoom.mp4",
-  "shapes-orbit.mp4"
-];
+const fallbackTestVideoFileNames = ["gradient-flow.mp4", "photos-zoom.mp4", "shapes-orbit.mp4"];
 
-function isAcceptedVideoType( fileName: string ) {
-  const extension = fileName
-    .split( "." )
-    .pop()
-    ?.toLowerCase();
+function isAcceptedVideoType(fileName: string) {
+  const extension = fileName.split(".").pop()?.toLowerCase();
 
-  return extension ? acceptedVideoTypes.includes( extension ) : false;
+  return extension ? acceptedVideoTypes.includes(extension) : false;
 }
 
 /**
@@ -30,16 +18,10 @@ function isAcceptedVideoType( fileName: string ) {
  * Server-only: reads the public folder via `fs/promises`.
  */
 export default async function getTestVideoPaths() {
-  const testVideoFileNames = await listDirectory( "public/assets/videos/test" );
-  const fileNames = testVideoFileNames.length
-    ? testVideoFileNames
-    : fallbackTestVideoFileNames;
+  const testVideoFileNames = await listDirectory("public/assets/videos/test");
+  const fileNames = testVideoFileNames.length ? testVideoFileNames : fallbackTestVideoFileNames;
 
-  return (
-    fileNames
-      .filter( isAcceptedVideoType )
-      .map( ( f ) => `/assets/videos/test/${ encodeURIComponent( f ) }` )
-  );
+  return fileNames.filter(isAcceptedVideoType).map((f) => `/assets/videos/test/${encodeURIComponent(f)}`);
 }
 
 /**
@@ -48,8 +30,8 @@ export default async function getTestVideoPaths() {
  * that suits them (e.g. the high-contrast one for halftone) without
  * hardcoding the full path.
  */
-export async function getTestVideoPath( name: string ) {
+export async function getTestVideoPath(name: string) {
   const paths = await getTestVideoPaths();
 
-  return paths.find( ( p ) => p.includes( name ) ) ?? paths[ 0 ];
+  return paths.find((p) => p.includes(name)) ?? paths[0];
 }

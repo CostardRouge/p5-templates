@@ -1,12 +1,6 @@
-import type {
-  SketchEngine
-} from "@/engines/types";
-import type {
-  SketchOption
-} from "@/types/sketch.types";
-import type {
-  RecorderHost
-} from "./types";
+import type { SketchEngine } from "@/engines/types";
+import type { SketchOption } from "@/types/sketch.types";
+import type { RecorderHost } from "./types";
 
 export type SlidePlaylistEntry = {
   slideIndex: number;
@@ -25,7 +19,7 @@ export type CreateSlidePlaylistHostOptions = {
    * `window.setSlide()` re-derives the canvas size from the slide's own
    * settings and would otherwise undo it.
    */
-  selectSlide: ( slideIndex: number ) => Promise<void>;
+  selectSlide: (slideIndex: number) => Promise<void>;
 };
 
 /**
@@ -50,34 +44,23 @@ export type CreateSlidePlaylistHostOptions = {
  *    by forcing one resolution across every slide before the recorder is
  *    created; this host must not do anything that resizes.
  */
-export function createSlidePlaylistHost( {
+export function createSlidePlaylistHost({
   engine,
   options,
   slideIndices,
   frameRate,
-  selectSlide
-}: CreateSlidePlaylistHostOptions ): RecorderHost {
-  if ( slideIndices.length === 0 ) {
-    throw new Error( "createSlidePlaylistHost: needs at least one slide." );
+  selectSlide,
+}: CreateSlidePlaylistHostOptions): RecorderHost {
+  if (slideIndices.length === 0) {
+    throw new Error("createSlidePlaylistHost: needs at least one slide.");
   }
 
-  const entries: SlidePlaylistEntry[] = slideIndices.map( ( slideIndex ) => ( {
+  const entries: SlidePlaylistEntry[] = slideIndices.map((slideIndex) => ({
     slideIndex,
-    totalFrames: Math.max(
-      1,
-      Math.round( engine.getTotalFrames(
-        options,
-        slideIndex
-      ) )
-    )
-  } ) );
+    totalFrames: Math.max(1, Math.round(engine.getTotalFrames(options, slideIndex))),
+  }));
 
-  const totalFrames = entries.reduce(
-    (
-      sum, entry
-    ) => sum + entry.totalFrames,
-    0
-  );
+  const totalFrames = entries.reduce((sum, entry) => sum + entry.totalFrames, 0);
 
   // The slide the engine is currently showing, as a playlist position. Starts
   // unset so the first seek always switches explicitly rather than assuming
@@ -85,60 +68,54 @@ export function createSlidePlaylistHost( {
   let currentPosition = -1;
 
   /** Map a global frame index onto its slide and that slide's local frame. */
-  const locate = ( frame: number ): {
+  const locate = (
+    frame: number,
+  ): {
     position: number;
     localFrame: number;
   } => {
-    const clamped = Math.min(
-      Math.max(
-        0,
-        Math.round( frame )
-      ),
-      totalFrames - 1
-    );
+    const clamped = Math.min(Math.max(0, Math.round(frame)), totalFrames - 1);
     let remaining = clamped;
 
-    for ( let position = 0; position < entries.length; position++ ) {
-      if ( remaining < entries[ position ].totalFrames ) {
+    for (let position = 0; position < entries.length; position++) {
+      if (remaining < entries[position].totalFrames) {
         return {
           position,
-          localFrame: remaining
+          localFrame: remaining,
         };
       }
 
-      remaining -= entries[ position ].totalFrames;
+      remaining -= entries[position].totalFrames;
     }
 
     const last = entries.length - 1;
 
     return {
       position: last,
-      localFrame: entries[ last ].totalFrames - 1
+      localFrame: entries[last].totalFrames - 1,
     };
   };
 
-  const goTo = async( position: number ): Promise<void> => {
-    if ( position === currentPosition ) {
+  const goTo = async (position: number): Promise<void> => {
+    if (position === currentPosition) {
       return;
     }
 
-    await selectSlide( entries[ position ].slideIndex );
+    await selectSlide(entries[position].slideIndex);
     currentPosition = position;
   };
 
   return {
     getCaptureSource: () => engine.getCaptureSource(),
     getCanvas: () => engine.getCanvas(),
-    seekAndDraw: async( frame: number ) => {
-      const {
-        position, localFrame
-      } = locate( frame );
+    seekAndDraw: async (frame: number) => {
+      const { position, localFrame } = locate(frame);
 
-      await goTo( position );
-      await engine.seekAndDraw( localFrame );
+      await goTo(position);
+      await engine.seekAndDraw(localFrame);
     },
-    resetToStart: async() => {
-      await goTo( 0 );
+    resetToStart: async () => {
+      await goTo(0);
       await engine.resetToStart();
     },
     pause: () => engine.pause(),
@@ -146,6 +123,6 @@ export function createSlidePlaylistHost( {
     beginDeterministicCapture: () => engine.beginDeterministicCapture(),
     endDeterministicCapture: () => engine.endDeterministicCapture(),
     totalFrames,
-    frameRate
+    frameRate,
   };
 }

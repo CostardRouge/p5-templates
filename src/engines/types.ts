@@ -1,13 +1,6 @@
-import type {
-  SketchOption
-} from "@/types/sketch.types";
-import type {
-  CaptureSource,
-  RecorderCapabilities
-} from "@/engines/recording/types";
-import type {
-  LoadingProgressSnapshot
-} from "@/lib/assets/loadingProgress";
+import type { SketchOption } from "@/types/sketch.types";
+import type { CaptureSource, RecorderCapabilities } from "@/engines/recording/types";
+import type { LoadingProgressSnapshot } from "@/lib/assets/loadingProgress";
 
 /* ------------------------------------------------------------------ */
 /*  Engine event system                                                */
@@ -58,11 +51,7 @@ export interface SketchEngine {
    * Mount the engine into `container`, load the sketch module and
    * apply `options`. Resolves when the first frame is visible.
    */
-  init(
-    container: HTMLElement,
-    sketchName: string,
-    options: SketchOption,
-  ): Promise<void>;
+  init(container: HTMLElement, sketchName: string, options: SketchOption): Promise<void>;
 
   /** Tear down the engine and clean up DOM / globals. */
   destroy(): void;
@@ -71,7 +60,7 @@ export interface SketchEngine {
    * Apply a partial options update without re-initialising.
    * Implementations should deep-merge and trigger a re-render.
    */
-  updateOptions( partial: Partial<SketchOption> ): void;
+  updateOptions(partial: Partial<SketchOption>): void;
 
   /* ---- playback -------------------------------------------------- */
 
@@ -90,7 +79,7 @@ export interface SketchEngine {
    * Mainly useful for timeline-based engines (GSAP, CSS keyframes …)
    * and for server-side frame capture.
    */
-  seek( frame: number ): void;
+  seek(frame: number): void;
 
   /* ---- capture --------------------------------------------------- */
 
@@ -98,19 +87,19 @@ export interface SketchEngine {
    * Seek to `frame`, render it, and return a base-64 PNG data-URL of
    * the current canvas.  Used by the recording pipeline.
    */
-  captureFrame( frame: number ): Promise<string>;
+  captureFrame(frame: number): Promise<string>;
 
   /**
    * Calculate the total number of frames for the given options.
    * When `slideIndex` is provided, per-slide overrides are used.
    */
-  getTotalFrames( options: SketchOption, slideIndex?: number ): number;
+  getTotalFrames(options: SketchOption, slideIndex?: number): number;
 
   /**
    * Frames-per-second the sketch is rendered at for the given options.
    * Used by the recorder to set encoder cadence + MediaRecorder timeslice.
    */
-  getFrameRate( options: SketchOption, slideIndex?: number ): number;
+  getFrameRate(options: SketchOption, slideIndex?: number): number;
 
   /**
    * Return the underlying `<canvas>` element (if any). For DOM/CSS engines
@@ -136,7 +125,7 @@ export interface SketchEngine {
    * synchronously and only yields a task, a DOM engine waits for layout
    * through a frame wait that falls back to a timer.
    */
-  seekAndDraw( frame: number ): Promise<void>;
+  seekAndDraw(frame: number): Promise<void>;
 
   /**
    * Reset progression to frame 0 — both frame counter and any time
@@ -163,22 +152,13 @@ export interface SketchEngine {
    * supports for the given sketch options. Consumed by the browser
    * recorder UI to pick a sensible default mode and gate formats.
    */
-  getRecordingCapabilities(
-    options: SketchOption,
-    slideIndex?: number,
-  ): RecorderCapabilities;
+  getRecordingCapabilities(options: SketchOption, slideIndex?: number): RecorderCapabilities;
 
   /* ---- events ---------------------------------------------------- */
 
-  on<E extends EngineEventName>(
-    event: E,
-    handler: ( payload: EngineEventMap[ E ] ) => void,
-  ): void;
+  on<E extends EngineEventName>(event: E, handler: (payload: EngineEventMap[E]) => void): void;
 
-  off<E extends EngineEventName>(
-    event: E,
-    handler: ( payload: EngineEventMap[ E ] ) => void,
-  ): void;
+  off<E extends EngineEventName>(event: E, handler: (payload: EngineEventMap[E]) => void): void;
 }
 
 /* ------------------------------------------------------------------ */
@@ -204,7 +184,7 @@ export interface EngineRegistration {
    * return its file-system path relative to the sketches directory.
    * Throws if the sketch does not exist.
    */
-  resolveSketchPath( sketchName: string ): string;
+  resolveSketchPath(sketchName: string): string;
 
   /**
    * Return metadata for all known sketches so the home page can

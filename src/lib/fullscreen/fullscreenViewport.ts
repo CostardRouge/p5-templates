@@ -31,7 +31,7 @@ let changeListenerBound = false;
 const changeSubscribers = new Set<() => void>();
 
 function currentFullscreenElement(): Element | null {
-  if ( typeof document === "undefined" ) {
+  if (typeof document === "undefined") {
     return null;
   }
 
@@ -46,21 +46,21 @@ function currentFullscreenElement(): Element | null {
  * embeds). Safe to call during SSR — returns `false`.
  */
 export function isFullscreenSupported(): boolean {
-  if ( typeof document === "undefined" || typeof Element === "undefined" ) {
+  if (typeof document === "undefined" || typeof Element === "undefined") {
     return false;
   }
 
   const doc = document as WebkitDocument;
   const enabled = document.fullscreenEnabled ?? doc.webkitFullscreenEnabled ?? false;
   const proto = Element.prototype as WebkitElement;
-  const requestable = Boolean( proto.requestFullscreen || proto.webkitRequestFullscreen );
+  const requestable = Boolean(proto.requestFullscreen || proto.webkitRequestFullscreen);
 
-  return Boolean( enabled && requestable );
+  return Boolean(enabled && requestable);
 }
 
 /** True while the document root is the active fullscreen element. */
 export function isDocumentFullscreen(): boolean {
-  if ( typeof document === "undefined" ) {
+  if (typeof document === "undefined") {
     return false;
   }
 
@@ -72,67 +72,61 @@ export function isDocumentFullscreen(): boolean {
  * gesture — the request is issued synchronously, before the first `await`.
  */
 export function requestDocumentFullscreen(): Promise<void> {
-  if ( typeof document === "undefined" ) {
-    return Promise.reject( new Error( "Fullscreen API unavailable" ) );
+  if (typeof document === "undefined") {
+    return Promise.reject(new Error("Fullscreen API unavailable"));
   }
 
   const element = document.documentElement as WebkitElement;
   const request = element.requestFullscreen ?? element.webkitRequestFullscreen;
 
-  if ( !request ) {
-    return Promise.reject( new Error( "Fullscreen API unavailable" ) );
+  if (!request) {
+    return Promise.reject(new Error("Fullscreen API unavailable"));
   }
 
-  return Promise.resolve( request.call( element ) );
+  return Promise.resolve(request.call(element));
 }
 
 /** Leave fullscreen. Resolves even where the API is missing. */
 export function exitDocumentFullscreen(): Promise<void> {
-  if ( typeof document === "undefined" ) {
+  if (typeof document === "undefined") {
     return Promise.resolve();
   }
 
   const doc = document as WebkitDocument;
   const exit = document.exitFullscreen ?? doc.webkitExitFullscreen;
 
-  if ( !exit || !currentFullscreenElement() ) {
+  if (!exit || !currentFullscreenElement()) {
     return Promise.resolve();
   }
 
-  return Promise.resolve( exit.call( document ) );
+  return Promise.resolve(exit.call(document));
 }
 
 function handleFullscreenChange(): void {
-  for ( const cb of changeSubscribers ) {
+  for (const cb of changeSubscribers) {
     cb();
   }
 }
 
 function ensureChangeListener(): void {
-  if ( changeListenerBound || typeof document === "undefined" ) {
+  if (changeListenerBound || typeof document === "undefined") {
     return;
   }
 
   changeListenerBound = true;
-  document.addEventListener(
-    "fullscreenchange",
-    handleFullscreenChange
-  );
-  document.addEventListener(
-    "webkitfullscreenchange",
-    handleFullscreenChange
-  );
+  document.addEventListener("fullscreenchange", handleFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
 }
 
 /**
  * Subscribe to `fullscreenchange` — the only way to learn that Esc, the
  * browser's own control or a rejected request changed the state under us.
  */
-export function subscribeFullscreenChange( cb: () => void ): () => void {
+export function subscribeFullscreenChange(cb: () => void): () => void {
   ensureChangeListener();
-  changeSubscribers.add( cb );
+  changeSubscribers.add(cb);
 
   return () => {
-    changeSubscribers.delete( cb );
+    changeSubscribers.delete(cb);
   };
 }

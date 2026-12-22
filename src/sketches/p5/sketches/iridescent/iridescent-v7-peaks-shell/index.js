@@ -1,24 +1,12 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createSpikeMeshRenderer from "@/p5/utils/spikeMeshGpu.js";
-import {
-  easingId
-} from "@/p5/utils/easingGlsl.js";
+import { easingId } from "@/p5/utils/easingGlsl.js";
 
-import {
-  resolveLook,
-  materialRender,
-  renderingSettings,
-  drawBackground,
-  wobbleRotation
-} from "../_iridescence.js";
+import { resolveLook, materialRender, renderingSettings, drawBackground, wobbleRotation } from "../_iridescence.js";
 
-import {
-  formValues as defaults
-} from "./options";
+import { formValues as defaults } from "./options";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // iridescent-v7-peaks-shell
@@ -157,119 +145,86 @@ const SPIKE_BODY = `
   }
 `;
 
-const renderer = createSpikeMeshRenderer( {
-  spikeBody: SPIKE_BODY
-} );
+const renderer = createSpikeMeshRenderer({
+  spikeBody: SPIKE_BODY,
+});
 
-const radians = ( degrees ) => degrees * Math.PI / 180;
+const radians = (degrees) => (degrees * Math.PI) / 180;
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
 
   p.clear();
 
-  const look = resolveLook(
-    o.material,
-    o.background
-  );
+  const look = resolveLook(o.material, o.background);
 
-  drawBackground(
-    p,
-    look.background
-  );
+  drawBackground(p, look.background);
 
   const shell = {
     ...defaults.shell,
-    ...o.shell
+    ...o.shell,
   };
   const peaks = {
     ...defaults.peaks,
     ...o.peaks,
     point: {
       ...defaults.peaks.point,
-      ...o.peaks?.point
-    }
+      ...o.peaks?.point,
+    },
   };
   const surface = {
     ...defaults.surface,
-    ...o.surface
+    ...o.surface,
   };
   const motion = {
     ...defaults.motion,
-    ...o.motion
+    ...o.motion,
   };
   const body = {
     ...defaults.body,
-    ...o.body
+    ...o.body,
   };
   const noise = {
     ...defaults.noise,
-    ...o.noise
+    ...o.noise,
   };
 
   const phase = animation.progression;
   const angle = animation.angle;
 
-  const columns = Math.max(
-    1,
-    Math.round( shell.columns )
-  );
-  const rows = Math.max(
-    1,
-    Math.round( shell.rows )
-  );
+  const columns = Math.max(1, Math.round(shell.columns));
+  const rows = Math.max(1, Math.round(shell.rows));
 
   // Twice the reach, so the material's position axes read 0..1 from the
   // apex to the mouth without wrapping.
-  const size = 2 * ( Math.max(
-    shell.radius,
-    shell.height * 0.5
-  ) + shell.tubeRadius + peaks.spikeLengthMax );
+  const size = 2 * (Math.max(shell.radius, shell.height * 0.5) + shell.tubeRadius + peaks.spikeLengthMax);
 
-  const rendering = renderingSettings(
-    o.rendering,
-    {
-      spikeRings: 32,
-      spikeSegments: 16,
-      bodyRings: 220,
-      bodySegments: 28
-    }
-  );
+  const rendering = renderingSettings(o.rendering, {
+    spikeRings: 32,
+    spikeSegments: 16,
+    bodyRings: 220,
+    bodySegments: 28,
+  });
 
-  const material = materialRender(
-    look.material,
-    look.background,
-    {
-      scale: size,
-      axis: "y",
-      pixelScale: rendering.supersample
-    }
-  );
+  const material = materialRender(look.material, look.background, {
+    scale: size,
+    axis: "y",
+    pixelScale: rendering.supersample,
+  });
 
   const drift = surface.animated ? surface.drift : 0;
 
-  renderer.render( {
-    rotation: wobbleRotation(
-      p,
-      o.rotation,
-      defaults.rotation
-    ),
+  renderer.render({
+    rotation: wobbleRotation(p, o.rotation, defaults.rotation),
     // The mouth's tube hangs below the curve's last point: lift the shell by
     // half of it so it sits centred.
-    translate: [
-      0,
-      -shell.tubeRadius * 0.5,
-      0
-    ],
+    translate: [0, -shell.tubeRadius * 0.5, 0],
     grid: {
       cols: columns,
-      rows
+      rows,
     },
     ...rendering,
     body: body.enabled,
@@ -277,10 +232,10 @@ sketch.draw( () => {
     octaves: noise.detail,
     falloff: noise.falloff,
     profile: {
-      lengthEasing: easingId( peaks.depthEasing ),
+      lengthEasing: easingId(peaks.depthEasing),
       radiusMin: peaks.point.strokeWeightMin,
       radiusMax: peaks.point.strokeWeightMax,
-      radiusEasing: easingId( peaks.point.strokeWeightEasing )
+      radiusEasing: easingId(peaks.point.strokeWeightEasing),
     },
     ramp: material.ramp,
     shade: material.shade,
@@ -299,29 +254,22 @@ sketch.draw( () => {
       uSelfSimilar: shell.selfSimilar,
       uSpikeLenMin: peaks.spikeLengthMin,
       uSpikeLenMax: peaks.spikeLengthMax,
-      uRidges: Math.round( shell.ridges ),
+      uRidges: Math.round(shell.ridges),
       uRidgeAmount: shell.ridgeAmount,
-      uRidgeSharpness: Math.max(
-        shell.ridgeSharpness,
-        0.01
-      ),
-      uLean: radians( motion.lean ),
-      uSway: radians( motion.sway ),
+      uRidgeSharpness: Math.max(shell.ridgeSharpness, 0.01),
+      uLean: radians(motion.lean),
+      uSway: radians(motion.sway),
       uSwayWaves: motion.swayWaves,
-      uSwayPhase: Math.round( motion.swaySpeed ) * phase,
+      uSwayPhase: Math.round(motion.swaySpeed) * phase,
       uWave: motion.wave,
       uWaveCount: motion.waveCount,
-      uWavePhase: Math.round( motion.waveSpeed ) * phase,
+      uWavePhase: Math.round(motion.waveSpeed) * phase,
       uSurfNoiseScale: surface.noiseScale,
       // p5's Perlin mirrors negative inputs: keep the samples positive.
-      uSurfOffset: [
-        surface.noiseOffset + 20 + drift * Math.cos( angle ),
-        20 + drift * Math.sin( angle ),
-        20
-      ],
+      uSurfOffset: [surface.noiseOffset + 20 + drift * Math.cos(angle), 20 + drift * Math.sin(angle), 20],
       uSurfContrast: surface.contrast,
-      uSurfContrastEaseId: easingId( surface.contrastEasing ),
-      uSize: size * 0.5
-    }
-  } );
-} );
+      uSurfContrastEaseId: easingId(surface.contrastEasing),
+      uSize: size * 0.5,
+    },
+  });
+});

@@ -1,26 +1,14 @@
 "use client";
 
-import {
-  ReactNode, useCallback, useEffect, useRef
-} from "react";
-import {
-  createPortal
-} from "react-dom";
+import { ReactNode, useCallback, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import ZoomControls from "@/components/ScalableViewport/components/ZoomControls";
-import {
-  useTransformState
-} from "./hooks/useTransformState";
-import {
-  useViewportAnimation
-} from "./hooks/useViewportAnimation";
-import {
-  useViewportGestures
-} from "./hooks/useViewportGestures";
-import {
-  useViewportActions
-} from "./hooks/useViewportActions";
+import { useTransformState } from "./hooks/useTransformState";
+import { useViewportAnimation } from "./hooks/useViewportAnimation";
+import { useViewportGestures } from "./hooks/useViewportGestures";
+import { useViewportActions } from "./hooks/useViewportActions";
 
-export default function ScalableViewport( {
+export default function ScalableViewport({
   children,
   initialScale,
   showZoomControls = true,
@@ -35,7 +23,7 @@ export default function ScalableViewport( {
   actualPixels = false,
   fitMarginFactor,
   onInteractionStart,
-  onInteractionEnd
+  onInteractionEnd,
 }: {
   children: ReactNode;
   initialScale?: number;
@@ -63,34 +51,25 @@ export default function ScalableViewport( {
   // viewport can't disturb the in-flight capture.
   lockInteractions?: boolean;
   isReady?: boolean;
-  onInteractionStart?: ( mode: "panning" | "zooming" ) => void;
+  onInteractionStart?: (mode: "panning" | "zooming") => void;
   onInteractionEnd?: () => void;
-} ) {
-  const containerRef = useRef<HTMLDivElement | null>( null );
-  const contentRef = useRef<HTMLDivElement | null>( null );
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
 
-  const {
-    transform, displayScale, setTransform
-  } = useTransformState( initialScale || 1 );
+  const { transform, displayScale, setTransform } = useTransformState(initialScale || 1);
 
-  const handleAnimationStart = useCallback(
-    () => onInteractionStart?.( "zooming" ),
-    [
-      onInteractionStart
-    ]
-  );
+  const handleAnimationStart = useCallback(() => onInteractionStart?.("zooming"), [onInteractionStart]);
 
-  const {
-    animateTo, cancelAnimation
-  } = useViewportAnimation(
+  const { animateTo, cancelAnimation } = useViewportAnimation(
     setTransform,
     transform,
     contentRef,
     handleAnimationStart,
-    onInteractionEnd
+    onInteractionEnd,
   );
 
-  useViewportGestures( {
+  useViewportGestures({
     containerRef,
     contentRef,
     transform,
@@ -99,117 +78,87 @@ export default function ScalableViewport( {
     disableTouchGestures,
     lockInteractions,
     onInteractionStart,
-    onInteractionEnd
-  } );
+    onInteractionEnd,
+  });
 
-  const {
-    fitToViewport, resetToActualPixels, zoomIn, zoomOut
-  } =
-    useViewportActions( {
-      containerRef,
-      contentRef,
-      transform,
-      setTransform,
-      animateTo,
-      fitMarginFactor
-    } );
+  const { fitToViewport, resetToActualPixels, zoomIn, zoomOut } = useViewportActions({
+    containerRef,
+    contentRef,
+    transform,
+    setTransform,
+    animateTo,
+    fitMarginFactor,
+  });
 
   // Auto-layout used by the resize/resolution observers below. Bare fullscreen
   // wants a true 1:1 (actual pixels) fill; everything else uses the padded fit.
   const applyAutoLayout = useCallback(
-    ( animate: boolean ) =>
-      ( actualPixels ? resetToActualPixels : fitToViewport )( animate ),
-    [
-      actualPixels,
-      resetToActualPixels,
-      fitToViewport
-    ]
+    (animate: boolean) => (actualPixels ? resetToActualPixels : fitToViewport)(animate),
+    [actualPixels, resetToActualPixels, fitToViewport],
   );
 
   // Lay out when resolution changes or when ready
-  useEffect(
-    () => {
-      if ( !isReady || !contentRef.current ) {
-        return;
-      }
+  useEffect(() => {
+    if (!isReady || !contentRef.current) {
+      return;
+    }
 
-      // Use requestAnimationFrame to ensure the canvas has been resized
-      // before we calculate the layout. This handles the case where the
-      // resolution changes but the DOM hasn't updated yet.
-      const rafId = requestAnimationFrame( () => {
-        // Double RAF to ensure layout has been calculated
-        requestAnimationFrame( () => {
-          applyAutoLayout( false );
-        } );
-      } );
+    // Use requestAnimationFrame to ensure the canvas has been resized
+    // before we calculate the layout. This handles the case where the
+    // resolution changes but the DOM hasn't updated yet.
+    const rafId = requestAnimationFrame(() => {
+      // Double RAF to ensure layout has been calculated
+      requestAnimationFrame(() => {
+        applyAutoLayout(false);
+      });
+    });
 
-      return () => cancelAnimationFrame( rafId );
-    },
-    [
-      resolutionKey,
-      isReady,
-      applyAutoLayout
-    ]
-  );
+    return () => cancelAnimationFrame(rafId);
+  }, [resolutionKey, isReady, applyAutoLayout]);
 
   // Observe content size changes and refit when canvas dimensions change
-  useEffect(
-    () => {
-      if ( !contentRef.current || !isReady ) {
-        return;
-      }
+  useEffect(() => {
+    if (!contentRef.current || !isReady) {
+      return;
+    }
 
-      const observer = new ResizeObserver( ( entries ) => {
-        for ( const entry of entries ) {
-          // Only re-layout if the content size actually changed
-          if ( entry.contentBoxSize && entry.contentBoxSize.length > 0 ) {
-            // Use requestAnimationFrame to batch the re-layout
-            requestAnimationFrame( () => {
-              applyAutoLayout( false );
-            } );
-          }
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        // Only re-layout if the content size actually changed
+        if (entry.contentBoxSize && entry.contentBoxSize.length > 0) {
+          // Use requestAnimationFrame to batch the re-layout
+          requestAnimationFrame(() => {
+            applyAutoLayout(false);
+          });
         }
-      } );
+      }
+    });
 
-      observer.observe( contentRef.current );
+    observer.observe(contentRef.current);
 
-      return () => observer.disconnect();
-    },
-    [
-      isReady,
-      applyAutoLayout
-    ]
-  );
+    return () => observer.disconnect();
+  }, [isReady, applyAutoLayout]);
 
   // Observe container size changes (viewport resize)
-  useEffect(
-    () => {
-      if ( !containerRef.current || !isReady ) {
-        return;
-      }
+  useEffect(() => {
+    if (!containerRef.current || !isReady) {
+      return;
+    }
 
-      const observer = new ResizeObserver( () => {
-        requestAnimationFrame( () => {
-          applyAutoLayout( false );
-        } );
-      } );
+    const observer = new ResizeObserver(() => {
+      requestAnimationFrame(() => {
+        applyAutoLayout(false);
+      });
+    });
 
-      observer.observe( containerRef.current );
+    observer.observe(containerRef.current);
 
-      return () => observer.disconnect();
-    },
-    [
-      isReady,
-      applyAutoLayout
-    ]
-  );
+    return () => observer.disconnect();
+  }, [isReady, applyAutoLayout]);
 
-  if ( disable ) {
+  if (disable) {
     return (
-      <div
-        ref={ contentRef }
-        className="origin-top-left absolute top-0 left-0 will-change-transform"
-      >
+      <div ref={contentRef} className="origin-top-left absolute top-0 left-0 will-change-transform">
         {children}
       </div>
     );
@@ -217,14 +166,14 @@ export default function ScalableViewport( {
 
   const zoomControls = showZoomControls ? (
     <ZoomControls
-      scale={ displayScale }
-      onPlus={ zoomIn }
-      onMinus={ zoomOut }
-      onFit={ () => fitToViewport( true ) }
-      onReset={ () => resetToActualPixels( true ) }
-      showPresentation={ showPresentation }
-      disabled={ lockInteractions }
-      variant={ docked ? "bar" : "floating" }
+      scale={displayScale}
+      onPlus={zoomIn}
+      onMinus={zoomOut}
+      onFit={() => fitToViewport(true)}
+      onReset={() => resetToActualPixels(true)}
+      showPresentation={showPresentation}
+      disabled={lockInteractions}
+      variant={docked ? "bar" : "floating"}
     />
   ) : null;
 
@@ -238,24 +187,18 @@ export default function ScalableViewport( {
           exists so the floating island never flashes first. */}
       {docked
         ? zoomControls && zoomControlsContainer
-          ? createPortal(
-            zoomControls,
-            zoomControlsContainer
-          )
+          ? createPortal(zoomControls, zoomControlsContainer)
           : null
         : zoomControls}
 
       <div
-        ref={ containerRef }
-        className={ `w-full h-full overflow-hidden touch-none relative ${ lockInteractions ? "cursor-default" : "cursor-grab active:cursor-grabbing" }` }
-        style={ {
-          touchAction: "none"
-        } }
+        ref={containerRef}
+        className={`w-full h-full overflow-hidden touch-none relative ${lockInteractions ? "cursor-default" : "cursor-grab active:cursor-grabbing"}`}
+        style={{
+          touchAction: "none",
+        }}
       >
-        <div
-          ref={ contentRef }
-          className="origin-top-left absolute top-0 left-0 will-change-transform"
-        >
+        <div ref={contentRef} className="origin-top-left absolute top-0 left-0 will-change-transform">
           {children}
         </div>
       </div>

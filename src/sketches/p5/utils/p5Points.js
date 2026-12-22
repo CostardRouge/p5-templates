@@ -43,273 +43,147 @@ void main() {
 const FLOATS_PER_POINT = 7;
 const BYTES_PER_POINT = 4 * FLOATS_PER_POINT;
 
-function compile(
-  gl, type, source
-) {
-  const shader = gl.createShader( type );
+function compile(gl, type, source) {
+  const shader = gl.createShader(type);
 
-  gl.shaderSource(
-    shader,
-    source
-  );
-  gl.compileShader( shader );
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
 
   return shader;
 }
 
-function createPointProgram( gl ) {
+function createPointProgram(gl) {
   const program = gl.createProgram();
 
-  for ( const shader of [
-    compile(
-      gl,
-      gl.VERTEX_SHADER,
-      VERTEX_SHADER
-    ),
-    compile(
-      gl,
-      gl.FRAGMENT_SHADER,
-      FRAGMENT_SHADER
-    )
-  ] ) {
-    gl.attachShader(
-      program,
-      shader
-    );
+  for (const shader of [
+    compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER),
+    compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER),
+  ]) {
+    gl.attachShader(program, shader);
   }
 
-  gl.linkProgram( program );
+  gl.linkProgram(program);
 
   // A lost context links nothing and says so elsewhere.
-  if ( !gl.getProgramParameter(
-    program,
-    gl.LINK_STATUS
-  ) && !gl.isContextLost() ) {
-    throw new Error( `Point program: ${ gl.getProgramInfoLog( program ) }` );
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+    throw new Error(`Point program: ${gl.getProgramInfoLog(program)}`);
   }
 
-  const attribute = ( name ) => ( {
-    location: gl.getAttribLocation(
-      program,
-      name
-    )
-  } );
-  const uniform = ( name ) => gl.getUniformLocation(
-    program,
-    name
-  );
+  const attribute = (name) => ({
+    location: gl.getAttribLocation(program, name),
+  });
+  const uniform = (name) => gl.getUniformLocation(program, name);
 
   return {
     program,
     buffer: gl.createBuffer(),
     // The shape p5's own attribute bookkeeping reads.
     attributes: {
-      aPosition: attribute( "aPosition" ),
-      aColor: attribute( "aColor" )
+      aPosition: attribute("aPosition"),
+      aColor: attribute("aColor"),
     },
-    modelView: uniform( "uModelViewMatrix" ),
-    projection: uniform( "uProjectionMatrix" ),
-    pointSize: uniform( "uPointSize" )
+    modelView: uniform("uModelViewMatrix"),
+    projection: uniform("uProjectionMatrix"),
+    pointSize: uniform("uPointSize"),
   };
 }
 
-const onePoint = new Float32Array( FLOATS_PER_POINT );
+const onePoint = new Float32Array(FLOATS_PER_POINT);
 
-export function installWebglPoints( P5 ) {
+export function installWebglPoints(P5) {
   const proto = P5.Renderer3D.prototype;
   const nativePoint = proto.point;
   const nativeBeginShape = proto.beginShape;
   const nativeEndShape = proto.endShape;
   const nativeDrawShape = proto.drawShape;
-  const {
-    POINTS
-  } = P5.prototype;
+  const { POINTS } = P5.prototype;
   // Keyed by context: p5 makes a new one when its attributes change.
   const programs = new WeakMap();
 
-  function drawPoints(
-    renderer, data, hasTransparency
-  ) {
+  function drawPoints(renderer, data, hasTransparency) {
     const gl = renderer.GL;
-    const {
-      states
-    } = renderer;
-    let points = programs.get( gl );
+    const { states } = renderer;
+    let points = programs.get(gl);
 
-    if ( !points ) {
-      points = createPointProgram( gl );
-      programs.set(
-        gl,
-        points
-      );
+    if (!points) {
+      points = createPointProgram(gl);
+      programs.set(gl, points);
     }
 
-    if ( renderer._curShader !== points ) {
-      gl.useProgram( points.program );
+    if (renderer._curShader !== points) {
+      gl.useProgram(points.program);
       // Not one of p5's shaders: its next one binds itself again.
       renderer._curShader = points;
-      renderer._disableRemainingAttributes( points );
+      renderer._disableRemainingAttributes(points);
     }
 
-    gl.uniformMatrix4fv(
-      points.modelView,
-      false,
-      states.uModelMatrix.copy().mult( states.uViewMatrix ).mat4
-    );
-    gl.uniformMatrix4fv(
-      points.projection,
-      false,
-      states.uPMatrix.mat4
-    );
-    gl.uniform1f(
-      points.pointSize,
-      states.strokeWeight * renderer._pixelDensity
-    );
+    gl.uniformMatrix4fv(points.modelView, false, states.uModelMatrix.copy().mult(states.uViewMatrix).mat4);
+    gl.uniformMatrix4fv(points.projection, false, states.uPMatrix.mat4);
+    gl.uniform1f(points.pointSize, states.strokeWeight * renderer._pixelDensity);
 
-    gl.bindBuffer(
-      gl.ARRAY_BUFFER,
-      points.buffer
-    );
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      data,
-      gl.STREAM_DRAW
-    );
-    renderer._enableAttrib(
-      points,
-      points.attributes.aPosition,
-      3,
-      gl.FLOAT,
-      false,
-      BYTES_PER_POINT,
-      0
-    );
-    renderer._enableAttrib(
-      points,
-      points.attributes.aColor,
-      4,
-      gl.FLOAT,
-      false,
-      BYTES_PER_POINT,
-      12
-    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, points.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
+    renderer._enableAttrib(points, points.attributes.aPosition, 3, gl.FLOAT, false, BYTES_PER_POINT, 0);
+    renderer._enableAttrib(points, points.attributes.aColor, 4, gl.FLOAT, false, BYTES_PER_POINT, 12);
 
-    renderer._applyColorBlend(
-      states.curStrokeColor,
-      hasTransparency
-    );
-    gl.drawArrays(
-      gl.POINTS,
-      0,
-      data.length / FLOATS_PER_POINT
-    );
+    renderer._applyColorBlend(states.curStrokeColor, hasTransparency);
+    gl.drawArrays(gl.POINTS, 0, data.length / FLOATS_PER_POINT);
   }
 
-  proto.beginShape = function( ...args ) {
+  proto.beginShape = function (...args) {
     this.openShape = args;
-    nativeBeginShape.apply(
-      this,
-      args
-    );
+    nativeBeginShape.apply(this, args);
   };
 
-  proto.endShape = function( ...args ) {
+  proto.endShape = function (...args) {
     this.openShape = null;
-    nativeEndShape.apply(
-      this,
-      args
-    );
+    nativeEndShape.apply(this, args);
   };
 
-  proto.point = function(
-    x, y, z = 0
-  ) {
-    if ( !this.GL || this.geometryBuilder || this.states.userStrokeShader ) {
-      return nativePoint.call(
-        this,
-        x,
-        y,
-        z
-      );
+  proto.point = function (x, y, z = 0) {
+    if (!this.GL || this.geometryBuilder || this.states.userStrokeShader) {
+      return nativePoint.call(this, x, y, z);
     }
 
-    onePoint[ 0 ] = x;
-    onePoint[ 1 ] = y;
-    onePoint[ 2 ] = z;
-    onePoint.set(
-      this.states.curStrokeColor,
-      3
-    );
-    drawPoints(
-      this,
-      onePoint,
-      false
-    );
+    onePoint[0] = x;
+    onePoint[1] = y;
+    onePoint[2] = z;
+    onePoint.set(this.states.curStrokeColor, 3);
+    drawPoints(this, onePoint, false);
 
     // 1.x drew a point through the shape being built, which then went on from
     // that point alone. Four published sketches show the points of their traces
     // and not the lines, because of it.
-    if ( this.openShape ) {
-      nativeBeginShape.apply(
-        this,
-        this.openShape
-      );
-      this.vertex(
-        x,
-        y,
-        z
-      );
+    if (this.openShape) {
+      nativeBeginShape.apply(this, this.openShape);
+      this.vertex(x, y, z);
     }
 
     return this;
   };
 
-  proto.drawShape = function( shape ) {
-    if (
-      !this.GL
-      || this.geometryBuilder
-      || this.states.userStrokeShader
-      || shape.contours[ 0 ]?.kind !== POINTS
-    ) {
-      return nativeDrawShape.call(
-        this,
-        shape
-      );
+  proto.drawShape = function (shape) {
+    if (!this.GL || this.geometryBuilder || this.states.userStrokeShader || shape.contours[0]?.kind !== POINTS) {
+      return nativeDrawShape.call(this, shape);
     }
 
-    if ( !this.states.strokeColor ) {
+    if (!this.states.strokeColor) {
       return;
     }
 
-    const vertices = shape.contours.flatMap( ( contour ) => contour.primitives.flatMap( ( primitive ) => primitive.vertices ) );
-    const data = new Float32Array( vertices.length * FLOATS_PER_POINT );
+    const vertices = shape.contours.flatMap((contour) => contour.primitives.flatMap((primitive) => primitive.vertices));
+    const data = new Float32Array(vertices.length * FLOATS_PER_POINT);
     let hasTransparency = false;
 
-    vertices.forEach( (
-      {
-        position, stroke
-      }, index
-    ) => {
+    vertices.forEach(({ position, stroke }, index) => {
       const color = stroke?._array ?? this.states.curStrokeColor;
 
-      hasTransparency ||= color[ 3 ] < 1;
-      data.set(
-        [
-          position.x,
-          position.y,
-          position.z,
-          ...color
-        ],
-        index * FLOATS_PER_POINT
-      );
-    } );
+      hasTransparency ||= color[3] < 1;
+      data.set([position.x, position.y, position.z, ...color], index * FLOATS_PER_POINT);
+    });
 
-    if ( vertices.length > 0 ) {
-      drawPoints(
-        this,
-        data,
-        hasTransparency
-      );
+    if (vertices.length > 0) {
+      drawPoints(this, data, hasTransparency);
     }
   };
 }

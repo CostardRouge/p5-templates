@@ -1,17 +1,7 @@
-import {
-  fontNames
-} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
-import {
-  cameraFormValues,
-  cameraFormConfiguration
-} from "@/p5/utils/cameraRig.js";
-import {
-  shaderPaletteFormFields, shaderPaletteFormValues
-} from "@/p5/utils/palettes.js";
+import { fontNames } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
+import { cameraFormValues, cameraFormConfiguration } from "@/p5/utils/cameraRig.js";
+import { shaderPaletteFormFields, shaderPaletteFormValues } from "@/p5/utils/palettes.js";
 
 // A sheet of points joined by thin tubes covers the canvas; the points that
 // fall on a letter's ink rise, in a chosen order, and the tubes between them
@@ -34,8 +24,8 @@ export const formValues = {
     // Glyph position on the sheet (fractions of its size).
     offset: {
       x: 0,
-      y: 0
-    }
+      y: 0,
+    },
   },
 
   field: {
@@ -51,7 +41,7 @@ export const formValues = {
     driftScale: 1,
     driftCycles: 1,
     // Radius of a junction bead at rest (fraction of a cell; 0 = tubes only).
-    bead: 0.18
+    bead: 0.18,
   },
 
   relief: {
@@ -65,7 +55,7 @@ export const formValues = {
     profile: "dome" as "flat" | "dome" | "ridge" | "noise",
     domeRadius: 0.05,
     // Partial height for points at the very edge of the ink.
-    feather: 0.2
+    feather: 0.2,
   },
 
   rhythm: {
@@ -75,7 +65,7 @@ export const formValues = {
     hold: 0.4,
     // sequential: fall, then rise · crossfade: both at once · morph: points in
     // both letters stay up, only the difference moves.
-    transition: "morph" as "sequential" | "crossfade" | "morph"
+    transition: "morph" as "sequential" | "crossfade" | "morph",
   },
 
   rise: {
@@ -84,14 +74,14 @@ export const formValues = {
     angle: 0,
     // 0 = all points together, 0.95 = one after the other.
     spread: 0.6,
-    easing: "easeOutBack"
+    easing: "easeOutBack",
   },
 
   fall: {
     // "mirror" reverses the rise order; any rise order is also accepted.
     order: "mirror",
     spread: 0.6,
-    easing: "easeInCubic"
+    easing: "easeInCubic",
   },
 
   links: {
@@ -106,7 +96,7 @@ export const formValues = {
     // Radius gained per unit of link weight (the lower of the two heights).
     gain: 0.9,
     // A link stretched past this many cells (drift, cursor) is dropped.
-    maxLength: 1.8
+    maxLength: 1.8,
   },
 
   material: {
@@ -120,7 +110,7 @@ export const formValues = {
     // density change.
     thickness: 0.56,
     // Smooth-union fillet where tubes meet (fraction of a cell).
-    fusion: 0.49
+    fusion: 0.49,
   },
 
   cursor: {
@@ -132,7 +122,7 @@ export const formValues = {
     strength: 0.6,
     falloff: "easeOutQuad",
     // Exponential lag: the sheet follows the hand rather than snapping.
-    lag: 0.5
+    lag: 0.5,
   },
 
   // Mouse + touch drive the cursor; camera hands are armed but off. With no
@@ -142,11 +132,11 @@ export const formValues = {
     ...interactionFormValues,
     mouse: {
       ...interactionFormValues.mouse,
-      enabled: true
+      enabled: true,
     },
     touch: {
       ...interactionFormValues.touch,
-      enabled: true
+      enabled: true,
     },
     vision: {
       ...interactionFormValues.vision,
@@ -155,18 +145,18 @@ export const formValues = {
         enabled: false,
         landmarks: {
           fingertips: true,
-          palm: false
-        }
-      }
+          palm: false,
+        },
+      },
     },
     orbit: {
       ...interactionFormValues.orbit,
-      enabled: false
+      enabled: false,
     },
     visualization: {
       ...interactionFormValues.visualization,
-      enabled: false
-    }
+      enabled: false,
+    },
   },
 
   // The tangible camera (utils/cameraRig.js): tilt, spin, distance and every
@@ -177,7 +167,7 @@ export const formValues = {
     ...cameraFormValues,
     tilt: 58,
     distance: 0.62,
-    fogDensity: 0.05
+    fogDensity: 0.05,
   },
 
   colors: {
@@ -190,7 +180,7 @@ export const formValues = {
     pipeHueShift: 0.6,
     shimmer: 1.6,
     saturation: 0.8,
-    brightness: 1.25
+    brightness: 1.25,
   },
 
   light: {
@@ -201,57 +191,53 @@ export const formValues = {
     specular: 1.1,
     specPower: 42,
     fresnelPower: 2.2,
-    rimStrength: 0.6
+    rimStrength: 0.6,
   },
 
   rendering: {
-    resolutionScale: 0.7
+    resolutionScale: 0.7,
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ] as number[]
+  backgroundColor: [0, 0, 0] as number[],
 };
 
 const orderOptions = [
   {
     value: "reading",
-    label: "Reading (left → right)"
+    label: "Reading (left → right)",
   },
   {
     value: "sweep",
-    label: "Sweep (at an angle)"
+    label: "Sweep (at an angle)",
   },
   {
     value: "radial-out",
-    label: "Radial, out from the centre"
+    label: "Radial, out from the centre",
   },
   {
     value: "radial-in",
-    label: "Radial, in to the centre"
+    label: "Radial, in to the centre",
   },
   {
     value: "spiral",
-    label: "Spiral"
+    label: "Spiral",
   },
   {
     value: "contour-in",
-    label: "Contour first, then the core"
+    label: "Contour first, then the core",
   },
   {
     value: "contour-out",
-    label: "Core first, then the contour"
+    label: "Core first, then the contour",
   },
   {
     value: "noise",
-    label: "Noise"
+    label: "Noise",
   },
   {
     value: "random",
-    label: "Random"
-  }
+    label: "Random",
+  },
 ];
 
 export const formConfiguration: Record<string, any> = {
@@ -260,7 +246,7 @@ export const formConfiguration: Record<string, any> = {
     component: "slider",
     min: 0,
     max: 5,
-    step: 0.01
+    step: 0.01,
   },
 
   text: {
@@ -269,29 +255,29 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       value: {
         label: "Text (one beat per character)",
-        component: "text"
+        component: "text",
       },
       font: {
         label: "Font",
         component: "select",
-        options: fontNames.map( ( fontName ) => ( {
+        options: fontNames.map((fontName) => ({
           value: fontName,
-          label: fontName
-        } ) )
+          label: fontName,
+        })),
       },
       size: {
         label: "Glyph height (fraction of the sheet)",
         component: "slider",
         min: 0.2,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       weight: {
         label: "Ink weight (thicken ↔ thin)",
         component: "slider",
         min: -3,
         max: 3,
-        step: 0.1
+        step: 0.1,
       },
       group: {
         label: "Per beat",
@@ -299,17 +285,17 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "letter",
-            label: "One letter"
+            label: "One letter",
           },
           {
             value: "word",
-            label: "One word"
+            label: "One word",
           },
           {
             value: "all",
-            label: "The whole text"
-          }
-        ]
+            label: "The whole text",
+          },
+        ],
       },
       offset: {
         label: "Glyph offset",
@@ -317,9 +303,9 @@ export const formConfiguration: Record<string, any> = {
         min: -0.5,
         max: 0.5,
         step: 0.01,
-        yDown: true
-      }
-    }
+        yDown: true,
+      },
+    },
   },
 
   field: {
@@ -331,7 +317,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 12,
         max: 96,
-        step: 1
+        step: 1,
       },
       layout: {
         label: "Layout",
@@ -339,57 +325,57 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "grid",
-            label: "Grid"
+            label: "Grid",
           },
           {
             value: "hex",
-            label: "Hex (odd rows shifted)"
-          }
-        ]
+            label: "Hex (odd rows shifted)",
+          },
+        ],
       },
       jitter: {
         label: "Jitter (fraction of a cell)",
         component: "slider",
         min: 0,
         max: 0.9,
-        step: 0.01
+        step: 0.01,
       },
       seed: {
         label: "Seed",
         component: "slider",
         min: 1,
         max: 99,
-        step: 1
+        step: 1,
       },
       drift: {
         label: "Drift amount (cells)",
         component: "slider",
         min: 0,
         max: 0.45,
-        step: 0.01
+        step: 0.01,
       },
       driftScale: {
         label: "Drift scale (spatial)",
         component: "slider",
         min: 0.5,
         max: 8,
-        step: 0.1
+        step: 0.1,
       },
       driftCycles: {
         label: "Drift cycles per loop",
         component: "slider",
         min: 1,
         max: 6,
-        step: 1
+        step: 1,
       },
       bead: {
         label: "Bead radius (fraction of a cell)",
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   relief: {
@@ -401,7 +387,7 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       mask: {
         label: "What rises",
@@ -409,20 +395,20 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "fill",
-            label: "The ink (fill)"
+            label: "The ink (fill)",
           },
           {
             value: "outline",
-            label: "A band along the contour"
-          }
-        ]
+            label: "A band along the contour",
+          },
+        ],
       },
       band: {
         label: "Contour band width",
         component: "slider",
         min: 0.02,
         max: 0.2,
-        step: 0.005
+        step: 0.005,
       },
       profile: {
         label: "Profile",
@@ -430,37 +416,37 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "flat",
-            label: "Flat plateau"
+            label: "Flat plateau",
           },
           {
             value: "dome",
-            label: "Dome (higher at the core)"
+            label: "Dome (higher at the core)",
           },
           {
             value: "ridge",
-            label: "Ridge (higher at the edge)"
+            label: "Ridge (higher at the edge)",
           },
           {
             value: "noise",
-            label: "Noise"
-          }
-        ]
+            label: "Noise",
+          },
+        ],
       },
       domeRadius: {
         label: "Dome / ridge radius",
         component: "slider",
         min: 0.01,
         max: 0.15,
-        step: 0.005
+        step: 0.005,
       },
       feather: {
         label: "Feather (soft edge)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   rhythm: {
@@ -472,14 +458,14 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 4,
-        step: 1
+        step: 1,
       },
       hold: {
         label: "Hold (fraction of a beat fully up)",
         component: "slider",
         min: 0,
         max: 0.9,
-        step: 0.01
+        step: 0.01,
       },
       transition: {
         label: "Handover",
@@ -487,19 +473,19 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "sequential",
-            label: "Sequential (fall, then rise)"
+            label: "Sequential (fall, then rise)",
           },
           {
             value: "crossfade",
-            label: "Crossfade (both at once)"
+            label: "Crossfade (both at once)",
           },
           {
             value: "morph",
-            label: "Morph (shared points stay up)"
-          }
-        ]
-      }
-    }
+            label: "Morph (shared points stay up)",
+          },
+        ],
+      },
+    },
   },
 
   rise: {
@@ -509,27 +495,27 @@ export const formConfiguration: Record<string, any> = {
       order: {
         label: "Order",
         component: "select",
-        options: orderOptions
+        options: orderOptions,
       },
       angle: {
         label: "Sweep angle",
         component: "slider",
         min: -3.1416,
         max: 3.1416,
-        step: 0.01
+        step: 0.01,
       },
       spread: {
         label: "Spread (0 = together, 0.95 = one by one)",
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.01
+        step: 0.01,
       },
       easing: {
         label: "Easing",
-        component: "easing"
-      }
-    }
+        component: "easing",
+      },
+    },
   },
 
   fall: {
@@ -542,23 +528,23 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "mirror",
-            label: "Mirror of the rise"
+            label: "Mirror of the rise",
           },
-          ...orderOptions
-        ]
+          ...orderOptions,
+        ],
       },
       spread: {
         label: "Spread",
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.01
+        step: 0.01,
       },
       easing: {
         label: "Easing",
-        component: "easing"
-      }
-    }
+        component: "easing",
+      },
+    },
   },
 
   links: {
@@ -571,13 +557,13 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "4",
-            label: "4 (orthogonal)"
+            label: "4 (orthogonal)",
           },
           {
             value: "8",
-            label: "8 (with diagonals)"
-          }
-        ]
+            label: "8 (with diagonals)",
+          },
+        ],
       },
       rule: {
         label: "Readability rule",
@@ -585,36 +571,36 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "ink",
-            label: "Midpoint must be on the ink"
+            label: "Midpoint must be on the ink",
           },
           {
             value: "endpoints",
-            label: "Two raised ends suffice"
-          }
-        ]
+            label: "Two raised ends suffice",
+          },
+        ],
       },
       restWeight: {
         label: "Rest mesh weight (0 = none)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       gain: {
         label: "Thickening with elevation",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       maxLength: {
         label: "Max link length (cells)",
         component: "slider",
         min: 1,
         max: 3,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   material: {
@@ -627,50 +613,50 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "tube",
-            label: "Tube — the lit material"
+            label: "Tube — the lit material",
           },
           {
             value: "fringe",
-            label: "Fringe — the silhouette bands alone"
-          }
-        ]
+            label: "Fringe — the silhouette bands alone",
+          },
+        ],
       },
       thickness: {
         label: "Tube radius (fraction of a cell)",
         component: "slider",
         min: 0.05,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       fusion: {
         label: "Junction fusion (fraction of a cell)",
         component: "slider",
         min: 0.02,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       fringeWidth: {
         label: "Fringe width (0.25 wide → 12 a hairline)",
         component: "slider",
         min: 0.25,
         max: 12,
-        step: 0.05
+        step: 0.05,
       },
       fringeGlow: {
         label: "Fringe glow",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.05
+        step: 0.05,
       },
       fringeBody: {
         label: "Fringe body (0 = black inside the bands)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   cursor: {
@@ -683,48 +669,48 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "off",
-            label: "Off"
+            label: "Off",
           },
           {
             value: "lift",
-            label: "Lift (a finger under the sheet)"
+            label: "Lift (a finger under the sheet)",
           },
           {
             value: "press",
-            label: "Press (push the sheet down)"
+            label: "Press (push the sheet down)",
           },
           {
             value: "attract",
-            label: "Attract (points slide toward it)"
-          }
-        ]
+            label: "Attract (points slide toward it)",
+          },
+        ],
       },
       radius: {
         label: "Reach (fraction of the sheet)",
         component: "slider",
         min: 0.02,
         max: 0.6,
-        step: 0.01
+        step: 0.01,
       },
       strength: {
         label: "Strength",
         component: "slider",
         min: 0,
         max: 1.5,
-        step: 0.01
+        step: 0.01,
       },
       falloff: {
         label: "Falloff",
-        component: "easing"
+        component: "easing",
       },
       lag: {
         label: "Lag (0 = snaps, 0.95 = molasses)",
         component: "slider",
         min: 0,
         max: 0.95,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   // The modalities this sketch reads: mouse, touch, camera hands — and MIDI,
@@ -738,8 +724,8 @@ export const formConfiguration: Record<string, any> = {
       mouse: interactionFormConfiguration.fields.mouse,
       touch: interactionFormConfiguration.fields.touch,
       vision: interactionFormConfiguration.fields.vision,
-      midi: interactionFormConfiguration.fields.midi
-    }
+      midi: interactionFormConfiguration.fields.midi,
+    },
   },
 
   camera: {
@@ -751,9 +737,9 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.005
-      }
-    }
+        step: 0.005,
+      },
+    },
   },
 
   colors: {
@@ -766,58 +752,58 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       hueSpread: {
         label: "Hue spread",
         component: "slider",
         min: 0.1,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       huePhase: {
         label: "Hue phase",
         component: "slider",
         min: 0,
         max: 6.2832,
-        step: 0.01
+        step: 0.01,
       },
       lengthHueShift: {
         label: "Height hue shift",
         component: "slider",
         min: -3,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       pipeHueShift: {
         label: "Across-the-sheet hue shift",
         component: "slider",
         min: -2,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       shimmer: {
         label: "Shimmer (oil-slick)",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       saturation: {
         label: "Saturation",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       brightness: {
         label: "Brightness",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   light: {
@@ -829,58 +815,58 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -3.1416,
         max: 3.1416,
-        step: 0.01
+        step: 0.01,
       },
       elevation: {
         label: "Light elevation",
         component: "slider",
         min: -1.5708,
         max: 1.5708,
-        step: 0.01
+        step: 0.01,
       },
       ambient: {
         label: "Ambient",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       diffuse: {
         label: "Diffuse",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       specular: {
         label: "Specular",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       specPower: {
         label: "Specular sharpness",
         component: "slider",
         min: 1,
         max: 128,
-        step: 1
+        step: 1,
       },
       fresnelPower: {
         label: "Fresnel power",
         component: "slider",
         min: 0.5,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       rimStrength: {
         label: "Rim glow",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   rendering: {
@@ -892,14 +878,14 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.25,
         max: 1,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

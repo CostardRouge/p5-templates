@@ -1,33 +1,21 @@
 "use client";
 
-import {
-  useEffect, useRef, useState
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import {
-  Loader2, Save, SaveCheck
-} from "lucide-react";
-import {
-  useFormContext
-} from "react-hook-form";
+import { Loader2, Save, SaveCheck } from "lucide-react";
+import { useFormContext } from "react-hook-form";
 
 import useSketch from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketch";
-import {
-  keepPiece
-} from "@/lib/gallery/keep";
-import {
-  getGalleryStore
-} from "@/lib/gallery/store";
-import {
-  captureGalleryThumbnail
-} from "@/lib/gallery/thumbnail";
+import { keepPiece } from "@/lib/gallery/keep";
+import { getGalleryStore } from "@/lib/gallery/store";
+import { captureGalleryThumbnail } from "@/lib/gallery/thumbnail";
 
 type KeepState = "idle" | "saving" | "kept" | "same" | "error";
 
 const RESET_MS: Record<Exclude<KeepState, "idle" | "saving">, number> = {
   kept: 1800,
   same: 2200,
-  error: 3000
+  error: 3000,
 };
 
 /**
@@ -42,113 +30,76 @@ const RESET_MS: Record<Exclude<KeepState, "idle" | "saving">, number> = {
  * entry of this sketch, the error otherwise — never silently.
  */
 export default function KeepButton() {
-  const [
-    {
-      engineId, category, name, engine
-    }
-  ] = useSketch();
+  const [{ engineId, category, name, engine }] = useSketch();
   const form = useFormContext();
-  const [
-    state,
-    setState
-  ] = useState<KeepState>( "idle" );
-  const [
-    message,
-    setMessage
-  ] = useState<string | null>( null );
-  const timer = useRef<ReturnType<typeof setTimeout> | null>( null );
+  const [state, setState] = useState<KeepState>("idle");
+  const [message, setMessage] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
     () => () => {
-      if ( timer.current ) {
-        clearTimeout( timer.current );
+      if (timer.current) {
+        clearTimeout(timer.current);
       }
     },
-    []
+    [],
   );
 
-  const settle = (
-    next: Exclude<KeepState, "idle" | "saving">, text: string | null
-  ) => {
-    setState( next );
-    setMessage( text );
-    timer.current = setTimeout(
-      () => {
-        timer.current = null;
-        setState( "idle" );
-      },
-      RESET_MS[ next ]
-    );
+  const settle = (next: Exclude<KeepState, "idle" | "saving">, text: string | null) => {
+    setState(next);
+    setMessage(text);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setState("idle");
+    }, RESET_MS[next]);
   };
 
-  const handleClick = async() => {
-    if ( state === "saving" ) {
+  const handleClick = async () => {
+    if (state === "saving") {
       return;
     }
-    if ( timer.current ) {
-      clearTimeout( timer.current );
+    if (timer.current) {
+      clearTimeout(timer.current);
       timer.current = null;
     }
-    setState( "saving" );
+    setState("saving");
 
     try {
-      const thumbnail = await captureGalleryThumbnail( engine );
-      const {
-        kept
-      } = await keepPiece(
-        getGalleryStore(),
-        {
-          engine: engineId,
-          category,
-          name,
-          options: form.getValues(),
-          origin: "keep",
-          thumbnail
-        }
-      );
+      const thumbnail = await captureGalleryThumbnail(engine);
+      const { kept } = await keepPiece(getGalleryStore(), {
+        engine: engineId,
+        category,
+        name,
+        options: form.getValues(),
+        origin: "keep",
+        thumbnail,
+      });
 
-      settle(
-        kept ? "kept" : "same",
-        kept ? "Kept in the gallery" : "Already in the gallery — nothing changed since"
-      );
-    } catch( error ) {
-      settle(
-        "error",
-        error instanceof Error ? error.message : String( error )
-      );
+      settle(kept ? "kept" : "same", kept ? "Kept in the gallery" : "Already in the gallery — nothing changed since");
+    } catch (error) {
+      settle("error", error instanceof Error ? error.message : String(error));
     }
   };
 
-  const title = state === "idle" || state === "saving"
-    ? "Keep this piece in the gallery (options + thumbnail)"
-    : message ?? "";
+  const title =
+    state === "idle" || state === "saving" ? "Keep this piece in the gallery (options + thumbnail)" : (message ?? "");
 
   return (
     <button
       type="button"
-      onClick={ () => void handleClick() }
-      disabled={ state === "saving" }
-      title={ title }
+      onClick={() => void handleClick()}
+      disabled={state === "saving"}
+      title={title}
       aria-label="Keep this piece in the gallery"
-      data-keep-state={ state }
+      data-keep-state={state}
       className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-hover disabled:cursor-not-allowed"
     >
       {state === "saving" ? (
         <Loader2 className="h-4 w-4 animate-spin text-foreground/60" />
       ) : state === "kept" || state === "same" ? (
-        <SaveCheck
-          className={ clsx(
-            "h-4 w-4",
-            state === "kept" ? "text-green-500" : "text-foreground/60"
-          ) }
-        />
+        <SaveCheck className={clsx("h-4 w-4", state === "kept" ? "text-green-500" : "text-foreground/60")} />
       ) : (
-        <Save
-          className={ clsx(
-            "h-4 w-4 transition-colors",
-            state === "error" ? "text-red-400" : "text-foreground"
-          ) }
-        />
+        <Save className={clsx("h-4 w-4 transition-colors", state === "error" ? "text-red-400" : "text-foreground")} />
       )}
     </button>
   );

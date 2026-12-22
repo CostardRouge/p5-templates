@@ -8,7 +8,7 @@ import {
   shapeFormValues,
   shapeFormConfiguration,
   blurredBackgroundFormValues,
-  blurredBackgroundFormConfiguration
+  blurredBackgroundFormConfiguration,
 } from "../_options";
 
 const rotationFields = {
@@ -17,77 +17,63 @@ const rotationFields = {
     label: "Rotation speed",
     min: -3,
     max: 3,
-    step: 0.01
-  }
+    step: 0.01,
+  },
 };
 
 export const formValues = {
   shape: {
-    ...shapeFormValues( 220 ),
-    foldCycle: [
-      1,
-      2,
-      2,
-      3,
-      3,
-      4,
-      4,
-      5
-    ],
-    foldLerp: 0.0005
+    ...shapeFormValues(220),
+    foldCycle: [1, 2, 2, 3, 3, 4, 4, 5],
+    foldLerp: 0.0005,
   },
-  lines: linesFormValues( {
+  lines: linesFormValues({
     length: 190,
     weight: 110,
     maxCount: 3,
-    regularLength: true
-  } ),
-  opacity: opacityFormValues( {
+    regularLength: true,
+  }),
+  opacity: opacityFormValues({
     pingPong: true,
     speed: 2,
     groupCount: 1,
-    startFactor: 12
-  } ),
-  colors: colorsFormValues( {
-    palette: "rainbow"
-  } ),
+    startFactor: 12,
+  }),
+  colors: colorsFormValues({
+    palette: "rainbow",
+  }),
   rotation: {
-    speed: 0.5
+    speed: 0.5,
   },
-  background: blurredBackgroundFormValues( {
+  background: blurredBackgroundFormValues({
     linesAmount: 90,
     linesWeight: 8,
-    animationSpeed: 0.25
-  } ),
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ] as number[]
+    animationSpeed: 0.25,
+  }),
+  backgroundColor: [0, 0, 0, 255] as number[],
 };
 
 export const formConfiguration: Record<string, any> = {
-  shape: shapeFormConfiguration( {
+  shape: shapeFormConfiguration({
     foldLerp: {
       component: "slider",
       label: "Fold lerp (smoothing)",
       min: 0.0001,
       max: 0.1,
-      step: 0.0001
-    }
-  } ),
+      step: 0.0001,
+    },
+  }),
   lines: linesFormConfiguration(),
   opacity: opacityFormConfiguration(),
   colors: colorsFormConfiguration(),
   rotation: {
     component: "nested-object",
     label: "Rotation",
-    fields: rotationFields
+    fields: rotationFields,
   },
   background: blurredBackgroundFormConfiguration(),
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

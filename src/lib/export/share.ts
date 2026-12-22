@@ -1,6 +1,4 @@
-import {
-  triggerDownload
-} from "./download";
+import { triggerDownload } from "./download";
 
 /**
  * Handing an export to the operating system's share sheet.
@@ -22,15 +20,17 @@ import {
  */
 
 /** Whether this browser will accept these exact files in a share sheet. */
-export function canShareFiles( files: File[] ): boolean {
-  if ( files.length === 0 || typeof navigator === "undefined" ) {
+export function canShareFiles(files: File[]): boolean {
+  if (files.length === 0 || typeof navigator === "undefined") {
     return false;
   }
 
   try {
-    return Boolean( navigator.canShare?.( {
-      files
-    } ) );
+    return Boolean(
+      navigator.canShare?.({
+        files,
+      }),
+    );
   } catch {
     // Some engines throw rather than returning false for an unsupported type.
     return false;
@@ -38,18 +38,10 @@ export function canShareFiles( files: File[] ): boolean {
 }
 
 /** Wrap an export's blob as a File, which is what the share sheet takes. */
-export function artifactToFile(
-  blob: Blob, fileName: string
-): File {
-  return new File(
-    [
-      blob
-    ],
-    fileName,
-    {
-      type: blob.type || "application/octet-stream"
-    }
-  );
+export function artifactToFile(blob: Blob, fileName: string): File {
+  return new File([blob], fileName, {
+    type: blob.type || "application/octet-stream",
+  });
 }
 
 export type ShareOutcome =
@@ -72,25 +64,23 @@ export type ShareOutcome =
  * awaiting anything else in between can cost the activation and make the sheet
  * refuse to open.
  */
-export async function offerShareSheet(
-  files: File[], title: string
-): Promise<ShareOutcome | null> {
-  if ( !canShareFiles( files ) ) {
+export async function offerShareSheet(files: File[], title: string): Promise<ShareOutcome | null> {
+  if (!canShareFiles(files)) {
     return null;
   }
 
   try {
-    await navigator.share( {
+    await navigator.share({
       files,
-      title
-    } );
+      title,
+    });
 
     return "shared";
-  } catch( error ) {
+  } catch (error) {
     // A dismissed sheet is not a failure: the user looked and chose not to
     // save, and re-triggering a download for them would be exactly the
     // behaviour this feature exists to avoid.
-    if ( error instanceof DOMException && error.name === "AbortError" ) {
+    if (error instanceof DOMException && error.name === "AbortError") {
       return "dismissed";
     }
 
@@ -98,7 +88,7 @@ export async function offerShareSheet(
     // InvalidStateError while one is in flight. Delivering anything here would
     // land BEHIND that open sheet, which is the stacking this path exists to
     // prevent, so report it and deliver nothing.
-    if ( error instanceof DOMException && error.name === "InvalidStateError" ) {
+    if (error instanceof DOMException && error.name === "InvalidStateError") {
       return "busy";
     }
 
@@ -115,23 +105,15 @@ export async function offerShareSheet(
  * prompts. A whole export batch goes through `saveArtifacts` in `delivery.ts`
  * instead, which collapses its fallback to a single download.
  */
-export async function shareFiles(
-  files: File[], title: string
-): Promise<ShareOutcome> {
-  const outcome = await offerShareSheet(
-    files,
-    title
-  );
+export async function shareFiles(files: File[], title: string): Promise<ShareOutcome> {
+  const outcome = await offerShareSheet(files, title);
 
-  if ( outcome ) {
+  if (outcome) {
     return outcome;
   }
 
-  for ( const file of files ) {
-    triggerDownload(
-      file,
-      file.name
-    );
+  for (const file of files) {
+    triggerDownload(file, file.name);
   }
 
   return "downloaded";

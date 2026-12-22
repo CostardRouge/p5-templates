@@ -1,6 +1,4 @@
-import type {
-  ZodType
-} from "zod";
+import type { ZodType } from "zod";
 import {
   Blend,
   type ContentItem,
@@ -28,15 +26,11 @@ import {
   SpecsHighlightSchema,
   SpecsSoundRepeatSchema,
   SpecsVisibilitySchema,
-  VerticalAlign
+  VerticalAlign,
 } from "@/types/sketch.types";
-import {
-  PALETTE_PRESET_OPTIONS
-} from "@/p5/utils/palettes.js";
+import { PALETTE_PRESET_OPTIONS } from "@/p5/utils/palettes.js";
 
-import type {
-  InactiveUnless
-} from "../../../utils/resolveRelativePath";
+import type { InactiveUnless } from "../../../utils/resolveRelativePath";
 
 // Step 1: Define a common base for all config types
 interface BaseConfig {
@@ -216,27 +210,27 @@ interface MultiSelectConfig extends BaseConfig {
  */
 export type FieldEffect =
   | {
-    kind: "set";
-    target: string;
-    value: unknown;
-  }
+      kind: "set";
+      target: string;
+      value: unknown;
+    }
   | {
-    kind: "toggle";
-    target: string;
-  }
+      kind: "toggle";
+      target: string;
+    }
   | {
-    kind: "cycle";
-    target: string;
-    values: unknown[];
-  }
+      kind: "cycle";
+      target: string;
+      values: unknown[];
+    }
   | {
-    kind: "randomize";
-    target: string;
-  }
+      kind: "randomize";
+      target: string;
+    }
   | {
-    kind: "reset";
-    target: string;
-  };
+      kind: "reset";
+      target: string;
+    };
 
 // A field that triggers rather than edits: no value, no `register`, no reset
 // arrow — a one-line bar holding a single push button. `binding.control`
@@ -283,8 +277,8 @@ export interface ConditionalGroupConfig extends BaseConfig {
 type Scope =
   | "global"
   | {
-    slide: number;
-  };
+      slide: number;
+    };
 
 interface HiddenConfig extends BaseConfig {
   component: "hidden";
@@ -603,37 +597,31 @@ export const fontNames = [
   "agiro",
   "peix",
   "onlysansVariable",
-  "waverseVariable"
+  "waverseVariable",
 ];
 
 // Reusable select options derived from the canonical sources above.
 // Import these in sketch options.ts files instead of hardcoding arrays.
-export const fontSelectOptions: SelectOption[] = fontNames.map( ( fontName ) => ( {
+export const fontSelectOptions: SelectOption[] = fontNames.map((fontName) => ({
   value: fontName,
-  label: fontName
-} ) );
+  label: fontName,
+}));
 
 // Blend modes come from the `Blend` zod enum (single source of truth in
 // sketch.types.ts). This exposes them as ready-to-use select options.
-export const blendSelectOptions: SelectOption[] = Blend.options.map( ( blendOption ) => ( {
+export const blendSelectOptions: SelectOption[] = Blend.options.map((blendOption) => ({
   value: blendOption,
-  label: blendOption
-} ) );
+  label: blendOption,
+}));
 
 /* ---------------- HUD widget field fragments -------------------- */
 const hudAnchorField: FieldConfig = {
   label: "Anchor",
   component: "select",
-  options: [
-    "top-left",
-    "top-right",
-    "bottom-left",
-    "bottom-right",
-    "center"
-  ].map( ( value ) => ( {
+  options: ["top-left", "top-right", "bottom-left", "bottom-right", "center"].map((value) => ({
     value,
-    label: value
-  } ) )
+    label: value,
+  })),
 };
 
 // Single draggable pad in place of two x/y sliders. Stores the same { x, y }
@@ -645,12 +633,12 @@ const hudOffsetField: FieldConfig = {
   min: 0,
   max: 1,
   step: 0.01,
-  yDown: true
+  yDown: true,
 };
 
 const hudSourceField: FieldConfig = {
   label: "Source",
-  component: "source-select"
+  component: "source-select",
 };
 
 // Source picker restricted to the point-valued sources (the sketch's vector
@@ -658,41 +646,41 @@ const hudSourceField: FieldConfig = {
 const hudPointSourceField: FieldConfig = {
   label: "Source",
   component: "source-select",
-  kind: "point"
+  kind: "point",
 };
 
 const hudFillField: FieldConfig = {
   label: "Fill",
-  component: "color"
+  component: "color",
 };
 
 const hudFontField: FieldConfig = {
   label: "Font",
   component: "select",
-  options: fontNames.map( ( fontName ) => ( {
+  options: fontNames.map((fontName) => ({
     value: fontName,
-    label: fontName
-  } ) )
+    label: fontName,
+  })),
 };
 
 const hudBlendField: FieldConfig = {
   label: "Blend",
   component: "select",
-  options: Blend.options.map( ( blendOption ) => ( {
+  options: Blend.options.map((blendOption) => ({
     value: blendOption,
-    label: blendOption
-  } ) )
+    label: blendOption,
+  })),
 };
 
 // The layer row's eye, repeated as the first field of the layer's own settings.
 const layerVisibleField: FieldConfig = {
   label: "Visible",
-  component: "checkbox"
+  component: "checkbox",
 };
 
 const hudEnabledField: FieldConfig = {
   label: "Enabled",
-  component: "checkbox"
+  component: "checkbox",
 };
 
 // Text values the badge can print, in the order picked. Mirrors BADGE_SEGMENTS
@@ -700,38 +688,38 @@ const hudEnabledField: FieldConfig = {
 const badgeSegmentOptions: SelectOption[] = [
   {
     value: "resolution",
-    label: "Resolution"
+    label: "Resolution",
   },
   {
     value: "fps",
-    label: "FPS"
+    label: "FPS",
   },
   {
     value: "resolution-fps",
-    label: "Resolution + FPS"
+    label: "Resolution + FPS",
   },
   {
     value: "engine",
-    label: "Engine label"
+    label: "Engine label",
   },
   {
     value: "category",
-    label: "Sketch category"
+    label: "Sketch category",
   },
   {
     value: "name",
-    label: "Sketch name"
-  }
+    label: "Sketch name",
+  },
 ];
 
 const hudLabelField: FieldConfig = {
   label: "Label override",
-  component: "text"
+  component: "text",
 };
 
 const hudUnitField: FieldConfig = {
   label: "Unit",
-  component: "text"
+  component: "text",
 };
 
 const hudDecimalsField: FieldConfig = {
@@ -739,16 +727,16 @@ const hudDecimalsField: FieldConfig = {
   component: "slider",
   min: 0,
   max: 4,
-  step: 1
+  step: 1,
 };
 
-const hudSizeField = ( max = 96 ): FieldConfig => ( {
+const hudSizeField = (max = 96): FieldConfig => ({
   label: "Size",
   component: "slider",
   min: 8,
   max,
-  step: 1
-} );
+  step: 1,
+});
 
 const hudWindowFields: Record<string, FieldConfig> = {
   displayFrom: {
@@ -756,26 +744,26 @@ const hudWindowFields: Record<string, FieldConfig> = {
     component: "slider",
     min: 0,
     max: 1,
-    step: 0.01
+    step: 0.01,
   },
   displayTo: {
     label: "Display to (0-1)",
     component: "slider",
     min: 0,
     max: 1,
-    step: 0.01
-  }
+    step: 0.01,
+  },
 };
 
 const hudRangeFields: Record<string, FieldConfig> = {
   min: {
     label: "Min",
-    component: "number"
+    component: "number",
   },
   max: {
     label: "Max",
-    component: "number"
-  }
+    component: "number",
+  },
 };
 
 // Style every standalone HUD element carries. The boxed elements (badge,
@@ -784,32 +772,32 @@ const hudRangeFields: Record<string, FieldConfig> = {
 const hudElementStyleFields: Record<string, FieldConfig> = {
   fill: hudFillField,
   font: hudFontField,
-  blend: hudBlendField
+  blend: hudBlendField,
 };
 
 const hudBoxStyleFields: Record<string, FieldConfig> = {
   backgroundColor: {
     label: "Background",
-    component: "color"
+    component: "color",
   },
   backgroundStroke: {
     label: "Background stroke",
-    component: "color"
+    component: "color",
   },
   backgroundRadius: {
     label: "Background radius",
     component: "slider",
     min: 0,
     max: 200,
-    step: 1
+    step: 1,
   },
   backgroundPadding: {
     label: "Background padding",
     component: "slider",
     min: 0,
     max: 100,
-    step: 1
-  }
+    step: 1,
+  },
 };
 
 const gridPatternFields: ItemFormConfig = {
@@ -818,23 +806,23 @@ const gridPatternFields: ItemFormConfig = {
     component: "number",
     step: 1,
     min: 0,
-    max: 100
+    max: 100,
   },
   strokeWeight: {
     label: "Stroke Weight",
     component: "number",
     step: 0.5,
     min: 0,
-    max: 100
+    max: 100,
   },
   stroke: {
     label: "Stroke Color",
-    component: "color"
+    component: "color",
   },
   borders: {
     label: "Borders",
-    component: "checkbox"
-  }
+    component: "checkbox",
+  },
 };
 
 const dotsPatternFields: ItemFormConfig = {
@@ -843,23 +831,23 @@ const dotsPatternFields: ItemFormConfig = {
     component: "number",
     step: 1,
     min: 0,
-    max: 100
+    max: 100,
   },
   strokeWeight: {
     label: "Dot weight",
     component: "number",
     step: 0.5,
     min: 0,
-    max: 100
+    max: 100,
   },
   stroke: {
     label: "Stroke Color",
-    component: "color"
+    component: "color",
   },
   borders: {
     label: "Borders",
-    component: "checkbox"
-  }
+    component: "checkbox",
+  },
 };
 
 // Sound-on-change panel, shared by the specs and breakdown items: both narrate
@@ -869,7 +857,7 @@ const dotsPatternFields: ItemFormConfig = {
 // values: `inactiveUnless` never writes, unlike a conditional group.
 const breakdownPanelShown: InactiveUnless = {
   field: "showPanel",
-  equals: true
+  equals: true,
 };
 
 const soundOnChangeField: FieldConfig = {
@@ -878,64 +866,64 @@ const soundOnChangeField: FieldConfig = {
   fields: {
     enabled: {
       label: "Enabled",
-      component: "checkbox"
+      component: "checkbox",
     },
     preset: {
       label: "Click sound",
       component: "select",
-      options: SPECS_SOUND_PRESETS.map( ( presetName ) => ( {
+      options: SPECS_SOUND_PRESETS.map((presetName) => ({
         value: presetName,
-        label: presetName
-      } ) )
+        label: presetName,
+      })),
     },
     volume: {
       label: "Volume",
       component: "slider",
       min: 0,
       max: 1,
-      step: 0.05
+      step: 0.05,
     },
     pitch: {
       label: "Pitch (×)",
       component: "slider",
       min: 0.25,
       max: 4,
-      step: 0.05
+      step: 0.05,
     },
     pitchVariation: {
       label: "Humanize (random pitch)",
       component: "slider",
       min: 0,
       max: 1,
-      step: 0.05
+      step: 0.05,
     },
     linePitchSpread: {
       label: "Pitch spread by line (octaves)",
       component: "slider",
       min: -1,
       max: 1,
-      step: 0.05
+      step: 0.05,
     },
     minInterval: {
       label: "Stagger between clicks (s)",
       component: "slider",
       min: 0,
       max: 0.5,
-      step: 0.01
+      step: 0.01,
     },
     lineCooldown: {
       label: "Per-line cooldown (s)",
       component: "slider",
       min: 0,
       max: 2,
-      step: 0.05
+      step: 0.05,
     },
     maxBurst: {
       label: "Max queued clicks",
       component: "slider",
       min: 1,
       max: 32,
-      step: 1
+      step: 1,
     },
     repeat: {
       label: "Repeat",
@@ -947,17 +935,17 @@ const soundOnChangeField: FieldConfig = {
         options: [
           {
             value: "once",
-            label: "Once per change"
+            label: "Once per change",
           },
           {
             value: "count",
-            label: "Burst (N clicks)"
+            label: "Burst (N clicks)",
           },
           {
             value: "while-highlighted",
-            label: "While highlighted"
-          }
-        ]
+            label: "While highlighted",
+          },
+        ],
       },
       configs: {
         once: {},
@@ -967,22 +955,22 @@ const soundOnChangeField: FieldConfig = {
             component: "slider",
             min: 2,
             max: 16,
-            step: 1
+            step: 1,
           },
           interval: {
             label: "Interval (s)",
             component: "slider",
             min: 0.02,
             max: 2,
-            step: 0.01
+            step: 0.01,
           },
           pitchStep: {
             label: "Pitch ramp per click (octaves)",
             component: "slider",
             min: -0.5,
             max: 0.5,
-            step: 0.01
-          }
+            step: 0.01,
+          },
         },
         "while-highlighted": {
           interval: {
@@ -990,14 +978,14 @@ const soundOnChangeField: FieldConfig = {
             component: "slider",
             min: 0.02,
             max: 2,
-            step: 0.01
-          }
-        }
+            step: 0.01,
+          },
+        },
       },
 
-      schema: SpecsSoundRepeatSchema
-    }
-  }
+      schema: SpecsSoundRepeatSchema,
+    },
+  },
 };
 
 // Main configuration object
@@ -1009,53 +997,49 @@ const soundOnChangeField: FieldConfig = {
 const layerAspectRatioOptions: SelectOption[] = [
   {
     value: "canvas",
-    label: "Follow the canvas"
+    label: "Follow the canvas",
   },
   {
     value: "1:1",
-    label: "1:1 — square"
+    label: "1:1 — square",
   },
   {
     value: "4:5",
-    label: "4:5 — portrait"
+    label: "4:5 — portrait",
   },
   {
     value: "3:4",
-    label: "3:4"
+    label: "3:4",
   },
   {
     value: "2:3",
-    label: "2:3"
+    label: "2:3",
   },
   {
     value: "9:16",
-    label: "9:16 — story"
+    label: "9:16 — story",
   },
   {
     value: "3:2",
-    label: "3:2"
+    label: "3:2",
   },
   {
     value: "4:3",
-    label: "4:3"
+    label: "4:3",
   },
   {
     value: "16:9",
-    label: "16:9 — wide"
-  }
+    label: "16:9 — wide",
+  },
 ];
 
-const titleCase = ( value: string ) => value.charAt( 0 ).toUpperCase() + value.slice( 1 ).replaceAll(
-  "-",
-  " "
-);
+const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replaceAll("-", " ");
 
-const enumOptions = (
-  values: readonly string[], labels: Record<string, string> = {}
-): SelectOption[] => values.map( ( value ) => ( {
-  value,
-  label: labels[ value ] ?? titleCase( value )
-} ) );
+const enumOptions = (values: readonly string[], labels: Record<string, string> = {}): SelectOption[] =>
+  values.map((value) => ({
+    value,
+    label: labels[value] ?? titleCase(value),
+  }));
 
 // Where a transition's or a plate's colours come from: the item's own colour
 // fields, drawn as a neutral tile since the picker cannot show a single
@@ -1067,39 +1051,31 @@ const sequencePaletteOptions: PaletteOption[] = [
     group: "Your own",
     description: "The colour fields of this block",
     stops: [
-      [
-        70,
-        70,
-        82
-      ],
-      [
-        70,
-        70,
-        82
-      ]
+      [70, 70, 82],
+      [70, 70, 82],
     ],
-    hardness: 0
+    hardness: 0,
   },
   // The presets are plain JS records (palettes.js); every one carries a label,
   // a group and its swatch stops, which is all a PaletteOption asks for.
-  ...( PALETTE_PRESET_OPTIONS as unknown as PaletteOption[] )
+  ...(PALETTE_PRESET_OPTIONS as unknown as PaletteOption[]),
 ];
 
-const unitSlider = ( label: string ): FieldConfig => ( {
+const unitSlider = (label: string): FieldConfig => ({
   label,
   component: "slider",
   min: 0,
   max: 1,
-  step: 0.01
-} );
+  step: 0.01,
+});
 
-const angleSlider = ( label: string ): FieldConfig => ( {
+const angleSlider = (label: string): FieldConfig => ({
   label,
   component: "slider",
   min: 0,
   max: 360,
-  step: 1
-} );
+  step: 1,
+});
 
 const effectCenterField: FieldConfig = {
   label: "Centre",
@@ -1111,8 +1087,8 @@ const effectCenterField: FieldConfig = {
   yDown: true,
   default: {
     x: 0.5,
-    y: 0.5
-  }
+    y: 0.5,
+  },
 };
 
 const effectSeedField: FieldConfig = {
@@ -1120,7 +1096,7 @@ const effectSeedField: FieldConfig = {
   component: "slider",
   min: 0,
   max: 9999,
-  step: 1
+  step: 1,
 };
 
 export const SEQUENCE_TRANSITION_LABELS: Record<string, string> = {
@@ -1144,7 +1120,7 @@ export const SEQUENCE_TRANSITION_LABELS: Record<string, string> = {
   doom: "Melt",
   burn: "Film burn",
   luma: "Luma wipe",
-  slice: "Slices"
+  slice: "Slices",
 };
 
 // One branch per transition kind, carrying only the parameters it reads
@@ -1156,70 +1132,64 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
   dip: {},
   flash: {
     intensity: {
-      ...unitSlider( "Intensity" ),
-      default: 0.85
-    }
+      ...unitSlider("Intensity"),
+      default: 0.85,
+    },
   },
   wipe: {
     angle: {
-      ...angleSlider( "Direction (°)" ),
-      default: 0
+      ...angleSlider("Direction (°)"),
+      default: 0,
     },
     softness: {
-      ...unitSlider( "Softness" ),
-      default: 0.08
-    }
+      ...unitSlider("Softness"),
+      default: 0.08,
+    },
   },
   iris: {
     shape: {
       label: "Shape",
       component: "select",
-      options: enumOptions( SEQUENCE_IRIS_SHAPES ),
-      default: "circle"
+      options: enumOptions(SEQUENCE_IRIS_SHAPES),
+      default: "circle",
     },
     center: effectCenterField,
     softness: {
-      ...unitSlider( "Softness" ),
-      default: 0.05
-    }
+      ...unitSlider("Softness"),
+      default: 0.05,
+    },
   },
   push: {
     angle: {
-      ...angleSlider( "Direction (°)" ),
-      default: 0
+      ...angleSlider("Direction (°)"),
+      default: 0,
     },
     mode: {
       label: "Motion",
       component: "select",
-      options: enumOptions(
-        SEQUENCE_PUSH_MODES,
-        {
-          push: "Push (both move)",
-          cover: "Cover (new slides over)",
-          reveal: "Reveal (old slides away)"
-        }
-      ),
-      default: "push"
-    }
+      options: enumOptions(SEQUENCE_PUSH_MODES, {
+        push: "Push (both move)",
+        cover: "Cover (new slides over)",
+        reveal: "Reveal (old slides away)",
+      }),
+      default: "push",
+    },
   },
   zoom: {
     direction: {
       label: "Direction",
       component: "select",
-      options: enumOptions(
-        SEQUENCE_ZOOM_DIRECTIONS,
-        {
-          in: "Punch in",
-          out: "Pull out"
-        }
-      ),
-      default: "in"
+      options: enumOptions(SEQUENCE_ZOOM_DIRECTIONS, {
+        in: "Punch in",
+        out: "Pull out",
+      }),
+      default: "in",
     },
     amount: {
-      ...unitSlider( "Amount" ),
-      default: 0.6
+      ...unitSlider("Amount"),
+      default: 0.6,
     },
-    center: effectCenterField
+    center: effectCenterField,
   },
   dissolve: {
     scale: {
@@ -1228,16 +1198,16 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 1,
       max: 64,
       step: 1,
-      default: 8
+      default: 8,
     },
     softness: {
-      ...unitSlider( "Softness" ),
-      default: 0.15
+      ...unitSlider("Softness"),
+      default: 0.15,
     },
     seed: {
       ...effectSeedField,
-      default: 7
-    }
+      default: 7,
+    },
   },
   pixelate: {
     cells: {
@@ -1246,13 +1216,13 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 2,
       max: 200,
       step: 1,
-      default: 24
-    }
+      default: 24,
+    },
   },
   glitch: {
     intensity: {
-      ...unitSlider( "Intensity" ),
-      default: 0.7
+      ...unitSlider("Intensity"),
+      default: 0.7,
     },
     blocks: {
       label: "Blocks",
@@ -1260,12 +1230,12 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 2,
       max: 64,
       step: 1,
-      default: 12
+      default: 12,
     },
     seed: {
       ...effectSeedField,
-      default: 7
-    }
+      default: 7,
+    },
   },
   blinds: {
     count: {
@@ -1274,16 +1244,16 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 1,
       max: 64,
       step: 1,
-      default: 8
+      default: 8,
     },
     angle: {
-      ...angleSlider( "Direction (°)" ),
-      default: 90
+      ...angleSlider("Direction (°)"),
+      default: 90,
     },
     softness: {
-      ...unitSlider( "Softness" ),
-      default: 0.05
-    }
+      ...unitSlider("Softness"),
+      default: 0.05,
+    },
   },
   tiles: {
     columns: {
@@ -1292,7 +1262,7 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 1,
       max: 32,
       step: 1,
-      default: 6
+      default: 6,
     },
     rows: {
       label: "Rows",
@@ -1300,38 +1270,38 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 1,
       max: 32,
       step: 1,
-      default: 8
+      default: 8,
     },
     stagger: {
-      ...unitSlider( "Stagger" ),
-      default: 0.6
+      ...unitSlider("Stagger"),
+      default: 0.6,
     },
     motion: {
       label: "Motion",
       component: "select",
-      options: enumOptions( SEQUENCE_TILE_MOTIONS ),
-      default: "flip"
+      options: enumOptions(SEQUENCE_TILE_MOTIONS),
+      default: "flip",
     },
     seed: {
       ...effectSeedField,
-      default: 7
-    }
+      default: 7,
+    },
   },
   radial: {
     center: effectCenterField,
     softness: {
-      ...unitSlider( "Softness" ),
-      default: 0.04
+      ...unitSlider("Softness"),
+      default: 0.04,
     },
     clockwise: {
       label: "Clockwise",
       component: "checkbox",
-      default: true
+      default: true,
     },
     startAngle: {
-      ...angleSlider( "Start angle (°)" ),
-      default: 0
-    }
+      ...angleSlider("Start angle (°)"),
+      default: 0,
+    },
   },
   ripple: {
     rings: {
@@ -1340,13 +1310,13 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 1,
       max: 40,
       step: 1,
-      default: 10
+      default: 10,
     },
     amplitude: {
-      ...unitSlider( "Amplitude" ),
-      default: 0.3
+      ...unitSlider("Amplitude"),
+      default: 0.3,
     },
-    center: effectCenterField
+    center: effectCenterField,
   },
   swirl: {
     strength: {
@@ -1355,21 +1325,21 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: -3,
       max: 3,
       step: 0.05,
-      default: 1.5
+      default: 1.5,
     },
-    center: effectCenterField
+    center: effectCenterField,
   },
   cube: {
     axis: {
       label: "Axis",
       component: "select",
-      options: enumOptions( SEQUENCE_CUBE_AXES ),
-      default: "horizontal"
+      options: enumOptions(SEQUENCE_CUBE_AXES),
+      default: "horizontal",
     },
     perspective: {
-      ...unitSlider( "Perspective" ),
-      default: 0.4
-    }
+      ...unitSlider("Perspective"),
+      default: 0.4,
+    },
   },
   doom: {
     columns: {
@@ -1378,12 +1348,12 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 2,
       max: 200,
       step: 1,
-      default: 40
+      default: 40,
     },
     seed: {
       ...effectSeedField,
-      default: 7
-    }
+      default: 7,
+    },
   },
   burn: {
     scale: {
@@ -1392,27 +1362,27 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 1,
       max: 64,
       step: 1,
-      default: 6
+      default: 6,
     },
     softness: {
-      ...unitSlider( "Softness" ),
-      default: 0.25
+      ...unitSlider("Softness"),
+      default: 0.25,
     },
     seed: {
       ...effectSeedField,
-      default: 7
-    }
+      default: 7,
+    },
   },
   luma: {
     softness: {
-      ...unitSlider( "Softness" ),
-      default: 0.1
+      ...unitSlider("Softness"),
+      default: 0.1,
     },
     invert: {
       label: "Dark areas first",
       component: "checkbox",
-      default: false
-    }
+      default: false,
+    },
   },
   slice: {
     count: {
@@ -1421,17 +1391,17 @@ const sequenceEffectConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 2,
       max: 64,
       step: 1,
-      default: 10
+      default: 10,
     },
     angle: {
-      ...angleSlider( "Direction (°)" ),
-      default: 0
+      ...angleSlider("Direction (°)"),
+      default: 0,
     },
     stagger: {
-      ...unitSlider( "Stagger" ),
-      default: 0.5
-    }
-  }
+      ...unitSlider("Stagger"),
+      default: 0.5,
+    },
+  },
 };
 
 const sequenceTransitionField: FieldConfig = {
@@ -1444,11 +1414,11 @@ const sequenceTransitionField: FieldConfig = {
       component: "slider",
       min: 0,
       max: 10,
-      step: 0.05
+      step: 0.05,
     },
     easing: {
       label: "Easing",
-      component: "easing"
+      component: "easing",
     },
     effect: {
       label: "Effect",
@@ -1459,24 +1429,21 @@ const sequenceTransitionField: FieldConfig = {
       schema: SequenceEffectSchema,
       typeSelector: {
         label: "Kind",
-        options: enumOptions(
-          SEQUENCE_TRANSITION_KINDS,
-          SEQUENCE_TRANSITION_LABELS
-        )
+        options: enumOptions(SEQUENCE_TRANSITION_KINDS, SEQUENCE_TRANSITION_LABELS),
       },
-      configs: sequenceEffectConfigs
+      configs: sequenceEffectConfigs,
     },
     color: {
       label: "Colour",
-      component: "color"
+      component: "color",
     },
     palette: {
       label: "Edge palette",
       component: "palette-picker",
-      options: sequencePaletteOptions
+      options: sequencePaletteOptions,
     },
-    glow: unitSlider( "Edge light" )
-  }
+    glow: unitSlider("Edge light"),
+  },
 };
 
 const sequenceCameraField: FieldConfig = {
@@ -1486,36 +1453,33 @@ const sequenceCameraField: FieldConfig = {
     move: {
       label: "Move",
       component: "select",
-      options: enumOptions(
-        SEQUENCE_CAMERA_MOVES,
-        {
-          none: "Still",
-          "push-in": "Push in",
-          "pull-out": "Pull out",
-          "pan-left": "Pan left",
-          "pan-right": "Pan right",
-          "pan-up": "Pan up",
-          "pan-down": "Pan down",
-          drift: "Drift",
-          orbit: "Orbit",
-          handheld: "Handheld"
-        }
-      )
+      options: enumOptions(SEQUENCE_CAMERA_MOVES, {
+        none: "Still",
+        "push-in": "Push in",
+        "pull-out": "Pull out",
+        "pan-left": "Pan left",
+        "pan-right": "Pan right",
+        "pan-up": "Pan up",
+        "pan-down": "Pan down",
+        drift: "Drift",
+        orbit: "Orbit",
+        handheld: "Handheld",
+      }),
     },
-    amount: unitSlider( "Amount" ),
+    amount: unitSlider("Amount"),
     easing: {
       label: "Easing",
-      component: "easing"
+      component: "easing",
     },
-    shake: unitSlider( "Shake" ),
+    shake: unitSlider("Shake"),
     roll: {
       label: "Roll (°)",
       component: "slider",
       min: -45,
       max: 45,
-      step: 0.5
-    }
-  }
+      step: 0.5,
+    },
+  },
 };
 
 const sequencePlateField: FieldConfig = {
@@ -1525,25 +1489,25 @@ const sequencePlateField: FieldConfig = {
     palette: {
       label: "Palette",
       component: "palette-picker",
-      options: sequencePaletteOptions
+      options: sequencePaletteOptions,
     },
     gradient: {
       label: "Gradient",
       component: "select",
-      options: enumOptions( SEQUENCE_PLATE_GRADIENTS )
+      options: enumOptions(SEQUENCE_PLATE_GRADIENTS),
     },
     from: {
       label: "From",
-      component: "color"
+      component: "color",
     },
     to: {
       label: "To",
-      component: "color"
+      component: "color",
     },
-    angle: angleSlider( "Angle (°)" ),
-    drift: unitSlider( "Drift" ),
-    grain: unitSlider( "Grain" )
-  }
+    angle: angleSlider("Angle (°)"),
+    drift: unitSlider("Drift"),
+    grain: unitSlider("Grain"),
+  },
 };
 
 // The scene cut (SceneCutSchema): a slide's entrance and exit against a
@@ -1557,7 +1521,7 @@ export const sceneCutFieldConfigs: Record<
 > = {
   in: {
     ...sequenceTransitionField,
-    label: "In — out of the plate"
+    label: "In — out of the plate",
   },
   outFollows: {
     label: "Out — into the plate",
@@ -1565,35 +1529,35 @@ export const sceneCutFieldConfigs: Record<
     options: [
       {
         label: "↺ Rewind in (matched)",
-        value: "rewind"
+        value: "rewind",
       },
       {
         label: "→ Same as in",
-        value: "same"
+        value: "same",
       },
       {
         label: "Own settings",
-        value: "own"
-      }
-    ]
+        value: "own",
+      },
+    ],
   },
   outOwnDuration: {
     label: "Own duration",
-    component: "checkbox"
+    component: "checkbox",
   },
   outDuration: {
     label: "Out duration (s)",
     component: "slider",
     min: 0,
     max: 10,
-    step: 0.05
+    step: 0.05,
   },
   out: {
     ...sequenceTransitionField,
     label: "Out — own settings",
-    initialExpanded: true
+    initialExpanded: true,
   },
-  plate: sequencePlateField
+  plate: sequencePlateField,
 };
 
 // Every scene: its share of the loop, its entrance, its camera.
@@ -1604,21 +1568,21 @@ const sequenceSceneBaseConfig: Record<string, FieldConfig> = {
     min: 0.1,
     max: 10,
     step: 0.1,
-    default: 1
+    default: 1,
   },
   transition: sequenceTransitionField,
-  camera: sequenceCameraField
+  camera: sequenceCameraField,
 };
 
 const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
   sketch: {
     sketch: {
       label: "Sketch",
-      component: "sketch-picker"
+      component: "sketch-picker",
     },
     settings: {
       component: "sketch-settings",
-      default: {}
+      default: {},
     },
     ...sequenceSceneBaseConfig,
     loops: {
@@ -1627,11 +1591,11 @@ const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 0,
       max: 8,
       step: 0.25,
-      default: 1
+      default: 1,
     },
     progression: {
-      ...unitSlider( "Start at" ),
-      default: 0
+      ...unitSlider("Start at"),
+      default: 0,
     },
     framerate: {
       label: "Frame rate (0 = follow)",
@@ -1639,7 +1603,7 @@ const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 0,
       max: 120,
       step: 1,
-      default: 0
+      default: 0,
     },
     resolution: {
       label: "Render resolution",
@@ -1647,36 +1611,36 @@ const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 0.05,
       max: 2,
       step: 0.05,
-      default: 1
+      default: 1,
     },
     drawBackground: {
       label: "Draw its own background",
       component: "checkbox",
-      default: true
+      default: true,
     },
     clearEachFrame: {
       label: "Clear between frames",
       component: "checkbox",
-      default: true
-    }
+      default: true,
+    },
   },
   splash: {
     title: {
       label: "Title",
       component: "textarea",
-      default: "SKETCHBOOK"
+      default: "SKETCHBOOK",
     },
     subtitle: {
       label: "Subtitle",
       component: "text",
-      default: ""
+      default: "",
     },
     ...sequenceSceneBaseConfig,
     font: {
       label: "Font",
       component: "select",
       options: fontSelectOptions,
-      default: "martian"
+      default: "martian",
     },
     size: {
       label: "Size",
@@ -1684,17 +1648,17 @@ const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 8,
       max: 400,
       step: 1,
-      default: 120
+      default: 120,
     },
     fill: {
       label: "Text colour",
-      component: "color"
+      component: "color",
     },
     align: {
       label: "Align",
       component: "select",
-      options: enumOptions( HorizontalAlign.options ),
-      default: "center"
+      options: enumOptions(HorizontalAlign.options),
+      default: "center",
     },
     position: {
       label: "Position",
@@ -1703,45 +1667,42 @@ const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 0,
       max: 1,
       step: 0.01,
-      yDown: true
+      yDown: true,
     },
     animation: {
       label: "Text animation",
       component: "select",
-      options: enumOptions( SEQUENCE_SPLASH_ANIMATIONS ),
-      default: "letters"
+      options: enumOptions(SEQUENCE_SPLASH_ANIMATIONS),
+      default: "letters",
     },
     accent: {
       label: "Accent",
       component: "select",
-      options: enumOptions( SEQUENCE_SPLASH_ACCENTS ),
-      default: "bars"
+      options: enumOptions(SEQUENCE_SPLASH_ACCENTS),
+      default: "bars",
     },
-    background: sequencePlateField
+    background: sequencePlateField,
   },
   loader: {
     label: {
       label: "Label",
       component: "text",
-      default: "LOADING"
+      default: "LOADING",
     },
     style: {
       label: "Style",
       component: "select",
-      options: enumOptions(
-        SEQUENCE_LOADER_STYLES,
-        {
-          boot: "Boot log"
-        }
-      ),
-      default: "bar"
+      options: enumOptions(SEQUENCE_LOADER_STYLES, {
+        boot: "Boot log",
+      }),
+      default: "bar",
     },
     ...sequenceSceneBaseConfig,
     font: {
       label: "Font",
       component: "select",
       options: fontSelectOptions,
-      default: "spaceMonoRegular"
+      default: "spaceMonoRegular",
     },
     size: {
       label: "Size",
@@ -1749,69 +1710,69 @@ const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
       min: 8,
       max: 120,
       step: 1,
-      default: 28
+      default: 28,
     },
     fill: {
       label: "Colour",
-      component: "color"
+      component: "color",
     },
     showPercent: {
       label: "Show percent",
       component: "checkbox",
-      default: true
+      default: true,
     },
     stutter: {
-      ...unitSlider( "Stutter" ),
-      default: 0.35
+      ...unitSlider("Stutter"),
+      default: 0.35,
     },
-    background: sequencePlateField
+    background: sequencePlateField,
   },
   plate: {
     ...sequenceSceneBaseConfig,
-    background: sequencePlateField
-  }
+    background: sequencePlateField,
+  },
 };
 
-export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
+export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
   meta: {
     enabled: layerVisibleField,
     fill: {
       label: "Fill",
-      component: "color"
+      component: "color",
     },
     stroke: {
       label: "Stroke",
-      component: "color"
+      component: "color",
     },
     blend: {
       label: "Blend",
       component: "select",
-      options: blendSelectOptions
+      options: blendSelectOptions,
     },
     font: {
       label: "font",
       component: "select",
-      options: fontSelectOptions
+      options: fontSelectOptions,
     },
     topLeft: {
       label: "Top left",
       component: "text",
-      placeholder: "Text on the top left corner"
+      placeholder: "Text on the top left corner",
     },
     topRight: {
       label: "Top right",
       component: "text",
-      placeholder: "Text on the top right corner"
+      placeholder: "Text on the top right corner",
     },
     bottomLeft: {
       label: "Bottom left",
       component: "text",
-      placeholder: "Text on the bottom left corner"
+      placeholder: "Text on the bottom left corner",
     },
     bottomRight: {
       label: "Bottom right",
       component: "text",
-      placeholder: "Text on the bottom right corner"
+      placeholder: "Text on the bottom right corner",
     },
     slideProgression: {
       label: "Slide progression",
@@ -1819,23 +1780,23 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       fields: {
         hidden: {
           label: "Hidden",
-          component: "checkbox"
+          component: "checkbox",
         },
         stroke: {
           label: "Stroke",
-          component: "color"
-        }
-      }
-    }
+          component: "color",
+        },
+      },
+    },
   },
   breakdown: {
     enabled: {
       label: "Animate the sketch",
-      component: "checkbox"
+      component: "checkbox",
     },
     showPanel: {
       label: "Show the panel",
-      component: "checkbox"
+      component: "checkbox",
     },
     placement: {
       inactiveUnless: breakdownPanelShown,
@@ -1844,13 +1805,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "fixed",
-          label: "Fixed position"
+          label: "Fixed position",
         },
         {
           value: "roaming",
-          label: "Roaming (moves each step)"
-        }
-      ]
+          label: "Roaming (moves each step)",
+        },
+      ],
     },
     position: {
       inactiveUnless: breakdownPanelShown,
@@ -1860,22 +1821,22 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       min: 0,
       max: 1,
       step: 0.01,
-      yDown: true
+      yDown: true,
     },
     showHeader: {
       inactiveUnless: breakdownPanelShown,
       label: "Show header row",
-      component: "checkbox"
+      component: "checkbox",
     },
     showCounter: {
       inactiveUnless: breakdownPanelShown,
       label: "Show step counter",
-      component: "checkbox"
+      component: "checkbox",
     },
     showTitle: {
       inactiveUnless: breakdownPanelShown,
       label: "Show step title",
-      component: "checkbox"
+      component: "checkbox",
     },
     counterMode: {
       inactiveUnless: breakdownPanelShown,
@@ -1884,18 +1845,18 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "numeric",
-          label: "Numeric (1/3)"
+          label: "Numeric (1/3)",
         },
         {
           value: "letters",
-          label: "Letters (A, B, C…)"
-        }
-      ]
+          label: "Letters (A, B, C…)",
+        },
+      ],
     },
     typewriter: {
       inactiveUnless: breakdownPanelShown,
       label: "Typewriter on labels",
-      component: "checkbox"
+      component: "checkbox",
     },
     valueStyle: {
       inactiveUnless: breakdownPanelShown,
@@ -1904,40 +1865,40 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "bar",
-          label: "Progress bar (gauge)"
+          label: "Progress bar (gauge)",
         },
         {
           value: "ticker",
-          label: "Ticker (live value)"
+          label: "Ticker (live value)",
         },
         {
           value: "roll",
-          label: "Roll (odometer)"
+          label: "Roll (odometer)",
         },
         {
           value: "fade",
-          label: "Fade"
+          label: "Fade",
         },
         {
           value: "rise",
-          label: "Rise"
-        }
-      ]
+          label: "Rise",
+        },
+      ],
     },
     fill: {
       inactiveUnless: breakdownPanelShown,
       label: "Fill",
-      component: "color"
+      component: "color",
     },
     backgroundColor: {
       inactiveUnless: breakdownPanelShown,
       label: "Background",
-      component: "color"
+      component: "color",
     },
     backgroundStroke: {
       inactiveUnless: breakdownPanelShown,
       label: "Background stroke",
-      component: "color"
+      component: "color",
     },
     backgroundRadius: {
       inactiveUnless: breakdownPanelShown,
@@ -1945,7 +1906,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       component: "slider",
       min: 0,
       max: 200,
-      step: 1
+      step: 1,
     },
     backgroundPadding: {
       inactiveUnless: breakdownPanelShown,
@@ -1953,13 +1914,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       component: "slider",
       min: 0,
       max: 100,
-      step: 1
+      step: 1,
     },
     font: {
       inactiveUnless: breakdownPanelShown,
       label: "Font",
       component: "select",
-      options: fontSelectOptions
+      options: fontSelectOptions,
     },
     size: {
       inactiveUnless: breakdownPanelShown,
@@ -1967,7 +1928,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       component: "slider",
       min: 8,
       max: 96,
-      step: 1
+      step: 1,
     },
     lineHeight: {
       inactiveUnless: breakdownPanelShown,
@@ -1975,13 +1936,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       component: "slider",
       min: 1,
       max: 3,
-      step: 0.05
+      step: 0.05,
     },
     blend: {
       inactiveUnless: breakdownPanelShown,
       label: "Blend",
       component: "select",
-      options: blendSelectOptions
+      options: blendSelectOptions,
     },
     sound: soundOnChangeField,
     build: {
@@ -1991,50 +1952,50 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       fields: {
         // Switched from the steps list's own header.
         selection: {
-          component: "hidden"
+          component: "hidden",
         },
         excludeKeys: {
           label: "Steps",
-          component: "breakdown-steps"
+          component: "breakdown-steps",
         },
         departure: {
           label: "Departure (how far values start)",
           component: "slider",
           min: 0,
           max: 1,
-          step: 0.05
+          step: 0.05,
         },
         introRatio: {
           label: "Intro span (loop fraction)",
           component: "slider",
           min: 0,
           max: 0.3,
-          step: 0.01
+          step: 0.01,
         },
         outroRatio: {
           label: "Outro span (loop fraction)",
           component: "slider",
           min: 0,
           max: 0.4,
-          step: 0.01
+          step: 0.01,
         },
         holdRatio: {
           label: "Hold after lock (per step)",
           component: "slider",
           min: 0,
           max: 0.9,
-          step: 0.01
+          step: 0.01,
         },
         easing: {
           label: "Step easing",
-          component: "easing"
+          component: "easing",
         },
         lineStagger: {
           label: "Line stagger (0 = together)",
           component: "slider",
           min: 0,
           max: 1,
-          step: 0.05
+          step: 0.05,
         },
         snapKeys: {
           label: "Snap keys (no lerp)",
@@ -2042,11 +2003,11 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
           itemConfig: {
             label: "Key",
             component: "key-select",
-            placeholder: "Pick a key or group…"
-          }
-        }
-      }
-    }
+            placeholder: "Pick a key or group…",
+          },
+        },
+      },
+    },
   },
   specs: {
     enabled: layerVisibleField,
@@ -2056,67 +2017,67 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "boot-log",
-          label: "Boot log"
+          label: "Boot log",
         },
         {
           value: "ticker",
-          label: "Ticker"
-        }
-      ]
+          label: "Ticker",
+        },
+      ],
     },
     fill: {
       label: "Fill",
-      component: "color"
+      component: "color",
     },
     backgroundColor: {
       label: "Background",
-      component: "color"
+      component: "color",
     },
     backgroundStroke: {
       label: "Background stroke",
-      component: "color"
+      component: "color",
     },
     backgroundRadius: {
       label: "Background radius",
       component: "slider",
       min: 0,
       max: 200,
-      step: 1
+      step: 1,
     },
     backgroundPadding: {
       label: "Background padding",
       component: "slider",
       min: 0,
       max: 100,
-      step: 1
+      step: 1,
     },
     font: {
       label: "Font",
       component: "select",
-      options: fontSelectOptions
+      options: fontSelectOptions,
     },
     size: {
       label: "Size",
       component: "slider",
       min: 8,
       max: 96,
-      step: 1
+      step: 1,
     },
     lineHeight: {
       label: "Line height",
       component: "slider",
       min: 1,
       max: 3,
-      step: 0.05
+      step: 0.05,
     },
     blend: {
       label: "Blend",
       component: "select",
-      options: blendSelectOptions
+      options: blendSelectOptions,
     },
     showCursor: {
       label: "Blinking cursor",
-      component: "checkbox"
+      component: "checkbox",
     },
     content: {
       label: "Content",
@@ -2124,13 +2085,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "general",
-          label: "General options"
+          label: "General options",
         },
         {
           value: "sketch",
-          label: "Sketch options"
-        }
-      ]
+          label: "Sketch options",
+        },
+      ],
     },
     position: {
       label: "Position",
@@ -2139,7 +2100,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       min: 0,
       max: 1,
       step: 0.01,
-      yDown: true
+      yDown: true,
     },
     visibility: {
       label: "Visibility",
@@ -2151,13 +2112,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
         options: [
           {
             value: "fade",
-            label: "Fade (boot + disappear)"
+            label: "Fade (boot + disappear)",
           },
           {
             value: "permanent",
-            label: "Permanent"
-          }
-        ]
+            label: "Permanent",
+          },
+        ],
       },
       configs: {
         fade: {
@@ -2166,27 +2127,27 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
             component: "slider",
             min: 0,
             max: 1,
-            step: 0.01
+            step: 0.01,
           },
           holdEnd: {
             label: "Hold end",
             component: "slider",
             min: 0,
             max: 1,
-            step: 0.01
+            step: 0.01,
           },
           fadeEnd: {
             label: "Fade end",
             component: "slider",
             min: 0,
             max: 1,
-            step: 0.01
-          }
+            step: 0.01,
+          },
         },
-        permanent: {}
+        permanent: {},
       },
 
-      schema: SpecsVisibilitySchema
+      schema: SpecsVisibilitySchema,
     },
     highlight: {
       label: "Highlight on change",
@@ -2198,29 +2159,29 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
         options: [
           {
             value: "off",
-            label: "Off"
+            label: "Off",
           },
           {
             value: "invert",
-            label: "Inverted bar (NGE)"
+            label: "Inverted bar (NGE)",
           },
           {
             value: "pulse",
-            label: "Pulse / glow"
+            label: "Pulse / glow",
           },
           {
             value: "pastille",
-            label: "Pastille / marker"
+            label: "Pastille / marker",
           },
           {
             value: "underline",
-            label: "Underline"
+            label: "Underline",
           },
           {
             value: "blink",
-            label: "Blink"
-          }
-        ]
+            label: "Blink",
+          },
+        ],
       },
       configs: {
         off: {},
@@ -2230,12 +2191,12 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
             component: "slider",
             min: 0.1,
             max: 5,
-            step: 0.1
+            step: 0.1,
           },
           background: {
             label: "Inverted bar color",
-            component: "color"
-          }
+            component: "color",
+          },
         },
         pulse: {
           duration: {
@@ -2243,8 +2204,8 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
             component: "slider",
             min: 0.1,
             max: 5,
-            step: 0.1
-          }
+            step: 0.1,
+          },
         },
         pastille: {
           duration: {
@@ -2252,15 +2213,15 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
             component: "slider",
             min: 0.1,
             max: 5,
-            step: 0.1
+            step: 0.1,
           },
           pastilleOffset: {
             label: "Pastille offset",
             component: "slider",
             min: -1,
             max: 1,
-            step: 0.01
-          }
+            step: 0.01,
+          },
         },
         underline: {
           duration: {
@@ -2268,15 +2229,15 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
             component: "slider",
             min: 0.1,
             max: 5,
-            step: 0.1
+            step: 0.1,
           },
           underlineOffset: {
             label: "Underline offset",
             component: "slider",
             min: -1,
             max: 1,
-            step: 0.01
-          }
+            step: 0.01,
+          },
         },
         blink: {
           duration: {
@@ -2284,25 +2245,25 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
             component: "slider",
             min: 0.1,
             max: 3,
-            step: 0.1
+            step: 0.1,
           },
           frequency: {
             label: "Frequency (Hz)",
             component: "slider",
             min: 1,
             max: 20,
-            step: 0.5
+            step: 0.5,
           },
           background: {
             label: "Inverted bar color",
-            component: "color"
-          }
-        }
+            component: "color",
+          },
+        },
       },
 
-      schema: SpecsHighlightSchema
+      schema: SpecsHighlightSchema,
     },
-    sound: soundOnChangeField
+    sound: soundOnChangeField,
   },
   "hud-badge": {
     enabled: hudEnabledField,
@@ -2314,84 +2275,84 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       itemConfig: {
         label: "Value",
         component: "select",
-        options: badgeSegmentOptions
-      }
+        options: badgeSegmentOptions,
+      },
     },
     override: {
       label: "Override text",
       component: "text",
-      placeholder: "Replaces the whole badge when set"
+      placeholder: "Replaces the whole badge when set",
     },
     anchor: hudAnchorField,
     offset: hudOffsetField,
     size: hudSizeField(),
     ...hudElementStyleFields,
-    ...hudBoxStyleFields
+    ...hudBoxStyleFields,
   },
   "hud-gauge": {
     enabled: hudEnabledField,
     source: hudSourceField,
     anchor: hudAnchorField,
     offset: hudOffsetField,
-    size: hudSizeField( 48 ),
+    size: hudSizeField(48),
     ...hudRangeFields,
     label: hudLabelField,
     unit: hudUnitField,
     decimals: hudDecimalsField,
     easingFn: {
       label: "Fill easing",
-      component: "easing"
+      component: "easing",
     },
     ...hudWindowFields,
     ...hudElementStyleFields,
-    ...hudBoxStyleFields
+    ...hudBoxStyleFields,
   },
   "hud-sparkline": {
     enabled: hudEnabledField,
     source: hudSourceField,
     anchor: hudAnchorField,
     offset: hudOffsetField,
-    size: hudSizeField( 48 ),
+    size: hudSizeField(48),
     ...hudRangeFields,
     historySize: {
       label: "History points",
       component: "slider",
       min: 8,
       max: 180,
-      step: 1
+      step: 1,
     },
     decimals: hudDecimalsField,
     unit: hudUnitField,
     ...hudWindowFields,
     ...hudElementStyleFields,
-    ...hudBoxStyleFields
+    ...hudBoxStyleFields,
   },
   "hud-counter": {
     enabled: hudEnabledField,
     source: hudSourceField,
     anchor: hudAnchorField,
     offset: hudOffsetField,
-    size: hudSizeField( 160 ),
+    size: hudSizeField(160),
     label: hudLabelField,
     unit: hudUnitField,
     decimals: hudDecimalsField,
     ...hudWindowFields,
     ...hudElementStyleFields,
-    ...hudBoxStyleFields
+    ...hudBoxStyleFields,
   },
   "hud-crosshairs": {
     enabled: hudEnabledField,
     source: hudPointSourceField,
-    size: hudSizeField( 48 ),
+    size: hudSizeField(48),
     ...hudWindowFields,
-    ...hudElementStyleFields
+    ...hudElementStyleFields,
   },
   "hud-readout": {
     enabled: hudEnabledField,
     source: hudSourceField,
     anchor: hudAnchorField,
     offset: hudOffsetField,
-    size: hudSizeField( 160 ),
+    size: hudSizeField(160),
     label: hudLabelField,
     layout: {
       label: "Layout",
@@ -2399,53 +2360,53 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "stacked",
-          label: "Stacked (label above)"
+          label: "Stacked (label above)",
         },
         {
           value: "inline",
-          label: "Inline (label before)"
-        }
-      ]
+          label: "Inline (label before)",
+        },
+      ],
     },
     uppercase: {
       label: "Uppercase value",
-      component: "checkbox"
+      component: "checkbox",
     },
     ...hudWindowFields,
     ...hudElementStyleFields,
-    ...hudBoxStyleFields
+    ...hudBoxStyleFields,
   },
   "hud-vector": {
     enabled: hudEnabledField,
     source: hudPointSourceField,
     anchor: hudAnchorField,
     offset: hudOffsetField,
-    size: hudSizeField( 48 ),
+    size: hudSizeField(48),
     space: {
       label: "Value space",
       component: "select",
       options: [
         {
           value: "value",
-          label: "Parameter units (min–max)"
+          label: "Parameter units (min–max)",
         },
         {
           value: "canvas",
-          label: "Canvas pixels"
-        }
-      ]
+          label: "Canvas pixels",
+        },
+      ],
     },
     min: {
       label: "Domain min",
-      component: "number"
+      component: "number",
     },
     max: {
       label: "Domain max",
-      component: "number"
+      component: "number",
     },
     yDown: {
       label: "Y grows downward",
-      component: "checkbox"
+      component: "checkbox",
     },
     coordinates: {
       label: "Coordinates",
@@ -2453,34 +2414,34 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "relative",
-          label: "Relative (parameter units)"
+          label: "Relative (parameter units)",
         },
         {
           value: "absolute",
-          label: "Absolute (canvas pixels)"
+          label: "Absolute (canvas pixels)",
         },
         {
           value: "none",
-          label: "None"
-        }
-      ]
+          label: "None",
+        },
+      ],
     },
     decimals: hudDecimalsField,
     label: hudLabelField,
     ...hudWindowFields,
     ...hudElementStyleFields,
-    ...hudBoxStyleFields
+    ...hudBoxStyleFields,
   },
   "hud-vector3d": {
     enabled: hudEnabledField,
     source: {
       label: "Source",
       component: "source-select",
-      kind: "triple"
+      kind: "triple",
     },
     view: {
       label: "View",
-      component: "vector3d-view"
+      component: "vector3d-view",
     },
     kind: {
       label: "Value",
@@ -2488,54 +2449,54 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "position",
-          label: "Position (floor and shadow)"
+          label: "Position (floor and shadow)",
         },
         {
           value: "direction",
-          label: "Direction (arrow from the centre)"
-        }
-      ]
+          label: "Direction (arrow from the centre)",
+        },
+      ],
     },
     anchor: hudAnchorField,
     offset: hudOffsetField,
-    size: hudSizeField( 48 ),
+    size: hudSizeField(48),
     domain: {
       label: "Domain",
       component: "nested-object",
       fields: {
         xMin: {
           label: "X min",
-          component: "number"
+          component: "number",
         },
         xMax: {
           label: "X max",
-          component: "number"
+          component: "number",
         },
         yMin: {
           label: "Y min",
-          component: "number"
+          component: "number",
         },
         yMax: {
           label: "Y max",
-          component: "number"
+          component: "number",
         },
         zMin: {
           label: "Z min",
-          component: "number"
+          component: "number",
         },
         zMax: {
           label: "Z max",
-          component: "number"
-        }
-      }
+          component: "number",
+        },
+      },
     },
     yDown: {
       label: "Y grows downward",
-      component: "checkbox"
+      component: "checkbox",
     },
     trail: {
       label: "Trail",
-      component: "checkbox"
+      component: "checkbox",
     },
     spin: {
       label: "Spin (turns per loop)",
@@ -2545,11 +2506,8 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       step: 0.25,
       visibleWhen: {
         field: "view",
-        in: [
-          "box",
-          "gizmo"
-        ]
-      }
+        in: ["box", "gizmo"],
+      },
     },
     coordinates: {
       label: "Coordinates",
@@ -2557,35 +2515,35 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "relative",
-          label: "Relative (parameter units)"
+          label: "Relative (parameter units)",
         },
         {
           value: "none",
-          label: "None"
-        }
-      ]
+          label: "None",
+        },
+      ],
     },
     decimals: hudDecimalsField,
     label: hudLabelField,
     ...hudWindowFields,
     ...hudElementStyleFields,
-    ...hudBoxStyleFields
+    ...hudBoxStyleFields,
   },
   "hud-swatch": {
     enabled: hudEnabledField,
     source: hudSourceField,
     anchor: hudAnchorField,
     offset: hudOffsetField,
-    size: hudSizeField( 48 ),
+    size: hudSizeField(48),
     label: hudLabelField,
     ...hudWindowFields,
     ...hudElementStyleFields,
-    ...hudBoxStyleFields
+    ...hudBoxStyleFields,
   },
   "hud-bounding-box": {
     enabled: hudEnabledField,
     source: hudSourceField,
-    size: hudSizeField( 48 ),
+    size: hudSizeField(48),
     region: {
       label: "Region (0-1)",
       component: "nested-object",
@@ -2595,67 +2553,67 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
           component: "slider",
           min: 0,
           max: 1,
-          step: 0.01
+          step: 0.01,
         },
         y: {
           label: "y",
           component: "slider",
           min: 0,
           max: 1,
-          step: 0.01
+          step: 0.01,
         },
         w: {
           label: "w",
           component: "slider",
           min: 0,
           max: 1,
-          step: 0.01
+          step: 0.01,
         },
         h: {
           label: "h",
           component: "slider",
           min: 0,
           max: 1,
-          step: 0.01
-        }
-      }
+          step: 0.01,
+        },
+      },
     },
     label: hudLabelField,
     ...hudWindowFields,
-    ...hudElementStyleFields
+    ...hudElementStyleFields,
   },
   text: {
     enabled: layerVisibleField,
     content: {
       label: "Content",
-      component: "textarea"
+      component: "textarea",
     },
     size: {
       label: "Size",
       component: "slider",
       step: 1,
       min: 1,
-      max: 1024
+      max: 1024,
     },
     fill: {
       label: "Fill",
-      component: "color"
+      component: "color",
     },
     stroke: {
       label: "Stroke",
-      component: "color"
+      component: "color",
     },
     font: {
       label: "font",
       component: "select",
-      options: fontSelectOptions
+      options: fontSelectOptions,
     },
     strokeWeight: {
       label: "Stroke weight",
       component: "slider",
       min: 0,
       max: 20,
-      step: 0.5
+      step: 0.5,
     },
     position: {
       label: "Position",
@@ -2664,7 +2622,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       min: 0,
       max: 1,
       step: 0.01,
-      yDown: true
+      yDown: true,
     },
     alignment: {
       label: "Alignment",
@@ -2673,20 +2631,20 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
         horizontal: {
           label: "Horizontal alignment",
           component: "select",
-          options: HorizontalAlign.options.map( ( horizontalAlignOption ) => ( {
+          options: HorizontalAlign.options.map((horizontalAlignOption) => ({
             value: horizontalAlignOption,
-            label: horizontalAlignOption
-          } ) )
+            label: horizontalAlignOption,
+          })),
         },
         vertical: {
           label: "Vertical alignment",
           component: "select",
-          options: VerticalAlign.options.map( ( verticalAlignOption ) => ( {
+          options: VerticalAlign.options.map((verticalAlignOption) => ({
             value: verticalAlignOption,
-            label: verticalAlignOption
-          } ) )
-        }
-      }
+            label: verticalAlignOption,
+          })),
+        },
+      },
     },
     margin: {
       label: "Margin",
@@ -2697,56 +2655,56 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
           component: "slider",
           step: 0.01,
           min: 0,
-          max: 1
+          max: 1,
         },
         vertical: {
           label: "Vertical",
           component: "slider",
           step: 0.01,
           min: 0,
-          max: 1
-        }
-      }
+          max: 1,
+        },
+      },
     },
     blend: {
       label: "Blend",
       component: "select",
-      options: blendSelectOptions
-    }
+      options: blendSelectOptions,
+    },
     // We can add more fields here and they will auto-generate
   },
   title: {
     enabled: layerVisibleField,
     content: {
       label: "Content",
-      component: "textarea"
+      component: "textarea",
     },
     size: {
       label: "Size",
       component: "slider",
       step: 1,
       min: 1,
-      max: 1024
+      max: 1024,
     },
     fill: {
       label: "Fill",
-      component: "color"
+      component: "color",
     },
     stroke: {
       label: "Stroke",
-      component: "color"
+      component: "color",
     },
     strokeWeight: {
       label: "Stroke weight",
       component: "slider",
       min: 0,
       max: 20,
-      step: 0.5
+      step: 0.5,
     },
     font: {
       label: "Font",
       component: "select",
-      options: fontSelectOptions
+      options: fontSelectOptions,
     },
     position: {
       label: "Position",
@@ -2755,7 +2713,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       min: 0,
       max: 1,
       step: 0.01,
-      yDown: true
+      yDown: true,
     },
     alignment: {
       label: "Alignment",
@@ -2764,20 +2722,20 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
         horizontal: {
           label: "Horizontal alignment",
           component: "select",
-          options: HorizontalAlign.options.map( ( horizontalAlignOption ) => ( {
+          options: HorizontalAlign.options.map((horizontalAlignOption) => ({
             value: horizontalAlignOption,
-            label: horizontalAlignOption
-          } ) )
+            label: horizontalAlignOption,
+          })),
         },
         vertical: {
           label: "Vertical alignment",
           component: "select",
-          options: VerticalAlign.options.map( ( verticalAlignOption ) => ( {
+          options: VerticalAlign.options.map((verticalAlignOption) => ({
             value: verticalAlignOption,
-            label: verticalAlignOption
-          } ) )
-        }
-      }
+            label: verticalAlignOption,
+          })),
+        },
+      },
     },
     margin: {
       label: "Margin",
@@ -2788,42 +2746,42 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
           component: "slider",
           step: 0.01,
           min: 0,
-          max: 1
+          max: 1,
         },
         vertical: {
           label: "Vertical",
           component: "slider",
           step: 0.01,
           min: 0,
-          max: 1
-        }
-      }
+          max: 1,
+        },
+      },
     },
     blend: {
       label: "Blend",
       component: "select",
-      options: blendSelectOptions
+      options: blendSelectOptions,
     },
     displayFrom: {
       label: "Display from (0-1)",
       component: "slider",
       min: 0,
       max: 1,
-      step: 0.01
+      step: 0.01,
     },
     displayTo: {
       label: "Display to (0-1)",
       component: "slider",
       min: 0,
       max: 1,
-      step: 0.01
-    }
+      step: 0.01,
+    },
   },
   background: {
     enabled: layerVisibleField,
     background: {
       label: "Background color",
-      component: "color"
+      component: "color",
     },
     // THIS IS THE NEW PART
     pattern: {
@@ -2836,48 +2794,48 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
         options: [
           {
             value: "grid",
-            label: "Grid"
+            label: "Grid",
           },
           {
             value: "dots",
-            label: "Dots"
-          }
-        ]
+            label: "Dots",
+          },
+        ],
       },
 
       // A map of which config to use for each 'type'
       configs: {
         grid: gridPatternFields,
-        dots: dotsPatternFields
+        dots: dotsPatternFields,
       },
 
       // The schema is needed to create default objects when the type changes
-      schema: PatternSchema
-    }
+      schema: PatternSchema,
+    },
   },
   image: {
     enabled: layerVisibleField,
     source: {
       label: "Source",
-      component: "image"
+      component: "image",
     },
     margin: {
       label: "Margin",
       component: "slider",
       step: 1,
       min: 0,
-      max: 1000
+      max: 1000,
     },
     center: {
       label: "Center",
-      component: "checkbox"
+      component: "checkbox",
     },
     scale: {
       label: "Scale",
       component: "slider",
       step: 0.1,
       min: 0.1,
-      max: 6
+      max: 6,
     },
     position: {
       label: "Position",
@@ -2886,7 +2844,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       min: 0,
       max: 1,
       step: 0.01,
-      yDown: true
+      yDown: true,
     },
     animation: {
       label: "Animation",
@@ -2896,9 +2854,9 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
         options: [
           {
             label: "Noise floating",
-            value: "noise-floating"
-          }
-        ]
+            value: "noise-floating",
+          },
+        ],
       },
       configs: {
         "noise-floating": {
@@ -2907,7 +2865,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
             component: "slider",
             step: 1,
             min: 0,
-            max: 512
+            max: 512,
           },
           noiseDetail: {
             label: "Noise detail",
@@ -2918,39 +2876,39 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
                 component: "slider",
                 step: 0.1,
                 min: 0,
-                max: 8
+                max: 8,
               },
               1: {
                 label: "falloff",
                 component: "slider",
                 step: 0.1,
                 min: 0,
-                max: 1
-              }
-            }
-          }
-        }
+                max: 1,
+              },
+            },
+          },
+        },
       },
 
-      schema: ImageItemAnimations
-    }
+      schema: ImageItemAnimations,
+    },
   },
   "images-stack": {
     enabled: layerVisibleField,
     sources: {
       label: "Sources",
-      component: "images-stack"
+      component: "images-stack",
     },
     margin: {
       label: "Margin",
-      component: "number"
+      component: "number",
     },
     scale: {
       label: "Scale",
       component: "slider",
       step: 0.1,
       min: 0.1,
-      max: 6
+      max: 6,
     },
     position: {
       label: "Position",
@@ -2959,25 +2917,25 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       min: 0,
       max: 1,
       step: 0.01,
-      yDown: true
+      yDown: true,
     },
     rotation: {
       label: "Rotation",
       component: "slider",
       min: 0,
       max: Math.PI * 2,
-      step: 0.001
+      step: 0.001,
     },
     center: {
       label: "Center",
-      component: "checkbox"
+      component: "checkbox",
     },
     progressiveRotation: {
       label: "Progressive rotation",
       component: "slider",
       min: 0,
       max: Math.PI * 2,
-      step: 0.001
+      step: 0.001,
     },
     animation: {
       label: "Animation",
@@ -2987,9 +2945,9 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
         options: [
           {
             label: "Display on/off",
-            value: "random"
-          }
-        ]
+            value: "random",
+          },
+        ],
       },
       configs: {
         random: {
@@ -2998,13 +2956,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
             component: "number",
             step: 1,
             min: 1,
-            max: 30
-          }
-        }
+            max: 30,
+          },
+        },
       },
 
-      schema: ImagesStackAnimations
-    }
+      schema: ImagesStackAnimations,
+    },
   },
   // The embedded-sketch layer. `settings` is deliberately absent from this
   // table: the embedded sketch's own parameters have no fixed shape, so
@@ -3013,7 +2971,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
   sketch: {
     sketch: {
       label: "Sketch",
-      component: "sketch-picker"
+      component: "sketch-picker",
     },
     enabled: layerVisibleField,
     position: {
@@ -3023,19 +2981,19 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       min: 0,
       max: 1,
       step: 0.01,
-      yDown: true
+      yDown: true,
     },
     scale: {
       label: "Size",
       component: "slider",
       min: 0.05,
       max: 4,
-      step: 0.01
+      step: 0.01,
     },
     aspectRatio: {
       label: "Aspect ratio",
       component: "select",
-      options: layerAspectRatioOptions
+      options: layerAspectRatioOptions,
     },
     // What "Size" does to the sketch inside. The two are genuinely different
     // looks, not a right and a wrong one — a background reflows into the layer,
@@ -3046,68 +3004,68 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "reflow",
-          label: "Re-lay out for the layer"
+          label: "Re-lay out for the layer",
         },
         {
           value: "scale",
-          label: "Scale the whole render"
-        }
-      ]
+          label: "Scale the whole render",
+        },
+      ],
     },
     rotation: {
       label: "Rotation",
       component: "slider",
       min: 0,
       max: Math.PI * 2,
-      step: 0.001
+      step: 0.001,
     },
     opacity: {
       label: "Opacity",
       component: "slider",
       min: 0,
       max: 1,
-      step: 0.01
+      step: 0.01,
     },
     blend: {
       label: "Blend",
       component: "select",
-      options: blendSelectOptions
+      options: blendSelectOptions,
     },
     resolution: {
       label: "Render resolution",
       component: "slider",
       min: 0.05,
       max: 2,
-      step: 0.05
+      step: 0.05,
     },
     framerate: {
       label: "Frame rate (0 = follow)",
       component: "slider",
       min: 0,
       max: 120,
-      step: 1
+      step: 1,
     },
     // Unchecking freezes the layer on the frame `progression` picks; while it
     // plays, `progression` offsets the layer's loop against the page's.
     play: {
       label: "Play the animation",
-      component: "checkbox"
+      component: "checkbox",
     },
     progression: {
       label: "Progression",
       component: "slider",
       min: 0,
       max: 1,
-      step: 0.001
+      step: 0.001,
     },
     drawBackground: {
       label: "Draw its own background",
-      component: "checkbox"
+      component: "checkbox",
     },
     clearEachFrame: {
       label: "Clear between frames",
-      component: "checkbox"
-    }
+      component: "checkbox",
+    },
   },
   sequence: {
     enabled: layerVisibleField,
@@ -3125,34 +3083,23 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
         schema: SequenceSceneSchema,
         typeSelector: {
           label: "Kind",
-          options: enumOptions(
-            [
-              "sketch",
-              "splash",
-              "loader",
-              "plate"
-            ],
-            {
-              sketch: "Sketch",
-              splash: "Splash card",
-              loader: "Loading screen",
-              plate: "Colour plate"
-            }
-          )
+          options: enumOptions(["sketch", "splash", "loader", "plate"], {
+            sketch: "Sketch",
+            splash: "Splash card",
+            loader: "Loading screen",
+            plate: "Colour plate",
+          }),
         },
-        configs: sequenceSceneConfigs
-      }
+        configs: sequenceSceneConfigs,
+      },
     },
     loop: {
       label: "Loop",
       component: "select",
-      options: enumOptions(
-        SEQUENCE_LOOP_MODES,
-        {
-          cyclic: "Cyclic (last cuts back to first)",
-          once: "Once (hold the last scene)"
-        }
-      )
+      options: enumOptions(SEQUENCE_LOOP_MODES, {
+        cyclic: "Cyclic (last cuts back to first)",
+        once: "Once (hold the last scene)",
+      }),
     },
     position: {
       label: "Position",
@@ -3161,39 +3108,39 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       min: 0,
       max: 1,
       step: 0.01,
-      yDown: true
+      yDown: true,
     },
     scale: {
       label: "Size",
       component: "slider",
       min: 0.05,
       max: 4,
-      step: 0.01
+      step: 0.01,
     },
     aspectRatio: {
       label: "Aspect ratio",
       component: "select",
-      options: layerAspectRatioOptions
+      options: layerAspectRatioOptions,
     },
     rotation: {
       label: "Rotation",
       component: "slider",
       min: 0,
       max: Math.PI * 2,
-      step: 0.001
+      step: 0.001,
     },
-    opacity: unitSlider( "Opacity" ),
+    opacity: unitSlider("Opacity"),
     blend: {
       label: "Blend",
       component: "select",
-      options: blendSelectOptions
+      options: blendSelectOptions,
     },
     resolution: {
       label: "Render resolution",
       component: "slider",
       min: 0.05,
       max: 2,
-      step: 0.05
+      step: 0.05,
     },
     grade: {
       label: "Film grade",
@@ -3204,32 +3151,32 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
           component: "slider",
           min: 0,
           max: 0.4,
-          step: 0.005
+          step: 0.005,
         },
-        vignette: unitSlider( "Vignette" ),
-        grain: unitSlider( "Grain" ),
-        aberration: unitSlider( "Chromatic aberration" ),
+        vignette: unitSlider("Vignette"),
+        grain: unitSlider("Grain"),
+        aberration: unitSlider("Chromatic aberration"),
         saturation: {
           label: "Saturation",
           component: "slider",
           min: 0,
           max: 2,
-          step: 0.01
+          step: 0.01,
         },
         contrast: {
           label: "Contrast",
           component: "slider",
           min: 0.5,
           max: 2,
-          step: 0.01
+          step: 0.01,
         },
         tint: {
           label: "Tint",
-          component: "color"
+          component: "color",
         },
-        tintAmount: unitSlider( "Tint amount" ),
-        scanlines: unitSlider( "Scanlines" )
-      }
+        tintAmount: unitSlider("Tint amount"),
+        scanlines: unitSlider("Scanlines"),
+      },
     },
     sound: {
       label: "Cut sound",
@@ -3237,45 +3184,42 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       fields: {
         enabled: {
           label: "Play a hit at each cut",
-          component: "checkbox"
+          component: "checkbox",
         },
         preset: {
           label: "Sound",
           component: "select",
-          options: enumOptions(
-            SPECS_SOUND_PRESETS,
-            {
-              wood: "Woodblock"
-            }
-          )
+          options: enumOptions(SPECS_SOUND_PRESETS, {
+            wood: "Woodblock",
+          }),
         },
         volume: {
           label: "Volume",
           component: "slider",
           min: 0,
           max: 1,
-          step: 0.05
+          step: 0.05,
         },
         pitch: {
           label: "Pitch (×)",
           component: "slider",
           min: 0.25,
           max: 4,
-          step: 0.05
+          step: 0.05,
         },
         pitchVariation: {
           label: "Humanize",
           component: "slider",
           min: 0,
           max: 1,
-          step: 0.05
+          step: 0.05,
         },
         slidePitchSpread: {
           label: "Pitch by scene (oct)",
           component: "slider",
           min: -2,
           max: 2,
-          step: 0.05
+          step: 0.05,
         },
         repeat: {
           label: "Repeat",
@@ -3288,13 +3232,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
             options: [
               {
                 value: "once",
-                label: "Once per cut"
+                label: "Once per cut",
               },
               {
                 value: "count",
-                label: "Burst (N hits)"
-              }
-            ]
+                label: "Burst (N hits)",
+              },
+            ],
           },
           configs: {
             once: {},
@@ -3305,7 +3249,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
                 min: 2,
                 max: 16,
                 step: 1,
-                default: 3
+                default: 3,
               },
               interval: {
                 label: "Interval (s)",
@@ -3313,7 +3257,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
                 min: 0.02,
                 max: 2,
                 step: 0.01,
-                default: 0.06
+                default: 0.06,
               },
               pitchStep: {
                 label: "Pitch ramp (oct/hit)",
@@ -3321,27 +3265,27 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
                 min: -0.5,
                 max: 0.5,
                 step: 0.01,
-                default: 0.35
-              }
-            }
-          }
-        }
-      }
-    }
+                default: 0.35,
+              },
+            },
+          },
+        },
+      },
+    },
   },
   qrcode: {
     enabled: layerVisibleField,
     domainOverride: {
       label: "Domain override",
       component: "text",
-      placeholder: "e.g. mysite.com — empty uses NEXT_PUBLIC_SITE_URL"
+      placeholder: "e.g. mysite.com — empty uses NEXT_PUBLIC_SITE_URL",
     },
     size: {
       label: "Size",
       component: "slider",
       min: 0.02,
       max: 1,
-      step: 0.01
+      step: 0.01,
     },
     position: {
       label: "Position",
@@ -3350,7 +3294,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       min: 0,
       max: 1,
       step: 0.01,
-      yDown: true
+      yDown: true,
     },
     errorCorrection: {
       label: "Error correction",
@@ -3358,61 +3302,61 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       options: [
         {
           value: "L",
-          label: "L — Low (7%)"
+          label: "L — Low (7%)",
         },
         {
           value: "M",
-          label: "M — Medium (15%)"
+          label: "M — Medium (15%)",
         },
         {
           value: "Q",
-          label: "Q — Quartile (25%)"
+          label: "Q — Quartile (25%)",
         },
         {
           value: "H",
-          label: "H — High (30%)"
-        }
-      ]
+          label: "H — High (30%)",
+        },
+      ],
     },
     quietZone: {
       label: "Quiet zone",
       component: "slider",
       min: 0,
       max: 8,
-      step: 1
+      step: 1,
     },
     foreground: {
       label: "Foreground",
-      component: "color"
+      component: "color",
     },
     background: {
       label: "Background",
-      component: "color"
+      component: "color",
     },
     blend: {
       label: "Blend",
       component: "select",
-      options: blendSelectOptions
+      options: blendSelectOptions,
     },
     showUrl: {
       label: "Show URL caption",
-      component: "checkbox"
+      component: "checkbox",
     },
     urlFont: {
       label: "URL font",
       component: "select",
-      options: fontSelectOptions
+      options: fontSelectOptions,
     },
     urlSize: {
       label: "URL size",
       component: "slider",
       min: 6,
       max: 96,
-      step: 1
+      step: 1,
     },
     urlFill: {
       label: "URL color",
-      component: "color"
-    }
-  }
+      component: "color",
+    },
+  },
 };

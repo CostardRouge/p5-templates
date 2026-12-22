@@ -1,10 +1,5 @@
-import {
-  interactionFormValues,
-  interactionFormConfiguration
-} from "@/p5/utils/interaction/defaults.js";
-import {
-  shaderPaletteFormFields, shaderPaletteFormValues
-} from "@/p5/utils/palettes.js";
+import { interactionFormValues, interactionFormConfiguration } from "@/p5/utils/interaction/defaults.js";
+import { shaderPaletteFormFields, shaderPaletteFormValues } from "@/p5/utils/palettes.js";
 
 // A seeded cloud of points linked to their nearest neighbours, every link a
 // tube of the rings material, and a wave that poses, swells and withdraws the
@@ -24,7 +19,7 @@ export const formValues = {
     // Depth squash: 0 is a flat sculpture facing the camera, 1 the full volume.
     // Kept above a half so the orbit's edge-on moments still show a body
     // rather than a sliver.
-    flatten: 0.55
+    flatten: 0.55,
   },
 
   links: {
@@ -32,11 +27,23 @@ export const formValues = {
     // Longest link allowed, as a fraction of the radius.
     reach: 0.7,
     // Seeded probability of keeping each link.
-    density: 1
+    density: 1,
   },
 
   wave: {
-    mode: "radial-out" as "radial-out" | "radial-in" | "left-right" | "right-left" | "top-down" | "bottom-up" | "front-back" | "back-front" | "diagonal" | "noise" | "random" | "cursor",
+    mode: "radial-out" as
+      | "radial-out"
+      | "radial-in"
+      | "left-right"
+      | "right-left"
+      | "top-down"
+      | "bottom-up"
+      | "front-back"
+      | "back-front"
+      | "diagonal"
+      | "noise"
+      | "random"
+      | "cursor",
     effect: "grow-swell" as "grow-swell" | "grow" | "swell" | "reveal" | "none",
     // Waves per loop (whole numbers, so the capture closes).
     count: 2,
@@ -55,7 +62,7 @@ export const formValues = {
     // Spatial frequency of the `noise` mode.
     frequency: 1.5,
     headMode: "clock" as "clock" | "manual",
-    head: 0
+    head: 0,
   },
 
   motion: {
@@ -68,7 +75,7 @@ export const formValues = {
     breathe: 0,
     breatheCycles: 1,
     // Whole turns of the sculpture about y per loop.
-    spin: 0
+    spin: 0,
   },
 
   cursor: {
@@ -85,7 +92,7 @@ export const formValues = {
     virtual: "none" as "none" | "circle" | "lissajous" | "sweep",
     virtualCycles: 1,
     virtualRadius: 0.6,
-    showCursor: true
+    showCursor: true,
   },
 
   // Mouse + touch drive the pull; camera hands are wired but start OFF (flip
@@ -94,11 +101,11 @@ export const formValues = {
     ...interactionFormValues,
     mouse: {
       ...interactionFormValues.mouse,
-      enabled: true
+      enabled: true,
     },
     touch: {
       ...interactionFormValues.touch,
-      enabled: true
+      enabled: true,
     },
     vision: {
       ...interactionFormValues.vision,
@@ -108,18 +115,18 @@ export const formValues = {
         maxHands: 2,
         landmarks: {
           fingertips: true,
-          palm: false
-        }
-      }
+          palm: false,
+        },
+      },
     },
     orbit: {
       ...interactionFormValues.orbit,
-      enabled: false
+      enabled: false,
     },
     visualization: {
       ...interactionFormValues.visualization,
-      enabled: false
-    }
+      enabled: false,
+    },
   },
 
   material: {
@@ -134,7 +141,7 @@ export const formValues = {
     variation: 0.3,
     fusion: 0.08,
     // Bulb at every point, as a multiple of the thickness (0 = none).
-    nodes: 1.8
+    nodes: 1.8,
   },
 
   camera: {
@@ -147,7 +154,7 @@ export const formValues = {
     orbit: 1,
     sway: 0.2,
     swayCycles: 2,
-    fog: 0.05
+    fog: 0.05,
   },
 
   colors: {
@@ -160,7 +167,7 @@ export const formValues = {
     pipeHueShift: 0.6,
     shimmer: 2.2,
     saturation: 0.8,
-    brightness: 1.25
+    brightness: 1.25,
   },
 
   light: {
@@ -174,24 +181,21 @@ export const formValues = {
     specPower: 42,
     fresnelPower: 2.2,
     rimStrength: 0.6,
-    shadowSoftness: 0
+    shadowSoftness: 0,
   },
 
   rendering: {
-    resolutionScale: 0.7
+    resolutionScale: 0.7,
   },
 
-  backgroundColor: [
-    0,
-    0,
-    0
-  ] as number[]
+  backgroundColor: [0, 0, 0] as number[],
 };
 
-const choices = ( values: string[] ) => values.map( ( value ) => ( {
-  value,
-  label: value
-} ) );
+const choices = (values: string[]) =>
+  values.map((value) => ({
+    value,
+    label: value,
+  }));
 
 export const formConfiguration: Record<string, any> = {
   points: {
@@ -203,47 +207,42 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 4,
         max: 48,
-        step: 1
+        step: 1,
       },
       seed: {
         label: "Seed (positions, links, thickness variation)",
         component: "slider",
         min: 1,
         max: 999,
-        step: 1
+        step: 1,
       },
       spacing: {
         label: "Spacing (0 = pure chance, 1 = even)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       volume: {
         label: "Volume",
         component: "select",
-        options: choices( [
-          "sphere",
-          "box",
-          "disc",
-          "shell"
-        ] )
+        options: choices(["sphere", "box", "disc", "shell"]),
       },
       radius: {
         label: "Radius (world)",
         component: "slider",
         min: 0.3,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       flatten: {
         label: "Flatten (0 = flat, 1 = full depth)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   links: {
@@ -255,23 +254,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 4,
-        step: 1
+        step: 1,
       },
       reach: {
         label: "Reach (longest link, fraction of the radius)",
         component: "slider",
         min: 0.1,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       density: {
         label: "Density (chance of keeping a link)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   wave: {
@@ -284,53 +283,53 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "radial-out",
-            label: "Radial, from the centre outward"
+            label: "Radial, from the centre outward",
           },
           {
             value: "radial-in",
-            label: "Radial, closing on the centre"
+            label: "Radial, closing on the centre",
           },
           {
             value: "left-right",
-            label: "Left → right"
+            label: "Left → right",
           },
           {
             value: "right-left",
-            label: "Right → left"
+            label: "Right → left",
           },
           {
             value: "top-down",
-            label: "Top → bottom"
+            label: "Top → bottom",
           },
           {
             value: "bottom-up",
-            label: "Bottom → top"
+            label: "Bottom → top",
           },
           {
             value: "front-back",
-            label: "Front → back (through the depth)"
+            label: "Front → back (through the depth)",
           },
           {
             value: "back-front",
-            label: "Back → front"
+            label: "Back → front",
           },
           {
             value: "diagonal",
-            label: "Diagonal"
+            label: "Diagonal",
           },
           {
             value: "noise",
-            label: "Noise (islands)"
+            label: "Noise (islands)",
           },
           {
             value: "random",
-            label: "Random (each link on its own)"
+            label: "Random (each link on its own)",
           },
           {
             value: "cursor",
-            label: "From the cursor (real, or the virtual one)"
-          }
-        ]
+            label: "From the cursor (real, or the virtual one)",
+          },
+        ],
       },
       effect: {
         label: "Effect",
@@ -338,78 +337,78 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "grow-swell",
-            label: "Grow + swell"
+            label: "Grow + swell",
           },
           {
             value: "grow",
-            label: "Grow (pose, hold, withdraw)"
+            label: "Grow (pose, hold, withdraw)",
           },
           {
             value: "swell",
-            label: "Swell (thickness pulses)"
+            label: "Swell (thickness pulses)",
           },
           {
             value: "reveal",
-            label: "Reveal (whole link pops in and out)"
+            label: "Reveal (whole link pops in and out)",
           },
           {
             value: "none",
-            label: "None (still sculpture)"
-          }
-        ]
+            label: "None (still sculpture)",
+          },
+        ],
       },
       count: {
         label: "Waves per loop",
         component: "slider",
         min: 1,
         max: 6,
-        step: 1
+        step: 1,
       },
       spread: {
         label: "Spread across the sculpture (0 = all at once)",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       rise: {
         label: "Pose duration (fraction of a link's cycle)",
         component: "slider",
         min: 0.02,
         max: 0.5,
-        step: 0.01
+        step: 0.01,
       },
       hold: {
         label: "Hold duration",
         component: "slider",
         min: 0,
         max: 0.9,
-        step: 0.01
+        step: 0.01,
       },
       swell: {
         label: "Swell at the crest",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.05
+        step: 0.05,
       },
       easing: {
         label: "Pose / withdraw easing",
-        component: "easing"
+        component: "easing",
       },
       jitter: {
         label: "Jitter (noise on the front)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       frequency: {
         label: "Noise frequency (noise mode)",
         component: "slider",
         min: 0.2,
         max: 6,
-        step: 0.1
+        step: 0.1,
       },
       headMode: {
         label: "What drives the front",
@@ -417,22 +416,22 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             label: "The loop clock",
-            value: "clock"
+            value: "clock",
           },
           {
             label: "The Head slider below — bind it to scrub by hand",
-            value: "manual"
-          }
-        ]
+            value: "manual",
+          },
+        ],
       },
       head: {
         label: "Head — the front's position, 0 → 1 (manual mode)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.001
-      }
-    }
+        step: 0.001,
+      },
+    },
   },
 
   motion: {
@@ -444,44 +443,44 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.005
+        step: 0.005,
       },
       driftCycles: {
         label: "Drift cycles per loop",
         component: "slider",
         min: 1,
         max: 6,
-        step: 1
+        step: 1,
       },
       driftScale: {
         label: "Drift coherence (noise scale; low = together)",
         component: "slider",
         min: 0.1,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       breathe: {
         label: "Breathe (radius pulse amplitude)",
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.01
+        step: 0.01,
       },
       breatheCycles: {
         label: "Breathe cycles per loop",
         component: "slider",
         min: 1,
         max: 6,
-        step: 1
+        step: 1,
       },
       spin: {
         label: "Spin (turns per loop, about y)",
         component: "slider",
         min: -3,
         max: 3,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
 
   cursor: {
@@ -494,42 +493,42 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "attract",
-            label: "Attract the points"
+            label: "Attract the points",
           },
           {
             value: "repel",
-            label: "Repel the points"
+            label: "Repel the points",
           },
           {
             value: "none",
-            label: "None (the cursor only sources the wave)"
-          }
-        ]
+            label: "None (the cursor only sources the wave)",
+          },
+        ],
       },
       range: {
         label: "Range (fraction of the canvas's short side)",
         component: "slider",
         min: 0.02,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       strength: {
         label: "Strength (max displacement, same unit)",
         component: "slider",
         min: 0,
         max: 0.5,
-        step: 0.005
+        step: 0.005,
       },
       speed: {
         label: "Chase speed (top = instant)",
         component: "slider",
         min: 0.1,
         max: 30,
-        step: 0.1
+        step: 0.1,
       },
       falloff: {
         label: "Well falloff",
-        component: "easing"
+        component: "easing",
       },
       virtual: {
         label: "Virtual cursor (scripted, for exports)",
@@ -537,41 +536,41 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "none",
-            label: "None"
+            label: "None",
           },
           {
             value: "circle",
-            label: "Circle around the centre"
+            label: "Circle around the centre",
           },
           {
             value: "lissajous",
-            label: "Lissajous (3 : 2)"
+            label: "Lissajous (3 : 2)",
           },
           {
             value: "sweep",
-            label: "Horizontal sweep"
-          }
-        ]
+            label: "Horizontal sweep",
+          },
+        ],
       },
       virtualCycles: {
         label: "Virtual cursor cycles per loop",
         component: "slider",
         min: 1,
         max: 6,
-        step: 1
+        step: 1,
       },
       virtualRadius: {
         label: "Virtual cursor radius (fraction of the short side)",
         component: "slider",
         min: 0,
         max: 1.5,
-        step: 0.01
+        step: 0.01,
       },
       showCursor: {
         label: "Show cursor markers",
-        component: "checkbox"
-      }
-    }
+        component: "checkbox",
+      },
+    },
   },
 
   // The shared interaction form, reduced to what this sketch reads: mouse,
@@ -596,13 +595,13 @@ export const formConfiguration: Record<string, any> = {
                 label: "Max hands",
                 min: 1,
                 max: 10,
-                step: 1
-              }
-            }
-          }
-        }
-      }
-    }
+                step: 1,
+              },
+            },
+          },
+        },
+      },
+    },
   },
 
   material: {
@@ -615,64 +614,64 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "tube",
-            label: "Tube — the lit material"
+            label: "Tube — the lit material",
           },
           {
             value: "fringe",
-            label: "Fringe — the silhouette bands alone"
-          }
-        ]
+            label: "Fringe — the silhouette bands alone",
+          },
+        ],
       },
       thickness: {
         label: "Tube thickness (world)",
         component: "slider",
         min: 0.005,
         max: 0.3,
-        step: 0.005
+        step: 0.005,
       },
       variation: {
         label: "Thickness variation between links",
         component: "slider",
         min: 0,
         max: 0.9,
-        step: 0.01
+        step: 0.01,
       },
       fusion: {
         label: "Junction fusion (smooth-union fillet)",
         component: "slider",
         min: 0.001,
         max: 0.3,
-        step: 0.001
+        step: 0.001,
       },
       nodes: {
         label: "Node bulbs (× thickness, 0 = none)",
         component: "slider",
         min: 0,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       fringeWidth: {
         label: "Fringe width (0.25 wide → 12 a hairline)",
         component: "slider",
         min: 0.25,
         max: 12,
-        step: 0.05
+        step: 0.05,
       },
       fringeGlow: {
         label: "Fringe glow",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.05
+        step: 0.05,
       },
       fringeBody: {
         label: "Fringe body (0 = black inside the bands)",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   camera: {
@@ -684,69 +683,69 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 25,
         max: 110,
-        step: 1
+        step: 1,
       },
       autoFit: {
         label: "Auto-fit the distance to the sculpture",
-        component: "checkbox"
+        component: "checkbox",
       },
       margin: {
         label: "Auto-fit margin",
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.01
+        step: 0.01,
       },
       distance: {
         label: "Distance (when auto-fit is off)",
         component: "slider",
         min: 0.5,
         max: 14,
-        step: 0.05
+        step: 0.05,
       },
       yaw: {
         label: "Yaw (viewpoint angle)",
         component: "slider",
         min: -3.1416,
         max: 3.1416,
-        step: 0.01
+        step: 0.01,
       },
       elevation: {
         label: "Elevation (look down ↔ up)",
         component: "slider",
         min: -1.4,
         max: 1.4,
-        step: 0.01
+        step: 0.01,
       },
       orbit: {
         label: "Orbit turns per loop (0 = static camera)",
         component: "slider",
         min: -4,
         max: 4,
-        step: 1
+        step: 1,
       },
       sway: {
         label: "Vertical sway amplitude (pitch)",
         component: "slider",
         min: 0,
         max: 0.8,
-        step: 0.01
+        step: 0.01,
       },
       swayCycles: {
         label: "Vertical sway cycles per loop",
         component: "slider",
         min: 0,
         max: 6,
-        step: 1
+        step: 1,
       },
       fog: {
         label: "Fog density (depth cue)",
         component: "slider",
         min: 0,
         max: 0.6,
-        step: 0.005
-      }
-    }
+        step: 0.005,
+      },
+    },
   },
 
   colors: {
@@ -760,75 +759,75 @@ export const formConfiguration: Record<string, any> = {
         options: [
           {
             value: "rank",
-            label: "The wave (rank along the front)"
+            label: "The wave (rank along the front)",
           },
           {
             value: "link",
-            label: "Each link (fixed identity)"
+            label: "Each link (fixed identity)",
           },
           {
             value: "node",
-            label: "Each source node"
-          }
-        ]
+            label: "Each source node",
+          },
+        ],
       },
       hueSpeed: {
         label: "Hue speed (snaps to whole cycles/loop)",
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       hueSpread: {
         label: "Hue spread",
         component: "slider",
         min: 0.1,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       huePhase: {
         label: "Hue phase",
         component: "slider",
         min: 0,
         max: 6.2832,
-        step: 0.01
+        step: 0.01,
       },
       lengthHueShift: {
         label: "Height hue shift",
         component: "slider",
         min: -2,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       pipeHueShift: {
         label: "Link hue shift",
         component: "slider",
         min: -2,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       shimmer: {
         label: "Shimmer (oil-slick)",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       saturation: {
         label: "Saturation",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       brightness: {
         label: "Brightness",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
 
   light: {
@@ -837,72 +836,72 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       follow: {
         label: "Light follows the camera (off = fixed in the world)",
-        component: "checkbox"
+        component: "checkbox",
       },
       azimuth: {
         label: "Light azimuth (relative to the camera when it follows)",
         component: "slider",
         min: -3.1416,
         max: 3.1416,
-        step: 0.01
+        step: 0.01,
       },
       elevation: {
         label: "Light elevation",
         component: "slider",
         min: -1.5708,
         max: 1.5708,
-        step: 0.01
+        step: 0.01,
       },
       ambient: {
         label: "Ambient",
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       diffuse: {
         label: "Diffuse",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       specular: {
         label: "Specular",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       specPower: {
         label: "Specular sharpness",
         component: "slider",
         min: 1,
         max: 128,
-        step: 1
+        step: 1,
       },
       fresnelPower: {
         label: "Fresnel power",
         component: "slider",
         min: 0.5,
         max: 6,
-        step: 0.01
+        step: 0.01,
       },
       rimStrength: {
         label: "Rim glow",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       shadowSoftness: {
         label: "Cast shadows (0 = off, higher = harder)",
         component: "slider",
         min: 0,
         max: 64,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
 
   rendering: {
@@ -914,14 +913,14 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0.25,
         max: 1,
-        step: 0.05
-      }
-    }
+        step: 0.05,
+      },
+    },
   },
 
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

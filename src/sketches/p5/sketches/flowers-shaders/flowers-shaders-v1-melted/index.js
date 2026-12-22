@@ -1,21 +1,12 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import easing from "@/p5/utils/easing.js";
 import mappers from "@/p5/utils/mappers.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // flowers-shaders v1 — melted.
@@ -98,7 +89,7 @@ const FRAGMENT = `
   // melted: a cosine (IQ) spectrum with the RGB channels phase-shifted so the
   // hue sweeps cleanly through the rainbow, desaturated toward luma and scaled
   // by brightness.
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Re-stamp every circle the CPU sketch would have drawn and keep the one drawn
   // last (highest painter order) that covers frag — the loops iterate in the
@@ -129,7 +120,7 @@ const FRAGMENT = `
     float cfs = cos(fanStep);            // fan-step rotation (advance per s)
     float sfs = sin(fanStep);
 
-    for (int i = 0; i < ${ MAX_SAMPLES }; i++) {
+    for (int i = 0; i < ${MAX_SAMPLES}; i++) {
       if (float(i) >= uSamples) { break; }
 
       float li = float(i) * uStep;
@@ -162,7 +153,7 @@ const FRAGMENT = `
       float fx = co;
       float fy = so;
 
-      for (int s = 0; s < ${ MAX_SIDES }; s++) {
+      for (int s = 0; s < ${MAX_SIDES}; s++) {
         if (float(s) >= uSides) { break; }
 
         vec2 base = vpos + crossSize * vec2(fx, fy);
@@ -171,7 +162,7 @@ const FRAGMENT = `
         float rx = ringSin;
         float ry = ringCos;
 
-        for (int k = 0; k < ${ MAX_PETALS }; k++) {
+        for (int k = 0; k < ${MAX_PETALS}; k++) {
           if (float(k) >= uPetals) { break; }
 
           // rot((rx, ry), totalRot) * innerSize — pure multiplies, no trig.
@@ -247,16 +238,13 @@ const FRAGMENT = `
   }
 `;
 
-const flowers = createNoiseFieldRenderer( FRAGMENT );
+const flowers = createNoiseFieldRenderer(FRAGMENT);
 
-const resolveEasing = ( name ) => easing[ name ] ?? easing.linear;
+const resolveEasing = (name) => easing[name] ?? easing.linear;
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const path = o.path ?? {};
@@ -265,15 +253,12 @@ sketch.draw( () => {
   const aberration = o.aberration ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const timeScale = o.timeScale ?? 1;
 
@@ -287,103 +272,67 @@ sketch.draw( () => {
 
   // Outer cluster spin, and the petal wind-up the original advanced at the raw
   // clock rate — snapped to whole turns per loop.
-  const rotationTurns = Math.round( ( flower.rotationSpeed ?? 0.5 ) * timeScale );
-  const windTurns = Math.round( timeScale );
+  const rotationTurns = Math.round((flower.rotationSpeed ?? 0.5) * timeScale);
+  const windTurns = Math.round(timeScale);
 
   // Hue scroll — whole palette periods (one period = 1 / hueSpread) per loop.
   const hueSpread = colors.hueSpread ?? 1;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 1 ) * timeScale * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 1) * timeScale * hueSpread);
 
   // ── Animated start/end anchors — computed on the CPU exactly as flowers v5,
   // so the path easing dropdown keeps behaving identically. ────────────────
   const boundary = path.boundary ?? 150;
   const anchorTimeScale = path.anchorTimeScale ?? 0.25;
-  const easingFn = resolveEasing( path.easing ?? "linear" );
+  const easingFn = resolveEasing(path.easing ?? "linear");
 
   // The ease walks its 3 anchors circularly, so it only returns to the start
   // pose after a whole number of 3-anchor cycles — snap the anchor clock to
   // complete exactly that many per loop.
-  const anchorCycles = Math.round( ( p.TAU * timeScale * anchorTimeScale ) / 3 );
+  const anchorCycles = Math.round((p.TAU * timeScale * anchorTimeScale) / 3);
   const anchorTime = animation.progression * anchorCycles * 3;
 
-  const start = animation.ease( {
+  const start = animation.ease({
     values: [
-      p.createVector(
-        boundary,
-        boundary
-      ),
-      p.createVector(
-        p.width - boundary,
-        boundary
-      ),
-      p.createVector(
-        p.width / 2,
-        boundary
-      )
+      p.createVector(boundary, boundary),
+      p.createVector(p.width - boundary, boundary),
+      p.createVector(p.width / 2, boundary),
     ],
     currentTime: anchorTime,
     duration: 1,
     easingFn,
-    lerpFn: mappers.lerpVector
-  } );
+    lerpFn: mappers.lerpVector,
+  });
 
-  const end = animation.ease( {
+  const end = animation.ease({
     values: [
-      p.createVector(
-        p.width - boundary,
-        p.height - boundary
-      ),
-      p.createVector(
-        boundary,
-        p.height - boundary
-      ),
-      p.createVector(
-        p.width / 2,
-        p.height - boundary
-      )
+      p.createVector(p.width - boundary, p.height - boundary),
+      p.createVector(boundary, p.height - boundary),
+      p.createVector(p.width / 2, p.height - boundary),
     ],
     currentTime: anchorTime,
     duration: 1,
     easingFn,
-    lerpFn: mappers.lerpVector
-  } );
+    lerpFn: mappers.lerpVector,
+  });
 
   // Path density → sample count. Capped so a tiny step can't blow up the
   // per-pixel loop; beyond the cap the path is sampled more coarsely.
   const pathStep = path.step ?? 1 / 250;
-  const samples = Math.min(
-    Math.max(
-      1,
-      Math.round( 1 / pathStep )
-    ),
-    MAX_SAMPLES
-  );
+  const samples = Math.min(Math.max(1, Math.round(1 / pathStep)), MAX_SAMPLES);
 
-  const sides = Math.min(
-    flower.sides ?? 2,
-    MAX_SIDES
-  );
-  const petals = Math.min(
-    flower.flowerPetals ?? 5,
-    MAX_PETALS
-  );
+  const sides = Math.min(flower.sides ?? 2, MAX_SIDES);
+  const petals = Math.min(flower.flowerPetals ?? 5, MAX_PETALS);
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  flowers.render( {
+  flowers.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
     uniforms: {
       uT: t,
-      uStart: [
-        start.x,
-        start.y
-      ],
-      uEnd: [
-        end.x,
-        end.y
-      ],
+      uStart: [start.x, start.y],
+      uEnd: [end.x, end.y],
       uSamples: samples,
       uStep: 1 / samples,
       uSides: sides,
@@ -407,8 +356,8 @@ sketch.draw( () => {
       uBrightness: colors.brightness ?? 1,
       uAberration: aberration.amount ?? 0,
       uAberrationMode: {
-        int: ( aberration.mode ?? "radial" ) === "horizontal" ? 1 : 0
-      }
-    }
-  } );
-} );
+        int: (aberration.mode ?? "radial") === "horizontal" ? 1 : 0,
+      },
+    },
+  });
+});

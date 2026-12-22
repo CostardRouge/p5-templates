@@ -24,12 +24,8 @@
  *     when it did — two devices editing the same Plan between two syncs keep
  *     the last one to sync, never a blend of the two.
  */
-import {
-  canonicalDocument
-} from "@/lib/gallery/canonical";
-import {
-  type Carried, mergeOne
-} from "@/lib/workspace/carry";
+import { canonicalDocument } from "@/lib/gallery/canonical";
+import { type Carried, mergeOne } from "@/lib/workspace/carry";
 
 export interface KnownPiece {
   etag: string;
@@ -48,9 +44,8 @@ export interface GalleryPlan {
 
 export function planGallery(
   here: ReadonlyMap<string, string>,
-  there: ReadonlyMap<string, { etag: string;
-    hash: string | null }>,
-  known: Readonly<Record<string, KnownPiece>>
+  there: ReadonlyMap<string, { etag: string; hash: string | null }>,
+  known: Readonly<Record<string, KnownPiece>>,
 ): GalleryPlan {
   const plan: GalleryPlan = {
     push: [],
@@ -58,30 +53,27 @@ export function planGallery(
     pull: [],
     deleteHere: [],
     deleteThere: [],
-    same: []
+    same: [],
   };
-  const ids = new Set( [
-    ...here.keys(),
-    ...there.keys()
-  ] );
+  const ids = new Set([...here.keys(), ...there.keys()]);
 
-  for ( const id of ids ) {
-    const mine = here.get( id );
-    const theirs = there.get( id );
-    const before = known[ id ];
+  for (const id of ids) {
+    const mine = here.get(id);
+    const theirs = there.get(id);
+    const before = known[id];
 
-    if ( mine !== undefined && theirs ) {
-      if ( !before ) {
-        ( theirs.hash === mine ? plan.same : plan.pull ).push( id );
-      } else if ( theirs.etag !== before.etag ) {
-        plan.pull.push( id );
-      } else if ( mine !== before.hash ) {
-        plan.update.push( id );
+    if (mine !== undefined && theirs) {
+      if (!before) {
+        (theirs.hash === mine ? plan.same : plan.pull).push(id);
+      } else if (theirs.etag !== before.etag) {
+        plan.pull.push(id);
+      } else if (mine !== before.hash) {
+        plan.update.push(id);
       }
-    } else if ( mine !== undefined ) {
-      ( before ? plan.deleteHere : plan.push ).push( id );
-    } else if ( theirs ) {
-      ( before ? plan.deleteThere : plan.pull ).push( id );
+    } else if (mine !== undefined) {
+      (before ? plan.deleteHere : plan.push).push(id);
+    } else if (theirs) {
+      (before ? plan.deleteThere : plan.pull).push(id);
     }
   }
 
@@ -90,10 +82,8 @@ export function planGallery(
 
 const RECORD_STORES = /^(sketchbook\.publish\.v1:|sketchbook\.stats\.v1$|sketchbook\.campaigns\.v1$)/;
 
-function same(
-  a: unknown, b: unknown
-): boolean {
-  return canonicalDocument( a ) === canonicalDocument( b );
+function same(a: unknown, b: unknown): boolean {
+  return canonicalDocument(a) === canonicalDocument(b);
 }
 
 /**
@@ -102,57 +92,34 @@ function same(
  * (the Postiz connection without its key); `base` is the last merge, `{}`
  * before the first. Pure.
  */
-export function mergeSettings(
-  base: Carried, here: Carried, there: Carried, now: number
-): Carried {
+export function mergeSettings(base: Carried, here: Carried, there: Carried, now: number): Carried {
   const out: Carried = {};
-  const keys = new Set( [
-    ...Object.keys( here ),
-    ...Object.keys( there )
-  ] );
+  const keys = new Set([...Object.keys(here), ...Object.keys(there)]);
 
-  for ( const key of keys ) {
-    const mine = here[ key ];
-    const theirs = there[ key ];
+  for (const key of keys) {
+    const mine = here[key];
+    const theirs = there[key];
 
-    if ( theirs === undefined ) {
-      out[ key ] = mine;
+    if (theirs === undefined) {
+      out[key] = mine;
       continue;
     }
 
     // Read through the store's own reader, as an import would.
-    const theirsRead = mergeOne(
-      key,
-      undefined,
-      theirs,
-      now
-    ) ?? theirs;
+    const theirsRead = mergeOne(key, undefined, theirs, now) ?? theirs;
 
-    if ( mine === undefined ) {
-      out[ key ] = theirsRead;
-    } else if ( RECORD_STORES.test( key ) ) {
-      out[ key ] = mergeOne(
-        key,
-        mine,
-        theirs,
-        now
-      ) ?? mine;
+    if (mine === undefined) {
+      out[key] = theirsRead;
+    } else if (RECORD_STORES.test(key)) {
+      out[key] = mergeOne(key, mine, theirs, now) ?? mine;
     } else {
-      out[ key ] = same(
-        mine,
-        base[ key ]
-      ) ? theirsRead : mine;
+      out[key] = same(mine, base[key]) ? theirsRead : mine;
     }
   }
 
   return out;
 }
 
-export function sameSettings(
-  a: Carried, b: Carried
-): boolean {
-  return same(
-    a,
-    b
-  );
+export function sameSettings(a: Carried, b: Carried): boolean {
+  return same(a, b);
 }

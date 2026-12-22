@@ -9,12 +9,9 @@ const STORAGE_KEY = "sketchbook:pending-import";
 // the new build loads mid-session — read (and clear) it as a fallback.
 const LEGACY_STORAGE_KEY = "p5-templates:pending-import";
 
-export function writePendingImport( options: unknown ): boolean {
+export function writePendingImport(options: unknown): boolean {
   try {
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify( options )
-    );
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(options));
     return true;
   } catch {
     return false;
@@ -24,7 +21,7 @@ export function writePendingImport( options: unknown ): boolean {
 /** True while a handed-over document waits for a sketch page to consume it. */
 export function hasPendingImport(): boolean {
   try {
-    return sessionStorage.getItem( STORAGE_KEY ) !== null;
+    return sessionStorage.getItem(STORAGE_KEY) !== null;
   } catch {
     return false;
   }
@@ -32,23 +29,23 @@ export function hasPendingImport(): boolean {
 
 export function readAndClearPendingImport(): unknown | null {
   try {
-    let raw = sessionStorage.getItem( STORAGE_KEY );
+    let raw = sessionStorage.getItem(STORAGE_KEY);
 
-    if ( raw !== null ) {
-      sessionStorage.removeItem( STORAGE_KEY );
+    if (raw !== null) {
+      sessionStorage.removeItem(STORAGE_KEY);
     } else {
-      raw = sessionStorage.getItem( LEGACY_STORAGE_KEY );
+      raw = sessionStorage.getItem(LEGACY_STORAGE_KEY);
 
-      if ( raw !== null ) {
-        sessionStorage.removeItem( LEGACY_STORAGE_KEY );
+      if (raw !== null) {
+        sessionStorage.removeItem(LEGACY_STORAGE_KEY);
       }
     }
 
-    if ( !raw ) {
+    if (!raw) {
       return null;
     }
 
-    return JSON.parse( raw );
+    return JSON.parse(raw);
   } catch {
     return null;
   }

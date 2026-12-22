@@ -1,4 +1,3 @@
-
 export const formValues = {
   field: {
     rows: 140,
@@ -10,28 +9,19 @@ export const formValues = {
     rowFreq: 0.12,
     morphRadius: 0.6,
     ridge: 3,
-    octaves: 3
+    octaves: 3,
   },
   palette: {
     saturation: 0.28,
     hueSpread: 1.0,
-    weight: 0.0022
+    weight: 0.0022,
   },
   hud: {
     show: true,
     label: "SIGNALS",
-    color: [
-      180,
-      230,
-      210
-    ]
+    color: [180, 230, 210],
   },
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ]
+  backgroundColor: [0, 0, 0, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -44,72 +34,72 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 8,
         max: 140,
-        step: 1
+        step: 1,
       },
       cols: {
         label: "Columns (resolution)",
         component: "slider",
         min: 20,
         max: 320,
-        step: 1
+        step: 1,
       },
       verticalMargin: {
         label: "Vertical margin",
         component: "slider",
         min: 0,
         max: 0.4,
-        step: 0.005
+        step: 0.005,
       },
       horizontalMargin: {
         label: "Horizontal margin",
         component: "slider",
         min: 0,
         max: 0.4,
-        step: 0.005
+        step: 0.005,
       },
       amplitude: {
         label: "Relief amplitude",
         component: "slider",
         min: 0,
         max: 0.3,
-        step: 0.005
+        step: 0.005,
       },
       colFreq: {
         label: "Column frequency",
         component: "slider",
         min: 0.05,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       rowFreq: {
         label: "Row frequency",
         component: "slider",
         min: 0.05,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       morphRadius: {
         label: "Morph radius (motion)",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.05
+        step: 0.05,
       },
       ridge: {
         label: "Ridge sharpness",
         component: "slider",
         min: 0.5,
         max: 4,
-        step: 0.1
+        step: 0.1,
       },
       octaves: {
         label: "Noise octaves",
         component: "slider",
         min: 1,
         max: 6,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   palette: {
     component: "nested-object",
@@ -120,23 +110,23 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 0,
         max: 1,
-        step: 0.01
+        step: 0.01,
       },
       hueSpread: {
         label: "Hue spread",
         component: "slider",
         min: 0,
         max: 4,
-        step: 0.05
+        step: 0.05,
       },
       weight: {
         label: "Line weight (× width)",
         component: "slider",
         min: 0.0005,
         max: 0.01,
-        step: 0.0005
-      }
-    }
+        step: 0.0005,
+      },
+    },
   },
   hud: {
     component: "nested-object",
@@ -144,20 +134,20 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       show: {
         label: "Show instrument frame",
-        component: "checkbox"
+        component: "checkbox",
       },
       label: {
         label: "Header label",
-        component: "text"
+        component: "text",
       },
       color: {
         label: "HUD color",
-        component: "color"
-      }
-    }
+        component: "color",
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

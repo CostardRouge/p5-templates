@@ -1,4 +1,3 @@
-
 export const formValues = {
   shape: {
     quality: 800,
@@ -6,19 +5,19 @@ export const formValues = {
     radiusXDivisor: 4,
     radiusYDivisor: 3.5,
     wobbleSpeed: 0.1,
-    accumulatorAmp: 1
+    accumulatorAmp: 1,
   },
   grid: {
     enabled: true,
     xCount: 2,
     yCount: 3,
-    animSpeed: 1
+    animSpeed: 1,
   },
   lines: {
     maxCount: 3,
     changeOverTime: false,
     length: 50,
-    weight: 20
+    weight: 20,
   },
   opacity: {
     pingPong: true,
@@ -26,22 +25,17 @@ export const formValues = {
     speed: 3,
     groupCount: 3,
     startFactor: 3,
-    endFactor: 1
+    endFactor: 1,
   },
   rotation: {
     count: 1,
-    speed: 2
+    speed: 2,
   },
   colors: {
     hueSpeed: 2,
-    greenAngleMultiplier: 10
+    greenAngleMultiplier: 10,
   },
-  backgroundColor: [
-    0,
-    0,
-    0,
-    255
-  ]
+  backgroundColor: [0, 0, 0, 255],
 };
 
 export const formConfiguration: Record<string, any> = {
@@ -54,44 +48,44 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 1600,
-        step: 1
+        step: 1,
       },
       angleMaxOffset: {
         label: "Angle gap (PI − offset)",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
+        step: 0.01,
       },
       radiusXDivisor: {
         label: "Radius X (width / value)",
         component: "slider",
         min: 1,
         max: 12,
-        step: 0.1
+        step: 0.1,
       },
       radiusYDivisor: {
         label: "Radius Y (height / value)",
         component: "slider",
         min: 1,
         max: 12,
-        step: 0.1
+        step: 0.1,
       },
       wobbleSpeed: {
         label: "Wobble speed",
         component: "slider",
         min: 0,
         max: 2,
-        step: 0.01
+        step: 0.01,
       },
       accumulatorAmp: {
         label: "Spiral curl amplitude",
         component: "slider",
         min: 0,
         max: 5,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   grid: {
     component: "nested-object",
@@ -99,30 +93,30 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       enabled: {
         label: "Enabled?",
-        component: "checkbox"
+        component: "checkbox",
       },
       xCount: {
         label: "X count",
         component: "slider",
         min: 1,
         max: 20,
-        step: 1
+        step: 1,
       },
       yCount: {
         label: "Y count",
         component: "slider",
         min: 1,
         max: 20,
-        step: 1
+        step: 1,
       },
       animSpeed: {
         label: "Anim speed",
         component: "slider",
         min: 0,
         max: 3,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   lines: {
     component: "nested-object",
@@ -133,27 +127,27 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: 1,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       changeOverTime: {
         label: "Change lines count over time",
-        component: "checkbox"
+        component: "checkbox",
       },
       length: {
         label: "Lines length",
         component: "slider",
         min: 1,
         max: 400,
-        step: 1
+        step: 1,
       },
       weight: {
         label: "Lines weight",
         component: "slider",
         min: 1,
         max: 300,
-        step: 1
-      }
-    }
+        step: 1,
+      },
+    },
   },
   opacity: {
     component: "nested-object",
@@ -161,44 +155,44 @@ export const formConfiguration: Record<string, any> = {
     fields: {
       pingPong: {
         label: "Ping-pong opacity",
-        component: "checkbox"
+        component: "checkbox",
       },
       pingPongMax: {
         label: "Ping-pong max",
         component: "slider",
         min: 1,
         max: 100,
-        step: 1
+        step: 1,
       },
       speed: {
         label: "Opacity speed",
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       groupCount: {
         label: "Opacity group count",
         component: "slider",
         min: 1,
         max: 10,
-        step: 0.1
+        step: 0.1,
       },
       startFactor: {
         label: "Start factor",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
+        step: 0.1,
       },
       endFactor: {
         label: "End factor",
         component: "slider",
         min: 1,
         max: 50,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   rotation: {
     component: "nested-object",
@@ -209,16 +203,16 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -5,
         max: 5,
-        step: 0.01
+        step: 0.01,
       },
       speed: {
         label: "Rotation speed",
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.01
-      }
-    }
+        step: 0.01,
+      },
+    },
   },
   colors: {
     component: "nested-object",
@@ -229,19 +223,19 @@ export const formConfiguration: Record<string, any> = {
         component: "slider",
         min: -10,
         max: 10,
-        step: 0.01
+        step: 0.01,
       },
       greenAngleMultiplier: {
         label: "Green angle multiplier",
         component: "slider",
         min: 0,
         max: 20,
-        step: 0.1
-      }
-    }
+        step: 0.1,
+      },
+    },
   },
   backgroundColor: {
     component: "background",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };

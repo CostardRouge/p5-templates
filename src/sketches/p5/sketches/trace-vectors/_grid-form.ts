@@ -1,10 +1,4 @@
-import {
-  textForm,
-  textStyleForm,
-  colorsForm,
-  loopForm,
-  baseDefaults
-} from "./_form";
+import { textForm, textStyleForm, colorsForm, loopForm, baseDefaults } from "./_form";
 
 export const gridSectionForm = {
   component: "nested-object",
@@ -12,41 +6,41 @@ export const gridSectionForm = {
   fields: {
     show: {
       label: "Show grid lines?",
-      component: "checkbox"
+      component: "checkbox",
     },
     columns: {
       label: "Columns",
       component: "slider",
       min: 1,
       max: 12,
-      step: 1
+      step: 1,
     },
     rows: {
       label: "Rows",
       component: "slider",
       min: 1,
       max: 12,
-      step: 1
+      step: 1,
     },
     weight: {
       label: "Line weight",
       component: "slider",
       min: 0.1,
       max: 4,
-      step: 0.1
+      step: 0.1,
     },
     showCellLabels: {
       label: "Show cell labels?",
-      component: "checkbox"
+      component: "checkbox",
     },
     cellLabelSize: {
       label: "Cell label size",
       component: "slider",
       min: 6,
       max: 80,
-      step: 1
-    }
-  }
+      step: 1,
+    },
+  },
 };
 
 export const trajectoryForm = {
@@ -55,30 +49,30 @@ export const trajectoryForm = {
   fields: {
     random: {
       label: "Randomize?",
-      component: "checkbox"
+      component: "checkbox",
     },
     linesWeight: {
       label: "Lines weight (0 = off)",
       component: "slider",
       min: 0,
       max: 10,
-      step: 0.1
+      step: 0.1,
     },
     pointsWeight: {
       label: "Points weight (0 = off)",
       component: "slider",
       min: 0,
       max: 10,
-      step: 0.1
+      step: 0.1,
     },
     pointsInterval: {
       label: "Points interval",
       component: "slider",
       min: 0.01,
       max: 0.5,
-      step: 0.005
-    }
-  }
+      step: 0.005,
+    },
+  },
 };
 
 export const tracedAdvancedForm = {
@@ -90,31 +84,31 @@ export const tracedAdvancedForm = {
       component: "slider",
       min: 1,
       max: 255,
-      step: 1
+      step: 1,
     },
     weight: {
       label: "Stroke weight",
       component: "slider",
       min: 0.5,
       max: 20,
-      step: 0.1
+      step: 0.1,
     },
     smooth: {
       label: "Smooth",
-      component: "checkbox"
+      component: "checkbox",
     },
     useChunks: {
       label: "Use chunks",
-      component: "checkbox"
+      component: "checkbox",
     },
     chunksCount: {
       label: "Chunks count",
       component: "slider",
       min: 1,
       max: 50,
-      step: 1
-    }
-  }
+      step: 1,
+    },
+  },
 };
 
 export const extremesPointsForm = {
@@ -126,9 +120,9 @@ export const extremesPointsForm = {
       component: "slider",
       min: 0,
       max: 20,
-      step: 0.5
-    }
-  }
+      step: 0.5,
+    },
+  },
 };
 
 export const lettersForm = {
@@ -140,9 +134,9 @@ export const lettersForm = {
       component: "slider",
       min: 1,
       max: 8,
-      step: 1
-    }
-  }
+      step: 1,
+    },
+  },
 };
 
 export const gridTraceFormConfiguration: Record<string, any> = {
@@ -158,8 +152,8 @@ export const gridTraceFormConfiguration: Record<string, any> = {
   backgroundColor: {
     component: "background",
     palette: "colors/palette",
-    label: "Background color"
-  }
+    label: "Background color",
+  },
 };
 
 export const gridTraceFormValuesBase = {
@@ -170,36 +164,36 @@ export const gridTraceFormValuesBase = {
     rows: 3,
     weight: 0.5,
     showCellLabels: true,
-    cellLabelSize: 22
+    cellLabelSize: 22,
   },
   trajectory: {
     random: false,
     linesWeight: 1,
     pointsWeight: 3,
-    pointsInterval: 0.05
+    pointsInterval: 0.05,
   },
   letters: {
-    speed: 1
+    speed: 1,
   },
   traced: {
     steps: 33,
     weight: 4,
     smooth: true,
     useChunks: false,
-    chunksCount: 1
+    chunksCount: 1,
   },
   extremes: {
-    weight: 4
+    weight: 4,
   },
   colors: {
     palette: "rainbow",
     hueIndexMultiplier: 8,
     hueOffset: 0,
     opacityMin: 1.5,
-    opacityMax: 2.5
+    opacityMax: 2.5,
   },
   loop: {
     timeScale: 1,
-    timeOffset: 0
-  }
+    timeOffset: 0,
+  },
 };

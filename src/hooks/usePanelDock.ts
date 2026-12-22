@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  useCallback, useSyncExternalStore
-} from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "sketchbook:docked-workspace";
 // Key used before the project was renamed from p5-templates — read once and
@@ -19,66 +17,54 @@ let hydrated = false;
 const listeners = new Set<() => void>();
 
 function hydrate() {
-  if ( hydrated || typeof window === "undefined" ) {
+  if (hydrated || typeof window === "undefined") {
     return;
   }
 
   hydrated = true;
 
   try {
-    let stored = localStorage.getItem( STORAGE_KEY );
+    let stored = localStorage.getItem(STORAGE_KEY);
 
-    if ( stored === null ) {
-      stored = localStorage.getItem( LEGACY_STORAGE_KEY );
+    if (stored === null) {
+      stored = localStorage.getItem(LEGACY_STORAGE_KEY);
 
-      if ( stored === null ) {
+      if (stored === null) {
         return;
       }
 
       // Migrate the legacy value forward, then drop the old key.
-      localStorage.setItem(
-        STORAGE_KEY,
-        stored
-      );
-      localStorage.removeItem( LEGACY_STORAGE_KEY );
+      localStorage.setItem(STORAGE_KEY, stored);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
     }
 
-    const parsed = JSON.parse( stored ) as unknown;
+    const parsed = JSON.parse(stored) as unknown;
 
-    if ( typeof parsed === "boolean" ) {
+    if (typeof parsed === "boolean") {
       docked = parsed;
     }
-  } catch( error ) {
-    console.warn(
-      `Failed to read ${ STORAGE_KEY } from localStorage:`,
-      error
-    );
+  } catch (error) {
+    console.warn(`Failed to read ${STORAGE_KEY} from localStorage:`, error);
   }
 }
 
-function setDockedState( next: boolean ) {
+function setDockedState(next: boolean) {
   docked = next;
 
   try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify( next )
-    );
-  } catch( error ) {
-    console.warn(
-      `Failed to save ${ STORAGE_KEY } to localStorage:`,
-      error
-    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch (error) {
+    console.warn(`Failed to save ${STORAGE_KEY} to localStorage:`, error);
   }
 
-  listeners.forEach( ( listener ) => listener() );
+  listeners.forEach((listener) => listener());
 }
 
-function subscribe( listener: () => void ) {
-  listeners.add( listener );
+function subscribe(listener: () => void) {
+  listeners.add(listener);
 
   return () => {
-    listeners.delete( listener );
+    listeners.delete(listener);
   };
 }
 
@@ -111,25 +97,15 @@ export function __resetPanelDock() {
  * media query.
  */
 export function usePanelDock() {
-  const value = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot
-  );
+  const value = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const setDocked = useCallback(
-    ( next: boolean ) => setDockedState( next ),
-    []
-  );
+  const setDocked = useCallback((next: boolean) => setDockedState(next), []);
 
-  const toggleDocked = useCallback(
-    () => setDockedState( !getSnapshot() ),
-    []
-  );
+  const toggleDocked = useCallback(() => setDockedState(!getSnapshot()), []);
 
   return {
     docked: value,
     setDocked,
-    toggleDocked
+    toggleDocked,
   };
 }

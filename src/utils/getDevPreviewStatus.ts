@@ -1,26 +1,24 @@
-import {
-  getMetadata
-} from "@/engines/metadata";
+import { getMetadata } from "@/engines/metadata";
 
 export function getDevPreviewStatus(): {
-  hasMissingPreviews: boolean
+  hasMissingPreviews: boolean;
 } {
-  if ( process.env.NODE_ENV !== "development" ) {
+  if (process.env.NODE_ENV !== "development") {
     return {
-      hasMissingPreviews: false
+      hasMissingPreviews: false,
     };
   }
 
   try {
     const entries = getMetadata();
-    const hasMissingPreviews = entries.some( ( e ) => !e.hasPreview );
+    const hasMissingPreviews = entries.some((e) => !e.hasPreview);
 
     return {
-      hasMissingPreviews
+      hasMissingPreviews,
     };
   } catch {
     return {
-      hasMissingPreviews: true
+      hasMissingPreviews: true,
     };
   }
 }

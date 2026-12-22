@@ -10,25 +10,12 @@ import path from "node:path";
  * route that turns a request parameter into a filesystem path goes through
  * this instead.
  */
-function resolveInsideDirectory(
-  root: string,
-  ...segments: string[]
-): string | null {
-  const base = path.resolve( root );
-  const resolved = path.resolve(
-    base,
-    ...segments
-  );
-  const relative = path.relative(
-    base,
-    resolved
-  );
+function resolveInsideDirectory(root: string, ...segments: string[]): string | null {
+  const base = path.resolve(root);
+  const resolved = path.resolve(base, ...segments);
+  const relative = path.relative(base, resolved);
 
-  if (
-    relative === "" ||
-    path.isAbsolute( relative ) ||
-    relative.split( path.sep )[ 0 ] === ".."
-  ) {
+  if (relative === "" || path.isAbsolute(relative) || relative.split(path.sep)[0] === "..") {
     return null;
   }
 

@@ -1,20 +1,11 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 import drawInstrument from "../_instrument.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SIGNALS — 02 / BRAID
@@ -39,7 +30,7 @@ const MAX_STEPS = 96; // sphere-trace iterations per ray
 const SURF_EPS = 0.001; // hit threshold (world units)
 
 const FRAGMENT = `
-  const float SURF_EPS = ${ SURF_EPS.toFixed( 4 ) }; // hit threshold (world units)
+  const float SURF_EPS = ${SURF_EPS.toFixed(4)}; // hit threshold (world units)
 
   uniform float uT;
 
@@ -86,7 +77,7 @@ const FRAGMENT = `
   uniform float uAberration;
   uniform int   uAberrationMode;
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   float braidRadiusAt(float y) {
     return uBraidRadius * (1.0 + uRadiusPulse * sin(y * uPulseFreq + uT * uPulseSpeed));
@@ -101,7 +92,7 @@ const FRAGMENT = `
     float br = braidRadiusAt(p.y);
     float best = 1e9;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -124,7 +115,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PIPES }; k++) {
+    for (int k = 0; k < ${MAX_PIPES}; k++) {
       if (float(k) >= uPipeCount) { break; }
 
       float a = TAU * float(k) / uPipeCount;
@@ -191,7 +182,7 @@ const FRAGMENT = `
     float t = 0.0;
     bool  hit = false;
 
-    for (int i = 0; i < ${ MAX_STEPS }; i++) {
+    for (int i = 0; i < ${MAX_STEPS}; i++) {
       vec3  pos = ro + rd * t;
       float d = mapScene(pos);
 
@@ -250,14 +241,11 @@ const FRAGMENT = `
   }
 `;
 
-const braidRenderer = createNoiseFieldRenderer( FRAGMENT );
+const braidRenderer = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const braid = o.braid ?? {};
@@ -267,54 +255,41 @@ sketch.draw( () => {
   const aberration = o.aberration ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0,
-        255
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0, 255],
+      palette: o.colors?.palette,
+    }),
+  );
 
   // Seamless loop: drive uT over exactly one TAU per loop. timeScale must stay an
   // integer so the rotation/pulse phases close at the recording boundary.
   const timeScale = o.timeScale ?? 1;
   const t = animation.angle * timeScale;
 
-  const pipeCount = Math.min(
-    braid.pipeCount ?? 3,
-    MAX_PIPES
-  );
+  const pipeCount = Math.min(braid.pipeCount ?? 3, MAX_PIPES);
   const pipeRadius = braid.pipeRadius ?? 0.13;
   const braidRadius = braid.braidRadius ?? 0.58;
   const twist = braid.twist ?? 4.0;
   const radiusPulse = braid.radiusPulse ?? 0.16;
   const pulseFreq = braid.pulseFreq ?? 0.8;
 
-  const maxR = braidRadius * ( 1 + radiusPulse ) + pipeRadius;
+  const maxR = braidRadius * (1 + radiusPulse) + pipeRadius;
   const pulseSlope = braidRadius * radiusPulse * pulseFreq;
-  const twistLipschitz = Math.sqrt( 1 + ( maxR * twist + pulseSlope ) ** 2 ) * 1.1;
+  const twistLipschitz = Math.sqrt(1 + (maxR * twist + pulseSlope) ** 2) * 1.1;
 
   const fov = camera.fov ?? 40;
-  const focal = 1 / Math.tan( ( fov * Math.PI ) / 180 / 2 );
+  const focal = 1 / Math.tan((fov * Math.PI) / 180 / 2);
   const camDist = camera.distance ?? 13;
   const pitch = camera.pitch ?? 0.06;
 
   const az = light.azimuth ?? -0.6;
   const el = light.elevation ?? 0.8;
-  const lightDir = [
-    Math.cos( el ) * Math.sin( az ),
-    Math.sin( el ),
-    -Math.cos( el ) * Math.cos( az )
-  ];
+  const lightDir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  braidRenderer.render( {
+  braidRenderer.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -332,7 +307,7 @@ sketch.draw( () => {
       uCamDist: camDist,
       uFocal: focal,
       uPitch: pitch,
-      uYaw: ( camera.yaw ?? 0.5 ) + t * ( camera.orbitSpeed ?? 0 ),
+      uYaw: (camera.yaw ?? 0.5) + t * (camera.orbitSpeed ?? 0),
       uHueSpeed: colors.hueSpeed ?? 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: colors.hueSpread ?? 1.4,
@@ -354,13 +329,13 @@ sketch.draw( () => {
       uMaxDist: camDist + 10,
       uAberration: aberration.amount ?? 0,
       uAberrationMode: {
-        int: ( aberration.mode ?? "radial" ) === "horizontal" ? 1 : 0
-      }
-    }
-  } );
+        int: (aberration.mode ?? "radial") === "horizontal" ? 1 : 0,
+      },
+    },
+  });
 
   // ── structural instrument frame ─────────────────────────────────────────────
-  if ( o.hud?.show ?? true ) {
+  if (o.hud?.show ?? true) {
     // The braid fills a central vertical column. Project its on-screen half-width
     // from the orbit radius (+ pipe) through the pinhole camera, swelling with the
     // radius pulse, and lock the reticle on a point that winds with the spin near
@@ -369,46 +344,36 @@ sketch.draw( () => {
     // On-screen half-width of the braid envelope: an object at perpendicular
     // radius R and depth ≈ camDist projects to uv = focal·R/camDist (uv is
     // normalised by canvas height), so px = uv·height. cos(pitch) trims the tilt.
-    const projScale = ( focal / camDist ) * Math.cos( pitch );
-    const pulse = 1 + radiusPulse * Math.sin( t * ( braid.pulseSpeed ?? 1 ) );
-    const halfW = ( braidRadius * pulse + pipeRadius ) * projScale * p.height;
-    const halfH = p.height * ( 0.5 - ( o.hud?.verticalMargin ?? 0.1 ) );
+    const projScale = (focal / camDist) * Math.cos(pitch);
+    const pulse = 1 + radiusPulse * Math.sin(t * (braid.pulseSpeed ?? 1));
+    const halfW = (braidRadius * pulse + pipeRadius) * projScale * p.height;
+    const halfH = p.height * (0.5 - (o.hud?.verticalMargin ?? 0.1));
 
-    const topY = p.height * ( o.hud?.verticalMargin ?? 0.1 );
-    const headPhi = t * ( braid.spin ?? 1 );
-    const headX = cx + Math.sin( headPhi ) * halfW * 0.85;
-    const headY = topY + ( p.height - 2 * topY ) * 0.12;
+    const topY = p.height * (o.hud?.verticalMargin ?? 0.1);
+    const headPhi = t * (braid.spin ?? 1);
+    const headX = cx + Math.sin(headPhi) * halfW * 0.85;
+    const headY = topY + (p.height - 2 * topY) * 0.12;
 
-    drawInstrument(
-      p,
-      {
-        box: {
-          minX: cx - halfW,
-          minY: p.height / 2 - halfH,
-          maxX: cx + halfW,
-          maxY: p.height / 2 + halfH
-        },
-        head: {
-          x: headX,
-          y: headY
-        },
-        hudColor: o.hud?.color ?? [
-          180,
-          230,
-          210
-        ],
-        label: o.hud?.label ?? "SIGNALS",
-        spec: "SPEC.02 / BRAID",
-        rows: [
-          `PIPES ${ pipeCount.toFixed( 0 ) }`,
-          `TWIST ${ twist.toFixed( 2 ) }`,
-          `SPIN  ${ ( braid.spin ?? 1 ).toFixed( 2 ) }`,
-          `PHASE ${ String( Math.round( ( animation.progression * 360 ) % 360 ) ).padStart(
-            3,
-            "0"
-          ) }°`
-        ]
-      }
-    );
+    drawInstrument(p, {
+      box: {
+        minX: cx - halfW,
+        minY: p.height / 2 - halfH,
+        maxX: cx + halfW,
+        maxY: p.height / 2 + halfH,
+      },
+      head: {
+        x: headX,
+        y: headY,
+      },
+      hudColor: o.hud?.color ?? [180, 230, 210],
+      label: o.hud?.label ?? "SIGNALS",
+      spec: "SPEC.02 / BRAID",
+      rows: [
+        `PIPES ${pipeCount.toFixed(0)}`,
+        `TWIST ${twist.toFixed(2)}`,
+        `SPIN  ${(braid.spin ?? 1).toFixed(2)}`,
+        `PHASE ${String(Math.round((animation.progression * 360) % 360)).padStart(3, "0")}°`,
+      ],
+    });
   }
-} );
+});

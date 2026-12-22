@@ -1,18 +1,8 @@
-import {
-  resolveAssetURL
-} from "../../resolveAssetURL";
-import {
-  trackPendingMedia
-} from "../../pendingMedia";
-import {
-  reportAssetLoading
-} from "../../loadingProgress";
-import type {
-  AssetInstance
-} from "../../types";
-import {
-  computeVideoPhase, defaultVideoParams, type VideoParams
-} from "./types";
+import { resolveAssetURL } from "../../resolveAssetURL";
+import { trackPendingMedia } from "../../pendingMedia";
+import { reportAssetLoading } from "../../loadingProgress";
+import type { AssetInstance } from "../../types";
+import { computeVideoPhase, defaultVideoParams, type VideoParams } from "./types";
 
 export type LoadVideoOptions = {
   /** Job id used to resolve S3-backed paths. */
@@ -22,11 +12,7 @@ export type LoadVideoOptions = {
 };
 
 /** Either a full asset instance, a bare path, or nothing (empty source). */
-export type VideoSourceInput =
-  | AssetInstance<VideoParams>
-  | string
-  | null
-  | undefined;
+export type VideoSourceInput = AssetInstance<VideoParams> | string | null | undefined;
 
 /**
  * Runtime handle to a video asset bound to its time-stretch parameters.
@@ -63,7 +49,7 @@ export type VideoSource = {
    * value clears the current video and leaves the handle in its empty
    * state. Safe to call any time, including after setup.
    */
-  load( source: VideoSourceInput ): void;
+  load(source: VideoSourceInput): void;
 
   /**
    * Set `<video>.currentTime` so that the video shows the frame mapped
@@ -74,7 +60,7 @@ export type VideoSource = {
    * keyframe. Using `requestVideoFrameCallback` (Chromium) is frame-accurate;
    * this implementation prefers it when available.
    */
-  seekToProgression( p: number ): Promise<void>;
+  seekToProgression(p: number): Promise<void>;
 
   /** Start wall-clock playback. Useful for preview. No-op when empty. */
   play(): Promise<void>;
@@ -82,7 +68,7 @@ export type VideoSource = {
   pause(): void;
 
   /** Swap params in-place (e.g. user changed a slider) without reloading. */
-  updateParams( next: VideoParams ): void;
+  updateParams(next: VideoParams): void;
 
   /** Stop playback, detach the element from the DOM. */
   dispose(): void;
@@ -91,33 +77,33 @@ export type VideoSource = {
 const NEAR_ZERO = 1e-4;
 
 /** Normalize the various `load()` inputs into `{ path, params }`. */
-function normalizeSource( source: VideoSourceInput ): {
+function normalizeSource(source: VideoSourceInput): {
   path: string;
   params: VideoParams;
 } {
-  if ( !source ) {
+  if (!source) {
     return {
       path: "",
       params: {
-        ...defaultVideoParams
-      }
+        ...defaultVideoParams,
+      },
     };
   }
 
-  if ( typeof source === "string" ) {
+  if (typeof source === "string") {
     return {
       path: source,
       params: {
-        ...defaultVideoParams
-      }
+        ...defaultVideoParams,
+      },
     };
   }
 
   return {
     path: source.path ?? "",
     params: source.params ?? {
-      ...defaultVideoParams
-    }
+      ...defaultVideoParams,
+    },
   };
 }
 
@@ -126,30 +112,21 @@ function normalizeSource( source: VideoSourceInput ): {
  * bare path, or omitted entirely — in which case the handle starts empty and
  * a video can be supplied later via `load()`.
  */
-export function loadVideoAsset(
-  source?: VideoSourceInput,
-  options: LoadVideoOptions = {}
-): VideoSource {
-  const element = document.createElement( "video" );
+export function loadVideoAsset(source?: VideoSourceInput, options: LoadVideoOptions = {}): VideoSource {
+  const element = document.createElement("video");
 
   element.muted = true;
   // WebKit checks the *attribute* (and `defaultMuted`) when deciding whether
   // a programmatic play() counts as muted autoplay — the property alone is
   // not enough on iOS.
   element.defaultMuted = true;
-  element.setAttribute(
-    "muted",
-    ""
-  );
+  element.setAttribute("muted", "");
   element.playsInline = true;
-  element.setAttribute(
-    "webkit-playsinline",
-    ""
-  );
+  element.setAttribute("webkit-playsinline", "");
   element.preload = "auto";
   element.crossOrigin = "anonymous";
 
-  if ( options.hidden === false ) {
+  if (options.hidden === false) {
     element.style.display = "";
   } else {
     // Hide off-screen instead of `display: none`: WebKit stops decoding (and
@@ -163,23 +140,23 @@ export function loadVideoAsset(
     element.style.pointerEvents = "none";
   }
 
-  document.body.appendChild( element );
+  document.body.appendChild(element);
 
   let currentPath = "";
   let params: VideoParams = {
-    ...defaultVideoParams
+    ...defaultVideoParams,
   };
   let ready: Promise<void> = Promise.resolve();
   let lastTarget = -1;
   let activeSeek: Promise<void> | null = null;
 
-  function load( next: VideoSourceInput ): void {
-    const normalized = normalizeSource( next );
+  function load(next: VideoSourceInput): void {
+    const normalized = normalizeSource(next);
 
     params = normalized.params;
 
     // Same path already loaded → nothing to do (params were refreshed above).
-    if ( normalized.path === currentPath ) {
+    if (normalized.path === currentPath) {
       return;
     }
 
@@ -187,88 +164,61 @@ export function loadVideoAsset(
     activeSeek = null;
     lastTarget = -1;
 
-    if ( !currentPath ) {
+    if (!currentPath) {
       element.pause();
-      element.removeAttribute( "src" );
+      element.removeAttribute("src");
       element.load();
-      element.removeAttribute( "data-video-asset" );
+      element.removeAttribute("data-video-asset");
       ready = Promise.resolve();
       return;
     }
 
-    element.setAttribute(
-      "data-video-asset",
-      currentPath
-    );
-    element.src = resolveAssetURL(
-      currentPath,
-      options.jobId
-    );
+    element.setAttribute("data-video-asset", currentPath);
+    element.src = resolveAssetURL(currentPath, options.jobId);
 
-    ready = new Promise<void>( (
-      resolve, reject
-    ) => {
+    ready = new Promise<void>((resolve, reject) => {
       const onLoaded = () => {
         cleanup();
         resolve();
       };
       const onError = () => {
         cleanup();
-        reject( new Error( `Failed to load video asset: ${ currentPath }` ) );
+        reject(new Error(`Failed to load video asset: ${currentPath}`));
       };
       const cleanup = () => {
-        element.removeEventListener(
-          "loadedmetadata",
-          onLoaded
-        );
-        element.removeEventListener(
-          "error",
-          onError
-        );
+        element.removeEventListener("loadedmetadata", onLoaded);
+        element.removeEventListener("error", onError);
       };
 
-      element.addEventListener(
-        "loadedmetadata",
-        onLoaded,
-        {
-          once: true
-        }
-      );
-      element.addEventListener(
-        "error",
-        onError,
-        {
-          once: true
-        }
-      );
-    } );
+      element.addEventListener("loadedmetadata", onLoaded, {
+        once: true,
+      });
+      element.addEventListener("error", onError, {
+        once: true,
+      });
+    });
 
     // iOS ignores `preload="auto"` in several situations (Low Power Mode,
     // cellular); an explicit load() reliably kicks off the metadata fetch.
     element.load();
 
     // Surface the metadata load as a reported step (and a capture gate).
-    reportAssetLoading(
-      "video",
-      currentPath.split( "/" ).pop() ?? currentPath,
-      ready
-    );
+    reportAssetLoading("video", currentPath.split("/").pop() ?? currentPath, ready);
 
     // Surface load failures without leaving an unhandled rejection.
-    ready.catch( ( error ) => {
-      console.warn(
-        "[loadVideoAsset]",
-        error
-      );
-    } );
+    ready.catch((error) => {
+      console.warn("[loadVideoAsset]", error);
+    });
 
     const expectedPath = currentPath;
 
-    ready.then( () => {
-      if ( expectedPath === currentPath ) {
-        primeDecode();
-      }
-    } ).catch( () => {} );
+    ready
+      .then(() => {
+        if (expectedPath === currentPath) {
+          primeDecode();
+        }
+      })
+      .catch(() => {});
   }
 
   /**
@@ -280,50 +230,32 @@ export function loadVideoAsset(
    */
   function primeDecode(): void {
     const stop = () => {
-      element.removeEventListener(
-        "timeupdate",
-        stop
-      );
+      element.removeEventListener("timeupdate", stop);
       element.pause();
     };
 
-    element.addEventListener(
-      "timeupdate",
-      stop
-    );
+    element.addEventListener("timeupdate", stop);
 
-    element.play().catch( () => {
-      element.removeEventListener(
-        "timeupdate",
-        stop
-      );
-    } );
+    element.play().catch(() => {
+      element.removeEventListener("timeupdate", stop);
+    });
   }
 
-  function progressionToTime( p: number ): number {
+  function progressionToTime(p: number): number {
     const duration = element.duration;
 
-    if ( !Number.isFinite( duration ) || duration <= 0 ) {
+    if (!Number.isFinite(duration) || duration <= 0) {
       return 0;
     }
 
-    const phase = computeVideoPhase(
-      p,
-      params
-    );
+    const phase = computeVideoPhase(p, params);
 
     // Stay just inside the duration so the browser doesn't loop / clamp.
-    return Math.min(
-      duration - NEAR_ZERO,
-      Math.max(
-        0,
-        phase * duration
-      )
-    );
+    return Math.min(duration - NEAR_ZERO, Math.max(0, phase * duration));
   }
 
-  async function seekToProgression( p: number ): Promise<void> {
-    if ( !currentPath ) {
+  async function seekToProgression(p: number): Promise<void> {
+    if (!currentPath) {
       return;
     }
 
@@ -334,71 +266,58 @@ export function loadVideoAsset(
 
     await ready;
 
-    if ( expectedPath !== currentPath ) {
+    if (expectedPath !== currentPath) {
       return;
     }
 
-    const target = progressionToTime( p );
+    const target = progressionToTime(p);
 
-    if ( Math.abs( target - element.currentTime ) < NEAR_ZERO ) {
+    if (Math.abs(target - element.currentTime) < NEAR_ZERO) {
       return;
     }
 
     lastTarget = target;
 
-    if ( activeSeek ) {
+    if (activeSeek) {
       // Coalesce: let the in-flight seek finish, then re-issue if the
       // target has moved on.
       await activeSeek;
-      if ( Math.abs( lastTarget - element.currentTime ) < NEAR_ZERO ) {
+      if (Math.abs(lastTarget - element.currentTime) < NEAR_ZERO) {
         return;
       }
     }
 
-    activeSeek = trackPendingMedia( new Promise<void>( ( resolve ) => {
-      let pollId: ReturnType<typeof setInterval> | null = null;
+    activeSeek = trackPendingMedia(
+      new Promise<void>((resolve) => {
+        let pollId: ReturnType<typeof setInterval> | null = null;
 
-      const settle = () => {
-        element.removeEventListener(
-          "seeked",
-          settle
-        );
-        element.removeEventListener(
-          "error",
-          settle
-        );
-        if ( pollId !== null ) {
-          clearInterval( pollId );
-        }
-        activeSeek = null;
-        resolve();
-      };
+        const settle = () => {
+          element.removeEventListener("seeked", settle);
+          element.removeEventListener("error", settle);
+          if (pollId !== null) {
+            clearInterval(pollId);
+          }
+          activeSeek = null;
+          resolve();
+        };
 
-      element.addEventListener(
-        "seeked",
-        settle
-      );
-      element.addEventListener(
-        "error",
-        settle
-      );
+        element.addEventListener("seeked", settle);
+        element.addEventListener("error", settle);
 
-      // WebKit occasionally drops the `seeked` event for hidden videos /
-      // sub-frame deltas, which would leave this promise (and every
-      // coalesced caller) hanging forever. Poll `seeking` as a fallback:
-      // while it's `true` the seek is genuinely in flight and waiting is
-      // correct; once it's `false` the seek finished even if no event fired.
-      pollId = setInterval(
-        () => {
-          if ( !element.seeking ) {
+        // WebKit occasionally drops the `seeked` event for hidden videos /
+        // sub-frame deltas, which would leave this promise (and every
+        // coalesced caller) hanging forever. Poll `seeking` as a fallback:
+        // while it's `true` the seek is genuinely in flight and waiting is
+        // correct; once it's `false` the seek finished even if no event fired.
+        pollId = setInterval(() => {
+          if (!element.seeking) {
             settle();
           }
-        },
-        500
-      );
+        }, 500);
 
-      element.currentTime = lastTarget;
-    } ) );
+        element.currentTime = lastTarget;
+      }),
+    );
 
     await activeSeek;
 
@@ -406,23 +325,22 @@ export function loadVideoAsset(
     // pixels visible to p5 actually match the seeked time. WebKit only fires
     // it when a frame is *composited*, which never happens for off-screen
     // videos — race a short timeout so iOS doesn't hang here.
-    if ( typeof ( element as any ).requestVideoFrameCallback === "function" ) {
-      await trackPendingMedia( new Promise<void>( ( resolve ) => {
-        const timeoutId = setTimeout(
-          resolve,
-          250
-        );
+    if (typeof (element as any).requestVideoFrameCallback === "function") {
+      await trackPendingMedia(
+        new Promise<void>((resolve) => {
+          const timeoutId = setTimeout(resolve, 250);
 
-        ( element as any ).requestVideoFrameCallback( () => {
-          clearTimeout( timeoutId );
-          resolve();
-        } );
-      } ) );
+          (element as any).requestVideoFrameCallback(() => {
+            clearTimeout(timeoutId);
+            resolve();
+          });
+        }),
+      );
     }
   }
 
   // Initial load (no-op when source is empty).
-  load( source );
+  load(source);
 
   return {
     element,
@@ -430,7 +348,7 @@ export function loadVideoAsset(
       return currentPath;
     },
     get hasVideo() {
-      return Boolean( currentPath );
+      return Boolean(currentPath);
     },
     get params() {
       return params;
@@ -441,33 +359,33 @@ export function loadVideoAsset(
     get duration() {
       const d = element.duration;
 
-      return Number.isFinite( d ) ? d : 0;
+      return Number.isFinite(d) ? d : 0;
     },
 
     load,
     seekToProgression,
 
     async play() {
-      if ( !currentPath ) {
+      if (!currentPath) {
         return;
       }
       await ready;
-      await element.play().catch( () => {} );
+      await element.play().catch(() => {});
     },
 
     pause() {
       element.pause();
     },
 
-    updateParams( next: VideoParams ) {
+    updateParams(next: VideoParams) {
       params = next;
     },
 
     dispose() {
       element.pause();
-      element.removeAttribute( "src" );
+      element.removeAttribute("src");
       element.load();
-      element.parentElement?.removeChild( element );
-    }
+      element.parentElement?.removeChild(element);
+    },
   };
 }

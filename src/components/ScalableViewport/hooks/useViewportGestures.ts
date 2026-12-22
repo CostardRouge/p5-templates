@@ -1,17 +1,7 @@
-import {
-  useRef
-} from "react";
-import {
-  useGesture
-} from "@use-gesture/react";
-import type {
-  TransformState
-} from "./useTransformState";
-import {
-  MIN_SCALE,
-  MAX_SCALE,
-  calculateZoomTarget
-} from "../utils/zoomCalculations";
+import { useRef } from "react";
+import { useGesture } from "@use-gesture/react";
+import type { TransformState } from "./useTransformState";
+import { MIN_SCALE, MAX_SCALE, calculateZoomTarget } from "../utils/zoomCalculations";
 
 // A trackpad pinch reaches the page as a wheel event with `ctrlKey` set (every
 // browser synthesises it that way); use-gesture's pinch recogniser claims those
@@ -22,8 +12,8 @@ import {
 // zoom applies twice and the interaction callbacks interleave.
 export const PINCH_WHEEL_MODIFIER = "ctrlKey" as const;
 
-export function isPinchWheelEvent( event: WheelEvent ): boolean {
-  return Boolean( event[ PINCH_WHEEL_MODIFIER ] );
+export function isPinchWheelEvent(event: WheelEvent): boolean {
+  return Boolean(event[PINCH_WHEEL_MODIFIER]);
 }
 
 // How much one pixel of mouse-wheel travel zooms: `exp( -deltaY * k )`, the
@@ -40,19 +30,19 @@ export const WHEEL_ZOOM_PER_PIXEL = 0.01;
  * Anything that fits none of these is treated as a trackpad, so a scroll
  * nobody can classify still pans, as it did before.
  */
-export function isMouseWheelEvent( event: WheelEvent ): boolean {
-  if ( event.deltaMode !== 0 ) {
+export function isMouseWheelEvent(event: WheelEvent): boolean {
+  if (event.deltaMode !== 0) {
     return true;
   }
 
-  if ( event.deltaX !== 0 ) {
+  if (event.deltaX !== 0) {
     return false;
   }
 
-  const legacyDeltaY = ( event as WheelEvent & { wheelDeltaY?: number } ).wheelDeltaY;
+  const legacyDeltaY = (event as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
 
-  if ( typeof legacyDeltaY === "number" && legacyDeltaY !== 0 ) {
-    return Math.abs( legacyDeltaY + 3 * event.deltaY ) > 1.5;
+  if (typeof legacyDeltaY === "number" && legacyDeltaY !== 0) {
+    return Math.abs(legacyDeltaY + 3 * event.deltaY) > 1.5;
   }
 
   return false;
@@ -62,35 +52,32 @@ interface UseViewportGesturesProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   contentRef: React.RefObject<HTMLDivElement | null>;
   transform: React.MutableRefObject<TransformState>;
-  setTransform: (
-    values: Partial<TransformState>,
-    contentElement: HTMLDivElement | null
-  ) => void;
+  setTransform: (values: Partial<TransformState>, contentElement: HTMLDivElement | null) => void;
   cancelAnimation: () => void;
   disableTouchGestures?: boolean;
   // Freeze every pan/pinch/wheel gesture (used while a browser recording
   // owns the engine clock — panning would otherwise pause the engine and
   // desync the capture).
   lockInteractions?: boolean;
-  onInteractionStart?: ( mode: "panning" | "zooming" ) => void;
+  onInteractionStart?: (mode: "panning" | "zooming") => void;
   onInteractionEnd?: () => void;
 }
 
 // True when the gesture originates from a touchscreen (finger on the canvas),
 // as opposed to a mouse drag or a trackpad wheel/pinch.
-function isTouchGesture( event: Event | undefined ): boolean {
-  if ( !event ) {
+function isTouchGesture(event: Event | undefined): boolean {
+  if (!event) {
     return false;
   }
 
-  if ( "pointerType" in event ) {
-    return ( event as PointerEvent ).pointerType === "touch";
+  if ("pointerType" in event) {
+    return (event as PointerEvent).pointerType === "touch";
   }
 
-  return event.type.startsWith( "touch" );
+  return event.type.startsWith("touch");
 }
 
-export function useViewportGestures( {
+export function useViewportGestures({
   containerRef,
   contentRef,
   transform,
@@ -99,19 +86,17 @@ export function useViewportGestures( {
   disableTouchGestures = false,
   lockInteractions = false,
   onInteractionStart,
-  onInteractionEnd
-}: UseViewportGesturesProps ) {
+  onInteractionEnd,
+}: UseViewportGesturesProps) {
   // What the current wheel burst does, decided by its first plain event and
   // kept until the wheel recogniser's end, so a scroll never flips between
   // panning and zooming halfway; ctrl+wheel (pinch) events never set it.
-  const wheelMode = useRef<"pan" | "zoom" | null>( null );
+  const wheelMode = useRef<"pan" | "zoom" | null>(null);
 
   useGesture(
     {
-      onDragStart: ( {
-        event, cancel
-      } ) => {
-        if ( ( event?.target as Element )?.closest?.( "[data-no-drag]" ) ) {
+      onDragStart: ({ event, cancel }) => {
+        if ((event?.target as Element)?.closest?.("[data-no-drag]")) {
           cancel();
           return;
         }
@@ -119,32 +104,30 @@ export function useViewportGestures( {
         // Fingers belong to the sketch (touch interaction source) — leave
         // panning to the mouse / zoom controls so touching never moves the
         // canvas nor pauses the loop.
-        if ( disableTouchGestures && isTouchGesture( event ) ) {
+        if (disableTouchGestures && isTouchGesture(event)) {
           cancel();
           return;
         }
 
         cancelAnimation();
-        onInteractionStart?.( "panning" );
+        onInteractionStart?.("panning");
       },
       onDragEnd: () => onInteractionEnd?.(),
-      onPinchStart: ( {
-        event, cancel
-      } ) => {
-        if ( disableTouchGestures && isTouchGesture( event ) ) {
+      onPinchStart: ({ event, cancel }) => {
+        if (disableTouchGestures && isTouchGesture(event)) {
           cancel();
           return;
         }
 
         cancelAnimation();
-        onInteractionStart?.( "zooming" );
+        onInteractionStart?.("zooming");
       },
       onPinchEnd: () => onInteractionEnd?.(),
       // The wheel recogniser also sees the pinch's ctrl+wheel events, so the
       // interaction is opened lazily by the first *plain* wheel event in
       // `onWheel` (below) rather than here, and closed only if it was opened.
       onWheelEnd: () => {
-        if ( !wheelMode.current ) {
+        if (!wheelMode.current) {
           return;
         }
 
@@ -153,47 +136,27 @@ export function useViewportGestures( {
       },
 
       // One-finger Drag (Pan)
-      onDrag: ( {
-        delta: [
-          deltaX,
-          deltaY
-        ],
-        canceled
-      } ) => {
-        if ( canceled ) {
+      onDrag: ({ delta: [deltaX, deltaY], canceled }) => {
+        if (canceled) {
           return;
         }
 
-        const {
-          x, y
-        } = transform.current;
+        const { x, y } = transform.current;
 
         setTransform(
           {
             x: x + deltaX,
-            y: y + deltaY
+            y: y + deltaY,
           },
-          contentRef.current
+          contentRef.current,
         );
       },
 
       // Two-finger Pinch (Zoom + Pan)
-      onPinch: ( {
-        event,
-        origin: [
-          originX,
-          originY
-        ],
-        offset: [
-          scale
-        ],
-        first,
-        memo,
-        canceled
-      } ) => {
+      onPinch: ({ event, origin: [originX, originY], offset: [scale], first, memo, canceled }) => {
         const container = containerRef.current;
 
-        if ( !container || canceled || ( disableTouchGestures && isTouchGesture( event ) ) ) {
+        if (!container || canceled || (disableTouchGestures && isTouchGesture(event))) {
           return;
         }
 
@@ -203,10 +166,8 @@ export function useViewportGestures( {
         const currentGestureX = originX - rect.left;
         const currentGestureY = originY - rect.top;
 
-        if ( first ) {
-          const {
-            x, y, scale
-          } = transform.current;
+        if (first) {
+          const { x, y, scale } = transform.current;
 
           // Store the state at the VERY MOMENT the pinch starts
           return {
@@ -215,18 +176,12 @@ export function useViewportGestures( {
             initialY: y,
             // Store where the fingers were relative to container at start
             initialGestureX: currentGestureX,
-            initialGestureY: currentGestureY
+            initialGestureY: currentGestureY,
           };
         }
 
         // Retrieve initial state
-        const {
-          initialScale,
-          initialX,
-          initialY,
-          initialGestureX,
-          initialGestureY
-        } = memo;
+        const { initialScale, initialX, initialY, initialGestureX, initialGestureY } = memo;
 
         // LOGIC:
         // We want the point on the image that was under the fingers at start (initialGesture)
@@ -237,20 +192,16 @@ export function useViewportGestures( {
 
         const newScale = scale;
 
-        const newX =
-          currentGestureX -
-          ( ( initialGestureX - initialX ) / initialScale ) * newScale;
-        const newY =
-          currentGestureY -
-          ( ( initialGestureY - initialY ) / initialScale ) * newScale;
+        const newX = currentGestureX - ((initialGestureX - initialX) / initialScale) * newScale;
+        const newY = currentGestureY - ((initialGestureY - initialY) / initialScale) * newScale;
 
         setTransform(
           {
             x: newX,
             y: newY,
-            scale: newScale
+            scale: newScale,
           },
-          contentRef.current
+          contentRef.current,
         );
 
         return memo;
@@ -259,59 +210,52 @@ export function useViewportGestures( {
       // Mouse wheel = Zoom about the cursor; two-finger trackpad scroll = Pan
       // (`isMouseWheelEvent`). A pinch — touch, or ctrl+wheel, which is what a
       // trackpad pinch and a mouse ctrl+scroll both arrive as — is `onPinch`'s.
-      onWheel: ( {
-        event, delta: [
-          deltaX,
-          deltaY
-        ]
-      } ) => {
-        if ( isPinchWheelEvent( event ) ) {
+      onWheel: ({ event, delta: [deltaX, deltaY] }) => {
+        if (isPinchWheelEvent(event)) {
           return;
         }
 
         event.preventDefault();
 
-        if ( !wheelMode.current ) {
-          wheelMode.current = isMouseWheelEvent( event ) ? "zoom" : "pan";
+        if (!wheelMode.current) {
+          wheelMode.current = isMouseWheelEvent(event) ? "zoom" : "pan";
           cancelAnimation();
-          onInteractionStart?.( wheelMode.current === "zoom" ? "zooming" : "panning" );
+          onInteractionStart?.(wheelMode.current === "zoom" ? "zooming" : "panning");
         }
 
-        if ( wheelMode.current === "zoom" ) {
+        if (wheelMode.current === "zoom") {
           const container = containerRef.current;
 
-          if ( !container ) {
+          if (!container) {
             return;
           }
 
           setTransform(
             calculateZoomTarget(
-              transform.current.scale * Math.exp( -deltaY * WHEEL_ZOOM_PER_PIXEL ),
+              transform.current.scale * Math.exp(-deltaY * WHEEL_ZOOM_PER_PIXEL),
               event.clientX,
               event.clientY,
               container.getBoundingClientRect(),
-              transform.current
+              transform.current,
             ),
-            contentRef.current
+            contentRef.current,
           );
 
           return;
         }
 
-        const {
-          x, y
-        } = transform.current;
+        const { x, y } = transform.current;
 
         // Natural scrolling: the content follows the fingers, so a positive
         // delta (scroll down / right) moves it up / left.
         setTransform(
           {
             x: x - deltaX,
-            y: y - deltaY
+            y: y - deltaY,
           },
-          contentRef.current
+          contentRef.current,
         );
-      }
+      },
     },
     {
       target: containerRef,
@@ -319,34 +263,25 @@ export function useViewportGestures( {
       // recogniser, so no drag/pinch/wheel can fire while locked.
       enabled: !lockInteractions,
       drag: {
-        from: () => [
-          transform.current.x,
-          transform.current.y
-        ],
-        filterTaps: true
+        from: () => [transform.current.x, transform.current.y],
+        filterTaps: true,
       },
       pinch: {
         scaleBounds: {
           min: MIN_SCALE,
-          max: MAX_SCALE
+          max: MAX_SCALE,
         },
         // Explicit so a wheel-driven pinch is keyed on the same modifier the
         // wheel handler filters on.
         modifierKey: PINCH_WHEEL_MODIFIER,
-        from: () => [
-          transform.current.scale,
-          0
-        ]
+        from: () => [transform.current.scale, 0],
       },
       wheel: {
         eventOptions: {
-          passive: false
+          passive: false,
         },
-        from: () => [
-          transform.current.x,
-          transform.current.y
-        ]
-      }
-    }
+        from: () => [transform.current.x, transform.current.y],
+      },
+    },
   );
 }

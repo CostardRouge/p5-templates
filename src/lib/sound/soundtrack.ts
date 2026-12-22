@@ -4,55 +4,34 @@
  * of one of «Your sounds» under the clip, at the clip's exact length.
  */
 
-import type {
-  RecordingSoundtrack
-} from "@/engines/recording";
-import type {
-  PostSound
-} from "@/lib/postiz/publishStore";
-import {
-  fitWindow
-} from "./fit";
-import {
-  SOUND_SAMPLE_RATE, channelsOf, loadSound
-} from "./library";
+import type { RecordingSoundtrack } from "@/engines/recording";
+import type { PostSound } from "@/lib/postiz/publishStore";
+import { fitWindow } from "./fit";
+import { SOUND_SAMPLE_RATE, channelsOf, loadSound } from "./library";
 
 /** One loop of `buffer` from `start`, as a 48 kHz AudioBuffer of at most two channels. */
-export function soundtrackOfBuffer(
-  buffer: AudioBuffer, start: number
-): RecordingSoundtrack {
-  const channels = channelsOf( buffer ).slice(
-    0,
-    2
-  );
+export function soundtrackOfBuffer(buffer: AudioBuffer, start: number): RecordingSoundtrack {
+  const channels = channelsOf(buffer).slice(0, 2);
 
   return {
     numberOfChannels: channels.length,
-    render: async( duration ) => {
-      const samples = fitWindow( {
+    render: async (duration) => {
+      const samples = fitWindow({
         channels,
         sampleRate: buffer.sampleRate,
         start,
-        seconds: duration
-      } );
-      const out = new AudioBuffer( {
-        length: Math.max(
-          1,
-          samples[ 0 ]?.length ?? 1
-        ),
+        seconds: duration,
+      });
+      const out = new AudioBuffer({
+        length: Math.max(1, samples[0]?.length ?? 1),
         numberOfChannels: channels.length,
-        sampleRate: buffer.sampleRate || SOUND_SAMPLE_RATE
-      } );
+        sampleRate: buffer.sampleRate || SOUND_SAMPLE_RATE,
+      });
 
-      samples.forEach( (
-        data, i
-      ) => out.copyToChannel(
-        data as Float32Array<ArrayBuffer>,
-        i
-      ) );
+      samples.forEach((data, i) => out.copyToChannel(data as Float32Array<ArrayBuffer>, i));
 
       return out;
-    }
+    },
   };
 }
 
@@ -61,21 +40,22 @@ export function soundtrackOfBuffer(
  * loaded fails the run with its reason — a post never goes out silently
  * without the sound he chose.
  */
-export async function soundtrackFor( sound: PostSound | null | undefined ): Promise<RecordingSoundtrack | "none" | undefined> {
-  if ( !sound ) {
+export async function soundtrackFor(
+  sound: PostSound | null | undefined,
+): Promise<RecordingSoundtrack | "none" | undefined> {
+  if (!sound) {
     return undefined;
   }
 
-  if ( sound.source === "none" ) {
+  if (sound.source === "none") {
     return "none";
   }
 
   try {
-    return soundtrackOfBuffer(
-      await loadSound( sound.id ),
-      sound.start
+    return soundtrackOfBuffer(await loadSound(sound.id), sound.start);
+  } catch (error) {
+    throw new Error(
+      `The sound «${sound.name || "chosen"}» could not be loaded: ${error instanceof Error ? error.message : String(error)}`,
     );
-  } catch( error ) {
-    throw new Error( `The sound «${ sound.name || "chosen" }» could not be loaded: ${ error instanceof Error ? error.message : String( error ) }` );
   }
 }

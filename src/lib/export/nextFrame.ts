@@ -28,29 +28,26 @@ export type FrameWait = {
  * counted as a frame the engine actually drew.
  */
 export default function nextFrame(): Promise<FrameWait> {
-  return new Promise( ( resolve ) => {
+  return new Promise((resolve) => {
     let settled = false;
 
-    const settle = ( framed: boolean ) => {
-      if ( settled ) {
+    const settle = (framed: boolean) => {
+      if (settled) {
         return;
       }
 
       settled = true;
-      resolve( {
-        framed
-      } );
+      resolve({
+        framed,
+      });
     };
 
-    if ( typeof requestAnimationFrame === "function" ) {
-      requestAnimationFrame( () => settle( true ) );
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => settle(true));
     }
 
-    setTimeout(
-      () => settle( false ),
-      FRAME_FALLBACK_MS
-    );
-  } );
+    setTimeout(() => settle(false), FRAME_FALLBACK_MS);
+  });
 }
 
 type YieldingScheduler = {
@@ -73,16 +70,15 @@ type YieldingScheduler = {
  * frame being composited, so a backgrounded export keeps going.
  */
 export function yieldToEventLoop(): Promise<void> {
-  const scheduler = ( globalThis as {
-    scheduler?: YieldingScheduler;
-  } ).scheduler;
+  const scheduler = (
+    globalThis as {
+      scheduler?: YieldingScheduler;
+    }
+  ).scheduler;
 
-  if ( typeof scheduler?.yield === "function" ) {
+  if (typeof scheduler?.yield === "function") {
     return scheduler.yield();
   }
 
-  return new Promise( ( resolve ) => setTimeout(
-    resolve,
-    0
-  ) );
+  return new Promise((resolve) => setTimeout(resolve, 0));
 }

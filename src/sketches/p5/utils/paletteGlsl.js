@@ -32,7 +32,7 @@ export const PALETTE_RAMP_GLSL = `
 // The stdlib's `paletteRainbow` (noiseFieldGpu) with a palette in front: the
 // ramp is read at (hueOffset + hueIndex) / 2π — one loop per rainbow turn —
 // and dimmed by the same opacity factor.
-export const PALETTE_RAINBOW_GLSL = `${ PALETTE_RAMP_GLSL }
+export const PALETTE_RAINBOW_GLSL = `${PALETTE_RAMP_GLSL}
   vec3 paletteRainbowRamp(float hueOffset, float hueIndex, float opacityFactor) {
     if (uPaletteOn > 0.5) {
       return clamp(paletteRamp((hueOffset + hueIndex) / TAU) / opacityFactor, 0.0, 1.0);

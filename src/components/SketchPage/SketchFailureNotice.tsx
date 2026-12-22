@@ -1,17 +1,13 @@
 "use client";
 
-import {
-  createPortal
-} from "react-dom";
-import {
-  WEBGL_UNAVAILABLE
-} from "@/p5/utils/glContext.js";
+import { createPortal } from "react-dom";
+import { WEBGL_UNAVAILABLE } from "@/p5/utils/glContext.js";
 
 // The p5 runtime raises an error of that name when the browser refuses a
 // WebGL context, and words its message for the person in front of the page;
 // any other engine error is a developer's, and gets a generic line here with
 // the detail in the console.
-export function describeEngineFailure( error: Error ): string {
+export function describeEngineFailure(error: Error): string {
   return error.name === WEBGL_UNAVAILABLE
     ? error.message
     : "This sketch could not start. The browser console has the details.";
@@ -25,12 +21,8 @@ export function describeEngineFailure( error: Error ): string {
  * viewport, whose transform would scale the text with the canvas and make
  * `position: fixed` relative to it.
  */
-export default function SketchFailureNotice( {
-  error
-}: {
-  error: Error | null;
-} ) {
-  if ( !error || typeof document === "undefined" ) {
+export default function SketchFailureNotice({ error }: { error: Error | null }) {
+  if (!error || typeof document === "undefined") {
     return null;
   }
 
@@ -41,9 +33,9 @@ export default function SketchFailureNotice( {
         data-sketch-failure=""
         className="pointer-events-auto m-0 max-w-sm rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground shadow-lg"
       >
-        {describeEngineFailure( error )}
+        {describeEngineFailure(error)}
       </p>
     </div>,
-    document.body
+    document.body,
   );
 }

@@ -1,63 +1,45 @@
-import {
-  execFile
-} from "node:child_process";
+import { execFile } from "node:child_process";
 import path from "node:path";
 
-import {
-  findSketchMeta
-} from "@/engines/metadata";
-import {
-  localSameOrigin, parseFavoriteChanges
-} from "@/lib/favorites/changes";
+import { findSketchMeta } from "@/engines/metadata";
+import { localSameOrigin, parseFavoriteChanges } from "@/lib/favorites/changes";
 
 /** `scripts/set-favorites.mjs`, fed the batch on stdin: its own process, so this route bundles no file walker. */
-function setFavorites( targets: { dir: string;
-  favorite: boolean }[] ): Promise<number> {
-  return new Promise( (
-    resolve, reject
-  ) => {
+function setFavorites(targets: { dir: string; favorite: boolean }[]): Promise<number> {
+  return new Promise((resolve, reject) => {
     const child = execFile(
       process.execPath,
-      [
-        path.join(
-          /* turbopackIgnore: true */ process.cwd(),
-          "scripts",
-          "set-favorites.mjs"
-        )
-      ],
+      [path.join(/* turbopackIgnore: true */ process.cwd(), "scripts", "set-favorites.mjs")],
       {
-        cwd: process.cwd()
+        cwd: process.cwd(),
       },
-      (
-        error, stdout, stderr
-      ) => {
-        if ( error ) {
-          reject( new Error( stderr.trim() || error.message ) );
+      (error, stdout, stderr) => {
+        if (error) {
+          reject(new Error(stderr.trim() || error.message));
 
           return;
         }
         try {
-          resolve( Number( ( JSON.parse( stdout ) as { written?: number } ).written ?? 0 ) );
+          resolve(Number((JSON.parse(stdout) as { written?: number }).written ?? 0));
         } catch {
-          reject( new Error( "the favourites script answered nothing readable" ) );
+          reject(new Error("the favourites script answered nothing readable"));
         }
-      }
+      },
     );
 
-    child.stdin?.end( JSON.stringify( targets ) );
-  } );
+    child.stdin?.end(JSON.stringify(targets));
+  });
 }
 
-const refuse = (
-  status: number, error: string
-) => Response.json(
-  {
-    error
-  },
-  {
-    status
-  }
-);
+const refuse = (status: number, error: string) =>
+  Response.json(
+    {
+      error,
+    },
+    {
+      status,
+    },
+  );
 
 /**
  * The write half of the favourites editor (`docs/memory/sketches.md`) — a
@@ -73,82 +55,45 @@ const refuse = (
  * folder rebuilt from the catalogue's entry — no path is built from the
  * request's text.
  */
-export async function POST( request: Request ) {
-  if ( process.env.NODE_ENV === "production" ) {
-    return new Response(
-      "Not found",
-      {
-        status: 404
-      }
-    );
+export async function POST(request: Request) {
+  if (process.env.NODE_ENV === "production") {
+    return new Response("Not found", {
+      status: 404,
+    });
   }
-  if ( !localSameOrigin(
-    request.headers.get( "host" ),
-    request.headers.get( "origin" )
-  ) ) {
-    return refuse(
-      403,
-      "the favourites editor only writes from this machine"
-    );
+  if (!localSameOrigin(request.headers.get("host"), request.headers.get("origin"))) {
+    return refuse(403, "the favourites editor only writes from this machine");
   }
 
   let changes: Map<string, boolean>;
 
   try {
-    changes = parseFavoriteChanges( await request.json() );
-  } catch( caught ) {
-    return refuse(
-      400,
-      caught instanceof Error ? caught.message : "invalid body"
-    );
+    changes = parseFavoriteChanges(await request.json());
+  } catch (caught) {
+    return refuse(400, caught instanceof Error ? caught.message : "invalid body");
   }
 
-  const targets: { dir: string;
-    favorite: boolean }[] = [];
+  const targets: { dir: string; favorite: boolean }[] = [];
 
-  for ( const [
-    key,
-    favorite
-  ] of changes ) {
-    const [
-      engine,
-      name
-    ] = key.split( "/" );
-    const meta = findSketchMeta(
-      name,
-      engine
-    );
+  for (const [key, favorite] of changes) {
+    const [engine, name] = key.split("/");
+    const meta = findSketchMeta(name, engine);
 
-    if ( !meta ) {
-      return refuse(
-        400,
-        `no sketch ${ key }`
-      );
+    if (!meta) {
+      return refuse(400, `no sketch ${key}`);
     }
 
-    targets.push( {
-      dir: [
-        "src",
-        "sketches",
-        meta.engine,
-        "sketches",
-        ...( meta.category ? [
-          meta.category
-        ] : [] ),
-        meta.name
-      ].join( "/" ),
-      favorite
-    } );
+    targets.push({
+      dir: ["src", "sketches", meta.engine, "sketches", ...(meta.category ? [meta.category] : []), meta.name].join("/"),
+      favorite,
+    });
   }
 
   try {
-    return Response.json( {
-      written: await setFavorites( targets )
-    } );
-  } catch( caught ) {
-    return refuse(
-      500,
-      caught instanceof Error ? caught.message : "the favourites could not be written"
-    );
+    return Response.json({
+      written: await setFavorites(targets),
+    });
+  } catch (caught) {
+    return refuse(500, caught instanceof Error ? caught.message : "the favourites could not be written");
   }
 }

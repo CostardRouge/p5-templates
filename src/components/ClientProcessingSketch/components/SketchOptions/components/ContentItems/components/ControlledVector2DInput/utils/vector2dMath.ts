@@ -55,13 +55,13 @@ export type Vector2DValue = {
  * Number of decimal places implied by `step`, used to keep snapped values free
  * of floating-point noise (e.g. 0.01 → 2, 1 → 0, 0.5 → 1).
  */
-export function stepDecimals( step: number | undefined ): number {
-  if ( !step || !Number.isFinite( step ) ) {
+export function stepDecimals(step: number | undefined): number {
+  if (!step || !Number.isFinite(step)) {
     return 2;
   }
 
-  const text = String( step );
-  const dotIndex = text.indexOf( "." );
+  const text = String(step);
+  const dotIndex = text.indexOf(".");
 
   return dotIndex === -1 ? 0 : text.length - dotIndex - 1;
 }
@@ -72,62 +72,42 @@ export function stepDecimals( step: number | undefined ): number {
  * values still render inside the pad. Y inversion (top = max) is handled by the
  * caller, not here.
  */
-export function valueToFraction(
-  value: number, {
-    min, max
-  }: AxisRange
-): number {
-  if ( max === min ) {
+export function valueToFraction(value: number, { min, max }: AxisRange): number {
+  if (max === min) {
     return 0;
   }
 
-  return clamp(
-    ( value - min ) / ( max - min ),
-    0,
-    1
-  );
+  return clamp((value - min) / (max - min), 0, 1);
 }
 
 /**
  * Inverse of {@link valueToFraction}: turns a 0..1 fraction back into an axis
  * value, snapping to `step` (when provided) and clamping to [min, max].
  */
-export function fractionToValue(
-  fraction: number, {
-    min, max, step
-  }: AxisRange
-): number {
-  const ratio = clamp(
-    fraction,
-    0,
-    1
-  );
+export function fractionToValue(fraction: number, { min, max, step }: AxisRange): number {
+  const ratio = clamp(fraction, 0, 1);
 
-  let value = min + ratio * ( max - min );
+  let value = min + ratio * (max - min);
 
-  if ( step && step > 0 ) {
-    const snapped = min + Math.round( ( value - min ) / step ) * step;
+  if (step && step > 0) {
+    const snapped = min + Math.round((value - min) / step) * step;
 
-    value = Number( snapped.toFixed( stepDecimals( step ) ) );
+    value = Number(snapped.toFixed(stepDecimals(step)));
   }
 
-  return clamp(
-    value,
-    min,
-    max
-  );
+  return clamp(value, min, max);
 }
 
 /**
  * Turns a pad config into the two concrete axis ranges it describes, applying
  * the shared defaults first and the per-axis overrides on top.
  */
-export function resolveAxes( config: Vector2DInputConfig ): {
+export function resolveAxes(config: Vector2DInputConfig): {
   xAxis: AxisRange;
   yAxis: AxisRange;
 } {
   const allowNegative = config.allowNegative ?? true;
-  const min = config.min ?? ( allowNegative ? -1 : 0 );
+  const min = config.min ?? (allowNegative ? -1 : 0);
   const max = config.max ?? 1;
   const step = config.step ?? 0.01;
 
@@ -135,13 +115,13 @@ export function resolveAxes( config: Vector2DInputConfig ): {
     xAxis: {
       min: config.xAxis?.min ?? min,
       max: config.xAxis?.max ?? max,
-      step: config.xAxis?.step ?? step
+      step: config.xAxis?.step ?? step,
     },
     yAxis: {
       min: config.yAxis?.min ?? min,
       max: config.yAxis?.max ?? max,
-      step: config.yAxis?.step ?? step
-    }
+      step: config.yAxis?.step ?? step,
+    },
   };
 }
 
@@ -152,21 +132,11 @@ export function resolveAxes( config: Vector2DInputConfig ): {
  * diagonal. `yDown` plays no part here: the draw happens in value space, and
  * that flag only mirrors the pad's rendering.
  */
-export function randomVector2D(
-  config: Vector2DInputConfig, random: () => number = Math.random
-): Vector2DValue {
-  const {
-    xAxis, yAxis
-  } = resolveAxes( config );
+export function randomVector2D(config: Vector2DInputConfig, random: () => number = Math.random): Vector2DValue {
+  const { xAxis, yAxis } = resolveAxes(config);
 
   return {
-    x: fractionToValue(
-      random(),
-      xAxis
-    ),
-    y: fractionToValue(
-      random(),
-      yAxis
-    )
+    x: fractionToValue(random(), xAxis),
+    y: fractionToValue(random(), yAxis),
   };
 }

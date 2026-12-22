@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  useSyncExternalStore
-} from "react";
+import { useSyncExternalStore } from "react";
 
 import {
   clampPanel,
@@ -10,7 +8,7 @@ import {
   fitDockedPanelSizes,
   parseDockedPanelSizes,
   type DockedPanel,
-  type DockedPanelSizes
+  type DockedPanelSizes,
 } from "@/lib/studioLayout/dockedPanelSizes";
 
 const STORAGE_KEY = "sketchbook:docked-panel-sizes";
@@ -23,35 +21,32 @@ let hydrated = false;
 const listeners = new Set<() => void>();
 
 function hydrate() {
-  if ( hydrated || typeof window === "undefined" ) {
+  if (hydrated || typeof window === "undefined") {
     return;
   }
 
   hydrated = true;
 
   try {
-    const stored = localStorage.getItem( STORAGE_KEY );
+    const stored = localStorage.getItem(STORAGE_KEY);
 
-    if ( stored !== null ) {
-      sizes = parseDockedPanelSizes( JSON.parse( stored ) as unknown );
+    if (stored !== null) {
+      sizes = parseDockedPanelSizes(JSON.parse(stored) as unknown);
     }
-  } catch( error ) {
-    console.warn(
-      `Failed to read ${ STORAGE_KEY } from localStorage:`,
-      error
-    );
+  } catch (error) {
+    console.warn(`Failed to read ${STORAGE_KEY} from localStorage:`, error);
   }
 }
 
 function emit() {
-  listeners.forEach( ( listener ) => listener() );
+  listeners.forEach((listener) => listener());
 }
 
-function subscribe( listener: () => void ) {
-  listeners.add( listener );
+function subscribe(listener: () => void) {
+  listeners.add(listener);
 
   return () => {
-    listeners.delete( listener );
+    listeners.delete(listener);
   };
 }
 
@@ -70,23 +65,18 @@ function getServerSnapshot(): DockedPanelSizes {
  * not written to storage until `commitDockedPanelSizes`, so a drag costs one
  * write, at its end.
  */
-export function setDockedPanelSize(
-  panel: DockedPanel, value: number
-) {
+export function setDockedPanelSize(panel: DockedPanel, value: number) {
   hydrate();
 
-  const next = clampPanel(
-    panel,
-    value
-  );
+  const next = clampPanel(panel, value);
 
-  if ( sizes[ panel ] === next ) {
+  if (sizes[panel] === next) {
     return;
   }
 
   sizes = {
     ...sizes,
-    [ panel ]: next
+    [panel]: next,
   };
   emit();
 }
@@ -94,24 +84,15 @@ export function setDockedPanelSize(
 /** Writes the current sizes to this browser's storage. */
 export function commitDockedPanelSizes() {
   try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify( sizes )
-    );
-  } catch( error ) {
-    console.warn(
-      `Failed to save ${ STORAGE_KEY } to localStorage:`,
-      error
-    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sizes));
+  } catch (error) {
+    console.warn(`Failed to save ${STORAGE_KEY} to localStorage:`, error);
   }
 }
 
 /** Gives a panel back its original size, and keeps that. */
-export function resetDockedPanelSize( panel: DockedPanel ) {
-  setDockedPanelSize(
-    panel,
-    DEFAULT_DOCKED_PANEL_SIZES[ panel ]
-  );
+export function resetDockedPanelSize(panel: DockedPanel) {
+  setDockedPanelSize(panel, DEFAULT_DOCKED_PANEL_SIZES[panel]);
   commitDockedPanelSizes();
 }
 
@@ -123,20 +104,14 @@ export function __resetDockedPanelSizes() {
 
 // The window's size, as a store of its own so the fitted sizes follow a
 // resize. Serialised to a string so the snapshot is stable between events.
-function subscribeWindow( listener: () => void ) {
-  window.addEventListener(
-    "resize",
-    listener
-  );
+function subscribeWindow(listener: () => void) {
+  window.addEventListener("resize", listener);
 
-  return () => window.removeEventListener(
-    "resize",
-    listener
-  );
+  return () => window.removeEventListener("resize", listener);
 }
 
 function getWindowSnapshot(): string {
-  return `${ window.innerWidth }x${ window.innerHeight }`;
+  return `${window.innerWidth}x${window.innerHeight}`;
 }
 
 function getWindowServerSnapshot(): string {
@@ -145,11 +120,7 @@ function getWindowServerSnapshot(): string {
 
 /** The sizes this browser keeps for the docked panels, as stored. */
 export function useDockedPanelSizes(): DockedPanelSizes {
-  return useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot
-  );
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
 /**
@@ -158,24 +129,13 @@ export function useDockedPanelSizes(): DockedPanelSizes {
  */
 export function useFittedDockedPanelSizes(): DockedPanelSizes {
   const stored = useDockedPanelSizes();
-  const windowSize = useSyncExternalStore(
-    subscribeWindow,
-    getWindowSnapshot,
-    getWindowServerSnapshot
-  );
+  const windowSize = useSyncExternalStore(subscribeWindow, getWindowSnapshot, getWindowServerSnapshot);
 
-  if ( !windowSize ) {
+  if (!windowSize) {
     return stored;
   }
 
-  const [
-    width,
-    height
-  ] = windowSize.split( "x" ).map( Number );
+  const [width, height] = windowSize.split("x").map(Number);
 
-  return fitDockedPanelSizes(
-    stored,
-    width,
-    height
-  );
+  return fitDockedPanelSizes(stored, width, height);
 }

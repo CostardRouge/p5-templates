@@ -1,13 +1,7 @@
-import {
-  useSyncExternalStore
-} from "react";
+import { useSyncExternalStore } from "react";
 
-import type {
-  SketchEngine
-} from "@/engines/types";
-import {
-  getAnimationBridge
-} from "@/lib/animationBridge";
+import type { SketchEngine } from "@/engines/types";
+import { getAnimationBridge } from "@/lib/animationBridge";
 
 /**
  * Whether the canvas holds the slide the studio says it shows.
@@ -31,27 +25,25 @@ const STAMPED = ".sketch-canvas-container [data-slide]";
 const ENSURE_TIMEOUT_MS = 1000;
 
 let pending: number | null = null;
-let stopWaiting: ( () => void ) | null = null;
+let stopWaiting: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
-function setPending( next: number | null ): void {
-  if ( next === pending ) {
+function setPending(next: number | null): void {
+  if (next === pending) {
     return;
   }
 
   pending = next;
-  for ( const listener of [
-    ...listeners
-  ] ) {
+  for (const listener of [...listeners]) {
     listener();
   }
 }
 
-function subscribe( listener: () => void ): () => void {
-  listeners.add( listener );
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
 
   return () => {
-    listeners.delete( listener );
+    listeners.delete(listener);
   };
 }
 
@@ -59,23 +51,21 @@ function subscribe( listener: () => void ): () => void {
 export function settleSlideFrame(): void {
   stopWaiting?.();
   stopWaiting = null;
-  setPending( null );
+  setPending(null);
 }
 
 /**
  * Switch the engine to a slide. `paused` says whether the loop is stopped:
  * then the slide is pending until the engine draws a frame.
  */
-export function showSlide(
-  index: number, paused: boolean
-): void {
-  if ( typeof window.setSlide !== "function" ) {
+export function showSlide(index: number, paused: boolean): void {
+  if (typeof window.setSlide !== "function") {
     return;
   }
 
-  if ( !paused ) {
+  if (!paused) {
     settleSlideFrame();
-    window.setSlide( index );
+    window.setSlide(index);
 
     return;
   }
@@ -87,19 +77,19 @@ export function showSlide(
   // engine that repaints inside `setSlide` (it stamps again) from one that
   // only cleared its canvas, whose old stamp would go on naming a slide that
   // is no longer there.
-  document.querySelector( STAMPED )?.removeAttribute( "data-slide" );
-  window.setSlide( index );
+  document.querySelector(STAMPED)?.removeAttribute("data-slide");
+  window.setSlide(index);
 
-  const bridge = document.querySelector( STAMPED ) ? null : getAnimationBridge();
+  const bridge = document.querySelector(STAMPED) ? null : getAnimationBridge();
 
-  if ( !bridge ) {
-    setPending( null );
+  if (!bridge) {
+    setPending(null);
 
     return;
   }
 
-  stopWaiting = bridge.subscribe( settleSlideFrame );
-  setPending( index );
+  stopWaiting = bridge.subscribe(settleSlideFrame);
+  setPending(index);
 }
 
 export function isSlideFramePending(): boolean {
@@ -110,29 +100,26 @@ export function isSlideFramePending(): boolean {
  * Have the current slide on the canvas before reading it: draws the paused
  * frame when the slide has none yet, and answers once it is there.
  */
-export async function ensureSlideFrame( engine: Pick<SketchEngine, "redraw"> | null | undefined ): Promise<void> {
-  if ( pending === null || !engine ) {
+export async function ensureSlideFrame(engine: Pick<SketchEngine, "redraw"> | null | undefined): Promise<void> {
+  if (pending === null || !engine) {
     return;
   }
 
-  await new Promise<void>( ( resolve ) => {
+  await new Promise<void>((resolve) => {
     const finish = () => {
-      clearTimeout( timer );
+      clearTimeout(timer);
       off();
       resolve();
     };
-    const timer = setTimeout(
-      finish,
-      ENSURE_TIMEOUT_MS
-    );
-    const off = subscribe( () => {
-      if ( pending === null ) {
+    const timer = setTimeout(finish, ENSURE_TIMEOUT_MS);
+    const off = subscribe(() => {
+      if (pending === null) {
         finish();
       }
-    } );
+    });
 
     engine.redraw();
-  } );
+  });
 }
 
 /** The slide waiting for its first frame, or null when the canvas is current. */
@@ -140,6 +127,6 @@ export function usePendingSlide(): number | null {
   return useSyncExternalStore(
     subscribe,
     () => pending,
-    () => null
+    () => null,
   );
 }

@@ -1,20 +1,9 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
-import {
-  createInstancedFieldRenderer
-} from "@/p5/utils/noiseFieldGpu.js";
-import {
-  PALETTE_IRIDESCENT_GLSL
-} from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
+import { createInstancedFieldRenderer } from "@/p5/utils/noiseFieldGpu.js";
+import { PALETTE_IRIDESCENT_GLSL } from "@/p5/utils/braidShader.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // torsade-shaders v2 — rabbit hole.
@@ -71,7 +60,7 @@ const VERTEX = `
 
   // Oil-slick / thin-film iridescence: a cosine spectrum (IQ palette) with the
   // RGB channels phase-shifted so the hue sweeps cleanly through the rainbow.
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   void computeInstance(
     float col, float row,
@@ -140,17 +129,14 @@ const FRAGMENT = `
   }
 `;
 
-const field = createInstancedFieldRenderer( {
+const field = createInstancedFieldRenderer({
   vertexBody: VERTEX,
-  fragmentBody: FRAGMENT
-} );
+  fragmentBody: FRAGMENT,
+});
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( ( time ) => {
+sketch.draw((time) => {
   const p = getP5();
   const o = options.sketch ?? {};
   const layout = o.layout ?? {};
@@ -160,19 +146,12 @@ sketch.draw( ( time ) => {
 
   p.clear();
 
-  const bg = resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  );
+  const bg = resolveBackground(o.backgroundColor, {
+    fallback: [0, 0, 0],
+    palette: o.colors?.palette,
+  });
 
-  paintBackground( bg );
+  paintBackground(bg);
 
   const xCount = layout.xCount ?? 1;
   const yCount = layout.yCount ?? 1;
@@ -184,22 +163,22 @@ sketch.draw( ( time ) => {
   let shadowIndexStep = rings.shadowIndexStep ?? 0.05;
 
   // Ring steps per spiral — the original loop is inclusive (0 .. shadowsCount).
-  let shadowSteps = Math.floor( shadowsCount / shadowIndexStep + 1e-9 ) + 1;
+  let shadowSteps = Math.floor(shadowsCount / shadowIndexStep + 1e-9) + 1;
 
   // Coarsen the ring sampling (keeping the full tunnel depth) if the instance
   // count would blow past the guard.
   const total = angleSubdivisions * shadowSteps * spiralCount;
 
-  if ( total > MAX_INSTANCES ) {
-    const scale = Math.ceil( total / MAX_INSTANCES );
+  if (total > MAX_INSTANCES) {
+    const scale = Math.ceil(total / MAX_INSTANCES);
 
     shadowIndexStep *= scale;
-    shadowSteps = Math.floor( shadowsCount / shadowIndexStep + 1e-9 ) + 1;
+    shadowSteps = Math.floor(shadowsCount / shadowIndexStep + 1e-9) + 1;
   }
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  field.render( {
+  field.render({
     textures: palette.textures,
     columns: angleSubdivisions,
     rows: shadowSteps * spiralCount,
@@ -230,7 +209,7 @@ sketch.draw( ( time ) => {
       uBrightness: colors.brightness ?? 1,
       uOpacityCurveSpeed: colors.opacityCurveSpeed ?? 5,
       uOpacityMin: colors.opacityMin ?? 1,
-      uOpacityMax: colors.opacityMax ?? 15
-    }
-  } );
-} );
+      uOpacityMax: colors.opacityMax ?? 15,
+    },
+  });
+});

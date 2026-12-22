@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  useSyncExternalStore
-} from "react";
+import { useSyncExternalStore } from "react";
 
 // Single shared subscription: every consumer of the hook reads the same
 // snapshot, and the app attaches at most one `visibilitychange` listener
@@ -11,41 +9,31 @@ const listeners = new Set<() => void>();
 let isAttached = false;
 
 function handleChange(): void {
-  for ( const listener of listeners ) {
+  for (const listener of listeners) {
     listener();
   }
 }
 
-function subscribe( listener: () => void ): () => void {
-  listeners.add( listener );
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
 
-  if ( !isAttached && typeof document !== "undefined" ) {
-    document.addEventListener(
-      "visibilitychange",
-      handleChange
-    );
+  if (!isAttached && typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", handleChange);
     isAttached = true;
   }
 
   return () => {
-    listeners.delete( listener );
+    listeners.delete(listener);
 
-    if (
-      listeners.size === 0 &&
-      isAttached &&
-      typeof document !== "undefined"
-    ) {
-      document.removeEventListener(
-        "visibilitychange",
-        handleChange
-      );
+    if (listeners.size === 0 && isAttached && typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", handleChange);
       isAttached = false;
     }
   };
 }
 
 function getSnapshot(): boolean {
-  if ( typeof document === "undefined" ) {
+  if (typeof document === "undefined") {
     return true;
   }
 
@@ -66,9 +54,5 @@ function getServerSnapshot(): boolean {
  * SSR-safe: returns `true` during server rendering and initial hydration.
  */
 export default function usePageVisibility(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot
-  );
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

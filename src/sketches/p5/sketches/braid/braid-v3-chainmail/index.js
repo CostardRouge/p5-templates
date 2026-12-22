@@ -1,7 +1,5 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 import {
@@ -10,15 +8,10 @@ import {
   BRAID_CAMERA_MAIN_GLSL,
   braidShadingGlsl,
   lightDirFrom,
-  focalFromFov
+  focalFromFov,
 } from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // braid v3 — chainmail.
@@ -64,7 +57,7 @@ import {
 const MAX_STEPS = 96; // exact SDF — converges fast
 
 const FRAGMENT = `
-  ${ BRAID_UNIFORMS_GLSL }
+  ${BRAID_UNIFORMS_GLSL}
 
   // ── Maille lattice ──
   uniform float uRingR;     // ring (torus major) radius
@@ -76,7 +69,7 @@ const FRAGMENT = `
   uniform float uFrontY;    // assembly-front height (world y)
   uniform float uGrowSpan;  // rows over which a new ring reaches full gauge
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // Distance to one ring: a torus tilted ±uTilt around the x axis.
   float ringDist(vec3 q, float tiltSign, float rr) {
@@ -152,14 +145,14 @@ const FRAGMENT = `
     return bestK;
   }
 
-  ${ braidShadingGlsl( {
-    maxSteps: MAX_STEPS
-  } ) }
+  ${braidShadingGlsl({
+    maxSteps: MAX_STEPS,
+  })}
 
-  ${ BRAID_CAMERA_MAIN_GLSL }
+  ${BRAID_CAMERA_MAIN_GLSL}
 `;
 
-const mailleRenderer = createNoiseFieldRenderer( FRAGMENT );
+const mailleRenderer = createNoiseFieldRenderer(FRAGMENT);
 
 // ── Numeric clearance check (CPU) ────────────────────────────────────────────
 // Sample the centre circles of a ring and its three distinct neighbour types
@@ -167,60 +160,48 @@ const mailleRenderer = createNoiseFieldRenderer( FRAGMENT );
 // centre-to-centre distance, and raise the tilt until every wire pair clears
 // 2.3× the gauge. Runs only when the relevant options change.
 
-function circlePoints(
-  cx, cy, tiltSign, ringR, tilt, count
-) {
+function circlePoints(cx, cy, tiltSign, ringR, tilt, count) {
   const points = [];
 
-  for ( let n = 0; n < count; n++ ) {
-    const t = ( n / count ) * Math.PI * 2;
+  for (let n = 0; n < count; n++) {
+    const t = (n / count) * Math.PI * 2;
 
-    points.push( [
-      cx + ringR * Math.cos( t ),
-      cy + ringR * Math.sin( t ) * Math.cos( tilt ),
-      tiltSign * ringR * Math.sin( t ) * Math.sin( tilt )
-    ] );
+    points.push([
+      cx + ringR * Math.cos(t),
+      cy + ringR * Math.sin(t) * Math.cos(tilt),
+      tiltSign * ringR * Math.sin(t) * Math.sin(tilt),
+    ]);
   }
 
   return points;
 }
 
-function minPairDistance(
-  a, b
-) {
+function minPairDistance(a, b) {
   let min = Infinity;
 
-  for ( const p of a ) {
-    for ( const q of b ) {
-      const dx = p[ 0 ] - q[ 0 ];
-      const dy = p[ 1 ] - q[ 1 ];
-      const dz = p[ 2 ] - q[ 2 ];
+  for (const p of a) {
+    for (const q of b) {
+      const dx = p[0] - q[0];
+      const dy = p[1] - q[1];
+      const dz = p[2] - q[2];
       const d = dx * dx + dy * dy + dz * dz;
 
-      if ( d < min ) {
+      if (d < min) {
         min = d;
       }
     }
   }
 
-  return Math.sqrt( min );
+  return Math.sqrt(min);
 }
 
 const clearanceCache = new Map();
 
-function clearedTilt(
-  ringR, wireR, dx, dy, baseTilt
-) {
-  const key = [
-    ringR,
-    wireR,
-    dx,
-    dy,
-    baseTilt
-  ].join( "|" );
+function clearedTilt(ringR, wireR, dx, dy, baseTilt) {
+  const key = [ringR, wireR, dx, dy, baseTilt].join("|");
 
-  if ( clearanceCache.has( key ) ) {
-    return clearanceCache.get( key );
+  if (clearanceCache.has(key)) {
+    return clearanceCache.get(key);
   }
 
   const samples = 40;
@@ -228,67 +209,30 @@ function clearedTilt(
 
   let tilt = baseTilt;
 
-  for ( let step = 0; step < 60; step++ ) {
-    const self = circlePoints(
-      0,
-      0,
-      1,
-      ringR,
-      tilt,
-      samples
-    );
+  for (let step = 0; step < 60; step++) {
+    const self = circlePoints(0, 0, 1, ringR, tilt, samples);
     const neighbours = [
-      circlePoints(
-        dx / 2,
-        dy,
-        -1,
-        ringR,
-        tilt,
-        samples
-      ),
-      circlePoints(
-        3 * dx / 2,
-        dy,
-        -1,
-        ringR,
-        tilt,
-        samples
-      ),
-      circlePoints(
-        0,
-        2 * dy,
-        1,
-        ringR,
-        tilt,
-        samples
-      )
+      circlePoints(dx / 2, dy, -1, ringR, tilt, samples),
+      circlePoints((3 * dx) / 2, dy, -1, ringR, tilt, samples),
+      circlePoints(0, 2 * dy, 1, ringR, tilt, samples),
     ];
-    const clearance = Math.min( ...neighbours.map( ( n ) => minPairDistance(
-      self,
-      n
-    ) ) );
+    const clearance = Math.min(...neighbours.map((n) => minPairDistance(self, n)));
 
-    if ( clearance >= needed || tilt >= 1.25 ) {
+    if (clearance >= needed || tilt >= 1.25) {
       break;
     }
 
     tilt += 0.02;
   }
 
-  clearanceCache.set(
-    key,
-    tilt
-  );
+  clearanceCache.set(key, tilt);
 
   return tilt;
 }
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const maille = o.chainmail ?? {};
@@ -300,80 +244,49 @@ sketch.draw( () => {
   const rendering = o.rendering ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const timeScale = o.timeScale ?? 1;
   const t = animation.angle;
 
   // The lattice repeats every 2 rows, so the scroll snaps to whole EVEN rows.
-  const scrollRows = 2 * Math.round( ( ( maille.scrollRows ?? 2 ) * timeScale ) / 2 );
+  const scrollRows = 2 * Math.round(((maille.scrollRows ?? 2) * timeScale) / 2);
 
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0) * timeScale * p.TAU * hueSpread);
 
   const ringR = maille.ringRadius ?? 0.5;
-  const wireR = Math.min(
-    maille.wireRadius ?? 0.07,
-    ringR * 0.3
-  );
+  const wireR = Math.min(maille.wireRadius ?? 0.07, ringR * 0.3);
 
   // Coplanar same-row rings: floor the column pitch so the curves can't touch.
-  const dx = 2 * ringR + 2.3 * wireR + ( maille.columnGap ?? 0.02 );
-  const dy = ringR * Math.max(
-    maille.rowSpacing ?? 0.55,
-    0.5
-  );
+  const dx = 2 * ringR + 2.3 * wireR + (maille.columnGap ?? 0.02);
+  const dy = ringR * Math.max(maille.rowSpacing ?? 0.55, 0.5);
 
   // Auto-raise the tilt until the interlocked neighbours clear the gauge.
-  const tilt = clearedTilt(
-    ringR,
-    wireR,
-    dx,
-    dy,
-    maille.tilt ?? 0.55
-  );
+  const tilt = clearedTilt(ringR, wireR, dx, dy, maille.tilt ?? 0.55);
 
   const frontY = front.height ?? -1.6;
-  const growSpan = Math.max(
-    front.growSpan ?? 1.5,
-    0.25
-  );
+  const growSpan = Math.max(front.growSpan ?? 1.5, 0.25);
 
   const fov = camera.fov ?? 55;
-  const focal = focalFromFov( fov );
+  const focal = focalFromFov(fov);
   const camDist = camera.distance ?? 7;
 
   const orientation = o.orientation ?? {};
   const ox = orientation.x ?? 0;
   const oy = orientation.y ?? 1;
-  const roll = Math.hypot(
-    ox,
-    oy
-  ) > 1e-3
-    ? Math.atan2(
-      oy,
-      ox
-    ) - Math.PI / 2
-    : 0;
+  const roll = Math.hypot(ox, oy) > 1e-3 ? Math.atan2(oy, ox) - Math.PI / 2 : 0;
 
-  const lightDir = lightDirFrom(
-    light.azimuth ?? -1.1,
-    light.elevation ?? 0.5
-  );
+  const lightDir = lightDirFrom(light.azimuth ?? -1.1, light.elevation ?? 0.5);
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  mailleRenderer.render( {
+  mailleRenderer.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -385,7 +298,7 @@ sketch.draw( () => {
       uTilt: tilt,
       uDx: dx,
       uDy: dy,
-      uScrollVel: ( scrollRows * dy ) / p.TAU,
+      uScrollVel: (scrollRows * dy) / p.TAU,
       uFrontY: frontY,
       uGrowSpan: growSpan,
       uCamDist: camDist,
@@ -393,7 +306,7 @@ sketch.draw( () => {
       uPitch: camera.pitch ?? 0.5,
       uYaw: camera.yaw ?? 0.3,
       uRoll: roll,
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 2.6,
@@ -415,8 +328,8 @@ sketch.draw( () => {
       uMaxDist: camDist + 10,
       uAberration: aberration.amount ?? 2,
       uAberrationMode: {
-        int: ( aberration.mode ?? "radial" ) === "horizontal" ? 1 : 0
-      }
-    }
-  } );
-} );
+        int: (aberration.mode ?? "radial") === "horizontal" ? 1 : 0,
+      },
+    },
+  });
+});

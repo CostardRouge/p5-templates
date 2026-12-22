@@ -1,14 +1,8 @@
 "use client";
 
-import React, {
-  Fragment, useEffect, useRef, useState
-} from "react";
-import {
-  ChevronDown
-} from "lucide-react";
-import {
-  useController, useFormContext, useWatch
-} from "react-hook-form";
+import React, { Fragment, useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useController, useFormContext, useWatch } from "react-hook-form";
 import deepClone from "@/utils/deepClone";
 import {
   SketchOptionInput,
@@ -23,82 +17,78 @@ import {
   TITLE_MODES,
   TRANSITION_LOOP_MODES,
   TRANSITION_SOURCE_MODES,
-  TRANSITION_STYLES
+  TRANSITION_STYLES,
 } from "@/types/sketch.types";
 import ControlledEasingInput from "./ContentItems/components/ControlledEasingInput/ControlledEasingInput";
 import ControlledSliderInput from "./ContentItems/components/ControlledSliderInput/ControlledSliderInput";
 import ControlledColorInput from "./ContentItems/components/ControlledColorInput/ControlledColorInput";
 import ControlledSlideMultiSelect from "./ContentItems/components/ControlledSlideMultiSelect/ControlledSlideMultiSelect";
 import ControlledVector2DInput from "./ContentItems/components/ControlledVector2DInput/ControlledVector2DInput";
-import {
-  BarLabelSegment, ToggleSwitch
-} from "./ContentItems/components/ControlChrome";
-import {
-  fontSelectOptions
-} from "./ContentItems/constants/field-config";
+import { BarLabelSegment, ToggleSwitch } from "./ContentItems/components/ControlChrome";
+import { fontSelectOptions } from "./ContentItems/constants/field-config";
 import {
   CONTROL_BAR_CLASS,
   CONTROL_BAR_INPUT_CLASS,
-  CONTROL_CHEVRON_CLASS
+  CONTROL_CHEVRON_CLASS,
 } from "./ContentItems/constants/control-bar";
 
-const SOURCE_LABELS: Record<( typeof TRANSITION_SOURCE_MODES )[ number ], string> = {
+const SOURCE_LABELS: Record<(typeof TRANSITION_SOURCE_MODES)[number], string> = {
   all: "All other slides",
-  selected: "Selected slides"
+  selected: "Selected slides",
 };
 
-const LOOP_LABELS: Record<( typeof TRANSITION_LOOP_MODES )[ number ], string> = {
+const LOOP_LABELS: Record<(typeof TRANSITION_LOOP_MODES)[number], string> = {
   cyclic: "Cyclic (loops)",
   pingpong: "Ping-pong",
-  once: "Once (hold last)"
+  once: "Once (hold last)",
 };
 
-const STYLE_LABELS: Record<( typeof TRANSITION_STYLES )[ number ], string> = {
+const STYLE_LABELS: Record<(typeof TRANSITION_STYLES)[number], string> = {
   morph: "Morph (interpolate)",
-  dip: "Dip (fade + snap)"
+  dip: "Dip (fade + snap)",
 };
 
-const TITLE_MODE_LABELS: Record<( typeof TITLE_MODES )[ number ], string> = {
+const TITLE_MODE_LABELS: Record<(typeof TITLE_MODES)[number], string> = {
   name: "Slide name",
   alphabet: "Alphabet (A, B, C…)",
   number: "Number (1, 2, 3…)",
-  id: "Short id"
+  id: "Short id",
 };
 
-const TITLE_DISPLAY_STYLE_LABELS: Record<( typeof TITLE_DISPLAY_STYLES )[ number ], string> = {
+const TITLE_DISPLAY_STYLE_LABELS: Record<(typeof TITLE_DISPLAY_STYLES)[number], string> = {
   plain: "Plain",
   bracket: "Bracket [ ]",
   pill: "Pill",
-  underline: "Underline"
+  underline: "Underline",
 };
 
-const TITLE_CHANGE_LABELS: Record<( typeof TITLE_CHANGE_ANIMATIONS )[ number ], string> = {
+const TITLE_CHANGE_LABELS: Record<(typeof TITLE_CHANGE_ANIMATIONS)[number], string> = {
   none: "None (cut)",
   fade: "Fade",
   rise: "Rise",
   scale: "Scale",
-  roll: "Roll (odometer)"
+  roll: "Roll (odometer)",
 };
 
-const TITLE_ALIGN_LABELS: Record<( typeof TITLE_ALIGNMENTS )[ number ], string> = {
+const TITLE_ALIGN_LABELS: Record<(typeof TITLE_ALIGNMENTS)[number], string> = {
   left: "Left",
   center: "Center",
-  right: "Right"
+  right: "Right",
 };
 
-const SOUND_PRESET_LABELS: Record<( typeof SPECS_SOUND_PRESETS )[ number ], string> = {
+const SOUND_PRESET_LABELS: Record<(typeof SPECS_SOUND_PRESETS)[number], string> = {
   click: "Click",
   tick: "Tick",
   blip: "Blip",
   pop: "Pop",
   beep: "Beep",
   wood: "Woodblock",
-  typewriter: "Typewriter"
+  typewriter: "Typewriter",
 };
 
 const SOUND_REPEAT_LABELS: Record<"once" | "count", string> = {
   once: "Once per change",
-  count: "Burst (N hits)"
+  count: "Burst (N hits)",
 };
 
 /**
@@ -108,44 +98,37 @@ const SOUND_REPEAT_LABELS: Record<"once" | "count", string> = {
  * bespoke montage/title controls offer the same "reset to saved value" button
  * the regular form controls have.
  */
-function useFieldReset( name: string ) {
-  const {
-    control, setValue, getValues
-  } = useFormContext();
+function useFieldReset(name: string) {
+  const { control, setValue, getValues } = useFormContext();
 
-  const currentValue = useWatch( {
+  const currentValue = useWatch({
     control,
-    name
-  } );
+    name,
+  });
 
-  const initialRef = useRef<unknown>( undefined );
-  const initializedRef = useRef( false );
+  const initialRef = useRef<unknown>(undefined);
+  const initializedRef = useRef(false);
 
-  if ( !initializedRef.current ) {
+  if (!initializedRef.current) {
     initializedRef.current = true;
-    initialRef.current = deepClone( getValues( name ) );
+    initialRef.current = deepClone(getValues(name));
   }
 
-  const isModified =
-    JSON.stringify( currentValue ) !== JSON.stringify( initialRef.current );
+  const isModified = JSON.stringify(currentValue) !== JSON.stringify(initialRef.current);
 
-  const handleReset = ( event: React.MouseEvent ) => {
+  const handleReset = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    setValue(
-      name,
-      deepClone( initialRef.current ),
-      {
-        shouldDirty: true,
-        shouldTouch: true,
-        shouldValidate: true
-      }
-    );
+    setValue(name, deepClone(initialRef.current), {
+      shouldDirty: true,
+      shouldTouch: true,
+      shouldValidate: true,
+    });
   };
 
   return {
     isModified,
-    handleReset
+    handleReset,
   };
 }
 
@@ -154,212 +137,141 @@ function useFieldReset( name: string ) {
  * mount-baseline reset the bar controls get, without threading the props
  * through every call site.
  */
-function ResettableSlider( props: React.ComponentProps<typeof ControlledSliderInput> ) {
-  const {
-    isModified, handleReset
-  } = useFieldReset( props.name );
+function ResettableSlider(props: React.ComponentProps<typeof ControlledSliderInput>) {
+  const { isModified, handleReset } = useFieldReset(props.name);
 
-  return (
-    <ControlledSliderInput
-      { ...props }
-      isModified={ isModified }
-      onReset={ handleReset }
-    />
-  );
+  return <ControlledSliderInput {...props} isModified={isModified} onReset={handleReset} />;
 }
 
-function ResettableColor( props: React.ComponentProps<typeof ControlledColorInput> ) {
-  const {
-    isModified, handleReset
-  } = useFieldReset( props.name );
+function ResettableColor(props: React.ComponentProps<typeof ControlledColorInput>) {
+  const { isModified, handleReset } = useFieldReset(props.name);
 
-  return (
-    <ControlledColorInput
-      { ...props }
-      isModified={ isModified }
-      onReset={ handleReset }
-    />
-  );
+  return <ControlledColorInput {...props} isModified={isModified} onReset={handleReset} />;
 }
 
-function ResettableEasing( props: React.ComponentProps<typeof ControlledEasingInput> ) {
-  const {
-    isModified, handleReset
-  } = useFieldReset( props.name );
+function ResettableEasing(props: React.ComponentProps<typeof ControlledEasingInput>) {
+  const { isModified, handleReset } = useFieldReset(props.name);
 
-  return (
-    <ControlledEasingInput
-      { ...props }
-      isModified={ isModified }
-      onReset={ handleReset }
-    />
-  );
+  return <ControlledEasingInput {...props} isModified={isModified} onReset={handleReset} />;
 }
 
 /** One-line native <select> sharing the control-bar chrome. */
-function BarSelect( {
+function BarSelect({
   name,
   label,
-  options
+  options,
 }: {
   name: string;
   label: string;
-  options: Array<{ value: string;
-    label: string }>;
-} ) {
-  const {
-    control
-  } = useFormContext();
-  const {
-    field
-  } = useController( {
+  options: Array<{ value: string; label: string }>;
+}) {
+  const { control } = useFormContext();
+  const { field } = useController({
     name,
-    control
-  } );
-  const {
-    isModified, handleReset
-  } = useFieldReset( name );
-  const current = typeof field.value === "string" ? field.value : options[ 0 ]?.value;
-  const display = options.find( ( option ) => option.value === current )?.label ?? current;
+    control,
+  });
+  const { isModified, handleReset } = useFieldReset(name);
+  const current = typeof field.value === "string" ? field.value : options[0]?.value;
+  const display = options.find((option) => option.value === current)?.label ?? current;
 
   return (
-    <div className={ CONTROL_BAR_CLASS }>
-      <BarLabelSegment
-        label={ label }
-        isModified={ isModified }
-        onReset={ handleReset }
-      />
+    <div className={CONTROL_BAR_CLASS}>
+      <BarLabelSegment label={label} isModified={isModified} onReset={handleReset} />
 
       <span className="pointer-events-none flex min-w-0 flex-1 items-center justify-between gap-1 px-2.5">
         <span className="truncate">{display}</span>
-        <ChevronDown className={ CONTROL_CHEVRON_CLASS } />
+        <ChevronDown className={CONTROL_CHEVRON_CLASS} />
       </span>
 
       <select
-        aria-label={ label }
+        aria-label={label}
         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-        value={ current }
-        onChange={ ( e ) => field.onChange( e.target.value ) }
-        onBlur={ field.onBlur }
+        value={current}
+        onChange={(e) => field.onChange(e.target.value)}
+        onBlur={field.onBlur}
       >
-        {options.map( ( option ) => (
-          <option key={ option.value } value={ option.value }>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
             {option.label}
           </option>
-        ) )}
+        ))}
       </select>
     </div>
   );
 }
 
 /** Comma-separated text input bound to a string[] of param keys to snap. */
-function SnapKeysInput( {
-  name
-}: {
-  name: string;
-} ) {
-  const {
-    control
-  } = useFormContext();
-  const {
-    field
-  } = useController( {
+function SnapKeysInput({ name }: { name: string }) {
+  const { control } = useFormContext();
+  const { field } = useController({
     name,
-    control
-  } );
-  const {
-    isModified, handleReset
-  } = useFieldReset( name );
-  const joined = Array.isArray( field.value ) ? field.value.join( ", " ) : "";
-  const [
-    text,
-    setText
-  ] = useState( joined );
+    control,
+  });
+  const { isModified, handleReset } = useFieldReset(name);
+  const joined = Array.isArray(field.value) ? field.value.join(", ") : "";
+  const [text, setText] = useState(joined);
 
   // Resync the visible text when the field value changes from the outside (a
   // reset): only when it no longer matches what the current text parses to, so
   // mid-typing punctuation (a trailing comma) is preserved.
   // biome-ignore lint/correctness/useExhaustiveDependencies: left out on purpose, before the reason had to be written down
-  useEffect(
-    () => {
-      const fromText = text
-        .split( "," )
-        .map( ( key ) => key.trim() )
-        .filter( ( key ) => key.length > 0 )
-        .join( ", " );
+  useEffect(() => {
+    const fromText = text
+      .split(",")
+      .map((key) => key.trim())
+      .filter((key) => key.length > 0)
+      .join(", ");
 
-      if ( joined !== fromText ) {
-        setText( joined );
-      }
-    },
-    [
-      joined
-    ]
-  );
+    if (joined !== fromText) {
+      setText(joined);
+    }
+  }, [joined]);
 
   return (
-    <div className={ CONTROL_BAR_CLASS }>
-      <BarLabelSegment
-        label="Snap"
-        isModified={ isModified }
-        onReset={ handleReset }
-      />
+    <div className={CONTROL_BAR_CLASS}>
+      <BarLabelSegment label="Snap" isModified={isModified} onReset={handleReset} />
       <input
         type="text"
-        value={ text }
+        value={text}
         placeholder="seed, sites.count"
         aria-label="Parameters to snap"
-        className={ CONTROL_BAR_INPUT_CLASS }
-        onChange={ ( e ) => {
-          setText( e.target.value );
-          field.onChange( e.target.value
-            .split( "," )
-            .map( ( key ) => key.trim() )
-            .filter( ( key ) => key.length > 0 ) );
-        } }
-        onBlur={ field.onBlur }
+        className={CONTROL_BAR_INPUT_CLASS}
+        onChange={(e) => {
+          setText(e.target.value);
+          field.onChange(
+            e.target.value
+              .split(",")
+              .map((key) => key.trim())
+              .filter((key) => key.length > 0),
+          );
+        }}
+        onBlur={field.onBlur}
       />
     </div>
   );
 }
 
 /** One-line labelled switch sharing the control-bar chrome. */
-function BarToggle( {
-  name,
-  label
-}: {
-  name: string;
-  label: string;
-} ) {
-  const {
-    control
-  } = useFormContext();
-  const {
-    field
-  } = useController( {
+function BarToggle({ name, label }: { name: string; label: string }) {
+  const { control } = useFormContext();
+  const { field } = useController({
     name,
-    control
-  } );
-  const {
-    isModified, handleReset
-  } = useFieldReset( name );
-  const checked = Boolean( field.value );
+    control,
+  });
+  const { isModified, handleReset } = useFieldReset(name);
+  const checked = Boolean(field.value);
 
   return (
-    <label className={ `${ CONTROL_BAR_CLASS } cursor-pointer select-none` }>
-      <BarLabelSegment
-        label={ label }
-        isModified={ isModified }
-        onReset={ handleReset }
-      />
+    <label className={`${CONTROL_BAR_CLASS} cursor-pointer select-none`}>
+      <BarLabelSegment label={label} isModified={isModified} onReset={handleReset} />
       <span className="flex min-w-0 flex-1 items-center justify-end px-2.5">
         <ToggleSwitch
-          inputProps={ {
+          inputProps={{
             checked,
             "aria-label": label,
-            onChange: ( e ) => field.onChange( e.target.checked ),
-            onBlur: field.onBlur
-          } }
+            onChange: (e) => field.onChange(e.target.checked),
+            onBlur: field.onBlur,
+          }}
         />
       </span>
     </label>
@@ -367,43 +279,25 @@ function BarToggle( {
 }
 
 /** One-line free-text input sharing the control-bar chrome. */
-function BarText( {
-  name,
-  label,
-  placeholder
-}: {
-  name: string;
-  label: string;
-  placeholder?: string;
-} ) {
-  const {
-    control
-  } = useFormContext();
-  const {
-    field
-  } = useController( {
+function BarText({ name, label, placeholder }: { name: string; label: string; placeholder?: string }) {
+  const { control } = useFormContext();
+  const { field } = useController({
     name,
-    control
-  } );
-  const {
-    isModified, handleReset
-  } = useFieldReset( name );
+    control,
+  });
+  const { isModified, handleReset } = useFieldReset(name);
 
   return (
-    <div className={ CONTROL_BAR_CLASS }>
-      <BarLabelSegment
-        label={ label }
-        isModified={ isModified }
-        onReset={ handleReset }
-      />
+    <div className={CONTROL_BAR_CLASS}>
+      <BarLabelSegment label={label} isModified={isModified} onReset={handleReset} />
       <input
         type="text"
-        value={ typeof field.value === "string" ? field.value : "" }
-        placeholder={ placeholder }
-        aria-label={ label }
-        className={ CONTROL_BAR_INPUT_CLASS }
-        onChange={ ( e ) => field.onChange( e.target.value ) }
-        onBlur={ field.onBlur }
+        value={typeof field.value === "string" ? field.value : ""}
+        placeholder={placeholder}
+        aria-label={label}
+        className={CONTROL_BAR_INPUT_CLASS}
+        onChange={(e) => field.onChange(e.target.value)}
+        onBlur={field.onBlur}
       />
     </div>
   );
@@ -414,49 +308,39 @@ function BarText( {
  * variant currently on screen. Mode-specific options are revealed with
  * conditional groups, mirroring the morph/dip split above.
  */
-function SlideTitleControls( {
-  base
-}: {
-  base: string;
-} ) {
+function SlideTitleControls({ base }: { base: string }) {
   // Untyped (like the bar helpers above): the title field paths are built from
   // a runtime string, so the strict SketchOptionInput field-path type can't
   // narrow them.
-  const {
-    control, setValue
-  } = useFormContext();
-  const titleBase = `${ base }.title`;
+  const { control, setValue } = useFormContext();
+  const titleBase = `${base}.title`;
 
-  const title = useWatch( {
+  const title = useWatch({
     control,
-    name: titleBase
-  } ) as Record<string, unknown> | undefined;
+    name: titleBase,
+  }) as Record<string, unknown> | undefined;
 
-  const enabled = Boolean( title?.enabled );
-  const mode = ( title?.mode as string ) ?? "name";
-  const showPrefix = Boolean( title?.showPrefix );
-  const changeAnimation = ( title?.changeAnimation as string ) ?? "fade";
+  const enabled = Boolean(title?.enabled);
+  const mode = (title?.mode as string) ?? "name";
+  const showPrefix = Boolean(title?.showPrefix);
+  const changeAnimation = (title?.changeAnimation as string) ?? "fade";
 
-  const handleToggle = ( on: boolean ) => {
-    if ( on ) {
+  const handleToggle = (on: boolean) => {
+    if (on) {
       setValue(
         titleBase,
-        SlideTitleSchema.parse( {
-          ...( title ?? {} ),
-          enabled: true
-        } ),
+        SlideTitleSchema.parse({
+          ...(title ?? {}),
+          enabled: true,
+        }),
         {
-          shouldDirty: true
-        }
+          shouldDirty: true,
+        },
       );
     } else {
-      setValue(
-        `${ titleBase }.enabled`,
-        false,
-        {
-          shouldDirty: true
-        }
-      );
+      setValue(`${titleBase}.enabled`, false, {
+        shouldDirty: true,
+      });
     }
   };
 
@@ -467,8 +351,8 @@ function SlideTitleControls( {
         <span className="relative inline-flex shrink-0 items-center">
           <input
             type="checkbox"
-            checked={ enabled }
-            onChange={ ( e ) => handleToggle( e.target.checked ) }
+            checked={enabled}
+            onChange={(e) => handleToggle(e.target.checked)}
             className="peer sr-only"
           />
           <span className="h-6 w-10 md:h-5 md:w-9 rounded-full border border-theme bg-foreground/10 transition-colors peer-checked:bg-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-focus/50" />
@@ -479,154 +363,111 @@ function SlideTitleControls( {
       {enabled && (
         <div className="flex flex-col gap-1 pt-1">
           <BarSelect
-            name={ `${ titleBase }.mode` }
+            name={`${titleBase}.mode`}
             label="Numbering"
-            options={ TITLE_MODES.map( ( value ) => ( {
+            options={TITLE_MODES.map((value) => ({
               value,
-              label: TITLE_MODE_LABELS[ value ]
-            } ) ) }
+              label: TITLE_MODE_LABELS[value],
+            }))}
           />
 
           {/* Mode-specific conditional groups. */}
-          {( mode === "name" || mode === "alphabet" ) && (
-            <BarToggle name={ `${ titleBase }.uppercase` } label="Uppercase" />
-          )}
+          {(mode === "name" || mode === "alphabet") && <BarToggle name={`${titleBase}.uppercase`} label="Uppercase" />}
 
           {mode === "number" && (
             <Fragment>
-              <ResettableSlider
-                name={ `${ titleBase }.numberStart` }
-                label="Start at"
-                min={ 0 }
-                max={ 99 }
-                step={ 1 }
-              />
-              <ResettableSlider
-                name={ `${ titleBase }.numberPadding` }
-                label="Pad"
-                min={ 0 }
-                max={ 6 }
-                step={ 1 }
-              />
+              <ResettableSlider name={`${titleBase}.numberStart`} label="Start at" min={0} max={99} step={1} />
+              <ResettableSlider name={`${titleBase}.numberPadding`} label="Pad" min={0} max={6} step={1} />
             </Fragment>
           )}
 
           {mode === "id" && (
-            <ResettableSlider
-              name={ `${ titleBase }.idLength` }
-              label="Id length"
-              min={ 2 }
-              max={ 36 }
-              step={ 1 }
-            />
+            <ResettableSlider name={`${titleBase}.idLength`} label="Id length" min={2} max={36} step={1} />
           )}
 
-          <BarToggle name={ `${ titleBase }.showPrefix` } label="Prefix" />
+          <BarToggle name={`${titleBase}.showPrefix`} label="Prefix" />
 
-          {showPrefix && (
-            <BarText
-              name={ `${ titleBase }.prefix` }
-              label="Prefix text"
-              placeholder="VARIANT"
-            />
-          )}
+          {showPrefix && <BarText name={`${titleBase}.prefix`} label="Prefix text" placeholder="VARIANT" />}
 
           {/* Screen-space position: constrained to [0,1] (matching the Vec2
               schema, so the pad can never persist an out-of-range value) with
               yDown so the top of the pad maps to the top of the canvas. */}
           <ControlledVector2DInput
-            name={ `${ titleBase }.position` }
-            config={ {
+            name={`${titleBase}.position`}
+            config={{
               allowNegative: false,
               min: 0,
               max: 1,
               step: 0.01,
-              yDown: true
-            } }
+              yDown: true,
+            }}
           />
 
           <BarSelect
-            name={ `${ titleBase }.align` }
+            name={`${titleBase}.align`}
             label="Align"
-            options={ TITLE_ALIGNMENTS.map( ( value ) => ( {
+            options={TITLE_ALIGNMENTS.map((value) => ({
               value,
-              label: TITLE_ALIGN_LABELS[ value ]
-            } ) ) }
+              label: TITLE_ALIGN_LABELS[value],
+            }))}
           />
 
           <BarSelect
-            name={ `${ titleBase }.font` }
+            name={`${titleBase}.font`}
             label="Font"
-            options={ fontSelectOptions.map( ( option ) => ( {
-              value: String( option.value ),
-              label: option.label
-            } ) ) }
+            options={fontSelectOptions.map((option) => ({
+              value: String(option.value),
+              label: option.label,
+            }))}
           />
+
+          <ResettableSlider name={`${titleBase}.size`} label="Size" min={6} max={200} step={1} />
+
+          <ResettableColor name={`${titleBase}.fill`} label="Fill" />
+
+          <ResettableColor name={`${titleBase}.backgroundColor`} label="Background" />
+
+          <ResettableColor name={`${titleBase}.backgroundStroke`} label="Background stroke" />
 
           <ResettableSlider
-            name={ `${ titleBase }.size` }
-            label="Size"
-            min={ 6 }
-            max={ 200 }
-            step={ 1 }
-          />
-
-          <ResettableColor name={ `${ titleBase }.fill` } label="Fill" />
-
-          <ResettableColor
-            name={ `${ titleBase }.backgroundColor` }
-            label="Background"
-          />
-
-          <ResettableColor
-            name={ `${ titleBase }.backgroundStroke` }
-            label="Background stroke"
-          />
-
-          <ResettableSlider
-            name={ `${ titleBase }.backgroundRadius` }
+            name={`${titleBase}.backgroundRadius`}
             label="Background radius"
-            min={ 0 }
-            max={ 200 }
-            step={ 1 }
+            min={0}
+            max={200}
+            step={1}
           />
 
           <ResettableSlider
-            name={ `${ titleBase }.backgroundPadding` }
+            name={`${titleBase}.backgroundPadding`}
             label="Background padding"
-            min={ 0 }
-            max={ 100 }
-            step={ 1 }
+            min={0}
+            max={100}
+            step={1}
           />
 
           <BarSelect
-            name={ `${ titleBase }.style` }
+            name={`${titleBase}.style`}
             label="Style"
-            options={ TITLE_DISPLAY_STYLES.map( ( value ) => ( {
+            options={TITLE_DISPLAY_STYLES.map((value) => ({
               value,
-              label: TITLE_DISPLAY_STYLE_LABELS[ value ]
-            } ) ) }
+              label: TITLE_DISPLAY_STYLE_LABELS[value],
+            }))}
           />
 
           <BarSelect
-            name={ `${ titleBase }.changeAnimation` }
+            name={`${titleBase}.changeAnimation`}
             label="On change"
-            options={ TITLE_CHANGE_ANIMATIONS.map( ( value ) => ( {
+            options={TITLE_CHANGE_ANIMATIONS.map((value) => ({
               value,
-              label: TITLE_CHANGE_LABELS[ value ]
-            } ) ) }
+              label: TITLE_CHANGE_LABELS[value],
+            }))}
           />
 
-          {changeAnimation !== "none" && (
-            <ResettableEasing
-              name={ `${ titleBase }.changeEasing` }
-              label="Change easing"
-            />
-          )}
+          {changeAnimation !== "none" && <ResettableEasing name={`${titleBase}.changeEasing`} label="Change easing" />}
 
           <p className="px-1 pt-0.5 text-[0.65rem] leading-snug text-label">
-            Names the variant currently on screen and animates between labels as
-            the montage cycles. Defaults mirror the specs overlay.
+            Names the variant currently on screen and animates between labels as the montage cycles. Defaults mirror the
+            specs overlay.
           </p>
         </div>
       )}
@@ -641,61 +482,51 @@ function SlideTitleControls( {
  * through the audio engine, it is baked into recordings too. The repeat "count"
  * mode reveals its burst controls, mirroring the mode-specific reveals above.
  */
-function SlideTransitionSoundControls( {
-  base
-}: {
-  base: string;
-} ) {
+function SlideTransitionSoundControls({ base }: { base: string }) {
   // Untyped like SlideTitleControls: the sound field paths are built from a
   // runtime string the strict SketchOptionInput field-path type can't narrow.
-  const {
-    control, setValue
-  } = useFormContext();
-  const soundBase = `${ base }.sound`;
+  const { control, setValue } = useFormContext();
+  const soundBase = `${base}.sound`;
 
-  const sound = useWatch( {
+  const sound = useWatch({
     control,
-    name: soundBase
-  } ) as Record<string, unknown> | undefined;
+    name: soundBase,
+  }) as Record<string, unknown> | undefined;
 
-  const enabled = Boolean( sound?.enabled );
+  const enabled = Boolean(sound?.enabled);
   const repeat = sound?.repeat as Record<string, unknown> | undefined;
-  const repeatMode = ( repeat?.mode as string ) ?? "once";
+  const repeatMode = (repeat?.mode as string) ?? "once";
 
-  const handleToggle = ( on: boolean ) => {
-    if ( on ) {
+  const handleToggle = (on: boolean) => {
+    if (on) {
       setValue(
         soundBase,
-        SlideTransitionSoundSchema.parse( {
-          ...( sound ?? {} ),
-          enabled: true
-        } ),
+        SlideTransitionSoundSchema.parse({
+          ...(sound ?? {}),
+          enabled: true,
+        }),
         {
-          shouldDirty: true
-        }
+          shouldDirty: true,
+        },
       );
     } else {
-      setValue(
-        `${ soundBase }.enabled`,
-        false,
-        {
-          shouldDirty: true
-        }
-      );
+      setValue(`${soundBase}.enabled`, false, {
+        shouldDirty: true,
+      });
     }
   };
 
-  const handleRepeatMode = ( mode: string ) => {
+  const handleRepeatMode = (mode: string) => {
     // Reparse the whole repeat group so switching modes fills that mode's
     // defaults (the discriminated union has different fields per mode).
     setValue(
-      `${ soundBase }.repeat`,
-      SlideTransitionSoundRepeatSchema.parse( {
-        mode
-      } ),
+      `${soundBase}.repeat`,
+      SlideTransitionSoundRepeatSchema.parse({
+        mode,
+      }),
       {
-        shouldDirty: true
-      }
+        shouldDirty: true,
+      },
     );
   };
 
@@ -706,8 +537,8 @@ function SlideTransitionSoundControls( {
         <span className="relative inline-flex shrink-0 items-center">
           <input
             type="checkbox"
-            checked={ enabled }
-            onChange={ ( e ) => handleToggle( e.target.checked ) }
+            checked={enabled}
+            onChange={(e) => handleToggle(e.target.checked)}
             className="peer sr-only"
           />
           <span className="h-6 w-10 md:h-5 md:w-9 rounded-full border border-theme bg-foreground/10 transition-colors peer-checked:bg-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-focus/50" />
@@ -718,107 +549,75 @@ function SlideTransitionSoundControls( {
       {enabled && (
         <div className="flex flex-col gap-1 pt-1">
           <BarSelect
-            name={ `${ soundBase }.preset` }
+            name={`${soundBase}.preset`}
             label="Sound"
-            options={ SPECS_SOUND_PRESETS.map( ( value ) => ( {
+            options={SPECS_SOUND_PRESETS.map((value) => ({
               value,
-              label: SOUND_PRESET_LABELS[ value ]
-            } ) ) }
+              label: SOUND_PRESET_LABELS[value],
+            }))}
           />
 
-          <ResettableSlider
-            name={ `${ soundBase }.volume` }
-            label="Volume"
-            min={ 0 }
-            max={ 1 }
-            step={ 0.05 }
-          />
+          <ResettableSlider name={`${soundBase}.volume`} label="Volume" min={0} max={1} step={0.05} />
+
+          <ResettableSlider name={`${soundBase}.pitch`} label="Pitch (×)" min={0.25} max={4} step={0.05} />
+
+          <ResettableSlider name={`${soundBase}.pitchVariation`} label="Humanize" min={0} max={1} step={0.05} />
 
           <ResettableSlider
-            name={ `${ soundBase }.pitch` }
-            label="Pitch (×)"
-            min={ 0.25 }
-            max={ 4 }
-            step={ 0.05 }
-          />
-
-          <ResettableSlider
-            name={ `${ soundBase }.pitchVariation` }
-            label="Humanize"
-            min={ 0 }
-            max={ 1 }
-            step={ 0.05 }
-          />
-
-          <ResettableSlider
-            name={ `${ soundBase }.slidePitchSpread` }
+            name={`${soundBase}.slidePitchSpread`}
             label="Pitch by slide (oct)"
-            min={ -2 }
-            max={ 2 }
-            step={ 0.05 }
+            min={-2}
+            max={2}
+            step={0.05}
           />
 
           {/* Reparses the whole repeat group on change so "count" fills its
               own defaults (times / interval / pitchStep) — BarSelect would set
               only the mode string and leave the burst sliders unbound. */}
-          <div className={ CONTROL_BAR_CLASS }>
-            <span className="flex shrink-0 items-center px-2.5 text-label">
-              Repeat
-            </span>
+          <div className={CONTROL_BAR_CLASS}>
+            <span className="flex shrink-0 items-center px-2.5 text-label">Repeat</span>
             <span className="pointer-events-none flex min-w-0 flex-1 items-center justify-between gap-1 px-2.5">
-              <span className="truncate">{SOUND_REPEAT_LABELS[ repeatMode as "once" | "count" ] ?? repeatMode}</span>
-              <ChevronDown className={ CONTROL_CHEVRON_CLASS } />
+              <span className="truncate">{SOUND_REPEAT_LABELS[repeatMode as "once" | "count"] ?? repeatMode}</span>
+              <ChevronDown className={CONTROL_CHEVRON_CLASS} />
             </span>
             <select
               aria-label="Repeat"
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              value={ repeatMode }
-              onChange={ ( e ) => handleRepeatMode( e.target.value ) }
+              value={repeatMode}
+              onChange={(e) => handleRepeatMode(e.target.value)}
             >
-              {(
-                [
-                  "once",
-                  "count"
-                ] as const
-              ).map( ( value ) => (
-                <option key={ value } value={ value }>
-                  {SOUND_REPEAT_LABELS[ value ]}
+              {(["once", "count"] as const).map((value) => (
+                <option key={value} value={value}>
+                  {SOUND_REPEAT_LABELS[value]}
                 </option>
-              ) )}
+              ))}
             </select>
           </div>
 
           {repeatMode === "count" && (
             <Fragment>
+              <ResettableSlider name={`${soundBase}.repeat.times`} label="Hits" min={2} max={16} step={1} />
               <ResettableSlider
-                name={ `${ soundBase }.repeat.times` }
-                label="Hits"
-                min={ 2 }
-                max={ 16 }
-                step={ 1 }
-              />
-              <ResettableSlider
-                name={ `${ soundBase }.repeat.interval` }
+                name={`${soundBase}.repeat.interval`}
                 label="Interval (s)"
-                min={ 0.02 }
-                max={ 2 }
-                step={ 0.01 }
+                min={0.02}
+                max={2}
+                step={0.01}
               />
               <ResettableSlider
-                name={ `${ soundBase }.repeat.pitchStep` }
+                name={`${soundBase}.repeat.pitchStep`}
                 label="Pitch ramp (oct/hit)"
-                min={ -0.5 }
-                max={ 0.5 }
-                step={ 0.01 }
+                min={-0.5}
+                max={0.5}
+                step={0.01}
               />
             </Fragment>
           )}
 
           <p className="px-1 pt-0.5 text-[0.65rem] leading-snug text-label">
-            Plays a hit at each variant change — the audible counterpart of the
-            dip / title switch. Routes through the sketch audio engine, so it is
-            baked into recordings. &ldquo;Pitch by slide&rdquo; gives each
-            variant its own note.
+            Plays a hit at each variant change — the audible counterpart of the dip / title switch. Routes through the
+            sketch audio engine, so it is baked into recordings. &ldquo;Pitch by slide&rdquo; gives each variant its own
+            note.
           </p>
         </div>
       )}
@@ -837,44 +636,36 @@ type Props = {
  * src/sketches/p5/utils/slides/morph). Specs / HUD overlays on this slide show
  * the interpolated values automatically.
  */
-export default function SlideTransitionSettings( {
-  activeIndex
-}: Props ) {
-  const {
-    control, setValue
-  } = useFormContext<SketchOptionInput>();
-  const base = `slides.${ activeIndex }.transition` as const;
+export default function SlideTransitionSettings({ activeIndex }: Props) {
+  const { control, setValue } = useFormContext<SketchOptionInput>();
+  const base = `slides.${activeIndex}.transition` as const;
 
-  const transition = useWatch( {
+  const transition = useWatch({
     control,
-    name: base
-  } ) as Record<string, unknown> | undefined;
+    name: base,
+  }) as Record<string, unknown> | undefined;
 
-  const enabled = Boolean( transition?.enabled );
-  const sources = ( transition?.sources as string ) ?? "all";
-  const style = ( transition?.style as string ) ?? "morph";
+  const enabled = Boolean(transition?.enabled);
+  const sources = (transition?.sources as string) ?? "all";
+  const style = (transition?.style as string) ?? "morph";
 
-  const handleToggle = ( on: boolean ) => {
-    if ( on ) {
+  const handleToggle = (on: boolean) => {
+    if (on) {
       // Fill all defaults so the sub-controls bind to defined values.
       setValue(
         base,
-        SlideTransitionSchema.parse( {
-          ...( transition ?? {} ),
-          enabled: true
-        } ),
+        SlideTransitionSchema.parse({
+          ...(transition ?? {}),
+          enabled: true,
+        }),
         {
-          shouldDirty: true
-        }
+          shouldDirty: true,
+        },
       );
     } else {
-      setValue(
-        `${ base }.enabled`,
-        false,
-        {
-          shouldDirty: true
-        }
-      );
+      setValue(`${base}.enabled`, false, {
+        shouldDirty: true,
+      });
     }
   };
 
@@ -885,8 +676,8 @@ export default function SlideTransitionSettings( {
         <span className="relative inline-flex shrink-0 items-center">
           <input
             type="checkbox"
-            checked={ enabled }
-            onChange={ ( e ) => handleToggle( e.target.checked ) }
+            checked={enabled}
+            onChange={(e) => handleToggle(e.target.checked)}
             className="peer sr-only"
           />
           <span className="h-6 w-10 md:h-5 md:w-9 rounded-full border border-theme bg-foreground/10 transition-colors peer-checked:bg-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-focus/50" />
@@ -897,88 +688,66 @@ export default function SlideTransitionSettings( {
       {enabled && (
         <div className="flex flex-col gap-1 pt-1">
           <BarSelect
-            name={ `${ base }.sources` }
+            name={`${base}.sources`}
             label="Sources"
-            options={ TRANSITION_SOURCE_MODES.map( ( mode ) => ( {
+            options={TRANSITION_SOURCE_MODES.map((mode) => ({
               value: mode,
-              label: SOURCE_LABELS[ mode ]
-            } ) ) }
+              label: SOURCE_LABELS[mode],
+            }))}
           />
 
           {sources === "selected" && (
-            <ControlledSlideMultiSelect
-              name={ `${ base }.slideIds` }
-              activeIndex={ activeIndex }
-              label="Slides"
-            />
+            <ControlledSlideMultiSelect name={`${base}.slideIds`} activeIndex={activeIndex} label="Slides" />
           )}
 
           <BarSelect
-            name={ `${ base }.style` }
+            name={`${base}.style`}
             label="Style"
-            options={ TRANSITION_STYLES.map( ( value ) => ( {
+            options={TRANSITION_STYLES.map((value) => ({
               value,
-              label: STYLE_LABELS[ value ]
-            } ) ) }
+              label: STYLE_LABELS[value],
+            }))}
           />
 
-          <ResettableEasing name={ `${ base }.easing` } label="Easing" />
+          <ResettableEasing name={`${base}.easing`} label="Easing" />
 
-          <ResettableSlider
-            name={ `${ base }.holdRatio` }
-            label="Hold"
-            min={ 0 }
-            max={ 0.9 }
-            step={ 0.05 }
-          />
+          <ResettableSlider name={`${base}.holdRatio`} label="Hold" min={0} max={0.9} step={0.05} />
 
           <BarSelect
-            name={ `${ base }.loop` }
+            name={`${base}.loop`}
             label="Loop"
-            options={ TRANSITION_LOOP_MODES.map( ( mode ) => ( {
+            options={TRANSITION_LOOP_MODES.map((mode) => ({
               value: mode,
-              label: LOOP_LABELS[ mode ]
-            } ) ) }
+              label: LOOP_LABELS[mode],
+            }))}
           />
 
           {style === "morph" ? (
             <Fragment>
-              <ResettableSlider
-                name={ `${ base }.stagger` }
-                label="Stagger"
-                min={ 0 }
-                max={ 1 }
-                step={ 0.1 }
-              />
+              <ResettableSlider name={`${base}.stagger`} label="Stagger" min={0} max={1} step={0.1} />
 
-              <SnapKeysInput name={ `${ base }.snapKeys` } />
+              <SnapKeysInput name={`${base}.snapKeys`} />
 
               <p className="px-1 pt-0.5 text-[0.65rem] leading-snug text-label">
-                Morphs the source slides&apos; parameters over this slide&apos;s
-                duration. Numbers &amp; colours interpolate; discrete params
-                (seed, modes) should be listed under Snap. Stagger 0 = every
-                changing param moves together; 1 = they change one at a time,
-                each over its own slice of the transition.
+                Morphs the source slides&apos; parameters over this slide&apos;s duration. Numbers &amp; colours
+                interpolate; discrete params (seed, modes) should be listed under Snap. Stagger 0 = every changing param
+                moves together; 1 = they change one at a time, each over its own slice of the transition.
               </p>
             </Fragment>
           ) : (
             <Fragment>
-              <ResettableColor
-                name={ `${ base }.dipColor` }
-                label="Dip color"
-              />
+              <ResettableColor name={`${base}.dipColor`} label="Dip color" />
 
               <p className="px-1 pt-0.5 text-[0.65rem] leading-snug text-label">
-                Snaps between source slides, fading through the dip colour at
-                each switch. Use for variants too different to interpolate
-                (seed, layout).
+                Snaps between source slides, fading through the dip colour at each switch. Use for variants too
+                different to interpolate (seed, layout).
               </p>
             </Fragment>
           )}
 
-          <SlideTitleControls base={ base } />
+          <SlideTitleControls base={base} />
 
-          <SlideTransitionSoundControls base={ base } />
+          <SlideTransitionSoundControls base={base} />
         </div>
       )}
     </div>

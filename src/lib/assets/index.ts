@@ -1,63 +1,64 @@
 export {
-  registerBlob, registerBlobUnique, getBlobURL, revokeBlob
+  registerBlob,
+  registerBlobUnique,
+  getBlobURL,
+  revokeBlob,
 } from "./blobMap";
-export {
-  resolveAssetURL
-} from "./resolveAssetURL";
-export {
-  getScopeAssetPath
-} from "./getScopeAssetPath";
-export type {
-  AssetScope
-} from "./getScopeAssetPath";
+export { resolveAssetURL } from "./resolveAssetURL";
+export { getScopeAssetPath } from "./getScopeAssetPath";
+export type { AssetScope } from "./getScopeAssetPath";
 
 export type {
   AssetInstance,
   AssetKind,
   AssetPreviewProps,
   AssetLayoutPreviewProps,
-  AssetParamsEditorProps
+  AssetParamsEditorProps,
 } from "./types";
 export {
-  registerAssetKind, getAssetKind, listAssetKinds
+  registerAssetKind,
+  getAssetKind,
+  listAssetKinds,
 } from "./registry";
 
 // Side-effect: registers built-in kinds (images, videos, …). Importing
 // `@/lib/assets` anywhere guarantees the registry is populated.
 import "./kinds";
 
-export {
-  default as ControlledAssetInput
-} from "./components/ControlledAssetInput";
-export {
-  default as ControlledAssetStackInput
-} from "./components/ControlledAssetStackInput";
+export { default as ControlledAssetInput } from "./components/ControlledAssetInput";
+export { default as ControlledAssetStackInput } from "./components/ControlledAssetStackInput";
 
 export {
-  defaultVideoParams, computeVideoPhase, computeVideoLayout
+  defaultVideoParams,
+  computeVideoPhase,
+  computeVideoLayout,
 } from "./kinds/videos/types";
 export type {
-  VideoParams, VideoLoopMode, VideoFit, Rect
+  VideoParams,
+  VideoLoopMode,
+  VideoFit,
+  Rect,
 } from "./kinds/videos/types";
-export {
-  loadVideoAsset
-} from "./kinds/videos/loadVideoAsset";
+export { loadVideoAsset } from "./kinds/videos/loadVideoAsset";
 export type {
-  VideoSource, LoadVideoOptions, VideoSourceInput
+  VideoSource,
+  LoadVideoOptions,
+  VideoSourceInput,
 } from "./kinds/videos/loadVideoAsset";
-export {
-  createVideoSync
-} from "./kinds/videos/createVideoSync";
+export { createVideoSync } from "./kinds/videos/createVideoSync";
 export type {
-  VideoSync, VideoSyncOptions
+  VideoSync,
+  VideoSyncOptions,
 } from "./kinds/videos/createVideoSync";
 
 export {
-  trackPendingMedia, awaitPendingMedia
+  trackPendingMedia,
+  awaitPendingMedia,
 } from "./pendingMedia";
 
 export {
-  IMAGE_INPUT_ACCEPT, normalizeImageFile
+  IMAGE_INPUT_ACCEPT,
+  normalizeImageFile,
 } from "./exotic";
 export {
   beginLoadingStep,
@@ -66,7 +67,7 @@ export {
   finishLoadingProgress,
   subscribeLoadingProgress,
   getLoadingProgressSnapshot,
-  resetLoadingProgress
+  resetLoadingProgress,
 } from "./loadingProgress";
 export type {
   LoadingAssetKind,
@@ -74,10 +75,11 @@ export type {
   LoadingStep,
   LoadingStepStatus,
   LoadingStepHandle,
-  LoadingProgressSnapshot
+  LoadingProgressSnapshot,
 } from "./loadingProgress";
 
 export {
-  isImagePath, collectImagePathsDeep, collectSketchImagePaths
+  isImagePath,
+  collectImagePathsDeep,
+  collectSketchImagePaths,
 } from "./collectAssetPaths";
-

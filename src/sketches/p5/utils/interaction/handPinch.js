@@ -1,13 +1,7 @@
-import {
-  getP5
-} from "../sketch.js";
-import {
-  stepPinch
-} from "./pinchMath.js";
+import { getP5 } from "../sketch.js";
+import { stepPinch } from "./pinchMath.js";
 
-export {
-  fingertipsOf
-} from "./pinchMath.js";
+export { fingertipsOf } from "./pinchMath.js";
 
 // ── Reusable multi-hand pinch layer ─────────────────────────────────────────
 // Companion of the draggable layer (draggable.js): where that module turns
@@ -34,7 +28,7 @@ export function createPinchTracker() {
   const state = {
     hands: new Map(),
     smooth: new Map(),
-    latch: new Map()
+    latch: new Map(),
   };
 
   return {
@@ -50,14 +44,8 @@ export function createPinchTracker() {
      *   stepPinch.
      * @returns {Array} pointers for draggable.update's `extraPointers`.
      */
-    update(
-      groups, config
-    ) {
-      return stepPinch(
-        state,
-        groups,
-        config
-      );
+    update(groups, config) {
+      return stepPinch(state, groups, config);
     },
 
     /**
@@ -65,19 +53,8 @@ export function createPinchTracker() {
      * while pinching, so the user can see what the camera tracks and when a
      * grab engages. No-op while no hand is tracked.
      */
-    draw( {
-      idleColor = [
-        255,
-        255,
-        255
-      ],
-      activeColor = [
-        120,
-        200,
-        255
-      ]
-    } = {} ) {
-      if ( state.hands.size === 0 ) {
+    draw({ idleColor = [255, 255, 255], activeColor = [120, 200, 255] } = {}) {
+      if (state.hands.size === 0) {
         return;
       }
 
@@ -85,46 +62,20 @@ export function createPinchTracker() {
 
       p.push();
 
-      state.hands.forEach( ( hand ) => {
+      state.hands.forEach((hand) => {
         const color = hand.pinching ? activeColor : idleColor;
 
-        p.stroke(
-          ...color,
-          hand.pinching ? 230 : 120
-        );
-        p.strokeWeight( hand.pinching ? 4 : 2 );
-        p.line(
-          hand.thumb.x,
-          hand.thumb.y,
-          hand.index.x,
-          hand.index.y
-        );
+        p.stroke(...color, hand.pinching ? 230 : 120);
+        p.strokeWeight(hand.pinching ? 4 : 2);
+        p.line(hand.thumb.x, hand.thumb.y, hand.index.x, hand.index.y);
 
         p.noStroke();
-        p.fill(
-          ...color,
-          220
-        );
-        p.circle(
-          hand.thumb.x,
-          hand.thumb.y,
-          16
-        );
-        p.circle(
-          hand.index.x,
-          hand.index.y,
-          16
-        );
-        p.fill(
-          ...color,
-          hand.pinching ? 255 : 120
-        );
-        p.circle(
-          hand.mid.x,
-          hand.mid.y,
-          hand.pinching ? 14 : 8
-        );
-      } );
+        p.fill(...color, 220);
+        p.circle(hand.thumb.x, hand.thumb.y, 16);
+        p.circle(hand.index.x, hand.index.y, 16);
+        p.fill(...color, hand.pinching ? 255 : 120);
+        p.circle(hand.mid.x, hand.mid.y, hand.pinching ? 14 : 8);
+      });
 
       p.pop();
     },
@@ -134,6 +85,6 @@ export function createPinchTracker() {
       state.hands.clear();
       state.smooth.clear();
       state.latch.clear();
-    }
+    },
   };
 }

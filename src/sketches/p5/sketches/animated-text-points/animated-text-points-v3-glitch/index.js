@@ -1,7 +1,5 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 
 import colors from "@/p5/utils/colors.js";
 import easing from "@/p5/utils/easing.js";
@@ -9,34 +7,23 @@ import mappers from "@/p5/utils/mappers.js";
 import animation from "@/p5/utils/animation.js";
 import string from "@/p5/utils/string.js";
 import gridMask from "@/p5/utils/gridMask.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-sketch.setup(
-  undefined,
-  {
-    type: "webgl"
-  }
-);
+sketch.setup(undefined, {
+  type: "webgl",
+});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
 
   p.clear();
-  paintBackground( resolveBackground(
-    options.sketch?.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: options.sketch?.color?.palette
-    }
-  ) );
-  p.strokeWeight( options.sketch?.strokeWeight ?? 2 );
+  paintBackground(
+    resolveBackground(options.sketch?.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: options.sketch?.color?.palette,
+    }),
+  );
+  p.strokeWeight(options.sketch?.strokeWeight ?? 2);
 
   const shape = options.sketch?.shape ?? {};
   const gridOpts = options.sketch?.grid ?? {};
@@ -47,69 +34,53 @@ sketch.draw( () => {
 
   const word = shape.text ?? "#*test-abc-123!";
   const fontName = shape.font ?? "serif";
-  const font = string.fonts?.[ fontName ] ?? string.fonts.serif;
-  const size = ( shape.size ?? 1.11 ) * p.width;
+  const font = string.fonts?.[fontName] ?? string.fonts.serif;
+  const size = (shape.size ?? 1.11) * p.width;
   const sampleFactor = shape.sampleFactor ?? 0.5;
   const simplifyThreshold = shape.simplifyThreshold ?? 0;
   const letterSpeed = options.sketch?.letters?.speed ?? 1;
 
-  if ( word.length === 0 || !font?.font ) {
+  if (word.length === 0 || !font?.font) {
     return;
   }
 
-  if ( sceneRot.enabled ?? false ) {
-    p.rotateY( mappers.fn(
-      p.sin( animation.angle * ( sceneRot.speed ?? 1 ) ),
-      -1,
-      1,
-      -( sceneRot.amount ?? p.PI / 12 ),
-      sceneRot.amount ?? p.PI / 12,
-      easing.easeInOutExpo
-    ) );
+  if (sceneRot.enabled ?? false) {
+    p.rotateY(
+      mappers.fn(
+        p.sin(animation.angle * (sceneRot.speed ?? 1)),
+        -1,
+        1,
+        -(sceneRot.amount ?? p.PI / 12),
+        sceneRot.amount ?? p.PI / 12,
+        easing.easeInOutExpo,
+      ),
+    );
   }
 
   const phase = animation.progression * word.length * letterSpeed;
-  const currentLetter = mappers.circularIndex(
-    phase,
-    word
-  );
-  const points = string.getTextPoints( {
+  const currentLetter = mappers.circularIndex(phase, word);
+  const points = string.getTextPoints({
     text: currentLetter,
-    position: p.createVector(
-      0,
-      0
-    ),
+    position: p.createVector(0, 0),
     size,
     font,
     sampleFactor,
-    simplifyThreshold
-  } );
+    simplifyThreshold,
+  });
 
   const proportional = gridOpts.proportional ?? true;
   const columns = gridOpts.columns ?? 30;
-  const rows = proportional ? Math.round( columns * p.height / p.width ) : gridOpts.rows ?? 50;
+  const rows = proportional ? Math.round((columns * p.height) / p.width) : (gridOpts.rows ?? 50);
   const cellSize = p.width / columns;
-  const maskDistance = cellSize * ( options.sketch?.mask?.distance ?? 1 );
+  const maskDistance = cellSize * (options.sketch?.mask?.distance ?? 1);
 
   const gridOptions = {
-    topLeft: p.createVector(
-      -p.width / 2,
-      -p.height / 2
-    ),
-    topRight: p.createVector(
-      p.width / 2,
-      -p.height / 2
-    ),
-    bottomLeft: p.createVector(
-      -p.width / 2,
-      p.height / 2
-    ),
-    bottomRight: p.createVector(
-      p.width / 2,
-      p.height / 2
-    ),
+    topLeft: p.createVector(-p.width / 2, -p.height / 2),
+    topRight: p.createVector(p.width / 2, -p.height / 2),
+    bottomLeft: p.createVector(-p.width / 2, p.height / 2),
+    bottomRight: p.createVector(p.width / 2, p.height / 2),
     rows,
-    columns
+    columns,
   };
 
   const noiseGateEnabled = noiseCfg.gateEnabled ?? true;
@@ -121,97 +92,62 @@ sketch.draw( () => {
   const boxDepth = cellCfg.boxDepth ?? 75;
 
   const palette = color.palette ?? "rainbow";
-  const colorFunction = colors.palette( palette );
+  const colorFunction = colors.palette(palette);
   const hueOffsetSpeed = color.hueOffsetSpeed ?? 1;
 
-  const field = gridMask.field( {
+  const field = gridMask.field({
     gridOptions,
     points,
-    signature: string.textPointsSignature( {
+    signature: string.textPointsSignature({
       text: currentLetter,
       font,
       size,
       sampleFactor,
-      simplifyThreshold
-    } ),
+      simplifyThreshold,
+    }),
     distance: maskDistance,
     space: "pixel",
     output: "falloff",
-    alphaRange: [
-      0,
-      255
-    ]
-  } );
+    alphaRange: [0, 255],
+  });
 
-  field.cells.forEach( (
-    cell, cellIndex
-  ) => {
+  field.cells.forEach((cell, cellIndex) => {
     const cellVector = cell.position;
-    const {
-      x, y
-    } = cell;
-    const alpha = field.alpha[ cellIndex ];
+    const { x, y } = cell;
+    const alpha = field.alpha[cellIndex];
 
     const t = animation.angle;
-    const ww = p.noise( cellVector.x + t ) > noiseThresholdW;
-    const hh = p.noise( cellVector.y + t ) > noiseThresholdH;
+    const ww = p.noise(cellVector.x + t) > noiseThresholdW;
+    const hh = p.noise(cellVector.y + t) > noiseThresholdH;
     const extraLines = ww && hh;
 
-    if ( noiseGateEnabled && !alpha && extraLines ) {
+    if (noiseGateEnabled && !alpha && extraLines) {
       return;
     }
 
-    const chance = p.noise(
-      x / columns,
-      y / rows + t / 10
-    );
+    const chance = p.noise(x / columns, y / rows + t / 10);
 
-    const tint = colorFunction( {
+    const tint = colorFunction({
       hueOffset: animation.angle * hueOffsetSpeed,
-      hueIndex: cellVector.x + cellVector.y
-    } );
+      hueIndex: cellVector.x + cellVector.y,
+    });
     const {
-      levels: [
-        r,
-        g,
-        b
-      ]
+      levels: [r, g, b],
     } = tint;
 
-    p.stroke( tint );
-    p.fill(
-      r,
-      g,
-      b,
-      alpha
-    );
+    p.stroke(tint);
+    p.fill(r, g, b, alpha);
 
-    if ( chance > chanceThreshold ) {
+    if (chance > chanceThreshold) {
       p.push();
-      p.translate(
-        cellVector.x,
-        cellVector.y,
-        0
-      );
-      p.circle(
-        0,
-        0,
-        circleSize
-      );
+      p.translate(cellVector.x, cellVector.y, 0);
+      p.circle(0, 0, circleSize);
       p.pop();
     } else {
       p.push();
-      p.translate(
-        cellVector.x,
-        cellVector.y,
-        boxDepth / 2
-      );
-      p.box(
-        boxSize,
-        boxSize,
-        boxDepth
-      );
+      p.translate(cellVector.x, cellVector.y, boxDepth / 2);
+      p.box(boxSize, boxSize, boxDepth);
       p.pop();
     }
-  } );
-} );
+  });
+});

@@ -1,9 +1,5 @@
-import type {
-  GalleryBackend
-} from "./store";
-import type {
-  GalleryEntry
-} from "./types";
+import type { GalleryBackend } from "./store";
+import type { GalleryEntry } from "./types";
 
 /**
  * The gallery's IndexedDB: one database, one object store keyed by `id`, the
@@ -18,55 +14,37 @@ const DB_VERSION = 1;
 const STORE = "entries";
 const BLOCKED_TIMEOUT_MS = 5000;
 
-function request<T>( req: IDBRequest<T> ): Promise<T> {
-  return new Promise( (
-    resolve, reject
-  ) => {
-    req.onsuccess = () => resolve( req.result );
-    req.onerror = () => reject( req.error ?? new Error( "IndexedDB request failed" ) );
-  } );
+function request<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error("IndexedDB request failed"));
+  });
 }
 
-function done( tx: IDBTransaction ): Promise<void> {
-  return new Promise( (
-    resolve, reject
-  ) => {
+function done(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject( tx.error ?? new Error( "IndexedDB transaction failed" ) );
-    tx.onabort = () => reject( tx.error ?? new Error( "IndexedDB transaction aborted" ) );
-  } );
+    tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
+    tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+  });
 }
 
 let opening: Promise<IDBDatabase> | null = null;
 
-function openAt( version: number | undefined ): Promise<IDBDatabase> {
-  return new Promise( (
-    resolve, reject
-  ) => {
-    const req = version === undefined ? indexedDB.open( GALLERY_DB_NAME ) : indexedDB.open(
-      GALLERY_DB_NAME,
-      version
-    );
+function openAt(version: number | undefined): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = version === undefined ? indexedDB.open(GALLERY_DB_NAME) : indexedDB.open(GALLERY_DB_NAME, version);
 
     req.onupgradeneeded = () => {
       const db = req.result;
 
-      if ( !db.objectStoreNames.contains( STORE ) ) {
-        const store = db.createObjectStore(
-          STORE,
-          {
-            keyPath: "id"
-          }
-        );
+      if (!db.objectStoreNames.contains(STORE)) {
+        const store = db.createObjectStore(STORE, {
+          keyPath: "id",
+        });
 
-        store.createIndex(
-          "at",
-          "at"
-        );
-        store.createIndex(
-          "sketch",
-          "sketch"
-        );
+        store.createIndex("at", "at");
+        store.createIndex("sketch", "sketch");
       }
     };
     req.onsuccess = () => {
@@ -78,19 +56,19 @@ function openAt( version: number | undefined ): Promise<IDBDatabase> {
         db.close();
         opening = null;
       };
-      resolve( db );
+      resolve(db);
     };
-    req.onerror = () => reject( req.error ?? new Error( "IndexedDB could not be opened" ) );
+    req.onerror = () => reject(req.error ?? new Error("IndexedDB could not be opened"));
     // `blocked` is not a failure: the upgrade waits for the other connections
     // (another tab's, which close on `versionchange`) and `success` follows.
     // A connection that never lets go would hang every keep, so give it a while.
     req.onblocked = () => {
       setTimeout(
-        () => reject( new Error( "IndexedDB is blocked by another tab — close the other Sketchbook tabs" ) ),
-        BLOCKED_TIMEOUT_MS
+        () => reject(new Error("IndexedDB is blocked by another tab — close the other Sketchbook tabs")),
+        BLOCKED_TIMEOUT_MS,
       );
     };
-  } );
+  });
 }
 
 /**
@@ -101,81 +79,67 @@ function openAt( version: number | undefined ): Promise<IDBDatabase> {
  * database is reopened one version up, which runs the upgrade again.
  */
 async function openDatabase(): Promise<IDBDatabase> {
-  if ( !opening ) {
-    opening = ( async() => {
-      let db = await openAt( DB_VERSION );
+  if (!opening) {
+    opening = (async () => {
+      let db = await openAt(DB_VERSION);
 
-      if ( !db.objectStoreNames.contains( STORE ) ) {
+      if (!db.objectStoreNames.contains(STORE)) {
         const next = db.version + 1;
 
         db.close();
-        db = await openAt( next );
+        db = await openAt(next);
       }
 
       return db;
-    } )().catch( ( error ) => {
+    })().catch((error) => {
       opening = null;
       throw error;
-    } );
+    });
   }
 
   return opening;
 }
 
-async function store( mode: IDBTransactionMode ): Promise<{ os: IDBObjectStore;
-  tx: IDBTransaction }> {
+async function store(mode: IDBTransactionMode): Promise<{ os: IDBObjectStore; tx: IDBTransaction }> {
   const db = await openDatabase();
-  const tx = db.transaction(
-    STORE,
-    mode
-  );
+  const tx = db.transaction(STORE, mode);
 
   return {
-    os: tx.objectStore( STORE ),
-    tx
+    os: tx.objectStore(STORE),
+    tx,
   };
 }
 
 export function idbBackend(): GalleryBackend {
   return {
-    all: async() => {
-      const {
-        os
-      } = await store( "readonly" );
+    all: async () => {
+      const { os } = await store("readonly");
 
-      return request( os.getAll() ) as Promise<GalleryEntry[]>;
+      return request(os.getAll()) as Promise<GalleryEntry[]>;
     },
-    get: async( id ) => {
-      const {
-        os
-      } = await store( "readonly" );
+    get: async (id) => {
+      const { os } = await store("readonly");
 
-      return request( os.get( id ) ) as Promise<GalleryEntry | undefined>;
+      return request(os.get(id)) as Promise<GalleryEntry | undefined>;
     },
-    put: async( entry ) => {
-      const {
-        os, tx
-      } = await store( "readwrite" );
+    put: async (entry) => {
+      const { os, tx } = await store("readwrite");
 
-      os.put( entry );
-      await done( tx );
+      os.put(entry);
+      await done(tx);
     },
-    delete: async( id ) => {
-      const {
-        os, tx
-      } = await store( "readwrite" );
+    delete: async (id) => {
+      const { os, tx } = await store("readwrite");
 
-      os.delete( id );
-      await done( tx );
+      os.delete(id);
+      await done(tx);
     },
-    clear: async() => {
-      const {
-        os, tx
-      } = await store( "readwrite" );
+    clear: async () => {
+      const { os, tx } = await store("readwrite");
 
       os.clear();
-      await done( tx );
-    }
+      await done(tx);
+    },
   };
 }
 

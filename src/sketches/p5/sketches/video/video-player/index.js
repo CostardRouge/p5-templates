@@ -1,41 +1,29 @@
-import {
-  computeVideoLayout
-} from "@/lib/assets/kinds/videos/types";
+import { computeVideoLayout } from "@/lib/assets/kinds/videos/types";
 
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import videos from "@/p5/utils/videos.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 let pool;
 
-sketch.setup( () => {
-  pool = videos.attach( () => options.sketch?.videos );
-} );
+sketch.setup(() => {
+  pool = videos.attach(() => options.sketch?.videos);
+});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
 
   p.clear();
-  paintBackground( resolveBackground(
-    options.sketch?.backgroundColor,
-    {
-      fallback: [
-        10,
-        10,
-        12
-      ]
-    }
-  ) );
+  paintBackground(
+    resolveBackground(options.sketch?.backgroundColor, {
+      fallback: [10, 10, 12],
+    }),
+  );
 
-  const items = ( pool?.list() ?? [] ).filter( ( v ) => v.ready );
+  const items = (pool?.list() ?? []).filter((v) => v.ready);
 
-  if ( items.length === 0 ) {
+  if (items.length === 0) {
     return;
   }
 
@@ -47,26 +35,16 @@ sketch.draw( () => {
     x: 0,
     y: 0,
     width: p.width,
-    height: p.height
+    height: p.height,
   };
 
-  items.forEach( ( item ) => {
+  items.forEach((item) => {
     const element = item.source?.element;
-    const layout = computeVideoLayout(
-      item.source?.params,
-      canvas,
-      {
-        width: element?.videoWidth ?? 0,
-        height: element?.videoHeight ?? 0
-      }
-    );
+    const layout = computeVideoLayout(item.source?.params, canvas, {
+      width: element?.videoWidth ?? 0,
+      height: element?.videoHeight ?? 0,
+    });
 
-    p.image(
-      item.graphics,
-      layout.x,
-      layout.y,
-      layout.width,
-      layout.height
-    );
-  } );
-} );
+    p.image(item.graphics, layout.x, layout.y, layout.width, layout.height);
+  });
+});

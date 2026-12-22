@@ -1,71 +1,43 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import mappers from "@/p5/utils/mappers.js";
 import animation from "@/p5/utils/animation.js";
 import converters from "@/p5/utils/converters.js";
-import {
-  SpiralBase, rebuildGrid
-} from "../_shared.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { SpiralBase, rebuildGrid } from "../_shared.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-const sketchState = sketch.state( () => ( {
+const sketchState = sketch.state(() => ({
   shapes: [],
-  lastLayout: ""
-} ) );
+  lastLayout: "",
+}));
 
 class Spiral extends SpiralBase {
-  draw(
-    time, index
-  ) {
+  draw(time, index) {
     const p = getP5();
     const o = options.sketch ?? {};
     const spiralOpts = o.spiral ?? {};
     const motion = o.motion ?? {};
     const colorOpts = o.colors ?? {};
 
-    const {
-      position, size, start, end
-    } = this;
+    const { position, size, start, end } = this;
 
-    const hueCadence = index + time * ( colorOpts.hueSpeed ?? 3 );
+    const hueCadence = index + time * (colorOpts.hueSpeed ?? 3);
     const waveAmplitude = size;
 
     p.push();
-    p.translate(
-      position.x,
-      position.y
-    );
+    p.translate(position.x, position.y);
 
     this.xPolarCoefficient = animation.sequence(
-      `v0-x-${ index }`,
+      `v0-x-${index}`,
       index + time / 2,
-      motion.xPolarValues ?? [
-        1,
-        2,
-        4,
-        2,
-        3,
-        1
-      ],
-      motion.polarSeqLerp ?? 0.009
+      motion.xPolarValues ?? [1, 2, 4, 2, 3, 1],
+      motion.polarSeqLerp ?? 0.009,
     );
     this.yPolarCoefficient = animation.sequence(
-      `v0-y-${ index }`,
+      `v0-y-${index}`,
       index + time / 3,
-      motion.yPolarValues ?? [
-        1,
-        3,
-        3,
-        4,
-        3,
-        1
-      ],
-      motion.polarSeqLerp ?? 0.009
+      motion.yPolarValues ?? [1, 3, 3, 4, 3, 1],
+      motion.polarSeqLerp ?? 0.009,
     );
 
     const lerpSteps = spiralOpts.lerpSteps ?? 600;
@@ -81,72 +53,25 @@ class Spiral extends SpiralBase {
     const opacityMax = colorOpts.opacityMax ?? 7;
     const alphaScale = colorOpts.alphaScale ?? 15;
 
-    for ( let lerpIndex = 0; lerpIndex < 1; lerpIndex += lerpStep ) {
-      const lerpPosition = mappers.lerpVector(
-        start,
-        end,
-        lerpIndex
-      );
-      const {
-        xPolarCoefficient, yPolarCoefficient
-      } = this;
+    for (let lerpIndex = 0; lerpIndex < 1; lerpIndex += lerpStep) {
+      const lerpPosition = mappers.lerpVector(start, end, lerpIndex);
+      const { xPolarCoefficient, yPolarCoefficient } = this;
 
       p.push();
-      p.translate(
-        lerpPosition.x,
-        lerpPosition.y
-      );
+      p.translate(lerpPosition.x, lerpPosition.y);
 
-      const angle = p.map(
-        lerpIndex,
-        0,
-        1,
-        -p.PI,
-        p.PI
-      );
+      const angle = p.map(lerpIndex, 0, 1, -p.PI, p.PI);
 
-      const yOffset = p.map(
-        p.cos( angle + index + time * xWaveSpeed ),
-        -1,
-        1,
-        -waveAmplitude,
-        waveAmplitude
-      );
-      const xOffset = p.map(
-        p.sin( angle + index + time * yWaveSpeed ),
-        -1,
-        1,
-        waveAmplitude,
-        -waveAmplitude
-      );
+      const yOffset = p.map(p.cos(angle + index + time * xWaveSpeed), -1, 1, -waveAmplitude, waveAmplitude);
+      const xOffset = p.map(p.sin(angle + index + time * yWaveSpeed), -1, 1, waveAmplitude, -waveAmplitude);
 
       const vector = p.createVector(
-        converters.polar.get(
-          p.sin.bind( p ),
-          xOffset,
-          angle + yPolarCoefficient,
-          xPolarCoefficient
-        ),
-        converters.polar.get(
-          p.cos.bind( p ),
-          yOffset,
-          angle + xPolarCoefficient,
-          yPolarCoefficient
-        )
+        converters.polar.get(p.sin.bind(p), xOffset, angle + yPolarCoefficient, xPolarCoefficient),
+        converters.polar.get(p.cos.bind(p), yOffset, angle + xPolarCoefficient, yPolarCoefficient),
       );
       const nextVector = p.createVector(
-        converters.polar.get(
-          p.sin.bind( p ),
-          xOffset,
-          angle,
-          xPolarCoefficient
-        ),
-        converters.polar.get(
-          p.cos.bind( p ),
-          yOffset,
-          angle,
-          yPolarCoefficient
-        )
+        converters.polar.get(p.sin.bind(p), xOffset, angle, xPolarCoefficient),
+        converters.polar.get(p.cos.bind(p), yOffset, angle, yPolarCoefficient),
       );
 
       const opacityFactor = p.map(
@@ -154,65 +79,35 @@ class Spiral extends SpiralBase {
         0,
         5,
         p.map(
-          p.sin( -time * ( index % 2 === 0 ? -1 : 1 ) * 2 + lerpIndex * opacityCurveSpeed ),
+          p.sin(-time * (index % 2 === 0 ? -1 : 1) * 2 + lerpIndex * opacityCurveSpeed),
           -1,
           1,
           opacityMin,
-          opacityMax
+          opacityMax,
         ),
-        1
+        1,
       );
 
       const w = p.map(
-        p.sin( index + time * weightSpeed + angle / 30 + lerpIndex * weightWaveScale ),
+        p.sin(index + time * weightSpeed + angle / 30 + lerpIndex * weightWaveScale),
         -1,
         1,
         strokeWeightMin,
-        strokeWeightMax
+        strokeWeightMax,
       );
 
       p.beginShape();
-      p.strokeWeight( w );
+      p.strokeWeight(w);
 
       p.stroke(
-        p.map(
-          p.sin( angle + hueCadence ),
-          -1,
-          1,
-          0,
-          360
-        ) / opacityFactor,
-        p.map(
-          p.cos( angle + hueCadence ),
-          -1,
-          1,
-          0,
-          255
-        ) / opacityFactor,
-        p.map(
-          p.sin( angle + hueCadence ),
-          -1,
-          1,
-          255,
-          0
-        ) / opacityFactor,
-        p.map(
-          xPolarCoefficient + yPolarCoefficient,
-          0,
-          alphaScale,
-          0,
-          255
-        )
+        p.map(p.sin(angle + hueCadence), -1, 1, 0, 360) / opacityFactor,
+        p.map(p.cos(angle + hueCadence), -1, 1, 0, 255) / opacityFactor,
+        p.map(p.sin(angle + hueCadence), -1, 1, 255, 0) / opacityFactor,
+        p.map(xPolarCoefficient + yPolarCoefficient, 0, alphaScale, 0, 255),
       );
 
-      p.vertex(
-        vector.x,
-        nextVector.y
-      );
-      p.vertex(
-        nextVector.x,
-        vector.y
-      );
+      p.vertex(vector.x, nextVector.y);
+      p.vertex(nextVector.x, vector.y);
 
       p.endShape();
       p.pop();
@@ -222,42 +117,29 @@ class Spiral extends SpiralBase {
   }
 }
 
-sketch.setup( () => {
-  rebuildGrid( {
+sketch.setup(() => {
+  rebuildGrid({
     state: sketchState,
     options: options.sketch,
-    SpiralClass: Spiral
-  } );
-} );
+    SpiralClass: Spiral,
+  });
+});
 
-sketch.draw( ( time ) => {
+sketch.draw((time) => {
   const p = getP5();
 
-  rebuildGrid( {
+  rebuildGrid({
     state: sketchState,
     options: options.sketch,
-    SpiralClass: Spiral
-  } );
+    SpiralClass: Spiral,
+  });
 
   // An alpha below 255 is the trail: kept on both ends of a gradient.
-  const bg = resolveBackground(
-    options.sketch?.background?.color,
-    {
-      fallback: [
-        0,
-        0,
-        0,
-        8
-      ]
-    }
-  );
+  const bg = resolveBackground(options.sketch?.background?.color, {
+    fallback: [0, 0, 0, 8],
+  });
 
-  paintBackground( bg );
+  paintBackground(bg);
 
-  sketchState.shapes.forEach( (
-    shape, index
-  ) => shape.draw(
-    time,
-    index
-  ) );
-} );
+  sketchState.shapes.forEach((shape, index) => shape.draw(time, index));
+});

@@ -16,57 +16,36 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const SKETCHES_DIR = path.join(
-  process.cwd(),
-  "src/sketches/p5/sketches"
-);
+const SKETCHES_DIR = path.join(process.cwd(), "src/sketches/p5/sketches");
 
 const PLAIN_STATE_LITERAL = /^const (sketchState|state|canvases|buffers) = \{/m;
 
-function* sketchEntryFiles( dir: string ): Generator<string> {
-  for ( const entry of fs.readdirSync(
-    dir,
-    {
-      withFileTypes: true
-    }
-  ) ) {
-    const full = path.join(
-      dir,
-      entry.name
-    );
+function* sketchEntryFiles(dir: string): Generator<string> {
+  for (const entry of fs.readdirSync(dir, {
+    withFileTypes: true,
+  })) {
+    const full = path.join(dir, entry.name);
 
-    if ( entry.isDirectory() ) {
-      yield* sketchEntryFiles( full );
-    } else if ( entry.name === "index.js" ) {
+    if (entry.isDirectory()) {
+      yield* sketchEntryFiles(full);
+    } else if (entry.name === "index.js") {
       yield full;
     }
   }
 }
 
-describe(
-  "p5 sketches keep their state per instance",
-  () => {
-    it(
-      "declare no module-level state object as a plain literal",
-      () => {
-        const offenders: string[] = [];
+describe("p5 sketches keep their state per instance", () => {
+  it("declare no module-level state object as a plain literal", () => {
+    const offenders: string[] = [];
 
-        for ( const file of sketchEntryFiles( SKETCHES_DIR ) ) {
-          const source = fs.readFileSync(
-            file,
-            "utf8"
-          );
+    for (const file of sketchEntryFiles(SKETCHES_DIR)) {
+      const source = fs.readFileSync(file, "utf8");
 
-          if ( PLAIN_STATE_LITERAL.test( source ) ) {
-            offenders.push( path.relative(
-              SKETCHES_DIR,
-              file
-            ) );
-          }
-        }
-
-        expect( offenders ).toEqual( [] );
+      if (PLAIN_STATE_LITERAL.test(source)) {
+        offenders.push(path.relative(SKETCHES_DIR, file));
       }
-    );
-  }
-);
+    }
+
+    expect(offenders).toEqual([]);
+  });
+});

@@ -1,29 +1,19 @@
-import {
-  controlForChannel
-} from "@/p5/utils/interaction/controllerMap.js";
-import {
-  getMidiPortName
-} from "@/lib/channelBridge";
-import {
-  interactionBindingsEnabled
-} from "@/lib/interactionBindings";
-import type {
-  FieldConfig
-} from "../components/ContentItems/constants/field-config";
-import type {
-  Binding
-} from "../components/ContentItems/components/BindingAffordance/bindingUtils";
+import { controlForChannel } from "@/p5/utils/interaction/controllerMap.js";
+import { getMidiPortName } from "@/lib/channelBridge";
+import { interactionBindingsEnabled } from "@/lib/interactionBindings";
+import type { FieldConfig } from "../components/ContentItems/constants/field-config";
+import type { Binding } from "../components/ContentItems/components/BindingAffordance/bindingUtils";
 import {
   bindingKindFor,
   getSketchScope,
   interactionEnablePaths,
   interactiveScopeFor,
   makeDefaultBinding,
-  toSketchRelativePath
+  toSketchRelativePath,
 } from "../components/ContentItems/components/BindingAffordance/bindingUtils";
 
-type GetValues = ( path?: string ) => any;
-type SetValue = ( path: string, value: unknown, options?: Record<string, unknown> ) => void;
+type GetValues = (path?: string) => any;
+type SetValue = (path: string, value: unknown, options?: Record<string, unknown>) => void;
 
 /**
  * Whether a field can host "learn a control" — the same conditions the
@@ -34,16 +24,11 @@ type SetValue = ( path: string, value: unknown, options?: Record<string, unknown
  * so a vector2d target would arm and then wait forever. The binding popover
  * hides its own learn button for that kind, for that same reason.
  */
-export function canLearnBindingFor(
-  registeredName: string, config: FieldConfig
-): boolean {
-  const kind = bindingKindFor( config.component );
+export function canLearnBindingFor(registeredName: string, config: FieldConfig): boolean {
+  const kind = bindingKindFor(config.component);
 
   return (
-    interactionBindingsEnabled() &&
-    getSketchScope( registeredName ) !== null &&
-    kind !== null &&
-    kind !== "vector2d"
+    interactionBindingsEnabled() && getSketchScope(registeredName) !== null && kind !== null && kind !== "vector2d"
   );
 }
 
@@ -64,21 +49,15 @@ export function canLearnBindingFor(
 export async function armLearnForField(
   getValues: GetValues,
   setValue: SetValue,
-  registeredName: string
+  registeredName: string,
 ): Promise<void> {
-  const scope = getSketchScope( registeredName );
+  const scope = getSketchScope(registeredName);
 
-  if ( !scope ) {
+  if (!scope) {
     return;
   }
 
-  await enableSourceInputs(
-    getValues,
-    setValue,
-    scope,
-    interactiveScopeFor( scope ),
-    "midi.ccLast"
-  );
+  await enableSourceInputs(getValues, setValue, scope, interactiveScopeFor(scope), "midi.ccLast");
 }
 
 /**
@@ -100,75 +79,58 @@ export async function applyLearnedChannel(
   setValue: SetValue,
   registeredName: string,
   config: FieldConfig,
-  channelId: string
+  channelId: string,
 ): Promise<void> {
-  const scope = getSketchScope( registeredName );
-  const target = toSketchRelativePath( registeredName );
-  const kind = bindingKindFor( config.component );
+  const scope = getSketchScope(registeredName);
+  const target = toSketchRelativePath(registeredName);
+  const kind = bindingKindFor(config.component);
 
-  if ( !scope || !target || !kind ) {
+  if (!scope || !target || !kind) {
     return;
   }
 
-  const interactiveScope = interactiveScopeFor( scope );
-  const bindingsPath = `${ interactiveScope }.bindings`;
-  const existing: Binding[] = getValues( bindingsPath ) ?? [];
+  const interactiveScope = interactiveScopeFor(scope);
+  const bindingsPath = `${interactiveScope}.bindings`;
+  const existing: Binding[] = getValues(bindingsPath) ?? [];
 
   // An abstract control when this port is mapped, the raw channel otherwise.
   // Both are honoured by the resolver; only the first is portable.
-  const control = controlForChannel(
-    getMidiPortName(),
-    channelId
-  );
+  const control = controlForChannel(getMidiPortName(), channelId);
   const pointer = control
     ? {
-      control,
-      source: channelId
-    }
+        control,
+        source: channelId,
+      }
     : {
-      control: undefined,
-      source: channelId
-    };
+        control: undefined,
+        source: channelId,
+      };
 
-  const index = existing.findIndex( ( binding ) => binding?.target === target );
+  const index = existing.findIndex((binding) => binding?.target === target);
 
-  const next = index >= 0
-    ? existing.map( (
-      binding, at
-    ) => ( at === index
-      ? {
-        ...binding,
-        ...pointer
-      }
-      : binding ) )
-    : [
-      ...existing,
-      {
-        ...makeDefaultBinding(
-          target,
-          kind,
-          config,
-          getValues( registeredName )
-        ),
-        ...pointer
-      }
-    ];
+  const next =
+    index >= 0
+      ? existing.map((binding, at) =>
+          at === index
+            ? {
+                ...binding,
+                ...pointer,
+              }
+            : binding,
+        )
+      : [
+          ...existing,
+          {
+            ...makeDefaultBinding(target, kind, config, getValues(registeredName)),
+            ...pointer,
+          },
+        ];
 
-  setValue(
-    bindingsPath,
-    next,
-    {
-      shouldDirty: true
-    }
-  );
+  setValue(bindingsPath, next, {
+    shouldDirty: true,
+  });
 
-  await enableSourceInputs(
-    getValues,
-    setValue,
-    scope,
-    interactiveScope,
-    channelId
-  );
+  await enableSourceInputs(getValues, setValue, scope, interactiveScope, channelId);
 }
 
 /**
@@ -185,41 +147,31 @@ async function enableSourceInputs(
   setValue: SetValue,
   scope: string,
   interactiveScope: string,
-  source: string
+  source: string,
 ): Promise<void> {
-  const paths = interactionEnablePaths( source );
+  const paths = interactionEnablePaths(source);
 
-  if ( paths.length === 0 ) {
+  if (paths.length === 0) {
     return;
   }
 
   let interactionScope = scope;
 
-  if ( getValues( `${ scope }.interaction` ) === undefined ) {
+  if (getValues(`${scope}.interaction`) === undefined) {
     interactionScope = interactiveScope;
 
-    if ( getValues( `${ interactiveScope }.interaction` ) === undefined ) {
-      const {
-        inertInteractionFormValues
-      } = await import( "@/p5/utils/interaction/defaults.js" );
+    if (getValues(`${interactiveScope}.interaction`) === undefined) {
+      const { inertInteractionFormValues } = await import("@/p5/utils/interaction/defaults.js");
 
-      setValue(
-        `${ interactiveScope }.interaction`,
-        inertInteractionFormValues(),
-        {
-          shouldDirty: true
-        }
-      );
+      setValue(`${interactiveScope}.interaction`, inertInteractionFormValues(), {
+        shouldDirty: true,
+      });
     }
   }
 
-  for ( const path of paths ) {
-    setValue(
-      `${ interactionScope }.interaction.${ path }`,
-      true,
-      {
-        shouldDirty: true
-      }
-    );
+  for (const path of paths) {
+    setValue(`${interactionScope}.interaction.${path}`, true, {
+      shouldDirty: true,
+    });
   }
 }

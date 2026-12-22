@@ -1,6 +1,4 @@
-import type {
-  ExportVariant
-} from "./variants";
+import type { ExportVariant } from "./variants";
 
 /**
  * The phases a variant goes through, in the order it goes through them.
@@ -9,14 +7,9 @@ import type {
  * finished ones full, the current one filling. Adding a phase here adds a
  * segment there — there is no second list to keep in step.
  */
-export const EXPORT_PHASES = [
-  "preparing",
-  "capturing",
-  "encoding",
-  "saving"
-] as const;
+export const EXPORT_PHASES = ["preparing", "capturing", "encoding", "saving"] as const;
 
-export type ExportPhase = ( typeof EXPORT_PHASES )[ number ];
+export type ExportPhase = (typeof EXPORT_PHASES)[number];
 
 /**
  * Roughly what each phase costs, relative to the others.
@@ -32,7 +25,7 @@ const PHASE_WEIGHT: Record<ExportPhase, number> = {
   preparing: 4,
   capturing: 76,
   encoding: 17,
-  saving: 3
+  saving: 3,
 };
 
 /** What the panel calls each phase. */
@@ -40,7 +33,7 @@ export const PHASE_LABEL: Record<ExportPhase, string> = {
   preparing: "Preparing",
   capturing: "Capturing",
   encoding: "Encoding",
-  saving: "Saving"
+  saving: "Saving",
 };
 
 /**
@@ -52,32 +45,20 @@ export const PHASE_LABEL: Record<ExportPhase, string> = {
  * column that does not apply to a variant shows a dash instead of a dead
  * control.
  */
-export function phasesFor( kind: ExportVariant[ "kind" ] ): ExportPhase[] {
-  if ( kind === "video" ) {
-    return [
-      ...EXPORT_PHASES
-    ];
+export function phasesFor(kind: ExportVariant["kind"]): ExportPhase[] {
+  if (kind === "video") {
+    return [...EXPORT_PHASES];
   }
 
-  return [
-    "preparing",
-    "capturing",
-    "saving"
-  ];
+  return ["preparing", "capturing", "saving"];
 }
 
-function clamp01( value: number ): number {
-  if ( !Number.isFinite( value ) ) {
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) {
     return 0;
   }
 
-  return Math.min(
-    1,
-    Math.max(
-      0,
-      value
-    )
-  );
+  return Math.min(1, Math.max(0, value));
 }
 
 /**
@@ -86,35 +67,20 @@ function clamp01( value: number ): number {
  * `phases` comes from `phasesFor`, so the weights are normalised over the ones
  * that apply: capture ends at the same place whether or not an encode follows.
  */
-export function phaseFraction(
-  phases: ExportPhase[], phase: ExportPhase, within: number
-): number {
-  const total = phases.reduce(
-    (
-      sum, entry
-    ) => sum + PHASE_WEIGHT[ entry ],
-    0
-  );
+export function phaseFraction(phases: ExportPhase[], phase: ExportPhase, within: number): number {
+  const total = phases.reduce((sum, entry) => sum + PHASE_WEIGHT[entry], 0);
 
-  if ( total <= 0 ) {
+  if (total <= 0) {
     return 0;
   }
 
-  const index = phases.indexOf( phase );
+  const index = phases.indexOf(phase);
 
-  if ( index < 0 ) {
+  if (index < 0) {
     return 0;
   }
 
-  const before = phases.slice(
-    0,
-    index
-  ).reduce(
-    (
-      sum, entry
-    ) => sum + PHASE_WEIGHT[ entry ],
-    0
-  );
+  const before = phases.slice(0, index).reduce((sum, entry) => sum + PHASE_WEIGHT[entry], 0);
 
-  return ( before + clamp01( within ) * PHASE_WEIGHT[ phase ] ) / total;
+  return (before + clamp01(within) * PHASE_WEIGHT[phase]) / total;
 }

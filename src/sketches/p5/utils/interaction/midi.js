@@ -14,15 +14,9 @@
 // two claims naming different ports used to take turns every frame: arm,
 // disarm, relight, sixty times a second.
 
-import {
-  getPadLeds
-} from "@/lib/padLedBridge";
-import {
-  portProfile
-} from "./controllerMap.js";
-import {
-  desiredPadLeds, padLedDiff, padLedsOff
-} from "./padLeds.js";
+import { getPadLeds } from "@/lib/padLedBridge";
+import { portProfile } from "./controllerMap.js";
+import { desiredPadLeds, padLedDiff, padLedsOff } from "./padLeds.js";
 
 const NOTE_OFF = 0x80;
 const NOTE_ON = 0x90;
@@ -82,97 +76,69 @@ function forgetValues() {
 
 // A port that is gone takes what it held with it: it will never send the
 // note-off, and an absent device publishes nothing rather than its last value.
-function forgetPort( portId ) {
-  for ( const held of [
-    _notes,
-    _taps
-  ] ) {
-    held.forEach( (
-      entry, note
-    ) => {
-      if ( entry.portId === portId ) {
-        held.delete( note );
+function forgetPort(portId) {
+  for (const held of [_notes, _taps]) {
+    held.forEach((entry, note) => {
+      if (entry.portId === portId) {
+        held.delete(note);
       }
-    } );
+    });
   }
 
-  _controlPorts.forEach( (
-    from, cc
-  ) => {
-    if ( from !== portId ) {
+  _controlPorts.forEach((from, cc) => {
+    if (from !== portId) {
       return;
     }
 
-    _controlPorts.delete( cc );
-    _controls.delete( cc );
+    _controlPorts.delete(cc);
+    _controls.delete(cc);
 
-    if ( _lastControl === cc ) {
+    if (_lastControl === cc) {
       _lastControl = -1;
     }
-  } );
+  });
 }
 
-function onMessage(
-  portId, message
-) {
+function onMessage(portId, message) {
   const data = message.data;
 
-  if ( !data || data.length < 3 ) {
+  if (!data || data.length < 3) {
     return;
   }
 
-  const [
-    status,
-    number,
-    value
-  ] = data;
+  const [status, number, value] = data;
   const command = status & 0xf0;
 
-  if ( command === NOTE_ON && value > 0 ) {
+  if (command === NOTE_ON && value > 0) {
     // Re-inserted, so the map runs from the oldest press to the newest.
-    _notes.delete( number );
-    _notes.set(
-      number,
-      {
-        level: value,
-        portId
-      }
-    );
-    _taps.set(
-      number,
-      {
-        level: value,
-        portId,
-        at: performance.now()
-      }
-    );
-  } else if ( command === NOTE_ON || command === NOTE_OFF ) {
-    _notes.set(
-      number,
-      {
-        level: 0,
-        portId
-      }
-    );
-  } else if ( command === CONTROL_CHANGE ) {
+    _notes.delete(number);
+    _notes.set(number, {
+      level: value,
+      portId,
+    });
+    _taps.set(number, {
+      level: value,
+      portId,
+      at: performance.now(),
+    });
+  } else if (command === NOTE_ON || command === NOTE_OFF) {
+    _notes.set(number, {
+      level: 0,
+      portId,
+    });
+  } else if (command === CONTROL_CHANGE) {
     // A knob is HELD: there is no "off", so it stays until its port goes.
-    _controls.set(
-      number,
-      value
-    );
-    _controlPorts.set(
-      number,
-      portId
-    );
+    _controls.set(number, value);
+    _controlPorts.set(number, portId);
     _lastControl = number;
   }
 }
 
 // ── Output: arming and pad LEDs ─────────────────────────────────────────────
 
-function send( bytes ) {
+function send(bytes) {
   try {
-    _output?.send( bytes );
+    _output?.send(bytes);
   } catch {
     // The port vanished between its state change and this send.
   }
@@ -181,11 +147,11 @@ function send( bytes ) {
 // Undo everything the output was told: lit pads off, then the port disarmed. A
 // keyboard left in DAW mode by a closed tab stays there until a power cycle.
 function releaseOutput() {
-  if ( _output ) {
-    padLedsOff( _ledSent ).forEach( send );
+  if (_output) {
+    padLedsOff(_ledSent).forEach(send);
 
-    if ( _arming ) {
-      send( _arming.off );
+    if (_arming) {
+      send(_arming.off);
     }
   }
 
@@ -195,19 +161,19 @@ function releaseOutput() {
   _ledSeen = null;
 }
 
-function adoptOutput( output ) {
-  if ( output === _output ) {
+function adoptOutput(output) {
+  if (output === _output) {
     return;
   }
 
   releaseOutput();
   _output = output;
 
-  if ( output ) {
-    _arming = portProfile( _portName )?.arming ?? null;
+  if (output) {
+    _arming = portProfile(_portName)?.arming ?? null;
 
-    if ( _arming ) {
-      send( _arming.on );
+    if (_arming) {
+      send(_arming.on);
     }
   }
 }
@@ -217,81 +183,63 @@ function flushPadLeds() {
 
   // The bridge hands back the same array until an editor changes its mind, so
   // an ordinary frame stops here.
-  if ( !_output || wishes === _ledSeen ) {
+  if (!_output || wishes === _ledSeen) {
     return;
   }
 
   _ledSeen = wishes;
 
-  const {
-    messages, next
-  } = padLedDiff(
-    _ledSent,
-    desiredPadLeds(
-      wishes,
-      _portName
-    )
-  );
+  const { messages, next } = padLedDiff(_ledSent, desiredPadLeds(wishes, _portName));
 
-  messages.forEach( send );
+  messages.forEach(send);
   _ledSent = next;
 }
 
 // ── Wiring ──────────────────────────────────────────────────────────────────
 
-function connected( ports ) {
-  return Array.from( ports.values() ).filter( ( port ) => port.state !== "disconnected" );
+function connected(ports) {
+  return Array.from(ports.values()).filter((port) => port.state !== "disconnected");
 }
 
 // A controller names its input and its output alike ("… DAW Port" in, "… DAW
 // Port" out). Two identical keyboards share that name too, so the n-th input of
 // a name is paired with the n-th output of it.
-function outputFor( input ) {
-  const sameName = ( port ) => port.name === input.name;
-  const rank = connected( _access.inputs ).filter( sameName )
-    .indexOf( input );
+function outputFor(input) {
+  const sameName = (port) => port.name === input.name;
+  const rank = connected(_access.inputs).filter(sameName).indexOf(input);
 
-  return connected( _access.outputs ).filter( sameName )[ rank ] ?? null;
+  return connected(_access.outputs).filter(sameName)[rank] ?? null;
 }
 
 // Bring handlers and output in line with the ports that are there. Runs on
 // every `statechange`, and wiring a port is itself a state change, so it only
 // ever touches what differs.
 function wire() {
-  if ( !_access ) {
+  if (!_access) {
     return;
   }
 
-  const inputs = connected( _access.inputs )
-    .filter( ( input ) => !_deviceId || input.id === _deviceId );
+  const inputs = connected(_access.inputs).filter((input) => !_deviceId || input.id === _deviceId);
 
-  _wired.forEach( (
-    input, id
-  ) => {
-    if ( !inputs.includes( input ) ) {
+  _wired.forEach((input, id) => {
+    if (!inputs.includes(input)) {
       input.onmidimessage = null;
-      _wired.delete( id );
-      forgetPort( id );
+      _wired.delete(id);
+      forgetPort(id);
     }
-  } );
+  });
 
-  for ( const input of inputs ) {
-    if ( !_wired.has( input.id ) ) {
-      _wired.set(
-        input.id,
-        input
-      );
-      input.onmidimessage = ( message ) => onMessage(
-        input.id,
-        message
-      );
+  for (const input of inputs) {
+    if (!_wired.has(input.id)) {
+      _wired.set(input.id, input);
+      input.onmidimessage = (message) => onMessage(input.id, message);
     }
   }
 
-  const picked = _deviceId ? inputs[ 0 ] : null;
+  const picked = _deviceId ? inputs[0] : null;
 
   _portName = picked?.name || "";
-  adoptOutput( picked && !_asleep ? outputFor( picked ) : null );
+  adoptOutput(picked && !_asleep ? outputFor(picked) : null);
 }
 
 // The tab is hidden, frozen or closing. No frame will run to notice a release,
@@ -300,9 +248,9 @@ function wire() {
 function sleep() {
   _asleep = true;
   _taps.clear();
-  _notes.forEach( ( entry ) => {
+  _notes.forEach((entry) => {
     entry.level = 0;
-  } );
+  });
   releaseOutput();
 }
 
@@ -313,29 +261,20 @@ function wake() {
 }
 
 function onVisibilityChange() {
-  if ( document.hidden ) {
+  if (document.hidden) {
     sleep();
   } else {
     wake();
   }
 }
 
-function watchTab( method ) {
-  window[ method ](
-    "pagehide",
-    sleep
-  );
-  window[ method ](
-    "pageshow",
-    wake
-  );
-  document[ method ](
-    "visibilitychange",
-    onVisibilityChange
-  );
+function watchTab(method) {
+  window[method]("pagehide", sleep);
+  window[method]("pageshow", wake);
+  document[method]("visibilitychange", onVisibilityChange);
 }
 
-async function open( deviceId ) {
+async function open(deviceId) {
   const generation = ++_generation;
 
   // Set before the prompt and kept after a refusal, so a refused permission is
@@ -343,7 +282,7 @@ async function open( deviceId ) {
   _opened = true;
   _deviceId = deviceId;
 
-  if ( typeof navigator === "undefined" || typeof navigator.requestMIDIAccess !== "function" ) {
+  if (typeof navigator === "undefined" || typeof navigator.requestMIDIAccess !== "function") {
     return;
   }
 
@@ -355,31 +294,31 @@ async function open( deviceId ) {
     return;
   }
 
-  if ( generation !== _generation ) {
+  if (generation !== _generation) {
     return;
   }
 
   _access = access;
   _asleep = document.hidden;
   access.onstatechange = wire;
-  watchTab( "addEventListener" );
+  watchTab("addEventListener");
   wire();
 }
 
 // ── Claims ──────────────────────────────────────────────────────────────────
 
-function isFresh( claim ) {
+function isFresh(claim) {
   return claim !== null && _frame - claim.frame <= CLAIM_FRAMES;
 }
 
 function applyClaim() {
-  const claim = isFresh( _pageClaim ) ? _pageClaim : _layerClaim;
+  const claim = isFresh(_pageClaim) ? _pageClaim : _layerClaim;
 
-  if ( !isFresh( claim ) ) {
+  if (!isFresh(claim)) {
     releaseMidi();
-  } else if ( !_opened ) {
-    open( claim.deviceId );
-  } else if ( claim.deviceId !== _deviceId ) {
+  } else if (!_opened) {
+    open(claim.deviceId);
+  } else if (claim.deviceId !== _deviceId) {
     // Another input: what the previous one held is stale either way.
     _deviceId = claim.deviceId;
     forgetValues();
@@ -395,18 +334,16 @@ function applyClaim() {
  * @param {object | null} [layer] - the surface of the sketch layer asking, or
  *   null for the page's own sketch
  */
-export function claimMidi(
-  midi, layer = null
-) {
+export function claimMidi(midi, layer = null) {
   const claim = {
     deviceId: midi?.deviceId || "",
     frame: _frame,
-    layer
+    layer,
   };
 
-  if ( !layer ) {
+  if (!layer) {
     _pageClaim = claim;
-  } else if ( !isFresh( _layerClaim ) || _layerClaim.layer === layer ) {
+  } else if (!isFresh(_layerClaim) || _layerClaim.layer === layer) {
     _layerClaim = claim;
   }
 
@@ -428,25 +365,25 @@ export function releaseMidi() {
   _pageClaim = null;
   _layerClaim = null;
 
-  if ( !_opened ) {
+  if (!_opened) {
     return;
   }
 
   _generation += 1;
   _opened = false;
 
-  if ( _access ) {
+  if (_access) {
     const output = _output;
 
     _access.onstatechange = null;
-    watchTab( "removeEventListener" );
+    watchTab("removeEventListener");
     releaseOutput();
     // Closing sends what was just queued first (Web MIDI, MIDIPort.close).
     output?.close?.();
-    _wired.forEach( ( input ) => {
+    _wired.forEach((input) => {
       input.onmidimessage = null;
       input.close?.();
-    } );
+    });
   }
 
   _access = null;
@@ -471,18 +408,11 @@ export function forgetHeldMidi() {
 export function heldMidiNotes() {
   const held = [];
 
-  _notes.forEach( (
-    {
-      level
-    }, note
-  ) => {
-    if ( level > 0 ) {
-      held.push( [
-        note,
-        level
-      ] );
+  _notes.forEach(({ level }, note) => {
+    if (level > 0) {
+      held.push([note, level]);
     }
-  } );
+  });
 
   return held;
 }
@@ -501,18 +431,11 @@ export function sampleMidiNoteLevels() {
   const levels = new Map();
   const oldest = performance.now() - TAP_MEMORY_MS;
 
-  _notes.forEach( (
-    {
-      level
-    }, note
-  ) => {
-    const tap = _taps.get( note );
+  _notes.forEach(({ level }, note) => {
+    const tap = _taps.get(note);
 
-    levels.set(
-      note,
-      level === 0 && tap && tap.at >= oldest ? tap.level : level
-    );
-  } );
+    levels.set(note, level === 0 && tap && tap.at >= oldest ? tap.level : level);
+  });
   _taps.clear();
 
   return levels;

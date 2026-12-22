@@ -7,62 +7,36 @@ import animation from "@/p5/utils/animation.js";
 import imageUtils from "@/p5/utils/imageUtils.js";
 import * as common from "@/p5/utils/common.js";
 
-import {
-  getP5
-} from "@/p5/utils/sketch.js";
-import {
-  mixBackground,
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { getP5 } from "@/p5/utils/sketch.js";
+import { mixBackground, paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-const getBg = () => resolveBackground(
-  options.sketch?.colors?.background,
-  {
-    fallback: [
-      0,
-      0,
-      0
-    ]
-  }
-);
+const getBg = () =>
+  resolveBackground(options.sketch?.colors?.background, {
+    fallback: [0, 0, 0],
+  });
 const getImages = () => {
-  const imagesFromOptions =
-    options.sketch?.images && options.sketch.images.length
-      ? options.sketch.images
-      : null;
+  const imagesFromOptions = options.sketch?.images && options.sketch.images.length ? options.sketch.images : null;
 
-  const fromCache = cache.get( "images" );
+  const fromCache = cache.get("images");
 
-  return imagesFromOptions
-    ? imagesFromOptions.map( ( p ) => common.getAsset( p ) ).filter( Boolean )
-    : fromCache || [];
+  return imagesFromOptions ? imagesFromOptions.map((p) => common.getAsset(p)).filter(Boolean) : fromCache || [];
 };
 
-sketch.setup(
-  undefined,
-  {
-    type: "webgl",
-    size: {
-      width: options.size?.width,
-      height: options.size?.height
-    },
-    animation: {
-      framerate:
-      options.sketch?.animation?.framerate ??
-      options.animation?.framerate ??
-      60,
-      duration:
-      options.sketch?.animation?.duration ?? options.animation?.duration ?? 8
-    }
-  }
-);
+sketch.setup(undefined, {
+  type: "webgl",
+  size: {
+    width: options.size?.width,
+    height: options.size?.height,
+  },
+  animation: {
+    framerate: options.sketch?.animation?.framerate ?? options.animation?.framerate ?? 60,
+    duration: options.sketch?.animation?.duration ?? options.animation?.duration ?? 8,
+  },
+});
 
 const borderSize = 0;
 
-sketch.draw( (
-  time, center, favoriteColor
-) => {
+sketch.draw((time, center, favoriteColor) => {
   const p = getP5();
   const cylinderConfig = options.sketch?.cylinder ?? {};
   const animationConfig = options.sketch?.animation ?? {};
@@ -71,101 +45,67 @@ sketch.draw( (
 
   const background = getBg();
 
-  if ( animationConfig.variableBackgroundColor && background.spec ) {
-    paintBackground( mixBackground(
-      background,
-      favoriteColor,
-      animation.triangleProgression()
-    ) );
-  } else if ( animationConfig.variableBackgroundColor ) {
-    const backgroundColor = p.lerpColor(
-      p.color( ...background ),
-      favoriteColor,
-      animation.triangleProgression()
-    );
+  if (animationConfig.variableBackgroundColor && background.spec) {
+    paintBackground(mixBackground(background, favoriteColor, animation.triangleProgression()));
+  } else if (animationConfig.variableBackgroundColor) {
+    const backgroundColor = p.lerpColor(p.color(...background), favoriteColor, animation.triangleProgression());
 
-    p.background( backgroundColor );
+    p.background(backgroundColor);
   } else {
-    paintBackground( background );
+    paintBackground(background);
   }
 
-  if ( cylinderConfig.variableZoom ) {
-    const zoomValues = [
-      -2000,
-      -3000,
-      -3000,
-      -2500
-    ];
-    const zoom = animation.ease( {
+  if (cylinderConfig.variableZoom) {
+    const zoomValues = [-2000, -3000, -3000, -2500];
+    const zoom = animation.ease({
       values: zoomValues,
       currentTime: animation.progression * zoomValues.length,
-      easingFn: easing.easeInOutQuart
-    } );
+      easingFn: easing.easeInOutQuart,
+    });
 
-    p.translate(
-      0,
-      0,
-      zoom * 0.8
-    );
+    p.translate(0, 0, zoom * 0.8);
   } else {
-    p.translate(
-      0,
-      0,
-      cylinderConfig.zoom ?? -2000
+    p.translate(0, 0, cylinderConfig.zoom ?? -2000);
+  }
+
+  if (cylinderConfig.rotateX) {
+    const xRotationValues = [0, p.PI / 6, -p.PI / 6, p.PI / 2];
+
+    p.rotateX(
+      animation.ease({
+        values: xRotationValues,
+        currentTime: animation.progression * xRotationValues.length,
+        easingFn: easing.easeInOutExpo,
+      }),
     );
   }
 
-  if ( cylinderConfig.rotateX ) {
-    const xRotationValues = [
-      0,
-      p.PI / 6,
-      -p.PI / 6,
-      p.PI / 2
-    ];
-
-    p.rotateX( animation.ease( {
-      values: xRotationValues,
-      currentTime: animation.progression * xRotationValues.length,
-      easingFn: easing.easeInOutExpo
-    } ) );
+  if (cylinderConfig.rotateZ) {
+    p.rotateZ(
+      animation.ease({
+        values: [0, p.PI / 2],
+        currentTime: +time,
+        easingFn: easing.easeInOutExpo,
+      }),
+    );
   }
 
-  if ( cylinderConfig.rotateZ ) {
-    p.rotateZ( animation.ease( {
-      values: [
-        0,
-        p.PI / 2
-      ],
-      currentTime: +time,
-      easingFn: easing.easeInOutExpo
-    } ) );
-  }
-
-  p.translate(
-    -p.width / 2,
-    -p.height / 2
-  );
+  p.translate(-p.width / 2, -p.height / 2);
 
   const foldingSpeed = 0;
   const columns = 1;
   const rows = 1;
 
-  const L = animation.ease( {
-    values: [
-      0,
-      p.width / 2
-    ],
+  const L = animation.ease({
+    values: [0, p.width / 2],
     currentTime: foldingSpeed,
-    easingFn: easing.easeInOutExpo
-  } );
-  const R = animation.ease( {
-    values: [
-      p.width,
-      p.width / 2
-    ],
+    easingFn: easing.easeInOutExpo,
+  });
+  const R = animation.ease({
+    values: [p.width, p.width / 2],
     currentTime: 0,
-    easingFn: easing.easeInOutExpo
-  } );
+    easingFn: easing.easeInOutExpo,
+  });
 
   const diamond = 0;
 
@@ -174,144 +114,78 @@ sketch.draw( (
     columns,
     diamond,
     centered: 0,
-    topLeft: p.createVector(
-      L,
-      borderSize
-    ),
-    topRight: p.createVector(
-      R,
-      borderSize
-    ),
-    bottomLeft: p.createVector(
-      L,
-      p.height - borderSize
-    ),
-    bottomRight: p.createVector(
-      R,
-      p.height - borderSize
-    )
+    topLeft: p.createVector(L, borderSize),
+    topRight: p.createVector(R, borderSize),
+    bottomLeft: p.createVector(L, p.height - borderSize),
+    bottomRight: p.createVector(R, p.height - borderSize),
   };
 
   const W = p.width / columns;
   const H = p.height / rows;
 
-  const {
-    cells
-  } = grid.create( gridOptions );
+  const { cells } = grid.create(gridOptions);
   const images = getImages();
-  const imagePaths = images.map( ( {
-    path
-  } ) => path ).join( "-" );
+  const imagePaths = images.map(({ path }) => path).join("-");
 
-  const imageParts = cache.store(
-    `image-parts-${ columns }-${ rows }-${ imagePaths }`,
-    () => {
-      const buffer = p.createGraphics(
-        p.width,
-        p.height
-      );
+  const imageParts = cache.store(`image-parts-${columns}-${rows}-${imagePaths}`, () => {
+    const buffer = p.createGraphics(p.width, p.height);
 
-      return images.map( ( {
-        img
-      } ) => {
-        imageUtils.marginImage( {
-          img,
-          position: p.createVector(
-            p.width / 2,
-            p.height / 2
-          ),
-          graphics: buffer,
-          center: true,
-          fill: true
-        } );
+    return images.map(({ img }) => {
+      imageUtils.marginImage({
+        img,
+        position: p.createVector(p.width / 2, p.height / 2),
+        graphics: buffer,
+        center: true,
+        fill: true,
+      });
 
-        return cells.reduce(
-          (
-            imageCells, {
-              x, y
-            }
-          ) => {
-            const imagePart = buffer.get(
-              x,
-              y,
-              W,
-              H
-            );
+      return cells.reduce((imageCells, { x, y }) => {
+        const imagePart = buffer.get(x, y, W, H);
 
-            imageCells.push( {
-              imagePart
-            } );
-            return imageCells;
-          },
-          []
-        );
-      } );
-    }
-  );
+        imageCells.push({
+          imagePart,
+        });
+        return imageCells;
+      }, []);
+    });
+  });
 
-  cells.forEach( (
-    {
-      center, width: cellWidth, height: cellHeight, row
-    }, cellIndex
-  ) => {
-    const circonference =
-      ( cylinderConfig.vertical ? cellHeight : cellWidth ) * images?.length;
+  cells.forEach(({ center, width: cellWidth, height: cellHeight, row }, cellIndex) => {
+    const circonference = (cylinderConfig.vertical ? cellHeight : cellWidth) * images?.length;
 
     p.push();
-    p.translate(
-      center.x,
-      center.y
-    );
+    p.translate(center.x, center.y);
 
-    for ( let imageIndex = 0; imageIndex < images?.length; imageIndex++ ) {
-      const imageAtIndex = imageParts?.[ ~~imageIndex ];
-      const imagePart = imageAtIndex?.[ ~~cellIndex ]?.imagePart;
+    for (let imageIndex = 0; imageIndex < images?.length; imageIndex++) {
+      const imageAtIndex = imageParts?.[~~imageIndex];
+      const imagePart = imageAtIndex?.[~~cellIndex]?.imagePart;
 
-      const angle = p.map(
-        imageIndex,
-        0,
-        images.length,
-        0,
-        p.TAU
-      );
+      const angle = p.map(imageIndex, 0, images.length, 0, p.TAU);
 
       p.push();
 
-      const rotateFunction = cylinderConfig.vertical ? p.rotateX.bind( p ) : p.rotateY.bind( p );
+      const rotateFunction = cylinderConfig.vertical ? p.rotateX.bind(p) : p.rotateY.bind(p);
 
-      rotateFunction( angle );
+      rotateFunction(angle);
 
-      rotateFunction( animation.ease( {
-        values: images
-          .map( (
-            _, index
-          ) => [
-            ( index / images.length ) * p.TAU
-          ] )
-          .flat( Infinity ),
-        currentTime: +row / rows + animation.progression * images.length,
-        easingFn: easing.easeInOutExpo
-      } ) );
-
-      p.translate(
-        0,
-        0,
-        circonference / 2 / p.PI
+      rotateFunction(
+        animation.ease({
+          values: images.map((_, index) => [(index / images.length) * p.TAU]).flat(Infinity),
+          currentTime: +row / rows + animation.progression * images.length,
+          easingFn: easing.easeInOutExpo,
+        }),
       );
+
+      p.translate(0, 0, circonference / 2 / p.PI);
 
       p.noFill();
-      p.texture( imagePart );
+      p.texture(imagePart);
 
-      p.rect(
-        -cellWidth / 2,
-        -cellHeight / 2,
-        cellWidth,
-        cellHeight
-      );
+      p.rect(-cellWidth / 2, -cellHeight / 2, cellWidth, cellHeight);
 
       p.pop();
     }
 
     p.pop();
-  } );
-} );
+  });
+});

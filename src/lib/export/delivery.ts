@@ -1,15 +1,7 @@
-import {
-  createZip, type ZipEntry
-} from "@/utils/clientZip";
-import {
-  artifactToFile, canShareFiles, offerShareSheet, type ShareOutcome
-} from "./share";
-import {
-  triggerDownload
-} from "./download";
-import type {
-  ExportArtifact
-} from "./runExportBatch";
+import { createZip, type ZipEntry } from "@/utils/clientZip";
+import { artifactToFile, canShareFiles, offerShareSheet, type ShareOutcome } from "./share";
+import { triggerDownload } from "./download";
+import type { ExportArtifact } from "./runExportBatch";
 
 /**
  * How a finished export reaches the user.
@@ -34,7 +26,7 @@ import type {
 export type SaveOutcome = ShareOutcome | "failed";
 
 /** Whether a save actually put the file somewhere. */
-export function isDelivered( outcome: SaveOutcome ): boolean {
+export function isDelivered(outcome: SaveOutcome): boolean {
   return outcome === "shared" || outcome === "downloaded";
 }
 
@@ -45,11 +37,11 @@ export function isDelivered( outcome: SaveOutcome ): boolean {
  * (`src/` has none outside `app/robots.ts`) and this keeps it that way.
  */
 export function hasCoarsePointer(): boolean {
-  if ( typeof window === "undefined" || !window.matchMedia ) {
+  if (typeof window === "undefined" || !window.matchMedia) {
     return false;
   }
 
-  return window.matchMedia( "( pointer: coarse )" ).matches;
+  return window.matchMedia("( pointer: coarse )").matches;
 }
 
 /**
@@ -66,26 +58,25 @@ export function hasCoarsePointer(): boolean {
  * keep the automatic path. That is the behaviour it has today, not a new
  * failure, and the manual save below stays available to it regardless.
  */
-export function shouldDeferDelivery( artifacts: ExportArtifact[] ): boolean {
-  return hasCoarsePointer() && canShareFiles( toFiles( artifacts ) );
+export function shouldDeferDelivery(artifacts: ExportArtifact[]): boolean {
+  return hasCoarsePointer() && canShareFiles(toFiles(artifacts));
 }
 
 /** The share sheet takes `File`s, and every save path starts from the same set. */
-export function toFiles( artifacts: ExportArtifact[] ): File[] {
-  return artifacts.map( ( artifact ) => artifactToFile(
-    artifact.blob,
-    artifact.fileName
-  ) );
+export function toFiles(artifacts: ExportArtifact[]): File[] {
+  return artifacts.map((artifact) => artifactToFile(artifact.blob, artifact.fileName));
 }
 
 /** Bundle several artifacts into one stored `.zip`. */
-export async function bundleArtifacts( artifacts: ExportArtifact[] ): Promise<Blob> {
-  const entries: ZipEntry[] = await Promise.all( artifacts.map( async( artifact ) => ( {
-    name: artifact.fileName,
-    data: new Uint8Array( await artifact.blob.arrayBuffer() )
-  } ) ) );
+export async function bundleArtifacts(artifacts: ExportArtifact[]): Promise<Blob> {
+  const entries: ZipEntry[] = await Promise.all(
+    artifacts.map(async (artifact) => ({
+      name: artifact.fileName,
+      data: new Uint8Array(await artifact.blob.arrayBuffer()),
+    })),
+  );
 
-  return createZip( entries );
+  return createZip(entries);
 }
 
 /**
@@ -105,25 +96,19 @@ export async function bundleArtifacts( artifacts: ExportArtifact[] ): Promise<Bl
 export async function saveArtifacts(
   artifacts: ExportArtifact[],
   title: string,
-  bundleFileName: string
+  bundleFileName: string,
 ): Promise<SaveOutcome> {
-  if ( artifacts.length === 0 ) {
+  if (artifacts.length === 0) {
     return "failed";
   }
 
-  const outcome = await offerShareSheet(
-    toFiles( artifacts ),
-    title
-  );
+  const outcome = await offerShareSheet(toFiles(artifacts), title);
 
-  if ( outcome ) {
+  if (outcome) {
     return outcome;
   }
 
-  return downloadArtifacts(
-    artifacts,
-    bundleFileName
-  );
+  return downloadArtifacts(artifacts, bundleFileName);
 }
 
 /**
@@ -135,36 +120,24 @@ export async function saveArtifacts(
  * may do unasked. Same one-prompt rule as everywhere else: several artifacts
  * collapse into a single zip rather than a burst of downloads.
  */
-export async function downloadArtifacts(
-  artifacts: ExportArtifact[],
-  bundleFileName: string
-): Promise<SaveOutcome> {
-  if ( artifacts.length === 0 ) {
+export async function downloadArtifacts(artifacts: ExportArtifact[], bundleFileName: string): Promise<SaveOutcome> {
+  if (artifacts.length === 0) {
     return "failed";
   }
 
   try {
-    if ( artifacts.length === 1 ) {
-      triggerDownload(
-        artifacts[ 0 ].blob,
-        artifacts[ 0 ].fileName
-      );
+    if (artifacts.length === 1) {
+      triggerDownload(artifacts[0].blob, artifacts[0].fileName);
     } else {
-      triggerDownload(
-        await bundleArtifacts( artifacts ),
-        bundleFileName
-      );
+      triggerDownload(await bundleArtifacts(artifacts), bundleFileName);
     }
 
     return "downloaded";
-  } catch( error ) {
+  } catch (error) {
     // A delivery that produces nothing has to say so — both to the caller, so
     // the files stay held and offerable again, and to the console, so the
     // reason is not lost behind a one-word outcome.
-    console.error(
-      "Export delivery failed.",
-      error
-    );
+    console.error("Export delivery failed.", error);
 
     return "failed";
   }

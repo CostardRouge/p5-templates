@@ -2,9 +2,7 @@
  * @jest-environment jsdom
  */
 
-import {
-  fireEvent, render, screen
-} from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import CollapsibleItem from "../CollapsibleItem";
 
@@ -14,133 +12,94 @@ import CollapsibleItem from "../CollapsibleItem";
  * click-only <div>: no keyboard, no announced state.
  */
 
-beforeAll( () => {
-  Object.defineProperty(
-    window,
-    "matchMedia",
-    {
-      writable: true,
-      value: () => ( {
-        matches: false,
-        addEventListener: () => {},
-        removeEventListener: () => {}
-      } )
-    }
-  );
-} );
+beforeAll(() => {
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    value: () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  });
+});
 
-function renderSection( onAction = jest.fn() ) {
-  render( <CollapsibleItem
-    initialExpandedValue={ false }
-    header={ ( expanded ) => (
-      <div>
-        <span>Canvas &amp; animation</span>
-        <button
-          type="button"
-          onClick={ ( event ) => {
-            event.stopPropagation();
-            onAction();
-          } }
-        >
-          Reset
-        </button>
-        <span>{expanded ? "open" : "closed"}</span>
-      </div>
-    ) }
-  >
-    <input aria-label="Width" />
-  </CollapsibleItem> );
-
-  return screen.getByRole(
-    "button",
-    {
-      expanded: false
-    }
+function renderSection(onAction = jest.fn()) {
+  render(
+    <CollapsibleItem
+      initialExpandedValue={false}
+      header={(expanded) => (
+        <div>
+          <span>Canvas &amp; animation</span>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onAction();
+            }}
+          >
+            Reset
+          </button>
+          <span>{expanded ? "open" : "closed"}</span>
+        </div>
+      )}
+    >
+      <input aria-label="Width" />
+    </CollapsibleItem>,
   );
+
+  return screen.getByRole("button", {
+    expanded: false,
+  });
 }
 
-describe(
-  "CollapsibleItem header",
-  () => {
-    it(
-      "is a focusable button that announces its state and controls the content",
-      () => {
-        const header = renderSection();
+describe("CollapsibleItem header", () => {
+  it("is a focusable button that announces its state and controls the content", () => {
+    const header = renderSection();
 
-        expect( header.getAttribute( "tabindex" ) ).toBe( "0" );
-        expect( header.getAttribute( "aria-expanded" ) ).toBe( "false" );
-        expect( document.getElementById( header.getAttribute( "aria-controls" )! ) ).not.toBeNull();
-      }
-    );
+    expect(header.getAttribute("tabindex")).toBe("0");
+    expect(header.getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById(header.getAttribute("aria-controls")!)).not.toBeNull();
+  });
 
-    it.each( [
-      [
-        "Enter"
-      ],
-      [
-        " "
-      ]
-    ] )(
-      "toggles with %j and lets the keyboard reach what it reveals",
-      ( key ) => {
-        const header = renderSection();
+  it.each([["Enter"], [" "]])("toggles with %j and lets the keyboard reach what it reveals", (key) => {
+    const header = renderSection();
 
-        header.focus();
-        fireEvent.keyDown(
-          header,
-          {
-            key
-          }
-        );
+    header.focus();
+    fireEvent.keyDown(header, {
+      key,
+    });
 
-        expect( header.getAttribute( "aria-expanded" ) ).toBe( "true" );
-        expect( screen.getByLabelText( "Width" ) ).toBeTruthy();
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByLabelText("Width")).toBeTruthy();
 
-        fireEvent.keyDown(
-          header,
-          {
-            key
-          }
-        );
+    fireEvent.keyDown(header, {
+      key,
+    });
 
-        expect( header.getAttribute( "aria-expanded" ) ).toBe( "false" );
-      }
-    );
+    expect(header.getAttribute("aria-expanded")).toBe("false");
+  });
 
-    it(
-      "leaves keys pressed on a control inside the header to that control",
-      () => {
-        const onAction = jest.fn();
-        const header = renderSection( onAction );
-        const reset = screen.getByRole(
-          "button",
-          {
-            name: "Reset"
-          }
-        );
+  it("leaves keys pressed on a control inside the header to that control", () => {
+    const onAction = jest.fn();
+    const header = renderSection(onAction);
+    const reset = screen.getByRole("button", {
+      name: "Reset",
+    });
 
-        fireEvent.keyDown(
-          reset,
-          {
-            key: "Enter"
-          }
-        );
-        fireEvent.click( reset );
+    fireEvent.keyDown(reset, {
+      key: "Enter",
+    });
+    fireEvent.click(reset);
 
-        expect( header.getAttribute( "aria-expanded" ) ).toBe( "false" );
-        expect( onAction ).toHaveBeenCalledTimes( 1 );
-      }
-    );
+    expect(header.getAttribute("aria-expanded")).toBe("false");
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
 
-    it(
-      "still toggles on click",
-      () => {
-        const header = renderSection();
+  it("still toggles on click", () => {
+    const header = renderSection();
 
-        fireEvent.click( header );
+    fireEvent.click(header);
 
-        expect( header.getAttribute( "aria-expanded" ) ).toBe( "true" );
-      }
-    );
-  }
-);
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+  });
+});

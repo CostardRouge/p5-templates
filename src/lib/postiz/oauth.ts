@@ -1,21 +1,11 @@
 import type * as OAuth from "oauth4webapi";
 
-import {
-  type CarriedPostiz, clearPendingPostiz, pendingPostiz
-} from "@/lib/workspace/carry";
+import { type CarriedPostiz, clearPendingPostiz, pendingPostiz } from "@/lib/workspace/carry";
 
-import {
-  PostizClient, PostizError, postizHome, refuseOwnAddress
-} from "./client";
-import {
-  DEFAULT_PHRASES
-} from "./pills";
-import {
-  DEFAULT_RHYTHM
-} from "./rhythm";
-import {
-  type PostizConnection, getPostiz, initialDefaults, putPostiz
-} from "./store";
+import { PostizClient, PostizError, postizHome, refuseOwnAddress } from "./client";
+import { DEFAULT_PHRASES } from "./pills";
+import { DEFAULT_RHYTHM } from "./rhythm";
+import { type PostizConnection, getPostiz, initialDefaults, putPostiz } from "./store";
 
 /**
  * Connecting a Postiz by signing in to it, instead of pasting an API key
@@ -74,71 +64,60 @@ function local(): Storage | null {
   }
 }
 
-const isLoopback = ( url: URL ) => url.hostname === "localhost" || url.hostname === "127.0.0.1";
+const isLoopback = (url: URL) => url.hostname === "localhost" || url.hostname === "127.0.0.1";
 
 /** The Postiz itself from what the person typed: its page, or its API's address; never `here`, this page's origin. Pure. */
-export function postizHomeOf(
-  raw: string, here?: string
-): string {
+export function postizHomeOf(raw: string, here?: string): string {
   let url: URL;
 
   try {
-    url = new URL( raw.trim() );
+    url = new URL(raw.trim());
   } catch {
-    throw new PostizError( "Type the address of your Postiz, with https://." );
+    throw new PostizError("Type the address of your Postiz, with https://.");
   }
-  if ( url.protocol !== "https:" && !isLoopback( url ) ) {
-    throw new PostizError( "A Postiz must be reached over https." );
+  if (url.protocol !== "https:" && !isLoopback(url)) {
+    throw new PostizError("A Postiz must be reached over https.");
   }
-  refuseOwnAddress(
-    raw,
-    here
-  );
+  refuseOwnAddress(raw, here);
 
-  return postizHome( `${ url.origin }${ url.pathname }`.replace(
-    /\/+$/,
-    ""
-  ) );
+  return postizHome(`${url.origin}${url.pathname}`.replace(/\/+$/, ""));
 }
 
 /** The OAuth server a Postiz is, from where its page is: it publishes no discovery document. Pure. */
-export function postizServer( home: string ): OAuth.AuthorizationServer {
+export function postizServer(home: string): OAuth.AuthorizationServer {
   return {
     issuer: home,
-    registration_endpoint: `${ home }/api/oauth/register`,
-    authorization_endpoint: `${ home }/oauth/authorize`,
-    token_endpoint: `${ home }/api/oauth/token`
+    registration_endpoint: `${home}/api/oauth/register`,
+    authorization_endpoint: `${home}/oauth/authorize`,
+    token_endpoint: `${home}/api/oauth/token`,
   };
 }
 
 /** Where to land afterwards: a path of this site, never another origin. Pure. */
-export function safePath( raw: unknown ): string {
-  return typeof raw === "string" && raw.startsWith( "/" ) && !raw.startsWith( "//" ) ? raw : "/";
+export function safePath(raw: unknown): string {
+  return typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
 }
 
 function redirectUri(): string {
-  return `${ window.location.origin }${ POSTIZ_CALLBACK_PATH }`;
+  return `${window.location.origin}${POSTIZ_CALLBACK_PATH}`;
 }
 
 /** A Postiz on this machine answers over http, which the library refuses unless told. */
-const insecure = (
-  oauth: typeof OAuth, home: string
-) => isLoopback( new URL( home ) )
-  ? {
-    [ oauth.allowInsecureRequests ]: true
-  }
-  : {};
+const insecure = (oauth: typeof OAuth, home: string) =>
+  isLoopback(new URL(home))
+    ? {
+        [oauth.allowInsecureRequests]: true,
+      }
+    : {};
 
 /** Leave for the person's Postiz; it sends them back to `/auth/postiz`, then to `returnTo`. */
 export async function startPostizSignIn(
-  address: string, returnTo: string = window.location.pathname + window.location.search
+  address: string,
+  returnTo: string = window.location.pathname + window.location.search,
 ): Promise<void> {
-  const home = postizHomeOf(
-    address,
-    window.location.origin
-  );
-  const oauth = await import( "oauth4webapi" );
-  const as = postizServer( home );
+  const home = postizHomeOf(address, window.location.origin);
+  const oauth = await import("oauth4webapi");
+  const as = postizServer(home);
   let registered: Response;
 
   try {
@@ -146,35 +125,30 @@ export async function startPostizSignIn(
       as,
       {
         client_name: "Sketchbook",
-        redirect_uris: [
-          redirectUri()
-        ],
+        redirect_uris: [redirectUri()],
         token_endpoint_auth_method: "none",
-        grant_types: [
-          "authorization_code"
-        ],
-        response_types: [
-          "code"
-        ]
+        grant_types: ["authorization_code"],
+        response_types: ["code"],
       },
-      insecure(
-        oauth,
-        home
-      )
+      insecure(oauth, home),
     );
   } catch {
-    throw new PostizError( "This Postiz did not answer a sign-in from here: it is down, or it does not allow this site (CORS on /api/oauth/). An API key works meanwhile." );
+    throw new PostizError(
+      "This Postiz did not answer a sign-in from here: it is down, or it does not allow this site (CORS on /api/oauth/). An API key works meanwhile.",
+    );
   }
 
   let clientId: string;
 
   try {
-    clientId = ( await oauth.processDynamicClientRegistrationResponse( registered ) ).client_id;
+    clientId = (await oauth.processDynamicClientRegistrationResponse(registered)).client_id;
   } catch {
     // 404 / 405: something answers there, but it takes no sign-in — a wrong address far more often than an old Postiz.
-    throw new PostizError( registered.status === 404 || registered.status === 405
-      ? `No Postiz sign-in at that address (${ registered.status }): check it is your Postiz’s — or it is too old for a sign-in, and an API key works.`
-      : `This Postiz refused to let Sketchbook sign in (${ registered.status }). An API key works meanwhile.` );
+    throw new PostizError(
+      registered.status === 404 || registered.status === 405
+        ? `No Postiz sign-in at that address (${registered.status}): check it is your Postiz’s — or it is too old for a sign-in, and an API key works.`
+        : `This Postiz refused to let Sketchbook sign in (${registered.status}). An API key works meanwhile.`,
+    );
   }
 
   const verifier = oauth.generateRandomCodeVerifier();
@@ -183,25 +157,22 @@ export async function startPostizSignIn(
     clientId,
     verifier,
     state: oauth.generateRandomState(),
-    returnTo: safePath( returnTo )
+    returnTo: safePath(returnTo),
   };
 
-  session()?.setItem(
-    PENDING_KEY,
-    JSON.stringify( pending )
-  );
+  session()?.setItem(PENDING_KEY, JSON.stringify(pending));
 
-  const url = new URL( as.authorization_endpoint ?? `${ home }/oauth/authorize` );
+  const url = new URL(as.authorization_endpoint ?? `${home}/oauth/authorize`);
 
-  url.search = new URLSearchParams( {
+  url.search = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri(),
     response_type: "code",
-    code_challenge: await oauth.calculatePKCECodeChallenge( verifier ),
+    code_challenge: await oauth.calculatePKCECodeChallenge(verifier),
     code_challenge_method: "S256",
-    state: pending.state
-  } ).toString();
-  window.location.assign( url.toString() );
+    state: pending.state,
+  }).toString();
+  window.location.assign(url.toString());
 }
 
 /**
@@ -209,33 +180,28 @@ export async function startPostizSignIn(
  * token, then the connection kept as if a key had been pasted. Answers the
  * path to go back to; throws with a sentence for the page otherwise.
  */
-export async function completePostizSignIn( current: URL ): Promise<string> {
+export async function completePostizSignIn(current: URL): Promise<string> {
   let pending: Pending | null = null;
 
   try {
-    pending = JSON.parse( session()?.getItem( PENDING_KEY ) ?? "null" ) as Pending | null;
+    pending = JSON.parse(session()?.getItem(PENDING_KEY) ?? "null") as Pending | null;
   } catch {
     pending = null;
   }
-  session()?.removeItem( PENDING_KEY );
-  if ( !pending?.verifier || !pending.clientId ) {
-    throw new PostizError( "This sign-in was not started from this tab — start it again from Publishing." );
+  session()?.removeItem(PENDING_KEY);
+  if (!pending?.verifier || !pending.clientId) {
+    throw new PostizError("This sign-in was not started from this tab — start it again from Publishing.");
   }
-  if ( current.searchParams.get( "error" ) === "access_denied" ) {
-    throw new PostizError( "You said no in Postiz: nothing was connected." );
+  if (current.searchParams.get("error") === "access_denied") {
+    throw new PostizError("You said no in Postiz: nothing was connected.");
   }
 
-  const oauth = await import( "oauth4webapi" );
-  const as = postizServer( pending.home );
+  const oauth = await import("oauth4webapi");
+  const as = postizServer(pending.home);
   const client: OAuth.Client = {
-    client_id: pending.clientId
+    client_id: pending.clientId,
   };
-  const params = oauth.validateAuthResponse(
-    as,
-    client,
-    current,
-    pending.state
-  );
+  const params = oauth.validateAuthResponse(as, client, current, pending.state);
   const response = await oauth.authorizationCodeGrantRequest(
     as,
     client,
@@ -243,26 +209,11 @@ export async function completePostizSignIn( current: URL ): Promise<string> {
     params,
     redirectUri(),
     pending.verifier,
-    insecure(
-      oauth,
-      pending.home
-    )
+    insecure(oauth, pending.home),
   );
-  const {
-    access_token: token
-  } = await oauth.processAuthorizationCodeResponse(
-    as,
-    client,
-    response
-  );
+  const { access_token: token } = await oauth.processAuthorizationCodeResponse(as, client, response);
 
-  await keepPostiz(
-    new PostizClient(
-      `${ pending.home }/api/public/v1`,
-      token
-    ),
-    token
-  );
+  await keepPostiz(new PostizClient(`${pending.home}/api/public/v1`, token), token);
 
   return pending.returnTo;
 }
@@ -277,45 +228,39 @@ export async function completePostizSignIn( current: URL ): Promise<string> {
 export function connectionFrom(
   apiBase: string,
   key: string,
-  channels: PostizConnection[ "channels" ],
+  channels: PostizConnection["channels"],
   before: PostizConnection | CarriedPostiz | null,
-  now: number
+  now: number,
 ): PostizConnection {
   const same = before && before.apiBase === apiBase ? before : null;
-  const live = new Set( channels.map( ( c ) => c.id ) );
+  const live = new Set(channels.map((c) => c.id));
 
   return {
     apiBase,
     apiKey: key,
     channels,
-    defaultChannelIds: same ? same.defaultChannelIds.filter( ( id ) => live.has( id ) ) : initialDefaults( channels ),
+    defaultChannelIds: same ? same.defaultChannelIds.filter((id) => live.has(id)) : initialDefaults(channels),
     collaborator: same ? same.collaborator : "",
     handles: same ? same.handles : {},
     usual: same ? same.usual : {},
     rhythm: same ? same.rhythm : DEFAULT_RHYTHM,
-    phrases: before?.phrases ?? DEFAULT_PHRASES.map( ( p ) => ( {
-      ...p
-    } ) ),
+    phrases:
+      before?.phrases ??
+      DEFAULT_PHRASES.map((p) => ({
+        ...p,
+      })),
     dayStart: before?.dayStart ?? null,
-    connectedAt: now
+    connectedAt: now,
   };
 }
 
 /** Ask a Postiz its accounts, then keep it with the key (or sign-in token) that opened it. */
-export async function keepPostiz(
-  client: PostizClient, key: string
-): Promise<void> {
+export async function keepPostiz(client: PostizClient, key: string): Promise<void> {
   const channels = await client.channels();
-  const before = getPostiz() ?? pendingPostiz( local() );
+  const before = getPostiz() ?? pendingPostiz(local());
 
-  putPostiz( connectionFrom(
-    client.apiBase,
-    key,
-    channels,
-    before,
-    Date.now()
-  ) );
-  clearPendingPostiz( local() );
+  putPostiz(connectionFrom(client.apiBase, key, channels, before, Date.now()));
+  clearPendingPostiz(local());
 }
 
 /**
@@ -332,19 +277,17 @@ export interface PostizOffer {
 }
 
 /** What to offer, or null: nothing came, or a Postiz is already open here. Pure. */
-export function postizOffer(
-  connected: boolean, pending: Pick<CarriedPostiz, "apiBase"> | null
-): PostizOffer | null {
-  if ( connected || !pending ) {
+export function postizOffer(connected: boolean, pending: Pick<CarriedPostiz, "apiBase"> | null): PostizOffer | null {
+  if (connected || !pending) {
     return null;
   }
 
   try {
-    const home = postizHomeOf( pending.apiBase );
+    const home = postizHomeOf(pending.apiBase);
 
     return {
       home,
-      host: new URL( home ).host
+      host: new URL(home).host,
     };
   } catch {
     // An address a sign-in could not start from is not offered.
@@ -357,23 +300,20 @@ export function postizOffer(
  * menu's line, the step after a Sésame sign-in): kept for the tab, across a
  * reload, until Publishing opens and says it. Atelier's `postizProblem`.
  */
-export function notePostizProblem( error: unknown ): void {
-  session()?.setItem(
-    PROBLEM_KEY,
-    error instanceof Error ? error.message : String( error )
-  );
+export function notePostizProblem(error: unknown): void {
+  session()?.setItem(PROBLEM_KEY, error instanceof Error ? error.message : String(error));
 }
 
 export function postizProblem(): string | null {
-  return session()?.getItem( PROBLEM_KEY ) || null;
+  return session()?.getItem(PROBLEM_KEY) || null;
 }
 
 /** Publishing has said it: it is not said twice. */
 export function clearPostizProblem(): void {
-  session()?.removeItem( PROBLEM_KEY );
+  session()?.removeItem(PROBLEM_KEY);
 }
 
 /** A connection opened by signing in, rather than by a pasted key: Postiz's tokens say so. Pure. */
-export function signedIn( key: string ): boolean {
-  return key.startsWith( "pos_" );
+export function signedIn(key: string): boolean {
+  return key.startsWith("pos_");
 }

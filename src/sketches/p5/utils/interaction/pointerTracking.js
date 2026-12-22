@@ -1,6 +1,4 @@
-import sketch, {
-  getP5
-} from "../sketch.js";
+import sketch, { getP5 } from "../sketch.js";
 
 // ── Raw mouse / touch tracking + canvas-space conversion ───────────────────
 // The window-listener layer that feeds every pointer consumer. Split out of
@@ -17,7 +15,7 @@ import sketch, {
 
 const _rawMouse = {
   clientX: null,
-  clientY: null
+  clientY: null,
 };
 let _rawTouches = []; // Array of { clientX, clientY }
 
@@ -38,56 +36,40 @@ export function getRawTouches() {
  * Idempotent — safe to call every frame.
  */
 export function ensurePointerTracking() {
-  if ( typeof window === "undefined" ) {
+  if (typeof window === "undefined") {
     return;
   }
 
-  if ( !_pointerMoveListener ) {
-    _pointerMoveListener = ( e ) => {
+  if (!_pointerMoveListener) {
+    _pointerMoveListener = (e) => {
       _rawMouse.clientX = e.clientX;
       _rawMouse.clientY = e.clientY;
     };
-    window.addEventListener(
-      "pointermove",
-      _pointerMoveListener,
-      {
-        passive: true
-      }
-    );
+    window.addEventListener("pointermove", _pointerMoveListener, {
+      passive: true,
+    });
   }
 
-  if ( !_touchListeners ) {
-    const _onTouch = ( e ) => {
-      _rawTouches = Array.from( e.touches ).map( ( t ) => ( {
+  if (!_touchListeners) {
+    const _onTouch = (e) => {
+      _rawTouches = Array.from(e.touches).map((t) => ({
         clientX: t.clientX,
-        clientY: t.clientY
-      } ) );
+        clientY: t.clientY,
+      }));
     };
 
     _touchListeners = {
-      fn: _onTouch
+      fn: _onTouch,
     };
-    window.addEventListener(
-      "touchstart",
-      _onTouch,
-      {
-        passive: true
-      }
-    );
-    window.addEventListener(
-      "touchmove",
-      _onTouch,
-      {
-        passive: true
-      }
-    );
-    window.addEventListener(
-      "touchend",
-      _onTouch,
-      {
-        passive: true
-      }
-    );
+    window.addEventListener("touchstart", _onTouch, {
+      passive: true,
+    });
+    window.addEventListener("touchmove", _onTouch, {
+      passive: true,
+    });
+    window.addEventListener("touchend", _onTouch, {
+      passive: true,
+    });
   }
 }
 
@@ -97,34 +79,22 @@ export function ensurePointerTracking() {
  * fresh sketch starts clean.
  */
 export function removePointerTracking() {
-  if ( typeof window === "undefined" ) {
+  if (typeof window === "undefined") {
     return;
   }
 
-  if ( _pointerMoveListener ) {
-    window.removeEventListener(
-      "pointermove",
-      _pointerMoveListener
-    );
+  if (_pointerMoveListener) {
+    window.removeEventListener("pointermove", _pointerMoveListener);
     _pointerMoveListener = null;
   }
 
   _rawMouse.clientX = null;
   _rawMouse.clientY = null;
 
-  if ( _touchListeners ) {
-    window.removeEventListener(
-      "touchstart",
-      _touchListeners.fn
-    );
-    window.removeEventListener(
-      "touchmove",
-      _touchListeners.fn
-    );
-    window.removeEventListener(
-      "touchend",
-      _touchListeners.fn
-    );
+  if (_touchListeners) {
+    window.removeEventListener("touchstart", _touchListeners.fn);
+    window.removeEventListener("touchmove", _touchListeners.fn);
+    window.removeEventListener("touchend", _touchListeners.fn);
     _touchListeners = null;
   }
 
@@ -138,26 +108,19 @@ export function removePointerTracking() {
  * cache may be stale (e.g. a paused loop). Returns null when no canvas is
  * available.
  */
-export function clientToCanvas(
-  clientX, clientY
-) {
+export function clientToCanvas(clientX, clientY) {
   const p = getP5();
   const rect = _canvasRect();
 
-  if ( !p || !rect ) {
+  if (!p || !rect) {
     return null;
   }
 
-  return _convert(
-    rect,
-    p,
-    clientX,
-    clientY
-  );
+  return _convert(rect, p, clientX, clientY);
 }
 
 function _canvasRect() {
-  if ( typeof document === "undefined" ) {
+  if (typeof document === "undefined") {
     return null;
   }
 
@@ -167,22 +130,20 @@ function _canvasRect() {
   // lookup would risk resolving a DIFFERENT canvas.p5Canvas (an incompletely
   // torn-down previous sketch, or an attached graphics buffer) — a divergent
   // rect makes clientToCanvas mis-map the pointer and every hit-test miss.
-  const canvas = sketch.getCanvasElement?.() ?? document.querySelector( "canvas.p5Canvas" );
+  const canvas = sketch.getCanvasElement?.() ?? document.querySelector("canvas.p5Canvas");
   const rect = canvas?.getBoundingClientRect();
 
-  if ( !rect || rect.width === 0 || rect.height === 0 ) {
+  if (!rect || rect.width === 0 || rect.height === 0) {
     return null;
   }
 
   return rect;
 }
 
-function _convert(
-  rect, p, clientX, clientY
-) {
+function _convert(rect, p, clientX, clientY) {
   return {
-    x: ( clientX - rect.left ) * ( p.width / rect.width ),
-    y: ( clientY - rect.top ) * ( p.height / rect.height )
+    x: (clientX - rect.left) * (p.width / rect.width),
+    y: (clientY - rect.top) * (p.height / rect.height),
   };
 }
 
@@ -200,7 +161,7 @@ export function getCanvasDisplayScale() {
   const p = getP5();
   const rect = _canvasRect();
 
-  if ( !p || !rect ) {
+  if (!p || !rect) {
     return 1;
   }
 
@@ -220,7 +181,7 @@ export function getCanvasDisplayScale() {
 export function getBasicPointerGroups() {
   const p = getP5();
 
-  if ( !p ) {
+  if (!p) {
     return [];
   }
 
@@ -230,43 +191,27 @@ export function getBasicPointerGroups() {
   // layout pass, so it isn't resolved per pointer.
   const rect = _canvasRect();
 
-  if ( !rect ) {
+  if (!rect) {
     return [];
   }
 
   const groups = [];
 
-  if ( _rawMouse.clientX !== null ) {
-    groups.push( {
+  if (_rawMouse.clientX !== null) {
+    groups.push({
       source: "mouse",
       id: "mouse-0",
-      points: [
-        _convert(
-          rect,
-          p,
-          _rawMouse.clientX,
-          _rawMouse.clientY
-        )
-      ]
-    } );
+      points: [_convert(rect, p, _rawMouse.clientX, _rawMouse.clientY)],
+    });
   }
 
-  _rawTouches.forEach( (
-    touch, index
-  ) => {
-    groups.push( {
+  _rawTouches.forEach((touch, index) => {
+    groups.push({
       source: "touch",
-      id: `touch-${ index }`,
-      points: [
-        _convert(
-          rect,
-          p,
-          touch.clientX,
-          touch.clientY
-        )
-      ]
-    } );
-  } );
+      id: `touch-${index}`,
+      points: [_convert(rect, p, touch.clientX, touch.clientY)],
+    });
+  });
 
   return groups;
 }

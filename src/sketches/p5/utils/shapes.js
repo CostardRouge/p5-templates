@@ -1,88 +1,51 @@
 import animation from "./animation.js";
-import {
-  getP5
-} from "./sketch.js";
+import { getP5 } from "./sketch.js";
 
 const shapes = {
-  cross: ( {
-    position, size = 10, amount = 2, angle = 0
-  } ) => {
+  cross: ({ position, size = 10, amount = 2, angle = 0 }) => {
     const p = getP5();
-    const {
-      x, y
-    } = position;
+    const { x, y } = position;
 
     p.push();
-    p.translate(
-      x,
-      y
-    );
-    p.rotate( angle );
+    p.translate(x, y);
+    p.rotate(angle);
 
     const step = p.PI / amount;
 
-    for ( let i = 0; i < amount; i++ ) {
-      p.rotate( step );
-      p.line(
-        -size,
-        0,
-        size,
-        0
-      );
+    for (let i = 0; i < amount; i++) {
+      p.rotate(step);
+      p.line(-size, 0, size, 0);
     }
     p.pop();
   },
-  hl: (
-    y, graphics
-  ) => {
+  hl: (y, graphics) => {
     graphics ??= getP5();
 
-    graphics.line(
-      0,
-      y,
-      graphics.width,
-      y
-    );
+    graphics.line(0, y, graphics.width, y);
   },
-  vl: (
-    x, graphics
-  ) => {
+  vl: (x, graphics) => {
     graphics ??= getP5();
 
-    graphics.line(
-      x,
-      0,
-      x,
-      graphics.height
-    );
+    graphics.line(x, 0, x, graphics.height);
   },
-  sketchDurationBar: ( color ) => {
+  sketchDurationBar: (color) => {
     const p = getP5();
-    const sketchDurationBarStartPosition = p.createVector(
-      0,
-      p.height - 2
-    );
-    const sketchDurationBarEndPosition = p.createVector(
-      p.width,
-      p.height - 2
-    );
-    const sketchDurationBarCurrentPosition = sketchDurationBarStartPosition.copy().lerp(
-      sketchDurationBarEndPosition,
-      animation.progression
-    );
+    const sketchDurationBarStartPosition = p.createVector(0, p.height - 2);
+    const sketchDurationBarEndPosition = p.createVector(p.width, p.height - 2);
+    const sketchDurationBarCurrentPosition = sketchDurationBarStartPosition
+      .copy()
+      .lerp(sketchDurationBarEndPosition, animation.progression);
 
-    p.stroke( color );
-    p.strokeWeight( 2 );
+    p.stroke(color);
+    p.strokeWeight(2);
     p.line(
       sketchDurationBarStartPosition.x,
       sketchDurationBarStartPosition.y,
       sketchDurationBarCurrentPosition.x,
-      sketchDurationBarCurrentPosition.y
+      sketchDurationBarCurrentPosition.y,
     );
   },
-  grid( {
-    columns, rows, border = false
-  } ) {
+  grid({ columns, rows, border = false }) {
     const p = getP5();
 
     // Calculate the spacing between lines
@@ -90,68 +53,61 @@ const shapes = {
     const rowSpacing = p.height / rows;
 
     // Draw vertical lines
-    for ( let column = 0; column <= columns; column++ ) {
+    for (let column = 0; column <= columns; column++) {
       // Calculate x position
       let x = column * columnSpacing;
 
       // Adjust position based on border setting
-      if ( border ) {
+      if (border) {
         // For borders, we want lines at exact edges (0 and width)
         // and inner lines offset by 1 unit from edges
-        if ( column === 0 ) {
+        if (column === 0) {
           x = 1; // Left border
-        } else if ( column === columns ) {
+        } else if (column === columns) {
           x = p.width - 1; // Right border
         }
       } else {
         // Without borders, skip first vertical line
-        if ( column === 0 ) {
+        if (column === 0) {
           continue;
         }
       }
 
-      shapes.vl( x );
+      shapes.vl(x);
     }
 
     // Draw horizontal lines
-    for ( let row = 0; row <= rows; row++ ) {
+    for (let row = 0; row <= rows; row++) {
       // Calculate y position
       let y = row * rowSpacing;
 
       // Adjust position based on border setting
-      if ( border ) {
+      if (border) {
         // For borders, we want lines at exact edges (0 and height)
         // and inner lines offset by 1 unit from edges
-        if ( row === 0 ) {
+        if (row === 0) {
           y = 1; // Top border
-        } else if ( row === rows ) {
+        } else if (row === rows) {
           y = p.height - 1; // Bottom border
         }
       } else {
         // Without borders, skip first horizontal line
-        if ( row === 0 ) {
+        if (row === 0) {
           continue;
         }
       }
 
-      shapes.hl( y );
+      shapes.hl(y);
     }
   },
-  dots( {
-    columns, rows, border = false, inset = 1
-  } ) {
+  dots({ columns, rows, border = false, inset = 1 }) {
     const p = getP5();
 
     /* 1. Validation – same rules as in grid( … ) */
-    if ( ![
-      p.width,
-      p.height,
-      columns,
-      rows
-    ].every( Number.isFinite ) ) {
-      throw new TypeError( "width, height, columns and rows must be numbers" );
+    if (![p.width, p.height, columns, rows].every(Number.isFinite)) {
+      throw new TypeError("width, height, columns and rows must be numbers");
     }
-    if ( columns < 1 || rows < 1 ) {
+    if (columns < 1 || rows < 1) {
       return;
     }
 
@@ -168,32 +124,25 @@ const shapes = {
     const rowEnd = border ? rows : rows - 1;
 
     /* 4. Iterate through every logical grid vertex and place a dot */
-    for ( let c = colStart; c <= colEnd; ++c ) {
+    for (let c = colStart; c <= colEnd; ++c) {
       // exact X coordinate
       const x =
-        border && ( c === 0 || c === columns )
+        border && (c === 0 || c === columns)
           ? c === 0
             ? 0
             : p.width // hard border
-          : Math.round( c * colStep ) + ( border ? inset : 0 );
+          : Math.round(c * colStep) + (border ? inset : 0);
 
-      for ( let r = rowStart; r <= rowEnd; ++r ) {
+      for (let r = rowStart; r <= rowEnd; ++r) {
         // exact Y coordinate
         const y =
-          border && ( r === 0 || r === rows )
-            ? r === 0
-              ? 0
-              : p.height
-            : Math.round( r * rowStep ) + ( border ? inset : 0 );
+          border && (r === 0 || r === rows) ? (r === 0 ? 0 : p.height) : Math.round(r * rowStep) + (border ? inset : 0);
 
         // draw it
-        p.point(
-          x,
-          y
-        ); // ← adapt this primitive if necessary
+        p.point(x, y); // ← adapt this primitive if necessary
       }
     }
-  }
+  },
 };
 
 export default shapes;

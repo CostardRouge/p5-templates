@@ -1,7 +1,5 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import createNoiseFieldRenderer from "@/p5/utils/noiseFieldGpu.js";
 import {
@@ -11,15 +9,10 @@ import {
   braidShadingGlsl,
   lightDirFrom,
   focalFromFov,
-  lipschitzDivisor
+  lipschitzDivisor,
 } from "@/p5/utils/braidShader.js";
-import {
-  shaderPalette
-} from "@/p5/utils/palettes.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { shaderPalette } from "@/p5/utils/palettes.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // braid v5 — Turk's head.
@@ -63,7 +56,7 @@ const MAX_PER_FAMILY = 8; // strands per family (the "strands" slider max)
 const MAX_STEPS = 144; // sphere-trace iterations (woven field marches slower)
 
 const FRAGMENT = `
-  ${ BRAID_UNIFORMS_GLSL }
+  ${BRAID_UNIFORMS_GLSL}
 
   // ── Turk's-head weave ──
   uniform float uRingR;     // main ring radius (torus major)
@@ -76,7 +69,7 @@ const FRAGMENT = `
   uniform float uSpin;      // poloidal roll over time (whole turns/loop)
   uniform float uLipschitz; // CPU safety divisor for the bent-space march
 
-  ${ PALETTE_IRIDESCENT_GLSL }
+  ${PALETTE_IRIDESCENT_GLSL}
 
   // One family's nearest-strand distance in the tube cross-section. dir = +1
   // ascending, −1 descending; the ±depth offset is what threads the over-under.
@@ -86,7 +79,7 @@ const FRAGMENT = `
     float best = 1e9;
     float bestK = 0.0;
 
-    for (int k = 0; k < ${ MAX_PER_FAMILY }; k++) {
+    for (int k = 0; k < ${MAX_PER_FAMILY}; k++) {
       if (float(k) >= uStrands) { break; }
 
       float th = base + TAU * float(k) / uStrands;
@@ -124,21 +117,18 @@ const FRAGMENT = `
     return da < db ? mod(ia, 4.0) : mod(ib, 4.0) + 4.0;
   }
 
-  ${ braidShadingGlsl( {
-    maxSteps: MAX_STEPS
-  } ) }
+  ${braidShadingGlsl({
+    maxSteps: MAX_STEPS,
+  })}
 
-  ${ BRAID_CAMERA_MAIN_GLSL }
+  ${BRAID_CAMERA_MAIN_GLSL}
 `;
 
-const turkRenderer = createNoiseFieldRenderer( FRAGMENT );
+const turkRenderer = createNoiseFieldRenderer(FRAGMENT);
 
-sketch.setup(
-  () => {},
-  {}
-);
+sketch.setup(() => {}, {});
 
-sketch.draw( () => {
+sketch.draw(() => {
   const p = getP5();
   const o = options.sketch ?? {};
   const weave = o.weave ?? {};
@@ -149,97 +139,60 @@ sketch.draw( () => {
   const rendering = o.rendering ?? {};
 
   p.clear();
-  paintBackground( resolveBackground(
-    o.backgroundColor,
-    {
-      fallback: [
-        0,
-        0,
-        0
-      ],
-      palette: o.colors?.palette
-    }
-  ) );
+  paintBackground(
+    resolveBackground(o.backgroundColor, {
+      fallback: [0, 0, 0],
+      palette: o.colors?.palette,
+    }),
+  );
 
   const timeScale = o.timeScale ?? 1;
   const t = animation.angle;
 
-  const spinTurns = Math.round( ( weave.spin ?? 0 ) * timeScale );
-  const orbitTurns = Math.round( ( camera.orbitSpeed ?? 1 ) * timeScale );
+  const spinTurns = Math.round((weave.spin ?? 0) * timeScale);
+  const orbitTurns = Math.round((camera.orbitSpeed ?? 1) * timeScale);
 
   const hueSpread = colors.hueSpread ?? 2;
-  const hueCycles = Math.round( ( colors.hueSpeed ?? 0 ) * timeScale * p.TAU * hueSpread );
+  const hueCycles = Math.round((colors.hueSpeed ?? 0) * timeScale * p.TAU * hueSpread);
 
-  const strands = Math.min(
-    weave.strands ?? 3,
-    MAX_PER_FAMILY
-  );
-  const leads = Math.round( weave.leads ?? 5 );
+  const strands = Math.min(weave.strands ?? 3, MAX_PER_FAMILY);
+  const leads = Math.round(weave.leads ?? 5);
   const wireR = weave.wireRadius ?? 0.09;
 
   // Over-under clearance: crossings are separated by 2·depth, so depth ≥ 1.15·r
   // keeps every pass clear.
-  const weaveDepth = Math.max(
-    weave.depth ?? 0.14,
-    1.15 * wireR
-  );
+  const weaveDepth = Math.max(weave.depth ?? 0.14, 1.15 * wireR);
 
   // Lay clearance: N strands per family are 2π/N apart on the lay circle, and
   // the lay radius must also clear the weave offset + gauge from the tube axis.
-  const minorFloor = strands >= 2
-    ? ( 1.15 * wireR ) / Math.sin( Math.PI / strands )
-    : 0;
-  const minorR = Math.max(
-    weave.minorRadius ?? 0.45,
-    Math.max(
-      minorFloor,
-      weaveDepth + wireR + 0.02
-    )
-  );
+  const minorFloor = strands >= 2 ? (1.15 * wireR) / Math.sin(Math.PI / strands) : 0;
+  const minorR = Math.max(weave.minorRadius ?? 0.45, Math.max(minorFloor, weaveDepth + wireR + 0.02));
 
   // Ring floor: keep the hole open.
-  const ringR = Math.max(
-    weave.ringRadius ?? 1.7,
-    ( minorR + weaveDepth + wireR ) * 1.2
-  );
+  const ringR = Math.max(weave.ringRadius ?? 1.7, (minorR + weaveDepth + wireR) * 1.2);
 
   const weaveN = strands * leads;
 
   // Bent-space Lipschitz: the strand centre drifts with u via the lay winding
   // (minorR·leads) and the radial weave (weaveDepth·weaveN), over an arc length
   // ≈ (R − minorR).
-  const centreSlope = ( minorR * leads + weaveDepth * weaveN )
-    / Math.max(
-      ringR - minorR - weaveDepth,
-      0.1
-    );
-  const lipschitz = lipschitzDivisor( centreSlope );
+  const centreSlope = (minorR * leads + weaveDepth * weaveN) / Math.max(ringR - minorR - weaveDepth, 0.1);
+  const lipschitz = lipschitzDivisor(centreSlope);
 
   const fov = camera.fov ?? 50;
-  const focal = focalFromFov( fov );
+  const focal = focalFromFov(fov);
   const camDist = camera.distance ?? 11.5;
 
   const orientation = o.orientation ?? {};
   const ox = orientation.x ?? 0;
   const oy = orientation.y ?? 1;
-  const roll = Math.hypot(
-    ox,
-    oy
-  ) > 1e-3
-    ? Math.atan2(
-      oy,
-      ox
-    ) - Math.PI / 2
-    : 0;
+  const roll = Math.hypot(ox, oy) > 1e-3 ? Math.atan2(oy, ox) - Math.PI / 2 : 0;
 
-  const lightDir = lightDirFrom(
-    light.azimuth ?? -1.1,
-    light.elevation ?? 0.5
-  );
+  const lightDir = lightDirFrom(light.azimuth ?? -1.1, light.elevation ?? 0.5);
 
-  const palette = shaderPalette( colors );
+  const palette = shaderPalette(colors);
 
-  turkRenderer.render( {
+  turkRenderer.render({
     textures: palette.textures,
     columns: 1,
     rows: 1,
@@ -258,9 +211,9 @@ sketch.draw( () => {
       uCamDist: camDist,
       uFocal: focal,
       uPitch: camera.pitch ?? 0.42,
-      uYaw: ( camera.yaw ?? 0 ) + t * orbitTurns,
+      uYaw: (camera.yaw ?? 0) + t * orbitTurns,
       uRoll: roll,
-      uHueSpeed: hueSpread ? hueCycles / ( p.TAU * hueSpread ) : 0,
+      uHueSpeed: hueSpread ? hueCycles / (p.TAU * hueSpread) : 0,
       uPaletteOn: palette.uniforms.uPaletteOn,
       uHueSpread: hueSpread,
       uHuePhase: colors.huePhase ?? 2.6,
@@ -282,8 +235,8 @@ sketch.draw( () => {
       uMaxDist: camDist + 12,
       uAberration: aberration.amount ?? 2,
       uAberrationMode: {
-        int: ( aberration.mode ?? "radial" ) === "horizontal" ? 1 : 0
-      }
-    }
-  } );
-} );
+        int: (aberration.mode ?? "radial") === "horizontal" ? 1 : 0,
+      },
+    },
+  });
+});

@@ -1,11 +1,7 @@
-import {
-  ChildProcessWithoutNullStreams, spawn
-} from "child_process";
+import { ChildProcessWithoutNullStreams, spawn } from "child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
-import {
-  listPngFramesSorted, writeConcatList
-} from "@/utils/ffmpegFrameHelpers";
+import { listPngFramesSorted, writeConcatList } from "@/utils/ffmpegFrameHelpers";
 
 /**
  * Encodes a sequence of PNG frames into a WebM (VP9) preview clip.
@@ -22,29 +18,21 @@ export default async function encodePreviewFromFrames(
   outputPath: string,
   targetDurationSecs = 2.5,
   outputFps = 24,
-  targetSize?: { width: number;
-    height: number }
+  targetSize?: { width: number; height: number },
 ): Promise<void> {
-  const files = await listPngFramesSorted( framesDir );
+  const files = await listPngFramesSorted(framesDir);
 
-  if ( files.length === 0 ) {
-    throw new Error( "No PNG frames found for preview encoding." );
+  if (files.length === 0) {
+    throw new Error("No PNG frames found for preview encoding.");
   }
 
   // Spread all captured frames evenly across targetDurationSecs
   const secondsPerFrame = targetDurationSecs / files.length;
-  const listPath = await writeConcatList(
-    framesDir,
-    files,
-    secondsPerFrame,
-    ".ffmpeg_preview_list.txt"
-  );
+  const listPath = await writeConcatList(framesDir, files, secondsPerFrame, ".ffmpeg_preview_list.txt");
   // Resolve to absolute so FFmpeg finds the output regardless of its cwd
-  const absoluteOutputPath = path.resolve( outputPath );
+  const absoluteOutputPath = path.resolve(outputPath);
 
-  await new Promise<void>( (
-    resolve, reject
-  ) => {
+  await new Promise<void>((resolve, reject) => {
     const args: string[] = [
       "-hide_banner",
       "-loglevel",
@@ -71,52 +59,34 @@ export default async function encodePreviewFromFrames(
       "-row-mt",
       "1",
       "-r",
-      String( outputFps ),
-      ...( targetSize
-        ? [
-          "-vf",
-          `scale=${ targetSize.width }:${ targetSize.height }`
-        ]
-        : [] ),
-      absoluteOutputPath
+      String(outputFps),
+      ...(targetSize ? ["-vf", `scale=${targetSize.width}:${targetSize.height}`] : []),
+      absoluteOutputPath,
     ];
 
-    const proc: ChildProcessWithoutNullStreams = spawn(
-      "ffmpeg",
-      args,
-      {
-        cwd: framesDir
-      }
-    );
+    const proc: ChildProcessWithoutNullStreams = spawn("ffmpeg", args, {
+      cwd: framesDir,
+    });
 
     let stderr = "";
 
-    proc.stderr.on(
-      "data",
-      ( c: Buffer ) => {
-        stderr += c.toString();
-      }
-    );
+    proc.stderr.on("data", (c: Buffer) => {
+      stderr += c.toString();
+    });
 
-    proc.on(
-      "close",
-      async( code: number ) => {
-        await fs.unlink( listPath ).catch( () => {} );
+    proc.on("close", async (code: number) => {
+      await fs.unlink(listPath).catch(() => {});
 
-        if ( code === 0 ) {
-          resolve();
-        } else {
-          reject( new Error( `ffmpeg exited with code ${ code }\n${ stderr }` ) );
-        }
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`ffmpeg exited with code ${code}\n${stderr}`));
       }
-    );
+    });
 
-    proc.on(
-      "error",
-      async( err: Error ) => {
-        await fs.unlink( listPath ).catch( () => {} );
-        reject( err );
-      }
-    );
-  } );
+    proc.on("error", async (err: Error) => {
+      await fs.unlink(listPath).catch(() => {});
+      reject(err);
+    });
+  });
 }

@@ -1,41 +1,27 @@
 import options from "@/p5/utils/options.js";
-import sketch, {
-  getP5
-} from "@/p5/utils/sketch.js";
+import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import converters from "@/p5/utils/converters.js";
-import {
-  SpiralBase
-} from "../_shared.js";
-import {
-  paintBackground,
-  resolveBackground
-} from "@/p5/utils/background.js";
+import { SpiralBase } from "../_shared.js";
+import { paintBackground, resolveBackground } from "@/p5/utils/background.js";
 
-const sketchState = sketch.state( () => ( {
+const sketchState = sketch.state(() => ({
   shapes: [],
-  lastLayout: ""
-} ) );
+  lastLayout: "",
+}));
 
 class Spiral extends SpiralBase {
-  draw(
-    time, index
-  ) {
+  draw(time, index) {
     const p = getP5();
     const o = options.sketch ?? {};
     const rings = o.rings ?? {};
     const motion = o.motion ?? {};
     const colorOpts = o.colors ?? {};
 
-    const {
-      position, size
-    } = this;
-    const hueCadence = index + time * ( colorOpts.hueSpeed ?? 1 );
+    const { position, size } = this;
+    const hueCadence = index + time * (colorOpts.hueSpeed ?? 1);
 
     p.push();
-    p.translate(
-      position.x,
-      position.y
-    );
+    p.translate(position.x, position.y);
 
     const shadowsCount = rings.shadowsCount ?? 30;
     const shadowIndexStep = rings.shadowIndexStep ?? 0.05;
@@ -52,92 +38,42 @@ class Spiral extends SpiralBase {
     const opacityMin = colorOpts.opacityMin ?? 1;
     const opacityMax = colorOpts.opacityMax ?? 15;
 
-    for (
-      let shadowIndex = 0;
-      shadowIndex <= shadowsCount;
-      shadowIndex += shadowIndexStep
-    ) {
-      const weight = p.map(
-        shadowIndex,
-        0,
-        shadowsCount,
-        weightMin,
-        weightMax
-      );
+    for (let shadowIndex = 0; shadowIndex <= shadowsCount; shadowIndex += shadowIndexStep) {
+      const weight = p.map(shadowIndex, 0, shadowsCount, weightMin, weightMax);
 
       p.translate(
-        p.map(
-          p.sin( time * 2 ),
-          -1,
-          1,
-          -jitterAmount,
-          jitterAmount
-        ),
-        p.map(
-          p.cos( time ),
-          -1,
-          1,
-          -jitterAmount,
-          jitterAmount
-        )
+        p.map(p.sin(time * 2), -1, 1, -jitterAmount, jitterAmount),
+        p.map(p.cos(time), -1, 1, -jitterAmount, jitterAmount),
       );
 
-      for ( let angle = 0; angle < p.TAU; angle += angleStep ) {
+      for (let angle = 0; angle < p.TAU; angle += angleStep) {
         p.push();
         const dir = index % 2 ? -1 : 1;
         const vector = converters.polar.vector(
-          angle + dir * time * spinSpeed - p.radians( shadowRotationRadians * shadowIndex ),
-          size / p.map(
-            shadowIndex,
-            0,
-            shadowsCount,
-            radiusDivisorMax,
-            radiusDivisorMin
-          )
+          angle + dir * time * spinSpeed - p.radians(shadowRotationRadians * shadowIndex),
+          size / p.map(shadowIndex, 0, shadowsCount, radiusDivisorMax, radiusDivisorMin),
         );
 
         const opacityFactor = p.map(
-          p.sin( shadowIndex / 5 - time * opacityCurveSpeed + angle * 2 ),
+          p.sin(shadowIndex / 5 - time * opacityCurveSpeed + angle * 2),
           -1,
           1,
           opacityMin,
-          opacityMax
+          opacityMax,
         );
 
         p.beginShape();
-        p.strokeWeight( weight );
-        p.stroke( p.color(
-          p.map(
-            p.sin( angle + hueCadence ),
-            -1,
-            1,
-            0,
-            360
-          ) / opacityFactor,
-          p.map(
-            p.cos( angle + hueCadence ),
-            -1,
-            1,
-            0,
-            360
-          ) / opacityFactor,
-          p.map(
-            p.sin( angle + hueCadence ),
-            -1,
-            1,
-            360,
-            0
-          ) / opacityFactor
-        ) );
+        p.strokeWeight(weight);
+        p.stroke(
+          p.color(
+            p.map(p.sin(angle + hueCadence), -1, 1, 0, 360) / opacityFactor,
+            p.map(p.cos(angle + hueCadence), -1, 1, 0, 360) / opacityFactor,
+            p.map(p.sin(angle + hueCadence), -1, 1, 360, 0) / opacityFactor,
+          ),
+        );
 
-        p.vertex(
-          vector.x,
-          vector.y
-        );
-        p.vertex(
-          vector.x,
-          vector.y
-        );
+        p.vertex(vector.x, vector.y);
+        p.vertex(vector.x, vector.y);
 
         p.endShape();
         p.pop();
@@ -154,51 +90,45 @@ function rebuildShapes() {
   const xCount = layout.xCount ?? 1;
   const yCount = layout.yCount ?? 1;
   const sizeDivisor = layout.sizeDivisor ?? 3;
-  const key = `${ xCount }x${ yCount }-${ sizeDivisor }-${ p.width }x${ p.height }`;
+  const key = `${xCount}x${yCount}-${sizeDivisor}-${p.width}x${p.height}`;
 
-  if ( key === sketchState.lastLayout ) {
+  if (key === sketchState.lastLayout) {
     return;
   }
   sketchState.lastLayout = key;
 
-  const size = ( p.width + p.height ) / ( xCount + yCount ) / sizeDivisor;
+  const size = (p.width + p.height) / (xCount + yCount) / sizeDivisor;
 
   sketchState.shapes = [];
-  for ( let x = 1; x <= xCount; x++ ) {
-    for ( let y = 1; y <= yCount; y++ ) {
-      sketchState.shapes.push( new Spiral( {
-        size,
-        relativePosition: {
-          x: x / ( xCount + 1 ),
-          y: y / ( yCount + 1 )
-        }
-      } ) );
+  for (let x = 1; x <= xCount; x++) {
+    for (let y = 1; y <= yCount; y++) {
+      sketchState.shapes.push(
+        new Spiral({
+          size,
+          relativePosition: {
+            x: x / (xCount + 1),
+            y: y / (yCount + 1),
+          },
+        }),
+      );
     }
   }
 }
 
-sketch.setup( () => {
+sketch.setup(() => {
   rebuildShapes();
-} );
+});
 
-sketch.draw( ( time ) => {
+sketch.draw((time) => {
   const p = getP5();
 
   rebuildShapes();
   p.clear();
-  paintBackground( resolveBackground(
-    options.sketch?.backgroundColor,
-    {
-      fallback: [
-        0
-      ]
-    }
-  ) );
+  paintBackground(
+    resolveBackground(options.sketch?.backgroundColor, {
+      fallback: [0],
+    }),
+  );
 
-  sketchState.shapes.forEach( (
-    shape, index
-  ) => shape.draw(
-    time,
-    index
-  ) );
-} );
+  sketchState.shapes.forEach((shape, index) => shape.draw(time, index));
+});
