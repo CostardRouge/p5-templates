@@ -122,6 +122,19 @@ export function monthLabel( month: Month ): string {
   return `${ MONTH_NAMES[ month.mo - 1 ] } ${ month.y }`;
 }
 
+/** «Tuesday 22 December 2026», for a `YYYY-MM-DD`; the same words on the server and in any browser. */
+export function dayLabel( day: string ): string {
+  const at = new Date( `${ day }T12:00:00Z` );
+
+  return `${ at.toLocaleDateString(
+    "en-GB",
+    {
+      weekday: "long",
+      timeZone: "UTC"
+    }
+  ) } ${ at.getUTCDate() } ${ monthLabel( monthOf( day ) ) }`;
+}
+
 /** How many whole months `b` is after `a`. */
 export function monthsBetween(
   a: Month, b: Month

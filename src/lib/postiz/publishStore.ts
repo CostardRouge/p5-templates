@@ -34,7 +34,7 @@ export type PostSound =
     start: number };
 
 export interface PostDraft {
-  /** Save or Publish, the footer's switch — Publish first, then the last one used. */
+  /** Save or Publish, the footer's switch — Save whenever the page opens; Publish is asked for, never remembered. */
   mode: DeliverMode;
   variantId: string | null;
   /** Instagram's kind; null follows the variant's first fitting one. */
@@ -120,7 +120,7 @@ export interface Publication {
 }
 
 export const DEFAULT_DRAFT: PostDraft = {
-  mode: "publish",
+  mode: "save",
   variantId: null,
   kind: null,
   channelIds: null,
@@ -328,7 +328,13 @@ function load( key: string ): Entry {
     const raw = JSON.parse( storage()?.getItem( `${ PREFIX }:${ key }` ) ?? "null" ) as { draft?: unknown;
       publications?: unknown } | null;
 
-    draft = readDraft( raw?.draft );
+    // The words and the accounts are kept, the switch is not: Export opens on
+    // Save, whatever this sketch last did (drafts stored before 2026-12-22 all
+    // say "publish", which was then the default and not a choice).
+    draft = {
+      ...readDraft( raw?.draft ),
+      mode: DEFAULT_DRAFT.mode
+    };
     publications = Array.isArray( raw?.publications ) ? ( raw.publications as Publication[] ).filter( ( p ) => p && Array.isArray( p.postIds ) ) : [];
   } catch {
     // Unreadable: start over.

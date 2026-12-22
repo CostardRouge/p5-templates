@@ -8,6 +8,9 @@ import {
   type CarriedPostiz, pendingPostiz
 } from "@/lib/workspace/carry";
 
+import type {
+  PullProgress
+} from "./sync";
 import {
   runSync
 } from "./useStockage";
@@ -85,10 +88,16 @@ function local(): Storage | null {
  * Postiz that does not answer must not undo the sign-in.
  */
 export async function finishSignIn(
-  back: string, onStep: ( step: AfterSignIn ) => void = () => {}
+  back: string,
+  /** The step taken, and whether the sync before it went through. */
+  onStep: ( step: AfterSignIn, synced: boolean ) => void = () => {},
+  onPull?: ( progress: PullProgress ) => void
 ): Promise<"left" | "reload" | "stay"> {
   // Its failure shows on the menu's Cloud line, like any sync's.
-  const result = await runSync();
+  const result = await runSync(
+    false,
+    onPull
+  );
   const wroteSettings = Boolean( result?.reload );
   const step = afterSignInStep( {
     connected: Boolean( getPostiz() ),
@@ -96,7 +105,10 @@ export async function finishSignIn(
     wroteSettings
   } );
 
-  onStep( step );
+  onStep(
+    step,
+    result !== null
+  );
   if ( step.kind === "postiz" ) {
     try {
       await startPostizSignIn(

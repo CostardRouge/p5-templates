@@ -109,7 +109,7 @@ Owner decisions first; each unblocks a small batch. The fixed findings are on PR
 - [ ] **Common images handling** — define a standard `ImageInput` type and loader utility used by all sketches for loading, caching, and fallback
 - [ ] **Migrate images-stack to multiple inputs** — replace the single multi-image array field with individual typed image inputs per slot, with per-slot drag-and-drop
 - [x] **Item-list component** — `item-list` is a field type in `FieldRenderer`; it delegates each entry to the renderer for the configured item type (the breakdown item's `snapKeys` / `excludeKeys` are `item-list`s of `key-select`)
-- [ ] **Options: button field type** — support a `button` type in the settings schema; clicking triggers a named callback in the sketch (e.g. Randomize, Reset, Capture frame)
+- [x] **Options: button field type** — `component: "button"` with an `effect` (`set` / `toggle` / `cycle` / `randomize` / `reset`) on a sketch-relative target: one ordinary write, no callback into the sketch (nothing in the engine can be called from the form, and a write is what every existing one-shot already does). A `select` can also render as a row of buttons (`display: "buttons"`). "Capture frame" is not a field effect and stays with the export dialog
 - [ ] **Specialized input components**
   - [ ] Color / Palette — the named palette picker (iridescent, rainbow, purple, blue/yellow, B&W, gold) is still missing; `ControlledColorInput` already covers the colour + alpha half (draggable alpha bar over a checkerboard preview, numeric entry)
   - [ ] Noise — LOD detail, seed, noise type selector
@@ -157,8 +157,10 @@ Owner decisions first; each unblocks a small batch. The fixed findings are on PR
   - [ ] **Text** — a list of strings to step through; decide first whether that is modulation or a content feature
   - [ ] **Widen the targets, not just the kinds** — bindings only address paths under `sketch` (`getSketchScope`), so a content item's position and the canvas/animation settings carry no pastille. Deliberate for now: capture determinism for size/framerate, and per-item scoping for content
 - [ ] **Probe system** — expose the values a sketch computes inside `draw()` (a lerped radius, an eased position, a per-element progression) so the HUD / specs can display them and a binding can follow them. Design proposal, phases and the rejected options in `docs/probe-system.md`
-  - [ ] Phase 1 — `probe( name, value )` + per-instance registry + runtime→UI bridge, readable as a `probe:` source by the `hud-*` items and the specs overlay
-  - [ ] Phase 1.5 — a "Probes" inspector card listing what the running sketch publishes (live value, write count, sparkline); it is also the discovery UI for the pickers
+  - [x] Phase 1 — `probe( name, value )` + per-instance registry + runtime→UI bridge, readable as a `probe:` source by the `hud-*` items (`p5/utils/probe.js`, `lib/probeBridge.ts`, `hud/sources.js`; the specs overlay does not list probes yet)
+  - [x] Phase 1.5 — a "Probes" inspector card listing what the running sketch publishes (live value, write count; no sparkline yet), dev-actions gated; it is also the discovery UI for the pickers (`ProbesPanel`, `useLiveProbes`)
+  - [ ] Layer probes — recorded per instance but not addressable from the host's HUD (`probe:<layerId>.<name>` needs a stable layer identity)
+  - [ ] Instrument the rest of the catalogue as sketches are touched (`docs/memory/sketches.md` — every sketch written or edited gets its probes)
   - [ ] Phase 2 — probes as binding channels (capture-safe, unlike every other non-generator source), with a per-binding input range and a "learn" button
   - [ ] Phase 3 (hold) — `probe.each` array probes and indexed addressing, for staggering off a per-element progression; wait for a real sketch to need it
 - [ ] **Fake mouse pointer** — custom cursor overlay on the canvas (circle or crosshair) that follows pointer; useful when the system cursor isn't visible in recordings
@@ -203,15 +205,20 @@ lighting message on the static channel is also what stops a flash or a pulse.
 | Port name exposed to the engine | `getMidiDeviceName()`, empty while listening to every input | No map can apply without it, and an ambiguous name would address the wrong knob | low | ✅ #360 |
 | Learn from the context menu | Right-click a field → "Learn a control…" → move it. A shortcut for assigning the source, not a second editor: easing, smoothing and generators stay in the popover | Four clicks down to two, on the one step that was tedious | low | ✅ #360 |
 | Abstract control on a learned binding | The document keeps `knob.3`, not `midi.cc23` | The binding survives a MIDI ↔ DAW port switch, and would travel to another controller | low | ✅ #360 |
+| Pad channels | One `midi.note<n>` scalar per pad hit, velocity while held and 0 after release; pads are `pad.1` … `pad.16` by panel position on both ports | Nothing could listen to a pad before; a checkbox with `binding: { control: "pad.9" }` now toggles on it with no other code | low | ✅ |
+| Button field | `component: "button"` with an `effect` (set / toggle / cycle / randomize / reset) on a sketch-relative target; `select` can render as a row of buttons (`display: "buttons"`) | A field that triggers rather than edits — one ordinary write, no callback into the sketch, no capture policy | medium | ✅ |
+| Pads press buttons | `PadDriver`, one per page: a Schmitt on each pad's level, presses on the rising edge even with the panel folded or hidden; a button row takes consecutive pads from `binding.control` | The performance gesture the whole thing is for, entirely editor-side | medium | ✅ |
+| MIDI output: arm / disarm DAW mode | `interaction/midi.js` pairs the output with the input by name and sends the arming bytes of the map; pads off and disarmed as soon as no sketch claims the port, on a port change and in a hidden or closing tab | Gates the LEDs; never leaves the keyboard in DAW mode after the tab closes | medium | ✅ |
+| Pad LEDs | `PadDriver` publishes one wish list through `padLedBridge`; the engine sends only what changed (`padLeds.js`), static channel; `binding.led` picks the palette indices | The active option and the wired pads show on the hardware itself | medium | ✅ |
 
 ### Next
 
 | Feature | What it does | Why it matters | Complexity | Worth |
 | --- | --- | --- | --- | --- |
-| Context menu on a checkbox | The checkbox branch of `FieldRenderer` returns before the wrapper carrying `onContextMenu`, so no boolean field has a context menu at all — and "Learn a control" is unreachable there although the `boolean` kind is bindable | A pad is the natural control for a toggle, and that is exactly the field it cannot be learned on | low, but it touches a branch every form shares | ⚠️ |
-| MIDI output: arm / disarm DAW mode | Send `9F 0C 7F` on connect, `9F 0C 00` on teardown | Nothing in `src/` writes MIDI yet, and this gates the LEDs. Leaving the keyboard armed after the tab closes is the trap | medium | ✅ |
-| Pad LEDs | Light a pad from the palette; flash and pulse | Visual feedback on the hardware itself | medium | ⚠️ comfort |
-| `component: "action"` field type | A field that triggers rather than edits a value | **Pads cannot drive anything without it** — selecting an effect is an action, not a value. Already filed under Options / Form System | **high** | ✅ but its own job |
+| Learn a pad from the context menu | Right-click a button → move a pad → it is assigned | A button has no `bindings` entry to store a learned channel in, so it needs its own home first | medium | ✅ |
+| A colour per option | `led` on each `SelectOption`, not only active/idle on the row | Eight effects, eight hues on the top row | low | ⚠️ comfort |
+| Flash / pulse on the pads | Channels 2 and 3 on the DAW port, measured but not wired | A held effect could pulse | low | ⚠️ |
+| LEDs on the MIDI port | Nothing is sent there: whether a note-on lights a pad on the drum-layout port (channels 10/11/12?) is unmeasured; the DAW port is | The MIDI port needs no arming, so it would be the simpler default | low, hardware time | ⚠️ measure |
 
 ### Later
 
@@ -221,7 +228,6 @@ lighting message on the static channel is also what stops a flash or a pulse.
 | Other control families | `axis.left-x`, `band.bass`, `pinch`, `tilt.x` | The vocabulary is already device-agnostic; each is a map entry, not a redesign | low each | ⚠️ on demand |
 | Soft takeover for absolute pots | A knob stays inert until it crosses the stored value | Kills the jump when a bank switch re-points a knob. Only matters once banks exist | medium | ⚠️ if banks |
 | Machine-level controller preference | Remember the port outside the document | "Open a sketch and it plays", without enabling MIDI inside every document | medium | ⚠️ |
-| Pads driving actions | A pad selects or bypasses an effect | The performance gesture the whole thing is for; blocked on `component: "action"` | medium | ⚠️ after the action type |
 
 ### Rejected, and why
 

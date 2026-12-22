@@ -1,0 +1,11 @@
+{
+  "description": "A pad controller drawn as a picture: a top row of eight tiles, the selected one raised and glowing orange, a bottom row of eight segments lit while their layer is on, and between them drifting particles laid out by a seed. Made to be played from a Launchkey.",
+  "tags": [
+    "grid",
+    "particles",
+    "typography",
+    "interactive",
+    "flat"
+  ],
+  "hiddenFromHome": true
+}

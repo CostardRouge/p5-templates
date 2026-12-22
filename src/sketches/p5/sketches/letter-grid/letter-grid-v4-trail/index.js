@@ -718,7 +718,8 @@ sketch.draw( () => {
         shadowColor[ 2 ],
         a * 255
       );
-      g.beginShape( p.TESS );
+      // p5 v2 removed TESS; the default shape mode tessellates automatically.
+      g.beginShape();
 
       for ( const pt of smp.ring3D ) {
         const t = Math.max(

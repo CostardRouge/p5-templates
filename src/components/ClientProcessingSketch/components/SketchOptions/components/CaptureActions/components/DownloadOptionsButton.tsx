@@ -5,6 +5,9 @@ import {
   Download
 } from "lucide-react";
 import {
+  triggerDownload
+} from "@/lib/export/download";
+import {
   SketchOptionInput
 } from "@/types/sketch.types";
 
@@ -39,9 +42,6 @@ export default function DownloadOptionsButton( {
       }
     );
 
-    const url = URL.createObjectURL( blob );
-    const a = document.createElement( "a" );
-
     // Format: {sketch-name}-options-{jobId or timestamp}.json
     const suffix = persistedJobId
       ? persistedJobId.slice(
@@ -51,17 +51,10 @@ export default function DownloadOptionsButton( {
       : Date.now().toString();
     const filename = `${ name }-options-${ suffix }.json`;
 
-    a.href = url;
-    a.download = filename;
-    // Add a data attribute to mark this as a download link
-    a.setAttribute(
-      "data-download-link",
-      "true"
+    triggerDownload(
+      blob,
+      filename
     );
-    document.body.appendChild( a );
-    a.click();
-    a.remove();
-    URL.revokeObjectURL( url );
   };
 
   return (

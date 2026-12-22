@@ -118,6 +118,18 @@ describe(
     );
 
     it(
+      "plays and shows its panel by default, an item saved before the two switches included",
+      () => {
+        expect( BreakdownItemSchema.parse( {
+          type: "breakdown"
+        } ) ).toMatchObject( {
+          enabled: true,
+          showPanel: true
+        } );
+      }
+    );
+
+    it(
       "is wired into the palette",
       () => {
         expect( ITEM_ORDER ).toContain( "breakdown" );

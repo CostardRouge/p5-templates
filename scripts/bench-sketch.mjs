@@ -30,7 +30,9 @@
  * Without `--gpu` the browser runs SwiftShader (software GL): it prices a
  * texture fetch higher than a real GPU does relative to arithmetic, so its
  * numbers are before/after ratios and correctness, not desktop frame times.
- * `--gpu` drops the software-GL flags to bench on the machine's own GPU.
+ * `--gpu` benches on the machine's own GPU, in Playwright's full Chromium
+ * (`npx playwright install chromium`). Two builds over the whole catalogue:
+ * scripts/bench-catalogue.mjs.
  */
 
 import fs from "fs/promises";
@@ -147,9 +149,15 @@ async function bench( args ) {
   const delta = args.options ? JSON.parse( args.options ) : {};
   const hash = `#o=${ encodeOptions( delta ) }&s=${ size.width }x${ size.height }`;
   const url = `${ args.base }/embed/${ args.sketch }${ hash }`;
-  const executablePath = await chromiumPath();
+  const executablePath = args.gpu ? undefined : await chromiumPath();
   const browser = await chromium.launch( {
-    executablePath,
+    // Playwright's headless shell has no hardware GL on macOS, whatever its
+    // flags: only the full Chromium reaches the machine's GPU.
+    ...( args.gpu ? {
+      channel: "chromium"
+    } : {
+      executablePath
+    } ),
     args: args.gpu
       ? [
         "--ignore-gpu-blocklist"

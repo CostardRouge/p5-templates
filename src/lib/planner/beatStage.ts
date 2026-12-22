@@ -61,13 +61,25 @@ export const PROCESS_ITEM_SEED = {
   size: 24
 } as const;
 
-/** `content` with a breakdown added by `make`; null when it already plays one. */
+/**
+ * `content` with a breakdown added by `make`; null when it already plays one.
+ * One switched off by its layer's eye does not play, so it does not count.
+ */
 export function withBreakdown(
   content: unknown, make: ( seed: Record<string, unknown> ) => Record<string, unknown>
 ): unknown[] | null {
   const list = Array.isArray( content ) ? content : [];
 
-  if ( list.some( ( item ) => ( item as { type?: unknown } | null )?.type === "breakdown" ) ) {
+  const plays = list.some( ( item ) => {
+    const entry = item as {
+      type?: unknown;
+      enabled?: unknown;
+    } | null;
+
+    return entry?.type === "breakdown" && entry.enabled !== false;
+  } );
+
+  if ( plays ) {
     return null;
   }
 

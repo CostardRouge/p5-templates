@@ -184,11 +184,17 @@ const mappers = {
     smoothSteps = false,
     smoothStepsCount = 1
   ) {
-    const vectorsList = Array( count )
+    // A slider gives a whole count; a montage or a breakdown travelling to it
+    // gives every value in between.
+    const total = Math.max(
+      0,
+      Math.round( count )
+    );
+    const vectorsList = Array( total )
       .fill( undefined )
       .map( (
         _, index
-      ) => vectorsGenerator( index / ( count - 1 ) ) );
+      ) => vectorsGenerator( index / ( total - 1 ) ) );
 
     const longestVectorsLength = smoothLength
       ? mappers.valuer(

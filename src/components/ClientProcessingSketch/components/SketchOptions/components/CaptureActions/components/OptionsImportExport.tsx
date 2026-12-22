@@ -7,6 +7,9 @@ import {
   Download, FileUp
 } from "lucide-react";
 import {
+  triggerDownload
+} from "@/lib/export/download";
+import {
   SketchOptionInput
 } from "@/types/sketch.types";
 import Toast from "@/components/Toast";
@@ -68,8 +71,6 @@ export default function OptionsImportExport( {
       }
     );
 
-    const url = URL.createObjectURL( blob );
-    const a = document.createElement( "a" );
     const suffix = persistedJobId
       ? persistedJobId.slice(
         0,
@@ -78,16 +79,10 @@ export default function OptionsImportExport( {
       : Date.now().toString();
     const filename = `${ name }-options-${ suffix }.json`;
 
-    a.href = url;
-    a.download = filename;
-    a.setAttribute(
-      "data-download-link",
-      "true"
+    triggerDownload(
+      blob,
+      filename
     );
-    document.body.appendChild( a );
-    a.click();
-    a.remove();
-    URL.revokeObjectURL( url );
   };
 
   const handleImportClick = () => {

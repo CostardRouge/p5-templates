@@ -20,6 +20,12 @@ import {
 import {
   BarLabelSegment
 } from "./ControlChrome";
+import {
+  contentItemPathOf, recallBranch, rememberBranch
+} from "../../../utils/branchMemory";
+import {
+  isValueless
+} from "../../../utils/liveFields";
 
 function getDefaultValueForFieldConfig( config: any ): any {
   // A field config can pin its own default (e.g. a checkbox that should
@@ -62,7 +68,9 @@ function getDefaultValueForFieldConfig( config: any ): any {
         key,
         subConfig
       ] of Object.entries( config.fields ?? {} ) ) {
-        result[ key ] = getDefaultValueForFieldConfig( subConfig );
+        if ( !isValueless( subConfig as { component?: string } ) ) {
+          result[ key ] = getDefaultValueForFieldConfig( subConfig );
+        }
       }
       return result;
     }
@@ -83,7 +91,7 @@ export default function ConditionalGroup( {
   config
 }: ConditionalGroupProps ) {
   const {
-    control, setValue, unregister, clearErrors
+    control, setValue, getValues, unregister, clearErrors
   } = useFormContext();
 
   const {
@@ -105,6 +113,18 @@ export default function ConditionalGroup( {
 
   const handleTypeChange = ( e: React.ChangeEvent<HTMLSelectElement> ) => {
     const newType = e.target.value;
+    const itemPath = contentItemPathOf( basePath );
+    const owner = itemPath ? String( getValues( `${ itemPath }.type` ) ?? "" ) : "";
+
+    if ( watchedValue ) {
+      rememberBranch(
+        control,
+        basePath,
+        owner,
+        String( watchedValue ),
+        getValues( basePath )
+      );
+    }
 
     if ( newType === "" ) {
       setValue(
@@ -120,6 +140,24 @@ export default function ConditionalGroup( {
       return;
     }
 
+    const recalled = recallBranch(
+      control,
+      basePath,
+      owner,
+      newType
+    );
+
+    if ( recalled !== undefined ) {
+      setValue(
+        basePath,
+        recalled,
+        {
+          shouldValidate: true
+        }
+      );
+      return;
+    }
+
     const nextConfig = configs[ newType as keyof typeof configs ];
 
     // Build a fresh default object for the selected variant
@@ -131,13 +169,16 @@ export default function ConditionalGroup( {
         : {
           [ conditionalOn ]: newType,
           ...( nextConfig
-            ? Object.fromEntries( Object.entries( nextConfig ).map( ( [
-              key,
-              fieldConfig
-            ] ) => [
-              key,
-              getDefaultValueForFieldConfig( fieldConfig )
-            ] ) )
+            ? Object.fromEntries( Object.entries( nextConfig ).filter( ( [
+              , fieldConfig
+            ] ) => !isValueless( fieldConfig ) )
+              .map( ( [
+                key,
+                fieldConfig
+              ] ) => [
+                key,
+                getDefaultValueForFieldConfig( fieldConfig )
+              ] ) )
             : {} )
         };
 

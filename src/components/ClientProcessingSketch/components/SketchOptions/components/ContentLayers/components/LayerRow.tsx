@@ -65,20 +65,17 @@ export default function LayerRow( {
   } | undefined )?.type;
   const Icon = type ? ITEM_META[ type ]?.Icon : undefined;
 
-  // Only types carrying a top-level `enabled` (the HUD elements) get the eye:
-  // for everything else, deleting the layer is the only way to hide it, and a
-  // toggle that silently does nothing would be worse than none.
-  const enabled = ( item as {
+  // Every type carries a top-level `enabled` that slides.render() honours, so
+  // every row has its eye. Missing (an item no schema has filled yet) is shown.
+  const hidden = ( item as {
     enabled?: boolean
-  } | undefined )?.enabled;
-  const canToggleVisibility = typeof enabled === "boolean";
-  const hidden = canToggleVisibility && !enabled;
+  } | undefined )?.enabled === false;
 
   const toggleVisibility = ( event: React.MouseEvent ) => {
     event.stopPropagation();
     setValue(
       `${ itemPath }.enabled`,
-      !enabled,
+      hidden,
       {
         shouldDirty: true,
         shouldTouch: true,
@@ -119,7 +116,10 @@ export default function LayerRow( {
       >
         {Icon && (
           <Icon
-            className="h-4 w-4 shrink-0 text-label md:h-3.5 md:w-3.5"
+            className={ clsx(
+              "h-4 w-4 shrink-0 text-label md:h-3.5 md:w-3.5",
+              hidden && "opacity-50"
+            ) }
             strokeWidth={ 1.75 }
           />
         )}
@@ -134,7 +134,14 @@ export default function LayerRow( {
         </span>
 
         {preview && (
-          <span className="truncate text-label/70">{preview}</span>
+          <span
+            className={ clsx(
+              "truncate",
+              hidden ? "text-label/40" : "text-label/70"
+            ) }
+          >
+            {preview}
+          </span>
         )}
       </button>
 
@@ -146,21 +153,19 @@ export default function LayerRow( {
           rationale worth keeping. (The reveal was `md:`-gated anyway, so touch
           always saw them — only the desktop pointer case changes here.) */}
       <div className="flex shrink-0 items-center gap-0.5">
-        {canToggleVisibility && (
-          <button
-            type="button"
-            onClick={ toggleVisibility }
-            aria-label={ hidden ? "Show layer" : "Hide layer" }
-            className={ clsx(
-              ROW_ACTION_CLASS,
-              hidden ? "text-label/60" : "text-label"
-            ) }
-          >
-            {hidden
-              ? <EyeOff className="h-4 w-4 md:h-3.5 md:w-3.5" />
-              : <Eye className="h-4 w-4 md:h-3.5 md:w-3.5" />}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={ toggleVisibility }
+          aria-label={ hidden ? "Show layer" : "Hide layer" }
+          className={ clsx(
+            ROW_ACTION_CLASS,
+            hidden ? "text-label/60" : "text-label"
+          ) }
+        >
+          {hidden
+            ? <EyeOff className="h-4 w-4 md:h-3.5 md:w-3.5" />
+            : <Eye className="h-4 w-4 md:h-3.5 md:w-3.5" />}
+        </button>
 
         <button
           type="button"

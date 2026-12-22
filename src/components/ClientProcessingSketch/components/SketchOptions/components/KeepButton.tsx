@@ -5,7 +5,7 @@ import React, {
 } from "react";
 import clsx from "clsx";
 import {
-  Bookmark, BookmarkCheck, Loader2
+  Loader2, Save, SaveCheck
 } from "lucide-react";
 import {
   useFormContext
@@ -136,14 +136,14 @@ export default function KeepButton() {
       {state === "saving" ? (
         <Loader2 className="h-4 w-4 animate-spin text-foreground/60" />
       ) : state === "kept" || state === "same" ? (
-        <BookmarkCheck
+        <SaveCheck
           className={ clsx(
             "h-4 w-4",
             state === "kept" ? "text-green-500" : "text-foreground/60"
           ) }
         />
       ) : (
-        <Bookmark
+        <Save
           className={ clsx(
             "h-4 w-4 transition-colors",
             state === "error" ? "text-red-400" : "text-foreground"

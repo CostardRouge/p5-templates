@@ -128,8 +128,15 @@ export const PatternSchema = z
     borders: false
   } );
 
+// Every content item carries a top-level `enabled`, on by default: it is what
+// the eye of its layer row writes. slides.render() skips an item switched off,
+// whatever its type, and contentDrag.js leaves it out of the grab targets. An
+// item saved before the field existed is shown.
+const layerEnabled = z.boolean().default( true );
+
 export const BackgroundItemSchema = z.object( {
   type: z.literal( "background" ),
+  enabled: layerEnabled,
   background: RGBA.default( [
     246,
     235,
@@ -140,6 +147,7 @@ export const BackgroundItemSchema = z.object( {
 
 export const MetaItemSchema = z.object( {
   type: z.literal( "meta" ),
+  enabled: layerEnabled,
   topLeft: z.string().default( "@costardrouge.jpg" ),
   topRight: z.string().default( "" ),
   bottomLeft: z.string().default( "" ),
@@ -366,6 +374,7 @@ export const SpecsSoundSchema = z
 
 export const SpecsItemSchema = z.object( {
   type: z.literal( "specs" ),
+  enabled: layerEnabled,
   style: z.enum( [
     "boot-log",
     "ticker"
@@ -398,6 +407,11 @@ export const SpecsItemSchema = z.object( {
   // Corner radius of that panel, in pixels. 0 = sharp rectangle.
   backgroundRadius: z.number().min( 0 )
     .max( 200 )
+    .default( 0 ),
+  // Room added between the text and the panel's edges, in pixels. The panel
+  // already hugs its text and widens on its own when the radius needs it.
+  backgroundPadding: z.number().min( 0 )
+    .max( 100 )
     .default( 0 ),
   blend: Blend.default( "source-over" ),
   position: Vec2.default( {
@@ -541,6 +555,13 @@ export const BreakdownBuildSchema = z
 // (slide content over global).
 export const BreakdownItemSchema = z.object( {
   type: z.literal( "breakdown" ),
+  // The whole breakdown: off, the sketch plays its settled values and nothing
+  // is drawn. A top-level boolean named `enabled` is what gives the layer row
+  // its eye.
+  enabled: z.boolean().default( true ),
+  // The narration panel alone: off, the sketch still builds itself group by
+  // group (and still clicks, when its sound is on).
+  showPanel: z.boolean().default( true ),
   build: BreakdownBuildSchema,
   placement: z.enum( BREAKDOWN_PLACEMENTS ).default( "fixed" ),
   // Fixed placement only — roaming ignores it (and disables dragging).
@@ -585,6 +606,11 @@ export const BreakdownItemSchema = z.object( {
   backgroundRadius: z.number().min( 0 )
     .max( 200 )
     .default( 0 ),
+  // Room added between the text and the panel's edges, in pixels. The panel
+  // already hugs its text and widens on its own when the radius needs it.
+  backgroundPadding: z.number().min( 0 )
+    .max( 100 )
+    .default( 0 ),
   blend: Blend.default( "source-over" ),
   // Sound on change — the breakdown narrates a diff one step at a time; each
   // parameter clicks into place as its value locks. Reuses the specs
@@ -594,6 +620,7 @@ export const BreakdownItemSchema = z.object( {
 
 export const TextItemSchema = z.object( {
   type: z.literal( "text" ),
+  enabled: layerEnabled,
   content: z.string().default( "" ),
 
   size: z.number().positive()
@@ -646,6 +673,7 @@ export const TextItemSchema = z.object( {
 // the (uppercased, hyphen-broken) sketch name when `content` is left empty.
 export const TitleItemSchema = z.object( {
   type: z.literal( "title" ),
+  enabled: layerEnabled,
   content: z.string().default( "" ),
   size: z.number().positive()
     .default( 128 ),
@@ -735,6 +763,7 @@ export const ImagesStackAnimations = z.discriminatedUnion(
 
 export const ImageItemSchema = z.object( {
   type: z.literal( "image" ),
+  enabled: layerEnabled,
   source: z.string().default( "" ),
   margin: z.number().min( 0 )
     .max( 1000 )
@@ -769,6 +798,7 @@ const NonEmptyPath = z.string().trim()
 
 export const ImagesStackItemSchema = z.object( {
   type: z.literal( "images-stack" ),
+  enabled: layerEnabled,
   sources: z.preprocess(
     ( v ) =>
       Array.isArray( v )
@@ -892,6 +922,7 @@ export const SketchLayerItemSchema = z.object( {
 
 export const QrCodeItemSchema = z.object( {
   type: z.literal( "qrcode" ),
+  enabled: layerEnabled,
   // Origin to encode. Empty -> NEXT_PUBLIC_SITE_URL (the production domain),
   // falling back to the live page origin. Set it to point at the public
   // domain when generating content from a localhost / capture URL. A bare
@@ -1032,6 +1063,11 @@ const hudBoxStyle = {
   // Corner radius of the panel, in pixels. 0 = sharp rectangle.
   backgroundRadius: z.number().min( 0 )
     .max( 200 )
+    .default( 0 ),
+  // Room added between the text and the panel's edges, in pixels. The panel
+  // already hugs its text and widens on its own when the radius needs it.
+  backgroundPadding: z.number().min( 0 )
+    .max( 100 )
     .default( 0 )
 };
 
@@ -2290,6 +2326,11 @@ export const SlideTitleSchema = z.object( {
   // Corner radius of that panel, in pixels. 0 = sharp rectangle.
   backgroundRadius: z.number().min( 0 )
     .max( 200 )
+    .default( 0 ),
+  // Room added between the text and the panel's edges, in pixels. The panel
+  // already hugs its text and widens on its own when the radius needs it.
+  backgroundPadding: z.number().min( 0 )
+    .max( 100 )
     .default( 0 ),
   blend: Blend.default( "source-over" ),
   style: z.enum( TITLE_DISPLAY_STYLES ).default( "bracket" ),

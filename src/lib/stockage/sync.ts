@@ -62,6 +62,41 @@ export interface SyncResult {
   postizPending: boolean;
 }
 
+/** The pieces brought here so far, out of those this sync has to bring. */
+export interface PullProgress {
+  done: number;
+  total: number;
+}
+
+/** Pieces fetched at once: a new device brings hundreds, and each is a document plus its pictures. */
+const PULLS_AT_ONCE = 6;
+
+/** `task` over every item, a few at a time, the answers in the items' order. */
+export async function mapPooled<T, R>(
+  items: readonly T[], atOnce: number, task: ( item: T ) => Promise<R>
+): Promise<R[]> {
+  const answers: R[] = new Array<R>( items.length );
+  let next = 0;
+
+  await Promise.all( Array.from(
+    {
+      length: Math.min(
+        atOnce,
+        items.length
+      )
+    },
+    async() => {
+      while ( next < items.length ) {
+        const index = next++;
+
+        answers[ index ] = await task( items[ index ] );
+      }
+    }
+  ) );
+
+  return answers;
+}
+
 function memoryFor( sub: string ): Memory {
   try {
     const raw = JSON.parse( localStorage.getItem( MEMORY_KEY ) ?? "null" ) as Memory | null;
@@ -98,32 +133,81 @@ export function lastSyncedAt(): number | null {
   return session ? memoryFor( session.sub ).syncedAt : null;
 }
 
-/** A piece as hashed: everything but its thumbnail, which never changes. */
-function pieceHash( entry: GalleryEntry ): string {
+/**
+ * A piece as hashed: everything but its pictures. The thumbnail never changes;
+ * of the slides' miniatures only WHICH slides have one counts, so a piece is
+ * sent again when a slide gains its first and not each time one is refreshed.
+ * A piece without any hashes as it did before they existed.
+ */
+export function pieceHash( entry: GalleryEntry ): string {
   const {
-    thumbnail: _thumbnail, ...rest
+    thumbnail: _thumbnail, slideThumbnails, ...rest
   } = entry;
 
-  return fingerprintDocument( rest );
+  return fingerprintDocument( slideThumbnails?.some( Boolean )
+    ? {
+      ...rest,
+      slideThumbnails: slideThumbnails.map( Boolean )
+    }
+    : rest );
 }
 
-async function pieceBody(
+/** A picture as a document names it: a file of the store, by its hash. */
+interface ImageRef {
+  id: string;
+  type: string;
+}
+
+async function pushImage(
+  blob: Blob | null, files: Set<string>
+): Promise<ImageRef | null> {
+  if ( !blob ) {
+    return null;
+  }
+
+  const id = await sha256Hex( blob );
+
+  if ( !files.has( id ) ) {
+    await putFile(
+      id,
+      blob
+    );
+    files.add( id );
+  }
+
+  return {
+    id,
+    type: blob.type || "image/jpeg"
+  };
+}
+
+async function pullImage( raw: unknown ): Promise<Blob | null> {
+  const ref = raw as Partial<ImageRef> | null | undefined;
+  const blob = typeof ref?.id === "string" ? await getFile( ref.id ) : null;
+
+  return blob ? new Blob(
+    [
+      blob
+    ],
+    {
+      type: typeof ref?.type === "string" ? ref.type : "image/jpeg"
+    }
+  ) : null;
+}
+
+export async function pieceBody(
   entry: GalleryEntry, files: Set<string>
 ) {
   const {
-    thumbnail, ...rest
+    thumbnail, slideThumbnails, ...rest
   } = entry;
-  let thumbnailId: string | null = null;
+  const slides: ( ImageRef | null )[] = [];
 
-  if ( thumbnail ) {
-    thumbnailId = await sha256Hex( thumbnail );
-    if ( !files.has( thumbnailId ) ) {
-      await putFile(
-        thumbnailId,
-        thumbnail
-      );
-      files.add( thumbnailId );
-    }
+  for ( const miniature of slideThumbnails ?? [] ) {
+    slides.push( await pushImage(
+      miniature,
+      files
+    ) );
   }
 
   return {
@@ -131,12 +215,15 @@ async function pieceBody(
     version: PIECE_VERSION,
     doc: {
       ...rest,
-      thumbnail: thumbnailId
+      thumbnail: await pushImage(
+        thumbnail,
+        files
+      ),
+      ...( slides.some( Boolean )
         ? {
-          id: thumbnailId,
-          type: thumbnail?.type || "image/jpeg"
+          slideThumbnails: slides
         }
-        : null
+        : {} )
     },
     // What a list needs to decide, without the bodies.
     summary: {
@@ -147,33 +234,32 @@ async function pieceBody(
   };
 }
 
-async function pieceFrom( doc: Record<string, unknown> ): Promise<GalleryEntry> {
-  const thumb = doc.thumbnail as { id?: unknown;
-    type?: unknown } | null;
+export async function pieceFrom( doc: Record<string, unknown> ): Promise<GalleryEntry> {
   // The archive's reader checks every field, as an import does.
-  const entry = readEntry(
+  const {
+    slideThumbnails: _slideThumbnails, ...entry
+  } = readEntry(
     {
       ...doc,
       thumbnail: null
     },
     0
   );
-  const blob = thumb && typeof thumb.id === "string" ? await getFile( thumb.id ) : null;
 
   return {
     ...entry,
-    thumbnail: blob ? new Blob(
-      [
-        blob
-      ],
-      {
-        type: typeof thumb?.type === "string" ? thumb.type : "image/jpeg"
+    thumbnail: await pullImage( doc.thumbnail ),
+    ...( Array.isArray( doc.slideThumbnails )
+      ? {
+        slideThumbnails: await Promise.all( doc.slideThumbnails.map( pullImage ) )
       }
-    ) : null
+      : {} )
   };
 }
 
-async function syncGallery( memory: Memory ): Promise<Pick<SyncResult, "pushed" | "pulled" | "deleted">> {
+async function syncGallery(
+  memory: Memory, onPull?: ( progress: PullProgress ) => void
+): Promise<Pick<SyncResult, "pushed" | "pulled" | "deleted">> {
   const store = getGalleryStore();
   const [
     local,
@@ -245,23 +331,37 @@ async function syncGallery( memory: Memory ): Promise<Pick<SyncResult, "pushed" 
     }
   }
 
-  const fresh: GalleryEntry[] = [];
+  const total = plan.pull.length;
+  let done = 0;
 
-  for ( const id of plan.pull ) {
-    const doc = await getDoc<Record<string, unknown>>( id );
+  onPull?.( {
+    done,
+    total
+  } );
 
-    if ( !doc?.doc ) {
-      continue;
+  const fresh = ( await mapPooled(
+    plan.pull,
+    PULLS_AT_ONCE,
+    async( id ) => {
+      const doc = await getDoc<Record<string, unknown>>( id );
+      const entry = doc?.doc ? await pieceFrom( doc.doc ) : null;
+
+      if ( doc && entry ) {
+        known[ id ] = {
+          etag: doc.etag,
+          hash: pieceHash( entry )
+        };
+      }
+      done += 1;
+      onPull?.( {
+        done,
+        total
+      } );
+
+      return entry;
     }
+  ) ).filter( ( entry ) => entry !== null );
 
-    const entry = await pieceFrom( doc.doc );
-
-    fresh.push( entry );
-    known[ id ] = {
-      etag: doc.etag,
-      hash: pieceHash( entry )
-    };
-  }
   if ( fresh.length ) {
     // Pruning past the cap deletes the oldest here; the next sync deletes them there too.
     await store.addMany( fresh );
@@ -363,7 +463,7 @@ async function syncSettings( memory: Memory ): Promise<Pick<SyncResult, "reload"
 let running: Promise<SyncResult | null> | null = null;
 
 /** Sync now; null when signed out. One at a time per tab, and across tabs under a Web Lock. */
-export function syncNow(): Promise<SyncResult | null> {
+export function syncNow( onPull?: ( progress: PullProgress ) => void ): Promise<SyncResult | null> {
   if ( !running ) {
     const run = async(): Promise<SyncResult | null> => {
       const session = getSession();
@@ -373,7 +473,10 @@ export function syncNow(): Promise<SyncResult | null> {
       }
 
       const memory = memoryFor( session.sub );
-      const gallery = await syncGallery( memory );
+      const gallery = await syncGallery(
+        memory,
+        onPull
+      );
       const settings = await syncSettings( memory );
 
       memory.syncedAt = Date.now();

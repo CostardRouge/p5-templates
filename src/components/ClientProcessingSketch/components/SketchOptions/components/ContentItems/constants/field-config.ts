@@ -79,6 +79,24 @@ interface BaseConfig {
    */
   binding?: {
     control: string;
+    /**
+     * Overrides laid over the mapping `makeDefaultBinding` derives from the
+     * field — `{ mode: "toggle" }` on a checkbox so a pad flips it instead of
+     * holding it, a narrower `{ min, max }` on a slider. Partial: only the keys
+     * given change.
+     */
+    mapping?: Record<string, unknown>;
+    /**
+     * What the pad(s) driving this field should show, as palette indices
+     * (0–127, the note-on velocity a Launchkey reads as a colour). `active`
+     * lights the pressed option of a button row, `idle` the others and a
+     * lone button. Defaults are the three measured values in
+     * `controllerMap.js` (`PAD_COLORS`).
+     */
+    led?: {
+      active?: number;
+      idle?: number;
+    };
   };
   /**
    * Show the field only while a sibling field of the same content item holds
@@ -165,11 +183,21 @@ export type SelectOption = {
   group?: string;
 };
 
-interface SelectConfig extends BaseConfig {
+export interface SelectConfig extends BaseConfig {
   component: "select";
   noneLabel?: string;
   asNumber?: boolean;
   options: SelectOption[];
+  /**
+   * How the options are shown. `"dropdown"` (the default) is the native picker
+   * behind a one-line bar. `"buttons"` lays every option out as a segmented
+   * row, one button each, the current one pressed — for a short list a
+   * performer switches between, where seeing all of them beats a menu. A row
+   * declaring `binding: { control: "pad.1" }` is driven by consecutive pads,
+   * option i on pad 1+i, and the ordinary (continuous) enum binding is not
+   * created for it.
+   */
+  display?: "dropdown" | "buttons";
 }
 
 // For 'multi-select' inputs: a checkbox list bound to a string[] value, letting
@@ -177,6 +205,47 @@ interface SelectConfig extends BaseConfig {
 interface MultiSelectConfig extends BaseConfig {
   component: "multi-select";
   options: SelectOption[];
+}
+
+/**
+ * What a button DOES when it is pressed — the whole of its behaviour, since a
+ * button holds no value of its own. Every effect is one ordinary write to
+ * another field, addressed by a sketch-relative path: pressing is an edit,
+ * which is why it never needs the engine, the binding resolver or any capture
+ * policy (see `utils/fieldEffects.ts`).
+ */
+export type FieldEffect =
+  | {
+    kind: "set";
+    target: string;
+    value: unknown;
+  }
+  | {
+    kind: "toggle";
+    target: string;
+  }
+  | {
+    kind: "cycle";
+    target: string;
+    values: unknown[];
+  }
+  | {
+    kind: "randomize";
+    target: string;
+  }
+  | {
+    kind: "reset";
+    target: string;
+  };
+
+// A field that triggers rather than edits: no value, no `register`, no reset
+// arrow — a one-line bar holding a single push button. `binding.control`
+// on it names the pad that presses it (`"pad.9"`).
+export interface ButtonConfig extends BaseConfig {
+  component: "button";
+  effect: FieldEffect;
+  /** `danger` for the destructive kind (a reset), rendered in the warn hue. */
+  variant?: "default" | "danger";
 }
 
 // For static, non-conditional nested objects
@@ -421,11 +490,17 @@ interface Vector3DViewConfig extends BaseConfig {
   component: "vector3d-view";
 }
 
-// Parameter-key picker for key lists (breakdown snap / exclude): the sketch's
+// Parameter-key picker for key lists (the breakdown's snap keys): the sketch's
 // key-paths plus their groups, derived at render time (see ControlledKeySelect).
 interface KeySelectConfig extends BaseConfig {
   component: "key-select";
   placeholder?: string;
+}
+
+// The breakdown's steps, ticked or left out (see BreakdownStepsList): sits on
+// `build.excludeKeys` and also edits its sibling `selection`.
+interface BreakdownStepsConfig extends BaseConfig {
+  component: "breakdown-steps";
 }
 
 interface AssetInputConfig extends BaseConfig {
@@ -482,6 +557,7 @@ export type FieldConfig =
   | SelectConfig
   | PalettePickerConfig
   | MultiSelectConfig
+  | ButtonConfig
   | NestedObjectConfig
   | ConditionalGroupConfig
   | ImagesStackConfig
@@ -499,6 +575,7 @@ export type FieldConfig =
   | SourceSelectConfig
   | Vector3DViewConfig
   | KeySelectConfig
+  | BreakdownStepsConfig
   | AssetInputConfig
   | AssetStackConfig
   | WebcamDeviceSelectConfig
@@ -605,6 +682,12 @@ const hudBlendField: FieldConfig = {
     value: blendOption,
     label: blendOption
   } ) )
+};
+
+// The layer row's eye, repeated as the first field of the layer's own settings.
+const layerVisibleField: FieldConfig = {
+  label: "Visible",
+  component: "checkbox"
 };
 
 const hudEnabledField: FieldConfig = {
@@ -719,6 +802,13 @@ const hudBoxStyleFields: Record<string, FieldConfig> = {
     min: 0,
     max: 200,
     step: 1
+  },
+  backgroundPadding: {
+    label: "Background padding",
+    component: "slider",
+    min: 0,
+    max: 100,
+    step: 1
   }
 };
 
@@ -775,6 +865,13 @@ const dotsPatternFields: ItemFormConfig = {
 // Sound-on-change panel, shared by the specs and breakdown items: both narrate
 // value changes (specs when a line's value changes, breakdown when a parameter
 // locks into place) and drive the same click synth off the same SpecsSoundSchema.
+// The breakdown's look fields go grey while its panel is hidden, and keep their
+// values: `inactiveUnless` never writes, unlike a conditional group.
+const breakdownPanelShown: InactiveUnless = {
+  field: "showPanel",
+  equals: true
+};
+
 const soundOnChangeField: FieldConfig = {
   label: "Sound on change",
   component: "nested-object",
@@ -1677,6 +1774,7 @@ const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
 
 export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
   meta: {
+    enabled: layerVisibleField,
     fill: {
       label: "Fill",
       component: "color"
@@ -1731,7 +1829,16 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   breakdown: {
+    enabled: {
+      label: "Animate the sketch",
+      component: "checkbox"
+    },
+    showPanel: {
+      label: "Show the panel",
+      component: "checkbox"
+    },
     placement: {
+      inactiveUnless: breakdownPanelShown,
       label: "Placement",
       component: "select",
       options: [
@@ -1746,6 +1853,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       ]
     },
     position: {
+      inactiveUnless: breakdownPanelShown,
       label: "Position (fixed placement only)",
       component: "vector2d",
       allowNegative: false,
@@ -1755,18 +1863,22 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       yDown: true
     },
     showHeader: {
+      inactiveUnless: breakdownPanelShown,
       label: "Show header row",
       component: "checkbox"
     },
     showCounter: {
+      inactiveUnless: breakdownPanelShown,
       label: "Show step counter",
       component: "checkbox"
     },
     showTitle: {
+      inactiveUnless: breakdownPanelShown,
       label: "Show step title",
       component: "checkbox"
     },
     counterMode: {
+      inactiveUnless: breakdownPanelShown,
       label: "Counter style",
       component: "select",
       options: [
@@ -1781,10 +1893,12 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       ]
     },
     typewriter: {
+      inactiveUnless: breakdownPanelShown,
       label: "Typewriter on labels",
       component: "checkbox"
     },
     valueStyle: {
+      inactiveUnless: breakdownPanelShown,
       label: "Value animation",
       component: "select",
       options: [
@@ -1811,30 +1925,44 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       ]
     },
     fill: {
+      inactiveUnless: breakdownPanelShown,
       label: "Fill",
       component: "color"
     },
     backgroundColor: {
+      inactiveUnless: breakdownPanelShown,
       label: "Background",
       component: "color"
     },
     backgroundStroke: {
+      inactiveUnless: breakdownPanelShown,
       label: "Background stroke",
       component: "color"
     },
     backgroundRadius: {
+      inactiveUnless: breakdownPanelShown,
       label: "Background radius",
       component: "slider",
       min: 0,
       max: 200,
       step: 1
     },
+    backgroundPadding: {
+      inactiveUnless: breakdownPanelShown,
+      label: "Background padding",
+      component: "slider",
+      min: 0,
+      max: 100,
+      step: 1
+    },
     font: {
+      inactiveUnless: breakdownPanelShown,
       label: "Font",
       component: "select",
       options: fontSelectOptions
     },
     size: {
+      inactiveUnless: breakdownPanelShown,
       label: "Size",
       component: "slider",
       min: 8,
@@ -1842,6 +1970,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       step: 1
     },
     lineHeight: {
+      inactiveUnless: breakdownPanelShown,
       label: "Line height",
       component: "slider",
       min: 1,
@@ -1849,6 +1978,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       step: 0.05
     },
     blend: {
+      inactiveUnless: breakdownPanelShown,
       label: "Blend",
       component: "select",
       options: blendSelectOptions
@@ -1859,19 +1989,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       component: "nested-object",
       initialExpanded: true,
       fields: {
+        // Switched from the steps list's own header.
         selection: {
+          component: "hidden"
+        },
+        excludeKeys: {
           label: "Steps",
-          component: "select",
-          options: [
-            {
-              value: "changed",
-              label: "Changed parameters only (diff vs defaults)"
-            },
-            {
-              value: "all",
-              label: "All parameters"
-            }
-          ]
+          component: "breakdown-steps"
         },
         departure: {
           label: "Departure (how far values start)",
@@ -1920,20 +2044,12 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
             component: "key-select",
             placeholder: "Pick a key or group…"
           }
-        },
-        excludeKeys: {
-          label: "Excluded keys (never animated)",
-          component: "item-list",
-          itemConfig: {
-            label: "Key",
-            component: "key-select",
-            placeholder: "Pick a key or group…"
-          }
         }
       }
     }
   },
   specs: {
+    enabled: layerVisibleField,
     style: {
       label: "Style",
       component: "select",
@@ -1965,6 +2081,13 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       component: "slider",
       min: 0,
       max: 200,
+      step: 1
+    },
+    backgroundPadding: {
+      label: "Background padding",
+      component: "slider",
+      min: 0,
+      max: 100,
       step: 1
     },
     font: {
@@ -2502,6 +2625,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     ...hudElementStyleFields
   },
   text: {
+    enabled: layerVisibleField,
     content: {
       label: "Content",
       component: "textarea"
@@ -2592,6 +2716,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     // We can add more fields here and they will auto-generate
   },
   title: {
+    enabled: layerVisibleField,
     content: {
       label: "Content",
       component: "textarea"
@@ -2695,6 +2820,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   background: {
+    enabled: layerVisibleField,
     background: {
       label: "Background color",
       component: "color"
@@ -2730,6 +2856,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   image: {
+    enabled: layerVisibleField,
     source: {
       label: "Source",
       component: "image"
@@ -2809,6 +2936,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   "images-stack": {
+    enabled: layerVisibleField,
     sources: {
       label: "Sources",
       component: "images-stack"
@@ -2887,10 +3015,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
       label: "Sketch",
       component: "sketch-picker"
     },
-    enabled: {
-      label: "Visible",
-      component: "checkbox"
-    },
+    enabled: layerVisibleField,
     position: {
       label: "Position",
       component: "vector2d",
@@ -2985,10 +3110,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   sequence: {
-    enabled: {
-      label: "Visible",
-      component: "checkbox"
-    },
+    enabled: layerVisibleField,
     // Each row is one scene; the kind selector inside it swaps the row's
     // fields, and a new row is a whole default scene (SequenceSceneSchema).
     scenes: {
@@ -3208,6 +3330,7 @@ export const formConfig: Record<ContentItem[ "type" ], ItemFormConfig> = {
     }
   },
   qrcode: {
+    enabled: layerVisibleField,
     domainOverride: {
       label: "Domain override",
       component: "text",

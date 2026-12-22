@@ -343,6 +343,16 @@ describe(
           content,
           make
         ) ).toBeNull();
+        // One switched off by its eye does not play: it does not count.
+        expect( withBreakdown(
+          [
+            {
+              type: "breakdown",
+              enabled: false
+            }
+          ],
+          make
+        ) ).toHaveLength( 2 );
         expect( parseImportedOptions( {
           content: withBreakdown(
             undefined,

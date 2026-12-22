@@ -351,3 +351,47 @@ describe(
     );
   }
 );
+
+describe(
+  "a button field",
+  () => {
+    const config = {
+      seed: {
+        component: "slider",
+        min: 1,
+        max: 99
+      },
+      regenerate: {
+        component: "button",
+        label: "Seed",
+        effect: {
+          kind: "randomize",
+          target: "seed"
+        }
+      }
+    };
+
+    it(
+      "is no parameter: not listed, and refused when written",
+      () => {
+        expect( Object.keys( formSchema(
+          config,
+          {
+            seed: 3
+          }
+        ).properties as object ) ).toEqual( [
+          "seed"
+        ] );
+        expect( () => checkSketchOptions(
+          config,
+          {
+            seed: 3
+          },
+          {
+            regenerate: true
+          }
+        ) ).toThrow( /holds no value/ );
+      }
+    );
+  }
+);

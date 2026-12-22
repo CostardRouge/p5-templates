@@ -9,7 +9,7 @@ import {
   getSession, type SesameSession, subscribeSession
 } from "./session";
 import {
-  lastSyncedAt, type SyncResult, syncNow
+  lastSyncedAt, type PullProgress, type SyncResult, syncNow
 } from "./sync";
 
 /**
@@ -56,7 +56,9 @@ function subscribe( listener: () => void ): () => void {
 }
 
 /** Sync and say so on the menu's Cloud line. Answers what the sync did; null when signed out or when it failed. */
-export async function runSync( opening = false ): Promise<SyncResult | null> {
+export async function runSync(
+  opening = false, onPull?: ( progress: PullProgress ) => void
+): Promise<SyncResult | null> {
   if ( !getSession() ) {
     return null;
   }
@@ -65,7 +67,7 @@ export async function runSync( opening = false ): Promise<SyncResult | null> {
     at: state.at ?? lastSyncedAt()
   } );
   try {
-    const result = await syncNow();
+    const result = await syncNow( onPull );
 
     if ( result?.reload ) {
       let reloaded = false;

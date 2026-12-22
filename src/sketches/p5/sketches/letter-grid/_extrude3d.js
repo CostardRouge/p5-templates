@@ -234,7 +234,10 @@ export function getCapMesh(
   }
 
   const mesh = g.buildGeometry( () => {
-    g.beginShape( p.TESS );
+    // The mesh carries its colour, whatever fill() is in force when it is drawn.
+    g.fill( 255 );
+    // p5 v2 removed TESS; the default shape mode tessellates automatically.
+    g.beginShape();
 
     const outer = geometry.contours[ 0 ];
 
@@ -299,7 +302,8 @@ export function drawExtrudedGlyph(
   );
 
   // Top cap (with holes).
-  g.beginShape( p.TESS );
+  // p5 v2 removed TESS; the default shape mode tessellates automatically.
+  g.beginShape();
 
   const outer = geometry.contours[ 0 ];
 
@@ -395,7 +399,8 @@ export function fillOutline(
     return;
   }
 
-  g.beginShape( p.TESS );
+  // p5 v2 removed TESS; the default shape mode tessellates automatically.
+  g.beginShape();
 
   const outer = geometry.contours[ 0 ];
 

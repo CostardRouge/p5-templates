@@ -43,7 +43,9 @@ reports ms per frame and the lit fraction, and keeps the pixels; `--diff <a>
 <b>` compares two dumps pixel for pixel. Bench a production build, pass
 `interaction.mouse.enabled false` in `--options` for anything that reacts to
 the pointer, and read SwiftShader's numbers as ratios (it over-prices texture
-fetches); `--gpu` is for a machine with a real one. `scripts/README.md` has
+fetches); `--gpu` is for a machine with a real one (it runs Playwright's full
+Chromium, the headless shell being software-only on macOS). Two builds over the
+whole catalogue: `scripts/bench-catalogue.mjs`. `scripts/README.md` has
 the full usage.
 
 ## Gotchas

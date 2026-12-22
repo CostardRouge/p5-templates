@@ -28,6 +28,7 @@ import type {
 import useBrowserRecordingSupported from "./components/CaptureActions/hooks/useBrowserRecordingSupported";
 import useDeclaredBindings from "./hooks/useDeclaredBindings";
 import OptionsPanel from "./components/OptionsPanel";
+import PadDriver from "./components/PadDriver";
 import StudioCommands from "./components/StudioCommands";
 import CanvasItemMenu from "./components/CanvasItemMenu";
 import {
@@ -52,9 +53,12 @@ import {
   takeStage, withBreakdown
 } from "@/lib/planner/beatStage";
 import makeDefaultItem from "./components/ContentItems/components/AddItemControls/utils/makeDefaultItem";
+import PausedSlidePoster from "./components/PausedSlidePoster";
 import TransportBar from "./components/TransportBar";
 import UndoRedo from "./components/UndoRedo";
+import InteractiveBand from "./components/InteractivePanel/InteractiveBand";
 import InteractivePanel from "./components/InteractivePanel/InteractivePanel";
+import ProbesPanel from "./components/ProbesPanel/ProbesPanel";
 import SketchAssetsProvider from "./components/SketchAssetsProvider/SketchAssetsProvider";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import useGlobalHotkey from "@/hooks/useGlobalHotkey";
@@ -71,8 +75,26 @@ import {
   useThumbnails
 } from "./hooks/useThumbnails";
 import {
+  useGalleryPiece
+} from "./hooks/useGalleryPiece";
+import {
+  useSketchDraft
+} from "./hooks/useSketchDraft";
+import {
+  settleSlideFrame, usePendingSlide
+} from "@/lib/slideFrame";
+import {
+  documentHasAssets
+} from "@/lib/gallery/canonical";
+import {
+  sketchPath
+} from "@/lib/gallery/keep";
+import {
   useCollapsibleStates, CollapsibleProvider
 } from "./hooks/useCollapsibleStates";
+import {
+  BreakdownExclusionProvider
+} from "./hooks/useBreakdownExclusion";
 import {
   ContentSelectionProvider, ContentSelectionListener
 } from "./hooks/useContentItemSelection";
@@ -86,6 +108,7 @@ import {
 import {
   LEFT_RAIL_WIDTH,
   RIGHT_RAIL_WIDTH,
+  STUDIO_INTERACTIVE_HEIGHT_VAR,
   STUDIO_FILMSTRIP_HEIGHT_VAR,
   STUDIO_TRANSPORT_HEIGHT_VAR
 } from "./constants/drawer-events";
@@ -132,6 +155,9 @@ type SketchOptionsProps = {
   /** Docked top bar cell (owned by SketchPage) that undo/redo and the Export
    *  menu portal into — they need this form context, the bar doesn't have it. */
   topBarActionsContainer?: HTMLElement | null;
+  /** The layer over the canvas (owned by EngineSketchRenderer, inside the
+   *  scaled viewport) a paused slide's miniature portals into. */
+  canvasOverlayContainer?: HTMLElement | null;
 };
 
 export default function SketchOptions( {
@@ -143,7 +169,8 @@ export default function SketchOptions( {
   enableThumbnails = true, // Enable by default now
   onSeekStart,
   onSeekEnd,
-  topBarActionsContainer
+  topBarActionsContainer,
+  canvasOverlayContainer
 }: SketchOptionsProps ) {
   const browserRecordingSupported = useBrowserRecordingSupported();
   const captureActionsRef = useRef<CaptureActionsRef>( null );
@@ -308,7 +335,9 @@ export default function SketchOptions( {
       sketchFormValues,
       engine,
       browserRecording,
+      looping,
       engineId,
+      category,
       sketchFormConfiguration
     }
   ] = useSketch();
@@ -409,6 +438,7 @@ export default function SketchOptions( {
     captureThumbnail,
     captureCurrentSlide,
     copyThumbnail,
+    restoreThumbnails,
     pendingThumbnailCaptureRef
   } = useThumbnails( {
     enabled: enableThumbnails,
@@ -416,6 +446,24 @@ export default function SketchOptions( {
     slideFields,
     engine,
     recording: browserRecording
+  } );
+
+  // The gallery's piece this document is, when it is one: a reopened piece
+  // gives its miniatures back, and the strip's are stored in it as they come.
+  const {
+    adopt: adoptGalleryPiece
+  } = useGalleryPiece( {
+    enabled: enableThumbnails && !persistedJob,
+    sketch: sketchPath(
+      engineId,
+      category,
+      name
+    ),
+    name,
+    getDocument: getValues,
+    slideFields,
+    thumbnails,
+    restoreThumbnails
   } );
 
   // Slide management
@@ -441,6 +489,7 @@ export default function SketchOptions( {
     captureThumbnail: enableThumbnails ? captureThumbnail : undefined,
     copyThumbnail: enableThumbnails ? copyThumbnail : undefined,
     enableThumbnails,
+    paused: !looping,
     pendingThumbnailCaptureRef
   } );
 
@@ -579,6 +628,66 @@ export default function SketchOptions( {
     ]
   );
 
+  // Paused, a slide switched to stays off the canvas until a frame is drawn
+  // (`slideFrame.ts`): its miniature stands in for it (`PausedSlidePoster`).
+  // With none to show, the paused frame is drawn at once instead.
+  const pendingSlide = usePendingSlide();
+  const pendingSlideId = pendingSlide !== null ? slideFields[ pendingSlide ]?.id : undefined;
+  const posterUrl = enableThumbnails && pendingSlideId ? thumbnails[ pendingSlideId ] : undefined;
+
+  useEffect(
+    () => {
+      if ( pendingSlide !== null && !posterUrl ) {
+        engine?.redraw();
+      }
+    },
+    [
+      pendingSlide,
+      posterUrl,
+      engine
+    ]
+  );
+
+  useEffect(
+    () => settleSlideFrame,
+    []
+  );
+
+  // Refresh the active slide's miniature when its first frame has come, and
+  // when playback stops: the tile then shows the frame it stopped on.
+  const lastPlayback = useRef( {
+    pendingSlide,
+    looping
+  } );
+
+  useEffect(
+    () => {
+      const before = lastPlayback.current;
+
+      lastPlayback.current = {
+        pendingSlide,
+        looping
+      };
+
+      const drawn = before.pendingSlide !== null && pendingSlide === null;
+      const stopped = before.looping && !looping && pendingSlide === null;
+
+      if ( ( drawn || stopped ) && activeSlideId ) {
+        void captureCurrentSlide(
+          activeSlideId,
+          activeSlideIndex
+        );
+      }
+    },
+    [
+      pendingSlide,
+      looping,
+      activeSlideId,
+      activeSlideIndex,
+      captureCurrentSlide
+    ]
+  );
+
   // Capture thumbnail for newly added slides
   useEffect(
     () => {
@@ -615,20 +724,95 @@ export default function SketchOptions( {
     ]
   );
 
-  const handleImportOptions = ( importedOptions: SketchOption ) => {
+  /** Put a whole document in the form. Answers why not, or null once it is there. */
+  const applyDocument = ( document: unknown ): string | null => {
     // Strict, not initOptions: a file that does not parse used to reset the
     // whole document to blank defaults and still report success.
-    const parsed = parseImportedOptions( importedOptions );
+    const parsed = parseImportedOptions( document );
 
     if ( !parsed.ok ) {
+      return parsed.reason;
+    }
+
+    reset( parsed.options );
+    adoptGalleryPiece( document );
+
+    return null;
+  };
+
+  // The document being edited, kept in this browser as it changes: a refresh
+  // finds it again, and the sketch opened another day offers it.
+  const {
+    defaults: defaultDocument, open: openDraft, resume: resumeDraft
+  } = useSketchDraft( {
+    enabled: !persistedJob,
+    sketch: sketchPath(
+      engineId,
+      category,
+      name
+    ),
+    name,
+    form: methods,
+    slideFields,
+    thumbnails,
+    restoreThumbnails,
+    apply: ( document ) => {
+      const refused = applyDocument( document );
+
+      if ( refused ) {
+        setImportBanner( {
+          tone: "error",
+          message: `Your draft could not be read back — ${ refused }`
+        } );
+      }
+
+      return refused === null;
+    },
+    onRestored: ( draft ) => setImportBanner( {
+      tone: "draft",
+      message: `Your draft is back${ documentHasAssets( draft.options ) ? ", without its uploaded files: add them again" : "" }`,
+      action: {
+        label: "Start from the defaults",
+        run: () => {
+          applyDocument( defaultDocument );
+          setImportBanner( null );
+        }
+      }
+    } ),
+    onOffer: ( draft ) => setImportBanner( ( shown ) => shown ?? {
+      tone: "draft",
+      message: `You left changes here on ${ new Date( draft.at ).toLocaleString(
+        "en-GB",
+        {
+          day: "numeric",
+          month: "long",
+          hour: "2-digit",
+          minute: "2-digit"
+        }
+      ) }`,
+      sticky: true,
+      action: {
+        label: "Resume",
+        run: () => {
+          if ( resumeDraft( draft ) ) {
+            setImportBanner( null );
+          }
+        }
+      }
+    } )
+  } );
+
+  const handleImportOptions = ( importedOptions: SketchOption ) => {
+    const refused = applyDocument( importedOptions );
+
+    if ( refused ) {
       setImportBanner( {
         tone: "error",
-        message: `Import refused, nothing was changed — ${ parsed.reason }`
+        message: `Import refused, nothing was changed — ${ refused }`
       } );
       return;
     }
 
-    reset( parsed.options );
     setImportBanner( {
       tone: "success",
       message: "Options imported successfully"
@@ -648,18 +832,14 @@ export default function SketchOptions( {
       }
 
       const pending = readAndClearPendingImport();
-
-      if ( !pending || typeof pending !== "object" ) {
-        return;
-      }
-
-      if ( ( pending as {
+      const handedOver = Boolean( pending ) && typeof pending === "object" && ( pending as {
         name?: unknown;
-      } ).name !== name ) {
-        return;
-      }
+      } ).name === name;
 
-      handleImportOptions( pending as SketchOption );
+      if ( handedOver ) {
+        handleImportOptions( pending as SketchOption );
+      }
+      openDraft( handedOver );
     },
     // Mount-only: this is a one-shot consume (readAndClearPendingImport
     // removes the key on first read), not a reactive sync.
@@ -683,11 +863,10 @@ export default function SketchOptions( {
 
   // The bottom stack, from the viewport edge up: the transport bar (the
   // floor of every layout — full width, except docked where it runs between
-  // the rails), then the filmstrip band, then the
-  // floating islands and the Interactive mixer. Each offset is derived from
-  // the one below it so adding or removing a layer never leaves two of them
-  // overlapping — and the bar's height is stated once, in the CSS variable
-  // the rails and the sketch viewport read back.
+  // the rails), then the filmstrip band, then the floating islands. Each
+  // offset is derived from the one below it so adding or removing a layer
+  // never leaves two of them overlapping — and the bar's height is stated
+  // once, in the CSS variable the rails and the sketch viewport read back.
   const transportHeight = `var(${ STUDIO_TRANSPORT_HEIGHT_VAR }, 0px)`;
   const filmstripHeight = dockedDesktop
     ? `var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px)`
@@ -697,7 +876,6 @@ export default function SketchOptions( {
   const railBottom = dockedDesktop ? "0px" : transportHeight;
   const filmstripBottom = transportHeight;
   const islandBottom = `calc(${ transportHeight } + ${ filmstripHeight } + 1rem)`;
-  const mixerBottom = `calc(${ islandBottom } + 3.25rem)`;
 
   // The transport bar is 3rem tall and always mounted with the studio, so it
   // publishes a constant. It is a variable rather than a literal because five
@@ -797,147 +975,129 @@ export default function SketchOptions( {
           reset(), which propagates to the sketch like an options import. */}
       <FormUndoRedo autoCapture="debounced">
         <CollapsibleProvider storageKey={ panelStorageKey }>
-          <ContentSelectionProvider>
-            <ContentSelectionListener
-              setSection={ setSection }
-              onSelectSlide={ handleSlideSelect }
-              activeSlideIndex={ activeSlideIndex }
-            />
-            {/* The agent commands (MCP level 1): registered while this form
+          <BreakdownExclusionProvider>
+            <ContentSelectionProvider>
+              <ContentSelectionListener
+                setSection={ setSection }
+                onSelectSlide={ handleSlideSelect }
+                activeSlideIndex={ activeSlideIndex }
+              />
+              <PadDriver
+                basePath={ sketchBasePath }
+                locked={ browserRecording || lifecycle.isLocked }
+              />
+              {/* The agent commands (MCP level 1): registered while this form
                 is mounted, wired to the same handlers as the controls. */}
-            <StudioCommands
-              activeSlideIndex={ activeSlideIndex }
-              slides={ studioSlideHandlers }
-              name={ name }
-              exportSupported={ browserRecordingSupported }
-            />
-            {/* Right-click on a canvas item that has a menu (the Vector 3D
+              <StudioCommands
+                activeSlideIndex={ activeSlideIndex }
+                slides={ studioSlideHandlers }
+                name={ name }
+                exportSupported={ browserRecordingSupported }
+                onDocumentImported={ adoptGalleryPiece }
+              />
+              {pendingSlide !== null &&
+              posterUrl &&
+              canvasOverlayContainer &&
+              createPortal(
+                <PausedSlidePoster
+                  src={ posterUrl }
+                  name={ slides?.[ pendingSlide ]?.name ?? "Slide" }
+                />,
+                canvasOverlayContainer
+              )}
+              {/* Right-click on a canvas item that has a menu (the Vector 3D
                 element's views): answered here, written through the form. */}
-            <CanvasItemMenu />
-            {/* The docked layout's sizes as CSS variables, whatever the
+              <CanvasItemMenu />
+              {/* The docked layout's sizes as CSS variables, whatever the
                 chrome: the viewport reads the band's height in every mode. */}
-            <DockedPanelSizesPublisher
-              docked={ dockedDesktop }
-              hasSlides={ hasSlides }
-            />
-            {/* Everything from here to the mixer is studio chrome: the rails,
-                the filmstrip, the mobile drawer, the transport bar. A
+              <DockedPanelSizesPublisher
+                docked={ dockedDesktop }
+                hasSlides={ hasSlides }
+              />
+              {/* Everything from here down is studio chrome: the rails, the
+                bands, the mobile drawer, the transport bar. A
                 presentation hides the lot — but the form itself, and
                 `CaptureDialog` below it, stay mounted whatever happens: the
                 dialog holds `captureActionsRef` (the autosave handle) and a
                 running recording has to survive. */}
-            {!hideInterface && (
-              <>
-                {isDesktop ? (
-                  <>
-                    {/* Content rail (right): the elements that enrich the sketch.
+              {!hideInterface && (
+                <>
+                  {isDesktop ? (
+                    <>
+                      {/* Content rail (right): the elements that enrich the sketch.
                     Docked: a flat, full-height rail flush to the right edge.
                     Floating: a card anchored in the bottom-right corner, which
                     also keeps the capture card below it (docked moves capture
                     into the top bar's Export menu). */}
-                    <div
-                      className={ clsx(
-                        "absolute",
-                        // Docked: no padding of its own — the sections inside are
-                        // full-bleed bands and must reach the rail's edges, exactly
-                        // as they do in the inspector. Anything that is not a
-                        // section (the banners below) pads itself.
-                        dockedDesktop
-                          ? "right-0 top-12 z-40 flex flex-col glass border-l border-theme overflow-y-auto"
-                          : "right-4 w-64 space-y-2"
-                      ) }
-                      style={ dockedDesktop ? {
-                        bottom: railBottom,
-                        width: RIGHT_RAIL_WIDTH
-                      } : {
-                        bottom: islandBottom,
-                        maxWidth: "calc(50% - 0.75rem)"
-                      } }
-                    >
-                      {( lifecycle.isLocked || importBanner ) && (
-                        <div
-                          className={ clsx(
-                            "flex flex-col gap-1",
-                            dockedDesktop && "p-2"
-                          ) }
-                        >
-                          {lifecycle.isLocked && (
+                      <div
+                        className={ clsx(
+                          "absolute",
+                          // Docked: no padding of its own — the sections inside are
+                          // full-bleed bands and must reach the rail's edges, exactly
+                          // as they do in the inspector. Anything that is not a
+                          // section (the banner below) pads itself.
+                          dockedDesktop
+                            ? "right-0 top-12 z-40 flex flex-col glass border-l border-theme overflow-y-auto"
+                            : "right-4 w-64 space-y-2"
+                        ) }
+                        style={ dockedDesktop ? {
+                          bottom: railBottom,
+                          width: RIGHT_RAIL_WIDTH
+                        } : {
+                          bottom: islandBottom,
+                          maxWidth: "calc(50% - 0.75rem)"
+                        } }
+                      >
+                        {lifecycle.isLocked && (
+                          <div
+                            className={ clsx(
+                              "flex flex-col gap-1",
+                              dockedDesktop && "p-2"
+                            ) }
+                          >
                             <RecordingLockBanner
                               state={ lifecycle.state }
                               onClone={ handleBannerClone }
                               cloning={ bannerCloning }
                             />
-                          )}
+                          </div>
+                        )}
 
-                          {importBanner && (
-                            <ImportSuccessBanner
-                              key={ importBanner.message }
-                              message={ importBanner.message }
-                              tone={ importBanner.tone }
-                              onDismiss={ () => setImportBanner( null ) }
-                            />
-                          )}
-                        </div>
-                      )}
+                        <OptionsPanel
+                          methods={ methods }
+                          name={ name }
+                          persistedJob={ persistedJob }
+                          jobStatus={ lifecycle.currentStatus }
+                          onImportOptions={ handleImportOptions }
+                          docked={ dockedDesktop }
+                          { ...bodyProps }
+                        />
 
-                      <OptionsPanel
-                        methods={ methods }
-                        name={ name }
-                        persistedJob={ persistedJob }
-                        jobStatus={ lifecycle.currentStatus }
-                        onImportOptions={ handleImportOptions }
-                        docked={ dockedDesktop }
-                        { ...bodyProps }
-                      />
-
-                      {/* Floating: the deck is a panel of the right column, under
+                        {/* Floating: the deck is a panel of the right column, under
                       the content card and the same width — it belongs with the
                       document's other objects rather than floating over the
                       canvas. Docked keeps it as a band between the rails. */}
-                      {!dockedDesktop && (
-                        <div className="glass border border-theme rounded-2xl shadow-lg overflow-hidden">
-                          <SlideFilmstrip { ...filmstripProps } thumbnailHeight={ 104 } />
-                        </div>
-                      )}
-                    </div>
+                        {!dockedDesktop && (
+                          <div className="glass border border-theme rounded-2xl shadow-lg overflow-hidden">
+                            <SlideFilmstrip { ...filmstripProps } thumbnailHeight={ 104 } />
+                          </div>
+                        )}
+                      </div>
 
-                    {/* Inspector (left): canvas & animation + the sketch's own
+                      {/* Inspector (left): canvas & animation + the sketch's own
                     parameters, one panel. Floating: the Interactive mixer
                     stacks directly above it in one bottom-anchored column
                     (mirrors the right rail's banner+OptionsPanel+filmstrip
                     stack below) — plain flow, so it clears Controls' actual
                     rendered height with no measurement code, however tall
                     Controls' expanded sections make it on a given sketch.
+                    The column never outgrows the window: past its height the
+                    two cards give way in proportion and scroll inside, so
+                    both headers stay in reach.
                     Docked: Controls is a full-height rail with no room to
-                    stack above, so the mixer stays a standalone centered
-                    float (see the bottom of this fragment). */}
-                    {dockedDesktop ? (
-                      <SketchAssetsProvider scope="global" assetsName="assets" jobId={ jobId }>
-                        <SketchSettings
-                          activeSlideIndex={ activeSlideIndex }
-                          activeSlideId={ activeSlideId }
-                          docked={ dockedDesktop }
-                          rootSettingsExpanded={ collapsibleStates.rootSettings }
-                          onRootSettingsToggle={ ( expanded ) => setSection(
-                            "rootSettings",
-                            expanded
-                          ) }
-                          sketchSectionExpanded={ collapsibleStates.sketchSection }
-                          onSketchSectionToggle={ ( expanded ) => setSection(
-                            "sketchSection",
-                            expanded
-                          ) }
-                        />
-                      </SketchAssetsProvider>
-                    ) : (
-                      <div
-                        className="absolute z-50 left-4 flex w-80 max-w-[calc(100vw-1rem)] flex-col gap-2"
-                        style={ {
-                          bottom: `calc(${ transportHeight } + 1rem)`
-                        } }
-                      >
-                        <InteractivePanel basePath={ sketchBasePath } stacked />
-
+                    stack above, so the mixer is a band of its own at the top
+                    (`InteractiveBand`, below). */}
+                      {dockedDesktop ? (
                         <SketchAssetsProvider scope="global" assetsName="assets" jobId={ jobId }>
                           <SketchSettings
                             activeSlideIndex={ activeSlideIndex }
@@ -955,48 +1115,98 @@ export default function SketchOptions( {
                             ) }
                           />
                         </SketchAssetsProvider>
-                      </div>
-                    )}
+                      ) : (
+                        <div
+                          className="absolute z-50 left-4 flex w-80 max-w-[calc(100vw-1rem)] flex-col gap-2"
+                          style={ {
+                            bottom: `calc(${ transportHeight } + 1rem)`,
+                            maxHeight: `calc(100svh - ${ transportHeight } - 5rem)`
+                          } }
+                        >
+                          <ProbesPanel />
 
-                    {/* Slide filmstrip: the deck in the page body. Docked: a band
+                          <InteractivePanel basePath={ sketchBasePath } />
+
+                          <SketchAssetsProvider scope="global" assetsName="assets" jobId={ jobId }>
+                            <SketchSettings
+                              activeSlideIndex={ activeSlideIndex }
+                              activeSlideId={ activeSlideId }
+                              docked={ dockedDesktop }
+                              rootSettingsExpanded={ collapsibleStates.rootSettings }
+                              onRootSettingsToggle={ ( expanded ) => setSection(
+                                "rootSettings",
+                                expanded
+                              ) }
+                              sketchSectionExpanded={ collapsibleStates.sketchSection }
+                              onSketchSectionToggle={ ( expanded ) => setSection(
+                                "sketchSection",
+                                expanded
+                              ) }
+                            />
+                          </SketchAssetsProvider>
+                        </div>
+                      )}
+
+                      {/* Slide filmstrip: the deck in the page body. Docked: a band
                     between the rails, on the transport bar (the height comes
                     from the shared CSS variable, which the person drags).
                     Floating: an island bottom-center. */}
-                    {dockedDesktop && (
-                      <div
-                        className="absolute z-40 glass border-t border-theme overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none"
-                        style={ {
-                          left: LEFT_RAIL_WIDTH,
-                          right: RIGHT_RAIL_WIDTH,
-                          bottom: filmstripBottom,
-                          height: `var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px)`
-                        } }
-                      >
-                        {/* The band steps between 3rem (empty invite) and the
+                      {dockedDesktop && (
+                        <div
+                          className="absolute z-40 glass border-t border-theme overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none"
+                          style={ {
+                            left: LEFT_RAIL_WIDTH,
+                            right: RIGHT_RAIL_WIDTH,
+                            bottom: filmstripBottom,
+                            height: `var(${ STUDIO_FILMSTRIP_HEIGHT_VAR }, 0px)`
+                          } }
+                        >
+                          {/* The band steps between 3rem (empty invite) and the
                         size the person set (thumbnail row, 8rem by default) —
                         see `DockedPanelSizesPublisher` — on the same 200ms
                         duration as SlideFilmstrip's own internal
                         CollapsibleItem transition, so the two move together.
                         A drag switches every transition off (globals.css). */}
-                        <DockedFilmstrip { ...filmstripProps } />
-                      </div>
-                    )}
+                          <DockedFilmstrip { ...filmstripProps } />
+                        </div>
+                      )}
 
-                    {/* The three edges the person drags: the inspector's, the
+                      {/* The Interactive mixer, docked: the filmstrip's counterpart
+                    across the top, between the rails. It owns its height, and
+                    is not there at all when nothing is bound. */}
+                      {dockedDesktop && <InteractiveBand basePath={ sketchBasePath } />}
+
+                      {/* The Probes inspector, docked: a float over the canvas, in the
+                    corner between the inspector and the filmstrip. Floating: it
+                    heads the inspector's column, above. */}
+                      {dockedDesktop && (
+                        <div
+                          className="absolute z-40 flex w-72 flex-col"
+                          style={ {
+                            left: `calc(${ LEFT_RAIL_WIDTH } + 1rem)`,
+                            bottom: islandBottom,
+                            maxHeight: `calc(100svh - ${ islandBottom } - 8rem)`
+                          } }
+                        >
+                          <ProbesPanel />
+                        </div>
+                      )}
+
+                      {/* The three edges the person drags: the inspector's, the
                     content rail's and, once there is a deck, the band's. */}
-                    {dockedDesktop && (
-                      <>
-                        <PanelResizeHandle panel="left" />
-                        <PanelResizeHandle panel="right" />
-                        {hasSlides && <PanelResizeHandle panel="filmstrip" />}
-                      </>
-                    )}
+                      {dockedDesktop && (
+                        <>
+                          <PanelResizeHandle panel="left" />
+                          <PanelResizeHandle panel="right" />
+                          {hasSlides && <PanelResizeHandle panel="filmstrip" />}
+                        </>
+                      )}
 
-                    {/* Docked top bar actions — rendered through a portal because
+                      {/* Docked top bar actions — rendered through a portal because
                     the bar belongs to SketchPage while undo/redo needs this
                     form context. Export lives in the transport bar only, so
                     the top bar doesn't duplicate that trigger. */}
-                    {dockedDesktop &&
+                      {dockedDesktop &&
                   topBarActionsContainer &&
                   createPortal(
                     <div className="flex h-full items-stretch">
@@ -1006,42 +1216,65 @@ export default function SketchOptions( {
                     </div>,
                     topBarActionsContainer
                   )}
-                  </>
-                ) : (
-                  <MobileStudioDrawer
-                    expanded={ collapsibleStates.sketchSettings }
-                    onToggle={ ( expanded ) => setSection(
-                      "sketchSettings",
-                      expanded
-                    ) }
-                    activeSlideIndex={ activeSlideIndex }
-                    activeSlideId={ activeSlideId }
-                    jobId={ jobId }
-                    body={ bodyProps }
-                    rootSettingsExpanded={ collapsibleStates.rootSettings }
-                    onRootSettingsToggle={ ( expanded ) => setSection(
-                      "rootSettings",
-                      expanded
-                    ) }
-                    sketchSectionExpanded={ collapsibleStates.sketchSection }
-                    onSketchSectionToggle={ ( expanded ) => setSection(
-                      "sketchSection",
-                      expanded
-                    ) }
-                    deck={
-                      <div className="glass border border-theme rounded-2xl shadow-lg overflow-hidden">
-                        <SlideFilmstrip { ...filmstripProps } thumbnailHeight={ 88 } />
-                      </div>
-                    }
-                    lifecycle={ lifecycle }
-                    bannerCloning={ bannerCloning }
-                    onBannerClone={ handleBannerClone }
-                    importBanner={ importBanner }
-                    onImportBannerDismiss={ () => setImportBanner( null ) }
-                  />
-                )}
+                    </>
+                  ) : (
+                    <MobileStudioDrawer
+                      expanded={ collapsibleStates.sketchSettings }
+                      onToggle={ ( expanded ) => setSection(
+                        "sketchSettings",
+                        expanded
+                      ) }
+                      activeSlideIndex={ activeSlideIndex }
+                      activeSlideId={ activeSlideId }
+                      jobId={ jobId }
+                      body={ bodyProps }
+                      rootSettingsExpanded={ collapsibleStates.rootSettings }
+                      onRootSettingsToggle={ ( expanded ) => setSection(
+                        "rootSettings",
+                        expanded
+                      ) }
+                      sketchSectionExpanded={ collapsibleStates.sketchSection }
+                      onSketchSectionToggle={ ( expanded ) => setSection(
+                        "sketchSection",
+                        expanded
+                      ) }
+                      deck={
+                        <div className="glass border border-theme rounded-2xl shadow-lg overflow-hidden">
+                          <SlideFilmstrip { ...filmstripProps } thumbnailHeight={ 88 } />
+                        </div>
+                      }
+                      lifecycle={ lifecycle }
+                      bannerCloning={ bannerCloning }
+                      onBannerClone={ handleBannerClone }
+                    />
+                  )}
 
-                {/* The transport bar: a bar along the bottom edge. Floating and
+                  {/* An import's or a draft's word: over the top of the canvas,
+                in no panel, so nothing moves when it comes or goes. Docked:
+                between the rails, under the top bar and the Interactive band.
+                Floating: on the top islands' line, between them. Phone: under
+                them. */}
+                  {importBanner && (
+                    <div
+                      className={ clsx(
+                        "pointer-events-none absolute z-60 flex justify-center",
+                        !dockedDesktop && ( isDesktop ? "inset-x-52 top-2.5" : "inset-x-2 top-13" )
+                      ) }
+                      style={ dockedDesktop ? {
+                        top: `calc(3.5rem + var(${ STUDIO_INTERACTIVE_HEIGHT_VAR }, 0px))`,
+                        left: `calc(${ LEFT_RAIL_WIDTH } + 0.5rem)`,
+                        right: `calc(${ RIGHT_RAIL_WIDTH } + 0.5rem)`
+                      } : undefined }
+                    >
+                      <ImportSuccessBanner
+                        key={ importBanner.message }
+                        { ...importBanner }
+                        onDismiss={ () => setImportBanner( null ) }
+                      />
+                    </div>
+                  )}
+
+                  {/* The transport bar: a bar along the bottom edge. Floating and
                 mobile: the whole width. Docked: between the rails, under the
                 filmstrip, so both rails reach the bottom edge. Everything else
                 — the filmstrip band, the floating islands, the mobile stack —
@@ -1050,56 +1283,43 @@ export default function SketchOptions( {
                 three islands competing for the bottom of the screen; as a bar
                 it is also wide enough to carry the frame counter and the
                 percentage again. */}
-                <div
-                  className="absolute bottom-0 z-40"
-                  style={ dockedDesktop ? {
-                    left: LEFT_RAIL_WIDTH,
-                    right: RIGHT_RAIL_WIDTH
-                  } : {
-                    left: 0,
-                    right: 0
-                  } }
-                >
-                  <TransportBar
-                    onOpenCapture={ openCapture }
-                    recording={ browserRecording || lifecycle.isRecording }
-                    onSeekStart={ onSeekStart }
-                    onSeekEnd={ onSeekEnd }
-                  />
-                </div>
+                  <div
+                    className="absolute bottom-0 z-40"
+                    style={ dockedDesktop ? {
+                      left: LEFT_RAIL_WIDTH,
+                      right: RIGHT_RAIL_WIDTH
+                    } : {
+                      left: 0,
+                      right: 0
+                    } }
+                  >
+                    <TransportBar
+                      onOpenCapture={ openCapture }
+                      recording={ browserRecording || lifecycle.isRecording }
+                      onSeekStart={ onSeekStart }
+                      onSeekEnd={ onSeekEnd }
+                    />
+                  </div>
+                </>
+              )}
 
-                {/* The central Interactive mixer — one overview of every binding, with
-              per-layer solo / mute / weight. Docked only here: Controls is a
-              full-height rail with no room to stack above, so the mixer stays
-              a standalone float, centered bottom and lifted above the slide
-              filmstrip. Floating stacks it above Controls instead (see the
-              Inspector block above) — hidden unless the plugin is on and the
-              scope has bindings, either way. */}
-                {dockedDesktop && (
-                  <InteractivePanel
-                    basePath={ sketchBasePath }
-                    bottomOffset={ mixerBottom }
-                  />
-                )}
-              </>
-            )}
-
-            {/* Recording and export, for all three layouts: a centred dialog on
+              {/* Recording and export, for all three layouts: a centred dialog on
                 desktop, the whole screen on mobile — where it replaces the
                 Export drawer tab. Rendered last so its z-70 surface really is
                 on top, and unconditionally so `captureActionsRef` (the autosave
                 handle) exists whatever the viewport. */}
-            <CaptureDialog
-              open={ captureOpen }
-              onClose={ () => setCaptureOpen( false ) }
-              activeSlideIndex={ activeSlideIndex }
-              capture={ captureProps }
-              captureActionsRef={ captureActionsRef }
-              recordingSupported={ recordingSupported }
-              browserExportSupported={ browserRecordingSupported }
-              fullScreen={ !isDesktop }
-            />
-          </ContentSelectionProvider>
+              <CaptureDialog
+                open={ captureOpen }
+                onClose={ () => setCaptureOpen( false ) }
+                activeSlideIndex={ activeSlideIndex }
+                capture={ captureProps }
+                captureActionsRef={ captureActionsRef }
+                recordingSupported={ recordingSupported }
+                browserExportSupported={ browserRecordingSupported }
+                fullScreen={ !isDesktop }
+              />
+            </ContentSelectionProvider>
+          </BreakdownExclusionProvider>
         </CollapsibleProvider>
       </FormUndoRedo>
     </FormProvider>

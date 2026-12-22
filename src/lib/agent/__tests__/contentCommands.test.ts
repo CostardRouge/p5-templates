@@ -310,15 +310,15 @@ describe(
         ) ).rejects.toMatchObject( {
           message: "a background item is not placed by hand"
         } );
-        await expect( registry.execute(
+        // Any type hides, one stored without the field included.
+        await registry.execute(
           "content.toggle",
           {
             path: "content.2",
-            enabled: true
+            enabled: false
           }
-        ) ).rejects.toMatchObject( {
-          message: "a background item has no show/hide switch"
-        } );
+        );
+        expect( document.content[ 2 ].enabled ).toBe( false );
 
         await registry.execute(
           "content.move",

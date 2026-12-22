@@ -216,14 +216,14 @@ export function reportWidgetBounds(
 export function paintWidgetBackground(
   style, x, y, w, h, size = 12
 ) {
-  const padX = size * 0.35;
-  const padY = size * 0.3;
-
   drawItemBackground( {
-    x: x - padX,
-    y: y - padY,
-    w: w + padX * 2,
-    h: h + padY * 2,
+    x,
+    y,
+    w,
+    h,
+    padX: size * 0.35,
+    padY: size * 0.3,
+    padding: style?.backgroundPadding ?? 0,
     color: style?.background,
     radius: style?.backgroundRadius ?? 0,
     stroke: style?.backgroundStroke,

@@ -365,17 +365,16 @@ function collectTargets( p ) {
     content.forEach( (
       item, index
     ) => {
-      if ( !item ) {
+      // A layer switched off by its eye is not there to grab. Checked here for
+      // every type, because the anchor-disc fallback would still catch it, and
+      // so would the bounds of its last drawing (a stopped sketch keeps them).
+      if ( !item || item.enabled === false ) {
         return;
       }
 
       // An offset-anchored HUD element: same grab target shape, but the drag
-      // writes item.offset (see dragField). Hidden elements aren't grabbable.
+      // writes item.offset (see dragField).
       if ( OFFSET_DRAGGABLE_TYPES.has( item.type ) ) {
-        if ( item.enabled === false ) {
-          return;
-        }
-
         const defaults = OFFSET_DEFAULTS[ item.type ];
         const override = overrides.get( overrideKey(
           scope,
@@ -408,7 +407,13 @@ function collectTargets( p ) {
       // and ignores item.position entirely. It must be excluded HERE — the
       // hit-test's anchor-disc fallback would otherwise still grab it at its
       // unused stored position even though it reports no bounds.
-      if ( item.type === "breakdown" && item.placement === "roaming" ) {
+      // One whose panel is not drawn has nothing to grab for the same reason.
+      if (
+        item.type === "breakdown" && (
+          item.placement === "roaming" ||
+          item.showPanel === false
+        )
+      ) {
         return;
       }
 

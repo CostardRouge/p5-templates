@@ -591,6 +591,14 @@ function SlideTitleControls( {
             step={ 1 }
           />
 
+          <ResettableSlider
+            name={ `${ titleBase }.backgroundPadding` }
+            label="Background padding"
+            min={ 0 }
+            max={ 100 }
+            step={ 1 }
+          />
+
           <BarSelect
             name={ `${ titleBase }.style` }
             label="Style"
