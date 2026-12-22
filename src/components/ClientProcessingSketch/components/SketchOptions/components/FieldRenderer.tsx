@@ -71,8 +71,20 @@ import {
 import BindingAffordance
   from "./ContentItems/components/BindingAffordance/BindingAffordance";
 import {
-  bindingKindFor
+  bindingKindFor, getSketchScope
 } from "./ContentItems/components/BindingAffordance/bindingUtils";
+import EffectButton from "./ContentItems/components/EffectButton";
+import ButtonRow from "./ContentItems/components/ButtonRow";
+import usePressButton from "../hooks/usePressButton";
+import {
+  isValueless
+} from "../utils/liveFields";
+import {
+  isButtonRow
+} from "../utils/padFields";
+import {
+  pickOption
+} from "../utils/pickOption";
 import {
   useChannelLearn
 } from "./ContentItems/components/BindingAffordance/useLiveChannels";
@@ -169,6 +181,8 @@ export default function FieldRenderer( {
   const registeredName = fieldName
     ? `${ fieldBasePath }.${ fieldName }`
     : fieldBasePath;
+
+  const press = usePressButton();
 
   const error: unknown = get(
     errors,
@@ -275,7 +289,7 @@ export default function FieldRenderer( {
   const fieldBinding = useFieldBinding( bindingKindFor( config.component ) !== null ? registeredName : null );
   const driven = fieldBinding?.live ? fieldBinding : null;
 
-  const canApply = canApplyToAllSlides(
+  const canApply = !isValueless( config ) && canApplyToAllSlides(
     getValues,
     registeredName
   );
@@ -378,6 +392,19 @@ export default function FieldRenderer( {
           />
         );
 
+      case "button":
+        return (
+          <EffectButton
+            id={ registeredName }
+            config={ config }
+            label={ inlineLabel }
+            onPress={ () => press(
+              config,
+              registeredName
+            ) }
+          />
+        );
+
       case "number":
         return (
           <div className={ clsx(
@@ -448,6 +475,29 @@ export default function FieldRenderer( {
         );
 
       case "select": {
+        if ( isButtonRow( config ) ) {
+          return (
+            <ButtonRow
+              config={ config }
+              name={ registeredName }
+              label={ inlineLabel }
+              value={ currentValue }
+              isModified={ isModified }
+              onReset={ handleReset }
+              onPick={ ( option ) => pickOption(
+                setValue,
+                registeredName,
+                config,
+                option
+              ) }
+              live={ driven?.values?.length ? {
+                target: driven.target,
+                values: driven.values
+              } : null }
+            />
+          );
+        }
+
         // Segmented one-liner sharing the slider bar chrome: label segment on
         // the left, current value + chevron on the right. The invisible
         // native <select> covers the whole bar so any tap opens the platform
@@ -1263,9 +1313,9 @@ export default function FieldRenderer( {
       </div>
     )}
 
-    {inlineBinding && config.component === "palette-picker" ? (
-    // The picker unfolds a grid under its bar: the pastille is pinned to
-    // the top of the row, level with the bar, not centred on the grid.
+    {inlineBinding && ( config.component === "palette-picker" || isButtonRow( config ) ) ? (
+    // The picker unfolds a grid under its bar, a button row wraps: the
+    // pastille is pinned to the top, level with the bar, not centred on it.
       <div className="flex items-start gap-1.5">
         <div className="min-w-0 flex-1">{renderInput()}</div>
         {bindingAffordance}

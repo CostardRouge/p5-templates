@@ -31,6 +31,9 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import FieldRenderer from "./FieldRenderer";
+import {
+  isValueless
+} from "../utils/liveFields";
 import CollapsibleItem from "@/components/CollapsibleItem";
 import type {
   FieldConfig
@@ -567,7 +570,9 @@ function getDefaultValueForConfig( config: FieldConfig ): any {
         key,
         subConfig
       ] of Object.entries( config.fields ) ) {
-        obj[ key ] = getDefaultValueForConfig( subConfig );
+        if ( !isValueless( subConfig ) ) {
+          obj[ key ] = getDefaultValueForConfig( subConfig );
+        }
       }
       return obj;
     }
@@ -588,13 +593,16 @@ function getDefaultValueForConfig( config: FieldConfig ): any {
 
       return {
         ...seed,
-        ...Object.fromEntries( Object.entries( branch ).map( ( [
-          key,
-          subConfig
-        ] ) => [
-          key,
-          subConfig.default !== undefined ? subConfig.default : getDefaultValueForConfig( subConfig )
-        ] ) )
+        ...Object.fromEntries( Object.entries( branch ).filter( ( [
+          , subConfig
+        ] ) => !isValueless( subConfig ) )
+          .map( ( [
+            key,
+            subConfig
+          ] ) => [
+            key,
+            subConfig.default !== undefined ? subConfig.default : getDefaultValueForConfig( subConfig )
+          ] ) )
       };
     }
     default:

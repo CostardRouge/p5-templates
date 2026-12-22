@@ -43,7 +43,7 @@ import {
 import animation from "./animation.js";
 
 import {
-  resolveBindings, computeBindingSignals, computeBindingValues
+  resolveBindings, computeBindingSignals, computeBindingValues, forgetTriggers
 } from "./interaction/bindings.js";
 import {
   sampleChannels, midiPortName
@@ -549,9 +549,16 @@ export function registerEvents() {
   );
 }
 
-// Tracks whether the interaction handler was booted for the current sketch, so
-// dispose-on-reset only loads the (lazy) module when there's something to free.
+// Tracks whether the interaction handler ran for the current sketch, at setup or
+// because a source was switched on later, so dispose-on-reset only loads the
+// (lazy) module when there's something to free.
 let _interactionInited = false;
+
+// Ids of the bindings rebuilt from what a sketch declares on its fields.
+const DECLARED_PREFIX = "declared:";
+
+// The port the declared bindings were last resolved against.
+let _declaredPort = "";
 
 // The handler-managed source groups, each gated by its own `enabled` flag
 // (`vision` covers all camera trackers). Mirrors the per-source guards the
@@ -616,6 +623,8 @@ function initInteractionForOptions() {
 // fixes a pre-existing leak — reset never disposed interaction). Only loads the
 // module when it was actually booted (so the dynamic import resolves from cache).
 export function disposeInteractionOnReset() {
+  forgetTriggers( DECLARED_PREFIX );
+
   if ( !_interactionInited ) {
     return;
   }
@@ -739,11 +748,12 @@ function withResolvedControls( stored ) {
     fromDeclared.push( {
       // Derived, never minted: smoothing and trigger state is keyed by id, so a
       // fresh uuid per frame would reset it on every frame.
-      id: `declared:${ entry.control }:${ entry.target }`,
+      id: `${ DECLARED_PREFIX }${ entry.control }:${ entry.target }`,
       source,
       target: entry.target,
       kind: entry.kind,
       mapping: entry.mapping,
+      relative: entry.mapping?.mode === "toggle",
       smoothing: entry.smoothing,
       enabled: true,
       weight: 1,
@@ -789,7 +799,15 @@ function publishChannelsFrame() {
   // abstract control, and it must not import the interaction handler to get it
   // (that drags MediaPipe into the editor bundle). It rides the bridge that
   // already carries a snapshot every frame.
-  publishMidiPortName( midiPortName() );
+  const port = midiPortName();
+
+  publishMidiPortName( port );
+
+  // Unplugged, or another keyboard: what its pads had toggled goes with it.
+  if ( port !== _declaredPort ) {
+    _declaredPort = port;
+    forgetTriggers( DECLARED_PREFIX );
+  }
 
   try {
     const live = getSketchOptions();
@@ -801,6 +819,10 @@ function publishChannelsFrame() {
       base
     );
     const channels = sampleChannels( interaction );
+
+    _interactionInited ||= Boolean( interaction ) &&
+      interaction.enabled !== false &&
+      hasEnabledInteractionSource( interaction );
 
     publishChannels( channels );
 
@@ -818,7 +840,7 @@ function publishChannelsFrame() {
     // only keeps those, under a derived `declared:` id): the editor gives their
     // fields the driven treatment, and cannot work this out itself.
     publishDeclaredTargets( bindings
-      .filter( ( binding ) => typeof binding?.id === "string" && binding.id.startsWith( "declared:" ) )
+      .filter( ( binding ) => typeof binding?.id === "string" && binding.id.startsWith( DECLARED_PREFIX ) )
       .map( ( binding ) => binding.target ) );
 
     publishBindingSignals( computeBindingSignals(

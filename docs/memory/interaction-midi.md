@@ -1,6 +1,6 @@
 # Interaction bindings — MIDI channels, learn, declared controls
 
-How a MIDI controller becomes a binding source: CC channels minted at runtime, the learn gesture, the abstract `control` a sketch declares or a learn stores, and the port-name map that resolves it. Split out of `interaction-bindings.md` (2026-10-02); the binding model itself, the absence rule and the per-field UI stay there.
+How a MIDI controller becomes a binding source, and how its pads press buttons: CC channels minted at runtime, the learn gesture, the abstract `control` a sketch declares or a learn stores, and the port-name map that resolves it. Split out of `interaction-bindings.md` (2026-10-02); the binding model itself, the absence rule and the per-field UI stay there.
 
 ## A channel family can be minted at runtime — the picker reads the live snapshot
 
@@ -125,13 +125,32 @@ factory one wrong.
   name and the wrong map addresses the wrong knob in silence. Match exact then
   case-insensitive, **never by prefix** — "Launchkey" must not claim an
   unmeasured model.
-- Pad notes are recorded there though nothing reads them yet (driving an action
-  from a pad needs the `component: "action"` kind that `TODO.md` still lists).
+- Pads are numbered by PANEL position (`pad.1` top left … `pad.16`), so `pad.1`
+  is one physical pad though it sends note 40 on one port and 96 on the other.
   `104` is a *round pad* the Mini MK3 lacks: the DAW rows are 96-103 and
   **112**-119, not contiguous.
-- LEDs later: velocity indexes a **128-colour palette**, not free RGB, and the
+- LEDs: velocity indexes a **128-colour palette**, not free RGB, and the
   channel follows the pad LAYOUT — session (notes 96+) uses 1/2/3 for
   static/flash/pulse, drum (36-51) uses 10/11/12. **Flashing alternates between
   the colour already on the pad and the one in the message** and follows a MIDI
   clock, so a lone channel-2 message alternates with whatever was there and looks
   erratic; a static-channel lighting message is also what STOPS a flash or pulse.
+
+## One owner for the port, and it always gives it back
+
+2026-12-22 — `interaction/midi.js` owns the Web MIDI access, the output, the arming and the held values; `index.js` only claims it. A sketch that wants MIDI **renews a claim every frame** (`claimMidi`), and `settleMidi` judges the claims once per sampled frame: unrenewed for 60 frames, the port is released (pads off, disarmed, closed). That one rule covers MIDI switched off, a slide or sketch without it and a removed layer, none of which had a hook. A paused loop neither claims nor settles, so a pause releases nothing. The page's claim beats a sketch layer's, and the first layer beats the next: two claims naming different ports used to arm and disarm on every frame.
+
+- **What a vanished port held goes with it.** Unplugging, changing port or hiding the tab never delivers the note-off, so those paths clear or zero the notes themselves. `midi.note<n>` is 0 after a release (the falling edge a gate and a trigger need) and ABSENT when its port is gone, so the base value plays.
+- **A tap shorter than a frame is still a press**: its velocity is kept for the next sample, 500 ms at most, so a pad hit during a pause does not go off on resume. A frame longer than that loses the tap.
+- **Hidden tab and `pagehide` disarm**, `visibilitychange` re-arms: a keyboard left in DAW mode stays dark and silent until a power cycle. The arming and disarming bytes, and the LED channel, are data of the port's entry in `controllerMap.js`; nothing else names a Launchkey.
+- **LEDs go out as a diff**, and an unchanged wish list is recognised by identity, so an ordinary frame sends nothing. Off is always a static-channel message. Nothing is lit on the MIDI Port: whether it lights at all is unmeasured.
+- **A declared toggle flips the field's base value**, so a layer that starts on goes off at the first press. It lives in the trigger state, not in the document: it spans slides, is not undone, and a saved piece keeps the base.
+
+## A pad presses a button; it does not modulate it
+
+2026-12-22 — `PadDriver` (one per sketch page) reads the pads and presses. Rejected: a hook per field, which was the first build, because a pad then worked only while its button was mounted: not with its group folded, the phone drawer shut or the interface hidden. `padFields.ts` reads the pad layout from the form's configuration and values (live branch only, overridden fields skipped); a `select` with `display: "buttons"` takes consecutive pads from its `binding.control`, and is therefore left out of `collectDeclaredBindings`.
+
+- A Schmitt per pad: fires past 0.5 (so a velocity under 64 does nothing), re-arms below 0.25. The first sight of a pad only seeds it: opening a sketch with a pad held, or changing port, presses nothing.
+- While an export or a job owns the form the edges are still followed but nothing fires, or the pad held through it would fire at the end.
+- Nothing goes through `resolveBindings`, so a headless run has no pads and needs no capture policy. A paused sketch publishes no channels, so its pads are dead too.
+- **Verifying without a keyboard**: `__tests__/helpers/fakeMidi.ts` in Jest; in a browser, a stub whose ports are named exactly "Launchkey Mini MK3 DAW Port", pick it in Interaction → MIDI → Input device, and log `output.send`. Under SwiftShader the first presses can fall in a frame longer than 500 ms: hold the pad, do not tap.

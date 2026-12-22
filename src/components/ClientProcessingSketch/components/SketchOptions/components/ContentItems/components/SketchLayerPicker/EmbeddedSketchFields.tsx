@@ -10,6 +10,9 @@ import GenericObjectForm
 import {
   findEmbeddableSketch, loadSketchForm, sketchNameFromPath
 } from "@/lib/sketchLayerCatalogue";
+import {
+  EmbeddedSketchFormProvider
+} from "@/components/ClientProcessingSketch/components/SketchOptions/hooks/usePressButton";
 import type {
   FieldConfig
 } from "../../constants/field-config";
@@ -49,10 +52,12 @@ export default function EmbeddedSketchFields( {
   ] = React.useState<{
     sketch: string | undefined;
     configuration: Record<string, FieldConfig> | null;
+    defaults: Record<string, unknown>;
     error: string | null;
   }>( {
     sketch: undefined,
     configuration: null,
+    defaults: {},
     error: null
   } );
 
@@ -89,6 +94,7 @@ export default function EmbeddedSketchFields( {
           setState( {
             sketch: sketchPath,
             configuration: form.formConfiguration,
+            defaults: form.formValues,
             error: null
           } );
         } )
@@ -97,6 +103,7 @@ export default function EmbeddedSketchFields( {
             setState( {
               sketch: sketchPath,
               configuration: null,
+              defaults: {},
               error: error.message
             } );
           }
@@ -111,6 +118,18 @@ export default function EmbeddedSketchFields( {
       itemPath,
       getValues,
       setValue
+    ]
+  );
+
+  const sketchForm = React.useMemo(
+    () => ( {
+      basePath: `${ itemPath }.settings`,
+      configuration: state.configuration ?? {},
+      defaults: state.defaults
+    } ),
+    [
+      itemPath,
+      state
     ]
   );
 
@@ -177,12 +196,14 @@ export default function EmbeddedSketchFields( {
 
       {/* Keyed by the sketch: GenericObjectForm's children are bound by path,
           and switching sketches replaces the whole shape under `settings`. */}
-      <GenericObjectForm
-        key={ sketchPath }
-        basePath={ `${ itemPath }.settings` }
-        config={ state.configuration }
-        leafPaddingClassName="px-0"
-      />
+      <EmbeddedSketchFormProvider value={ sketchForm }>
+        <GenericObjectForm
+          key={ sketchPath }
+          basePath={ sketchForm.basePath }
+          config={ state.configuration }
+          leafPaddingClassName="px-0"
+        />
+      </EmbeddedSketchFormProvider>
     </div>
   );
 }

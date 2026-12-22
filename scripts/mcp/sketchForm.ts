@@ -265,7 +265,7 @@ export function formSchema(
     key,
     field
   ] of Object.entries( fieldsOf( configuration ) ) ) {
-    if ( field.component === "hidden" ) {
+    if ( field.component === "hidden" || field.component === "button" ) {
       continue;
     }
     properties[ key ] = fieldSchema(
@@ -474,6 +474,12 @@ function checkField(
       );
       return;
     }
+    case "button":
+      refuse(
+        path,
+        "is a button, it holds no value — write the parameter it acts on"
+      );
+    // refuse() never returns
     default:
       // Images, assets, item lists, device pickers, JSON blobs: described in
       // the schema, not modelled here — a person edits those with a picker.
