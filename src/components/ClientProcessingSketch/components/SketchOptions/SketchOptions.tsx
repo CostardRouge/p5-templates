@@ -58,6 +58,7 @@ import TransportBar from "./components/TransportBar";
 import UndoRedo from "./components/UndoRedo";
 import InteractiveBand from "./components/InteractivePanel/InteractiveBand";
 import InteractivePanel from "./components/InteractivePanel/InteractivePanel";
+import ProbesPanel from "./components/ProbesPanel/ProbesPanel";
 import SketchAssetsProvider from "./components/SketchAssetsProvider/SketchAssetsProvider";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import useGlobalHotkey from "@/hooks/useGlobalHotkey";
@@ -1122,6 +1123,8 @@ export default function SketchOptions( {
                             maxHeight: `calc(100svh - ${ transportHeight } - 5rem)`
                           } }
                         >
+                          <ProbesPanel />
+
                           <InteractivePanel basePath={ sketchBasePath } />
 
                           <SketchAssetsProvider scope="global" assetsName="assets" jobId={ jobId }>
@@ -1172,6 +1175,22 @@ export default function SketchOptions( {
                     across the top, between the rails. It owns its height, and
                     is not there at all when nothing is bound. */}
                       {dockedDesktop && <InteractiveBand basePath={ sketchBasePath } />}
+
+                      {/* The Probes inspector, docked: a float over the canvas, in the
+                    corner between the inspector and the filmstrip. Floating: it
+                    heads the inspector's column, above. */}
+                      {dockedDesktop && (
+                        <div
+                          className="absolute z-40 flex w-72 flex-col"
+                          style={ {
+                            left: `calc(${ LEFT_RAIL_WIDTH } + 1rem)`,
+                            bottom: islandBottom,
+                            maxHeight: `calc(100svh - ${ islandBottom } - 8rem)`
+                          } }
+                        >
+                          <ProbesPanel />
+                        </div>
+                      )}
 
                       {/* The three edges the person drags: the inspector's, the
                     content rail's and, once there is a deck, the band's. */}
