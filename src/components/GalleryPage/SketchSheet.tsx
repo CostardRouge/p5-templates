@@ -5,12 +5,15 @@ import React, {
 } from "react";
 import clsx from "clsx";
 import {
-  ExternalLink, X
+  ExternalLink
 } from "lucide-react";
 
 import {
   accountLabel, failedAccounts, firstSentence, sendState, type GallerySend, type SendAccount
 } from "@/lib/gallery/sends";
+import type {
+  SheetTarget
+} from "@/lib/gallery/sheetUrl";
 import type {
   GalleryEntry
 } from "@/lib/gallery/types";
@@ -24,8 +27,9 @@ import {
   formatSketchTitle
 } from "@/lib/seo";
 import {
-  catalogueThumbnail, type SheetTarget
+  catalogueThumbnail
 } from "./items";
+import SideSheet from "./SideSheet";
 import {
   VariationControl
 } from "./CampaignPanel";
@@ -243,7 +247,7 @@ function SendBlock( {
  * sheet on a wide screen, the whole screen on a phone.
  */
 export default function SketchSheet( {
-  target, entries, sends, tz, postizUrl, onClose, onOpenPiece, onOpenSketch, onTakeBack, onSendAgain, figures
+  target, entries, sends, tz, postizUrl, onClose, onOpenPiece, onOpenSketch, onTakeBack, onSendAgain, figures, loadingPieces = false, loadingSends = false
 }: {
   target: SheetTarget;
   entries: readonly GalleryEntry[];
@@ -257,134 +261,88 @@ export default function SketchSheet( {
   onSendAgain: ( ( send: GallerySend ) => void ) | null;
   /** What each send did, under its accounts — statistics' (`components/Stats`), absent when they are off. */
   figures?: ( send: GallerySend ) => React.ReactNode;
+  /** The sheet can be on screen before what it lists is read (its address was opened): it then says so rather than «none». */
+  loadingPieces?: boolean;
+  loadingSends?: boolean;
 } ) {
   const pieces = entries.filter( ( e ) => `${ e.engine }/${ e.name }` === target.sketchKey );
   const mine = sends.filter( ( s ) => s.sketchKey === target.sketchKey );
   const focusedPiece = pieces.find( ( e ) => e.id === target.pieceId ) ?? pieces[ 0 ] ?? null;
   const name = target.sketchKey.split( "/" )[ 1 ] ?? target.sketchKey;
   const title = formatSketchTitle( name );
-  const closeRef = useRef<HTMLButtonElement | null>( null );
-
-  useEffect(
-    () => {
-      const previous = document.activeElement as HTMLElement | null;
-      const onKey = ( event: KeyboardEvent ) => {
-        if ( event.key === "Escape" ) {
-          onClose();
-        }
-      };
-
-      closeRef.current?.focus();
-      document.addEventListener(
-        "keydown",
-        onKey
-      );
-
-      return () => {
-        document.removeEventListener(
-          "keydown",
-          onKey
-        );
-        previous?.focus?.();
-      };
-    },
-    [
-      onClose
-    ]
-  );
 
   return (
-    <div
-      className="fixed inset-0 z-[80] flex justify-end bg-black/35"
-      onClick={ ( event ) => {
-        if ( event.target === event.currentTarget ) {
-          onClose();
-        }
-      } }
-    >
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label={ title }
-        data-sketch-sheet={ target.sketchKey }
-        className="flex h-full w-full flex-col overflow-hidden border-l border-border bg-background shadow-2xl sm:w-[460px] motion-safe:animate-sheet-in"
-      >
-        <div className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border p-3.5 pt-[max(0.875rem,env(safe-area-inset-top))]">
-          <span className="relative block aspect-[4/5] w-14 overflow-hidden rounded-lg bg-hover/60">
+    <SideSheet
+      label={ title }
+      onClose={ onClose }
+      data-sketch-sheet={ target.sketchKey }
+      header={
+        <>
+          <span className="relative block aspect-[4/5] w-14 shrink-0 overflow-hidden rounded-lg bg-hover/60">
             <Vignette blob={ focusedPiece?.thumbnail ?? null } src={ catalogueThumbnail( target.sketchKey ) } />
           </span>
           <span className="min-w-0">
             <b className="block truncate text-[15px] font-semibold text-foreground">{focusedPiece?.title || title}</b>
             <span className="block truncate font-mono text-[11px] text-label">{target.sketchKey}</span>
           </span>
-          <button
-            ref={ closeRef }
-            type="button"
-            onClick={ onClose }
-            aria-label="Close"
-            className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-background text-foreground hover:bg-hover"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+        </>
+      }
+    >
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={ INK }
+          disabled={ loadingPieces }
+          onClick={ () => focusedPiece ? onOpenPiece( focusedPiece ) : onOpenSketch( target.sketchKey ) }
+          title={ focusedPiece ? "Opens the sketch with this piece's options" : "Opens the sketch with its defaults" }
+        >
+          Open the sketch
+        </button>
+      </div>
 
-        <div className="flex flex-col gap-4 overflow-y-auto p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={ INK }
-              onClick={ () => focusedPiece ? onOpenPiece( focusedPiece ) : onOpenSketch( target.sketchKey ) }
-              title={ focusedPiece ? "Opens the sketch with this piece's options" : "Opens the sketch with its defaults" }
-            >
-              Open the sketch
-            </button>
-          </div>
+      <p className="m-0 font-mono text-[10.5px] uppercase tracking-wider text-label">Sends{loadingSends ? "" : ` · ${ mine.length }`}</p>
+      {mine.length ? mine.map( ( send ) => (
+        <SendBlock
+          key={ send.key }
+          send={ send }
+          tz={ tz }
+          postizUrl={ postizUrl }
+          focused={ send.key === target.sendKey }
+          onTakeBack={ onTakeBack }
+          onSendAgain={ onSendAgain }
+          figures={ figures }
+        />
+      ) ) : (
+        <p className="m-0 text-xs text-label">{loadingSends ? "Loading…" : "Never posted. Open the sketch, then Export › Publish."}</p>
+      )}
 
-          <p className="m-0 font-mono text-[10.5px] uppercase tracking-wider text-label">Sends · {mine.length}</p>
-          {mine.length ? mine.map( ( send ) => (
-            <SendBlock
-              key={ send.key }
-              send={ send }
-              tz={ tz }
-              postizUrl={ postizUrl }
-              focused={ send.key === target.sendKey }
-              onTakeBack={ onTakeBack }
-              onSendAgain={ onSendAgain }
-              figures={ figures }
-            />
-          ) ) : (
-            <p className="m-0 text-xs text-label">Never posted. Open the sketch, then Export › Publish.</p>
-          )}
-
-          <p className="m-0 font-mono text-[10.5px] uppercase tracking-wider text-label">Pieces kept · {pieces.length}</p>
-          {pieces.length ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-1.5">
-              {pieces.map( ( piece ) => (
-                <div key={ piece.id } className="flex min-w-0 flex-col gap-1" data-piece-variation={ piece.variation?.state ?? "none" }>
-                  <button
-                    type="button"
-                    onClick={ () => onOpenPiece( piece ) }
-                    title={ `Open ${ piece.variation?.label || piece.title || title } (${ new Date( piece.at ).toLocaleDateString() }) in the studio` }
-                    className={ clsx(
-                      "relative overflow-hidden rounded-md bg-hover/60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus",
-                      piece.id === focusedPiece?.id && "ring-2 ring-foreground"
-                    ) }
-                    style={ {
-                      aspectRatio: `${ piece.width } / ${ piece.height }`
-                    } }
-                  >
-                    <Vignette blob={ piece.thumbnail } src={ catalogueThumbnail( target.sketchKey ) } />
-                  </button>
-                  {/* Another look of the sketch, for a campaign's Variations post: a candidate waits for a yes. */}
-                  <VariationControl entry={ piece } />
-                </div>
-              ) )}
+      <p className="m-0 font-mono text-[10.5px] uppercase tracking-wider text-label">Pieces kept{loadingPieces ? "" : ` · ${ pieces.length }`}</p>
+      {pieces.length ? (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-1.5">
+          {pieces.map( ( piece ) => (
+            <div key={ piece.id } className="flex min-w-0 flex-col gap-1" data-piece-variation={ piece.variation?.state ?? "none" }>
+              <button
+                type="button"
+                onClick={ () => onOpenPiece( piece ) }
+                title={ `Open ${ piece.variation?.label || piece.title || title } (${ new Date( piece.at ).toLocaleDateString() }) in the studio` }
+                className={ clsx(
+                  "relative overflow-hidden rounded-md bg-hover/60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus",
+                  piece.id === focusedPiece?.id && "ring-2 ring-foreground"
+                ) }
+                style={ {
+                  aspectRatio: `${ piece.width } / ${ piece.height }`
+                } }
+              >
+                <Vignette blob={ piece.thumbnail } src={ catalogueThumbnail( target.sketchKey ) } />
+              </button>
+              {/* Another look of the sketch, for a campaign's Variations post: a candidate waits for a yes. */}
+              <VariationControl entry={ piece } />
             </div>
-          ) : (
-            <p className="m-0 text-xs text-label">No piece of it is kept in this browser.</p>
-          )}
+          ) )}
         </div>
-      </aside>
-    </div>
+      ) : (
+        <p className="m-0 text-xs text-label">{loadingPieces ? "Loading…" : "No piece of it is kept in this browser."}</p>
+      )}
+    </SideSheet>
   );
 }

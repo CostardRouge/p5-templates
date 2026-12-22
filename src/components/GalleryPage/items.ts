@@ -4,6 +4,9 @@ import type {
 import type {
   GallerySend
 } from "@/lib/gallery/sends";
+import type {
+  SheetTarget
+} from "@/lib/gallery/sheetUrl";
 
 /** What a calendar day holds: a send (with Postiz), or a piece kept that day (without). */
 export type CalendarItem =
@@ -17,13 +20,6 @@ export type CalendarItem =
     key: string;
     at: number;
     entry: GalleryEntry };
-
-/** What opens the sketch sheet: a sketch, and the piece or send that was clicked. */
-export interface SheetTarget {
-  sketchKey: string;
-  pieceId: string | null;
-  sendKey: string | null;
-}
 
 /** The catalogue's thumbnail for a sketch, for a send whose piece is not in this browser. */
 export function catalogueThumbnail( sketchKey: string ): string {

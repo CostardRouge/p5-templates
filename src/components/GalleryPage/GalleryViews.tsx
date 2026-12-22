@@ -199,16 +199,63 @@ const WEEKDAY_HEADS = [
   "Sun"
 ];
 
+/** Two rows of two vignettes: what the narrowest cell that draws pictures holds. */
+const LEAST_ROOM = 4;
+
+/** How many vignettes a month's cell can show whole, from the width it really has. */
+function useCellRoom() {
+  const ref = useRef<HTMLDivElement | null>( null );
+  const [
+    room,
+    setRoom
+  ] = useState( LEAST_ROOM );
+
+  useLayoutEffect(
+    () => {
+      const grid = ref.current;
+
+      if ( !grid ) {
+        return;
+      }
+
+      const measure = () => {
+        // The classes below: `sm:p-1.5` and a border, `gap-1`, a vignette of 30 px then `lg:w-10`.
+        const inside = grid.clientWidth / 7 - 13;
+        const vignette = window.matchMedia( "(min-width: 64rem)" ).matches ? 40 : 30;
+
+        setRoom( Math.max(
+          LEAST_ROOM,
+          2 * Math.floor( ( inside + 4 ) / ( vignette + 4 ) )
+        ) );
+      };
+      const observer = new ResizeObserver( measure );
+
+      measure();
+      observer.observe( grid );
+
+      return () => observer.disconnect();
+    },
+    []
+  );
+
+  return [
+    ref,
+    room
+  ] as const;
+}
+
 /**
  * G3's month (his pick): six fixed weeks, each day holding the vignettes of
  * what went or goes out that day — or, without a Postiz, of the pieces kept
- * that day. Every cell has ONE height whatever it holds (four vignettes, then
- * «+N»), so the grid never moves when the data lands. On a phone a cell is
+ * that day. Every cell has ONE height whatever it holds — two rows of
+ * vignettes, the last place «+N» when the day has more (`useCellRoom`) — so
+ * the grid never moves when the data lands, and it CLIPS rather than hides:
+ * an `overflow: hidden` box still scrolls when something in it takes focus. On a phone a cell is
  * too small for a picture: it shows DOTS in the states' colours, and the day
  * tapped (today first) lists its items under the month, vignettes and all.
  */
 export function MonthView( {
-  month, today, tz, byDay, pieces, canPrev, canNext, onMonth, onToday, onPick, loading
+  month, today, tz, byDay, pieces, canPrev, canNext, onMonth, onToday, onPick, onDay, loading
 }: {
   month: Month;
   today: string;
@@ -221,6 +268,8 @@ export function MonthView( {
   onMonth: ( delta: number ) => void;
   onToday: () => void;
   onPick: ( item: CalendarItem ) => void;
+  /** «+N»: the day whole. */
+  onDay: ( day: string ) => void;
   loading: boolean;
 } ) {
   const days = useMemo(
@@ -240,6 +289,10 @@ export function MonthView( {
   const selected = picked && days.some( ( d ) => d.day === picked && d.inMonth )
     ? picked
     : days.find( ( d ) => d.today && d.inMonth )?.day ?? days.find( ( d ) => d.inMonth )!.day;
+  const [
+    gridRef,
+    room
+  ] = useCellRoom();
   const listed = byDay.get( selected ) ?? [];
   const isThisMonth = days.some( ( d ) => d.today && d.inMonth );
 
@@ -268,7 +321,7 @@ export function MonthView( {
         right={ <Legend pieces={ pieces } /> }
       />
 
-      <div className="grid grid-cols-7 overflow-hidden rounded-xl border border-border">
+      <div ref={ gridRef } className="grid grid-cols-7 overflow-hidden rounded-xl border border-border">
         {WEEKDAY_HEADS.map( ( d ) => (
           <span key={ d } className="border-b border-border px-1.5 py-1 font-mono text-[10px] uppercase tracking-wider text-label">
             {d}
@@ -278,17 +331,18 @@ export function MonthView( {
           d, k
         ) => {
           const items = d.inMonth ? byDay.get( d.day ) ?? [] : [];
-          const shown = items.slice(
+          // «+N» takes the last place, so everything drawn is whole.
+          const shown = items.length > room ? items.slice(
             0,
-            4
-          );
+            room - 1
+          ) : items;
 
           return (
             <div
               key={ d.day }
               data-day={ d.day }
               className={ clsx(
-                "relative flex h-14 min-w-0 flex-col gap-1 overflow-hidden border-border p-1 sm:h-[6.75rem] sm:p-1.5 lg:h-[7.5rem]",
+                "relative flex h-14 min-w-0 flex-col gap-1 overflow-clip border-border p-1 sm:h-[6.75rem] sm:p-1.5 lg:h-[8.5rem]",
                 ( k + 1 ) % 7 !== 0 && "border-r",
                 k < 35 && "border-b",
                 selected === d.day && "max-sm:bg-hover/60"
@@ -352,9 +406,10 @@ export function MonthView( {
                 {items.length > shown.length && (
                   <button
                     type="button"
-                    onClick={ () => onPick( items[ shown.length ] ) }
+                    onClick={ () => onDay( d.day ) }
                     className="grid aspect-[4/5] w-[30px] place-items-center lg:w-10 rounded-[4px] border border-border font-mono text-[10px] text-label hover:bg-hover"
-                    aria-label={ `${ items.length - shown.length } more` }
+                    aria-label={ `${ items.length - shown.length } more on ${ d.weekday } ${ d.n }` }
+                    title={ `See all ${ items.length }` }
                   >
                     +{items.length - shown.length}
                   </button>
@@ -385,8 +440,8 @@ export function MonthView( {
   );
 }
 
-/** One item of the phone's day list: its vignette, its title, its time and networks. */
-function DayRow( {
+/** One item of a day's list (under the month on a phone, in the day's sheet): its vignette, its title, its time and networks. */
+export function DayRow( {
   item, tz, onPick
 }: {
   item: CalendarItem;

@@ -25,7 +25,7 @@ import {
   exportGallery, galleryArchiveFileName, importGallery, parseArchiveLocal
 } from "@/lib/gallery/archive";
 import {
-  AHEAD_WEEKS, addDays, BACK_WEEKS, freeSlots, mondayOf, monthOf, monthsBetween, shiftMonth, type Month
+  AHEAD_WEEKS, addDays, BACK_WEEKS, freeSlots, mondayOf, monthOf, monthsBetween, shiftMonth
 } from "@/lib/gallery/calendar";
 import {
   galleryEntryHref, stageGalleryEntry
@@ -33,6 +33,9 @@ import {
 import {
   buildSends, byDay, failedAccounts, foreignSends, filterCounts, PIECE_FILTERS, pieceFilterOf, sendDay, sendsByPiece, type GallerySend, type PieceFilter
 } from "@/lib/gallery/sends";
+import type {
+  SheetTarget
+} from "@/lib/gallery/sheetUrl";
 import {
   getGalleryStore
 } from "@/lib/gallery/store";
@@ -85,7 +88,7 @@ import {
   MonthView, ViewSwitcher, WeekView
 } from "./GalleryViews";
 import {
-  itemTarget, type CalendarItem, type SheetTarget
+  itemTarget, type CalendarItem
 } from "./items";
 import PlanView from "./PlanView";
 import {
@@ -100,6 +103,7 @@ import {
 import {
   markBeatOpened
 } from "@/lib/planner/campaignStore";
+import DaySheet from "./DaySheet";
 import SketchSheet from "./SketchSheet";
 // Statistics (`docs/memory/statistics.md`): these two imports and the `stats` uses below are its whole hold on this page.
 import {
@@ -112,6 +116,9 @@ import {
 import {
   useGalleryPosts
 } from "./useGalleryPosts";
+import {
+  useGalleryUrl
+} from "./useGalleryUrl";
 
 const GRID_CLASS =
   "grid grid-cols-2 items-start gap-2 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6";
@@ -169,14 +176,13 @@ export default function GalleryPage( {
   const [
     now
   ] = useState( () => Date.now() );
-  const [
-    month,
-    setMonth
-  ] = useState<Month>( () => monthOf( initialToday ) );
-  const [
-    weekOffset,
-    setWeekOffset
-  ] = useState( 0 );
+  // The sheet, the month and the week are the address's: Back from a sketch finds them as they were.
+  const {
+    place, openSheet, closeSheet, page
+  } = useGalleryUrl();
+  const sheet = place.sheet;
+  const month = place.month ?? monthOf( today );
+  const weekOffset = place.week;
   const [
     chip,
     setChip
@@ -190,10 +196,6 @@ export default function GalleryPage( {
     setSearch
   ] = useState( "" );
   const [
-    sheet,
-    setSheet
-  ] = useState<SheetTarget | null>( null );
-  const [
     planSketches,
     setPlanSketches
   ] = useState<string[]>( [] );
@@ -202,11 +204,6 @@ export default function GalleryPage( {
     setToast
   ] = useState<{ message: string;
     type: "success" | "error" | "info" } | null>( null );
-
-  const closeSheet = useCallback(
-    () => setSheet( null ),
-    []
-  );
 
   // The calendars' zone: the rhythm's once a Postiz is kept, else the
   // browser's — said to the server through the cookie for the next visit.
@@ -355,7 +352,7 @@ export default function GalleryPage( {
     rhythm: gp.conn?.rhythm ?? null,
     known: sendsKnown && ( !gp.conn || gp.posts !== null ),
     now,
-    looking: sheet?.sketchKey ?? null
+    looking: sheet?.kind === "sketch" ? sheet.sketchKey : null
   } );
   // Nothing is laid on a day before everything it depends on is read: what
   // lands then lands as NEW tiles, and a tile never changes its state words
@@ -705,7 +702,11 @@ export default function GalleryPage( {
     ? "Loading…"
     : `${ total } ${ total === 1 ? "piece" : "pieces" } kept in this browser${ hasFilters ? ` · ${ shownPieces.length } shown` : "" } · ${ postizWords }`;
   const postizUrl = gp.conn ? postizHome( gp.conn.apiBase ) : null;
-  const pick = ( item: CalendarItem ) => setSheet( itemTarget( item ) );
+  const openSketchSheet = ( target: SheetTarget ) => openSheet( {
+    kind: "sketch",
+    ...target
+  } );
+  const pick = ( item: CalendarItem ) => openSketchSheet( itemTarget( item ) );
 
   return (
     <div className="space-y-3 p-3 sm:space-y-5 sm:p-6" data-gallery-ready={ sendsKnown ? "true" : "false" }>
@@ -809,12 +810,27 @@ export default function GalleryPage( {
             month,
             lastMonth
           ) > 0 }
-          onMonth={ ( delta ) => setMonth( ( m ) => shiftMonth(
-            m,
-            delta
-          ) ) }
-          onToday={ () => setMonth( thisMonth ) }
+          onMonth={ ( delta ) => page( ( at ) => {
+            const next = shiftMonth(
+              at.month ?? thisMonth,
+              delta
+            );
+
+            return {
+              month: monthsBetween(
+                thisMonth,
+                next
+              ) === 0 ? null : next
+            };
+          } ) }
+          onToday={ () => page( () => ( {
+            month: null
+          } ) ) }
           onPick={ pick }
+          onDay={ ( day ) => openSheet( {
+            kind: "day",
+            day
+          } ) }
           loading={ !sendsKnown }
         />
       )}
@@ -830,7 +846,9 @@ export default function GalleryPage( {
           offset={ weekOffset }
           canPrev={ !bounded || weekOffset > -BACK_WEEKS }
           canNext={ !bounded || weekOffset < AHEAD_WEEKS }
-          onWeek={ ( delta ) => setWeekOffset( ( o ) => delta === null ? 0 : o + delta ) }
+          onWeek={ ( delta ) => page( ( at ) => ( {
+            week: delta === null ? 0 : at.week + delta
+          } ) ) }
           onPick={ pick }
           postizUrl={ postizUrl }
         />
@@ -886,7 +904,7 @@ export default function GalleryPage( {
                   sendsKnown={ sendsKnown }
                   tz={ tz }
                   now={ now }
-                  onOpen={ ( target ) => setSheet( {
+                  onOpen={ ( target ) => openSketchSheet( {
                     sketchKey: `${ target.engine }/${ target.name }`,
                     pieceId: target.id,
                     sendKey: null
@@ -915,7 +933,7 @@ export default function GalleryPage( {
           known={ sendsKnown && ( !gp.conn || gp.posts !== null ) }
           now={ now }
           onOpen={ openPlanned }
-          onSheet={ ( sketchKey ) => setSheet( {
+          onSheet={ ( sketchKey ) => openSketchSheet( {
             sketchKey,
             pieceId: null,
             sendKey: null
@@ -932,9 +950,22 @@ export default function GalleryPage( {
         <WhatWorks stats={ stats } sends={ sends } now={ now } onSettings={ openPublishing } />
       )}
 
-      {sheet && (
+      {sheet?.kind === "day" && (
+        <DaySheet
+          day={ sheet.day }
+          items={ itemsByDay.get( sheet.day ) ?? [] }
+          tz={ tz }
+          loading={ !sendsKnown }
+          onPick={ pick }
+          onClose={ closeSheet }
+        />
+      )}
+
+      {sheet?.kind === "sketch" && (
         <SketchSheet
           target={ sheet }
+          loadingPieces={ entries === null && !error }
+          loadingSends={ !sendsKnown }
           entries={ all }
           sends={ sends }
           tz={ tz }
