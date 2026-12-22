@@ -26,6 +26,7 @@ import {
   shapedScalar,
   computeBindingSignals,
   computeBindingValues,
+  forgetTriggers,
   mapVector3,
   isGenerator,
   selectActiveBindings,
@@ -1442,6 +1443,118 @@ describe(
         expect( mapBoolean(
           0.9,
           binding
+        ) ).toBe( false );
+      }
+    );
+  }
+);
+
+describe(
+  "pad toggles",
+  () => {
+    const press = (
+      base: boolean, level: number | null, binding: Record<string, unknown> = {}
+    ) => ( resolveBindings(
+      {
+        kick: base,
+        bindings: [
+          {
+            id: "declared:pad.9:kick",
+            source: "midi.note112",
+            target: "kick",
+            kind: "boolean",
+            relative: true,
+            enabled: true,
+            mapping: {
+              threshold: 0.5,
+              mode: "toggle"
+            },
+            ...binding
+          }
+        ]
+      },
+      level === null
+        ? {}
+        : {
+          "midi.note112": {
+            type: "scalar",
+            value: level
+          }
+        },
+      undefined,
+      {}
+    ) as any ).kick;
+
+    beforeEach( () => forgetTriggers( "declared:" ) );
+
+    it(
+      "show their first press whichever way the switch starts",
+      () => {
+        for ( const base of [
+          true,
+          false
+        ] ) {
+          forgetTriggers( "declared:" );
+          expect( press(
+            base,
+            0
+          ) ).toBe( base );
+          expect( press(
+            base,
+            1
+          ) ).toBe( !base );
+          expect( press(
+            base,
+            0
+          ) ).toBe( !base );
+          // The switch still answers a click under a pad that flipped it.
+          expect( press(
+            !base,
+            0
+          ) ).toBe( base );
+          expect( press(
+            base,
+            1
+          ) ).toBe( base );
+        }
+      }
+    );
+
+    it(
+      "leave a hand-made toggle replacing the value, as it always has",
+      () => {
+        const handMade = {
+          id: "hand-made",
+          relative: undefined
+        };
+
+        expect( press(
+          true,
+          0,
+          handMade
+        ) ).toBe( false );
+        expect( press(
+          true,
+          1,
+          handMade
+        ) ).toBe( true );
+      }
+    );
+
+    it(
+      "fire on the next press after a channel that vanished while held",
+      () => {
+        press(
+          false,
+          1
+        );
+        expect( press(
+          false,
+          null
+        ) ).toBe( false );
+        expect( press(
+          false,
+          1
         ) ).toBe( false );
       }
     );

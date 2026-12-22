@@ -10,7 +10,9 @@ import {
   CONTROLLER_MAPS,
   controlForChannel,
   controllerMapFor,
-  portRequiresArming,
+  padNoteFor,
+  padRun,
+  portProfile,
   resolveControl
 } from "../controllerMap.js";
 
@@ -111,6 +113,35 @@ describe(
     );
 
     it(
+      "numbers the pads by PANEL position, so pad.1 is the same pad on both ports",
+      () => {
+        // Top-left pad: note 40 in the drum layout, note 96 in the session one.
+        expect( resolveControl(
+          MIDI_PORT,
+          "pad.1"
+        ) ).toBe( "midi.note40" );
+        expect( resolveControl(
+          DAW_PORT,
+          "pad.1"
+        ) ).toBe( "midi.note96" );
+        // Bottom row starts at pad.9 — 112, not 104, which is a round pad the
+        // Mini does not have.
+        expect( resolveControl(
+          DAW_PORT,
+          "pad.9"
+        ) ).toBe( "midi.note112" );
+        expect( resolveControl(
+          DAW_PORT,
+          "pad.16"
+        ) ).toBe( "midi.note119" );
+        expect( resolveControl(
+          DAW_PORT,
+          "pad.17"
+        ) ).toBeNull();
+      }
+    );
+
+    it(
       "returns null for an unknown port, an unknown control, or a bad argument",
       () => {
         expect( resolveControl(
@@ -192,43 +223,113 @@ describe(
 );
 
 describe(
-  "portRequiresArming",
+  "padRun",
   () => {
     it(
-      "flags the DAW port, which stays silent until it is armed",
+      "names consecutive pads from the first, in reading order",
       () => {
-        expect( portRequiresArming( DAW_PORT ) ).toBe( true );
-        expect( portRequiresArming( MIDI_PORT ) ).toBe( false );
-        expect( portRequiresArming( "Some Other Controller" ) ).toBe( false );
+        expect( padRun(
+          "pad.7",
+          3
+        ) ).toEqual( [
+          "pad.7",
+          "pad.8",
+          "pad.9"
+        ] );
+      }
+    );
+
+    it(
+      "is empty for a control that is not a pad",
+      () => {
+        expect( padRun(
+          "knob.1",
+          8
+        ) ).toEqual( [] );
+        expect( padRun(
+          "pad",
+          8
+        ) ).toEqual( [] );
+        expect( padRun(
+          undefined as any,
+          8
+        ) ).toEqual( [] );
       }
     );
   }
 );
 
 describe(
-  "the measured pad notes",
+  "padNoteFor",
   () => {
     it(
-      "records that the DAW rows are not contiguous",
+      "gives the note a pad answers to, which is also the note that lights it",
       () => {
-        // 104 is a round pad the Mini MK3 does not have, so the second row starts
-        // at 112 — the trap that made a hand-incremented note address nothing.
-        const pads = CONTROLLER_MAPS[ DAW_PORT ].padNotes;
-
-        expect( pads.slice(
-          0,
-          8
-        ) ).toEqual( [
+        // The DAW rows are not contiguous: 104 is a round pad the Mini MK3 does
+        // not have, so the second row starts at 112.
+        expect( [
+          "pad.1",
+          "pad.8",
+          "pad.9",
+          "pad.16"
+        ].map( ( pad ) => padNoteFor(
+          DAW_PORT,
+          pad
+        ) ) ).toEqual( [
           96,
-          97,
-          98,
-          99,
-          100,
-          101,
-          102,
-          103
+          103,
+          112,
+          119
         ] );
-        expect( pads[ 8 ] ).toBe( 112 );
+        expect( padNoteFor(
+          MIDI_PORT,
+          "pad.1"
+        ) ).toBe( 40 );
+      }
+    );
+
+    it(
+      "returns null off the grid, for a knob, or on an unknown port",
+      () => {
+        expect( padNoteFor(
+          DAW_PORT,
+          "pad.17"
+        ) ).toBeNull();
+        expect( padNoteFor(
+          DAW_PORT,
+          "knob.1"
+        ) ).toBeNull();
+        expect( padNoteFor(
+          "Some Other Controller",
+          "pad.1"
+        ) ).toBeNull();
+      }
+    );
+  }
+);
+
+describe(
+  "portProfile",
+  () => {
+    it(
+      "arms and lights the DAW port only, where both were measured",
+      () => {
+        expect( portProfile( DAW_PORT )?.arming ).toEqual( {
+          on: [
+            0x9f,
+            0x0c,
+            0x7f
+          ],
+          off: [
+            0x9f,
+            0x0c,
+            0x00
+          ]
+        } );
+        expect( portProfile( DAW_PORT )?.ledChannel ).toBe( 1 );
+        expect( ( portProfile( MIDI_PORT ) as any )?.arming ).toBeUndefined();
+        expect( ( portProfile( MIDI_PORT ) as any )?.ledChannel ).toBeUndefined();
+        expect( portProfile( "Some Other Controller" ) ).toBeNull();
       }
     );
   }
