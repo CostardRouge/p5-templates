@@ -201,7 +201,8 @@ function drawShadow(
       fill[ 2 ],
       alpha
     );
-    g.beginShape( p.TESS );
+    // p5 v2 removed TESS; the default shape mode tessellates automatically.
+    g.beginShape();
 
     for ( const pt of outer ) {
       g.vertex(
