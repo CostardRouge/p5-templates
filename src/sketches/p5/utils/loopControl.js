@@ -20,16 +20,9 @@
  * `p.loop()` / `p.noLoop()` directly.
  */
 
-function cancelPendingDraw( p ) {
-  // `_requestAnimId` is the handle p5 stores for the next scheduled `_draw`.
-  // Dropping it guarantees the trailing frame can't pair up with a fresh
-  // chain on the next resume.
-  if ( p._requestAnimId && typeof cancelAnimationFrame === "function" ) {
-    cancelAnimationFrame( p._requestAnimId );
-  }
-
-  p._requestAnimId = 0;
-}
+import {
+  cancelNextFrame
+} from "./p5Loop.js";
 
 // `p.isLooping() === false` alone can't tell an explicitly paused sketch
 // apart from one that's simply static (noLoop by design) — both look
@@ -47,7 +40,7 @@ export function pauseLoop( p ) {
   }
 
   p.noLoop();
-  cancelPendingDraw( p );
+  cancelNextFrame( p );
   pausedInstances.set(
     p,
     true
@@ -75,7 +68,7 @@ export function resumeLoop( p ) {
 
   // Clear any trailing frame before starting a fresh chain so we never run
   // two at once.
-  cancelPendingDraw( p );
+  cancelNextFrame( p );
   p.loop();
 }
 

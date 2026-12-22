@@ -97,7 +97,34 @@ node scripts/bench-sketch.mjs --diff tmp/bench/v2-before tmp/bench/v2-after
 - `--dump` writes `frame_NNNN.png` + raw `.rgba` per frame; `--diff` reports differing pixels, the largest channel delta and the lit fraction per frame
 - Fails (non-zero exit) on any console or page error — a GLSL compile failure only logs one, after which the canvas stays black — and on a run with no lit pixel
 
-**Software GL vs a real GPU:** by default the browser runs SwiftShader, which prices texture fetches higher than a GPU does relative to arithmetic; its numbers are before/after ratios, not desktop frame times. `--gpu` drops the software-GL flags to time the machine's own GPU. Headless Chromium parks the mouse at (0, 0), which the interaction layer reports as a real pointer: pass `interaction.mouse.enabled false` in `--options` for a sketch that reacts to the cursor.
+**Software GL vs a real GPU:** by default the browser runs SwiftShader, which prices texture fetches higher than a GPU does relative to arithmetic; its numbers are before/after ratios, not desktop frame times. `--gpu` times the machine's own GPU, in Playwright's full Chromium (`npx playwright install chromium`): the headless shell stays on SwiftShader on macOS whatever its flags. Headless Chromium parks the mouse at (0, 0), which the interaction layer reports as a real pointer: pass `interaction.mouse.enabled false` in `--options` for a sketch that reacts to the cursor.
+
+### `bench-catalogue.mjs`
+
+Compares two running builds over the whole catalogue, for a change that sits under every sketch (an engine, a shared helper, a dependency). `docs/p5-2-migration.md` is what it was written for.
+
+```bash
+# two production builds, each on its own port; the baseline usually lives in a second worktree
+node scripts/bench-catalogue.mjs --mode pixels --a http://localhost:4101 --b http://localhost:4102 --out tmp/bench/pixels
+node scripts/bench-catalogue.mjs --mode speed  --a http://localhost:4101 --b http://localhost:4102 --out tmp/bench/speed --only sculpt,rings --rounds 2
+```
+
+- `pixels` renders the first, middle and last frame of each loop on both builds and prints the mean difference per channel, next to the *noise* (A against itself): a sketch that differs from itself cannot convict B. PNGs of what differs are kept in `--out`. Several pages at once (`--workers`).
+- `pixels --resize 700x500` starts B at another size and resizes it to the one A opened at, as an embed whose frame changes: both should end on the same picture, unless the sketch lays itself out once at setup.
+- `speed` gives ms per deterministic frame (median, p95) and the live preview's frames per second and main-thread time, one page at a time, A and B in alternation. Run nothing else meanwhile, and measure an outlier again before believing it.
+- Each result is a line of `<out>/results.jsonl`; a stopped run resumes where it was.
+
+### `soak-sketches.mjs`
+
+Does a running build hold over time? Heap after a forced collection, live WebGL contexts, canvases and listeners.
+
+```bash
+node scripts/soak-sketches.mjs --base http://localhost:4102 --mode mount --rounds 48    # from sketch to sketch in one tab
+node scripts/soak-sketches.mjs --base http://localhost:4102 --mode run --seconds 90     # staying on each sketch
+node scripts/soak-sketches.mjs --base http://localhost:4102 --mode slides --rounds 40   # switching slides of three sizes
+```
+
+A plateau after the first pass over the sketches is right; a line that climbs at every pass, or more than one context per open sketch, is a leak.
 
 ### `gen-icons.mjs`
 
