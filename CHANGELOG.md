@@ -21,6 +21,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - **A breakdown you can hide, or switch off.** *Show the panel* hides only the text over the canvas: the sketch still
   builds itself, group by group, and its clicks still sound. *Animate the sketch*, which is also the eye on its layer,
   switches the whole breakdown off. Either way, every setting is kept.
+- **An eye on every layer.** Text, titles, images, backgrounds, corner labels, specs and QR codes can now be hidden from
+  the layers list and shown again, as HUD elements and sketches already could. A hidden layer is greyed in the list,
+  keeps its settings, and is left out of the preview and of exports.
 - **The breakdown's steps, as a list to tick.** Its settings show every step in the order it plays, with where each
   value starts and ends. Untick a parameter or a whole group to leave it out: it keeps its final value and the panel
   does not mention it. The step playing now is lit, and a click on one goes to it. This replaces the *Steps* menu and

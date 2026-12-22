@@ -192,7 +192,7 @@ The floating inspector and the Interactive mixer used to swap `w-80` ↔ `w-fit`
 
 - **Each element owns its full style** (`fill`/`font`/`blend`, plus the `background*` panel trio on the boxed five — crosshairs and bounding-box draw no panel and deliberately have no background fields). The container's inheritance is replaced by a context-menu entry: right-click a style field on a HUD layer → "Apply … to all HUD layers" (`utils/applyToAllHudLayers.ts`, wired in `FieldRenderer`'s existing `FieldContextMenu`, which is now composable and no longer opens only in multi-slide contexts).
 - **Z-order among HUD elements is content-array order**, like every other item — the container used to force boundingBox lowest → badge top (`WIDGET_ORDER`); reordering layers now reorders the stacking, which is a feature.
-- **`enabled` survives on every kind and defaults to `true`** (a layer added from the palette must show up). It powers the layers-list eye toggle (`LayerRow`): only items with a top-level boolean `enabled` get the eye; a hidden layer keeps its `EyeOff` visible without hover and dims its label.
+- **`enabled` survives on every kind and defaults to `true`** (a layer added from the palette must show up). It is what the layers-list eye toggle writes, on every type since 2026-12-22 (« Every layer has its eye »).
 - **Legacy `{type:"hud"}` migrates lazily on read, never in storage** — `src/utils/migrateLegacyHudItems.ts`, run in exactly two places: inside `initOptions` **before** the zod parse (an unknown content `type` fails the strictly-parsed union and the top-level `.catch` resets the whole options — the hazard `durationBoundary.test.ts` documents), and in `src/app/sketches/[engine]/[...sketch]/page.tsx` before the provider gets the object, because the engine's first render and headless recording read those options **without** `initOptions` (they only pass through it later, in the form layer). Expansion rule: a slot becomes an item iff it was enabled or its config (ignoring `enabled`) differs from its parsed defaults — a pristine container yields exactly gauge + sparkline (what it visibly rendered), a merely switched-off slot is dropped. `/embed` needs nothing: its `#o=` hash carries only `sketch` deltas, never content items.
 - The on-canvas drag lost its HUD special case: the offset-anchored types (everything but crosshairs and bounding-box, which place themselves from their data) are `OFFSET_DRAGGABLE_TYPES` in `contentDrag.js` and a drag writes `item.offset` (vs `item.position`) via one `dragField(type)` switch; the `part` sub-item plumbing (`reportItemPartBounds`, `scope:index:part` keys, the `nested-…` section expansion in `useContentItemSelection`) is deleted.
 - **A non-numeric parameter is observable too** (2026-09-17): `hud-readout` prints a label and a live **text** value — the sketch's current font, a preset, a mode, an ON/OFF — and `hud-vector` plots a point on a mini x/y map, the on-canvas counterpart of the pad the parameter is edited with. They were asked for in those words ("display the current font used in a sketch", "a vector … a bit like the actual control"). Three rules came out of building them, and they generalise to any widget over a non-scalar value:
@@ -331,6 +331,24 @@ failing path, the form untouched. `initOptions` keeps its `.catch` for loading
 what the app saved itself. **How to apply**: anything that takes options from
 outside the app (a file, a paste, a URL) parses with `parseImportedOptions`,
 not `initOptions`.
+
+## Every layer has its eye
+
+2026-12-22 — The eye used to stand only on types whose schema had a top-level
+`enabled` (HUD, sketch, sequence, then the breakdown); text, title, image,
+image stack, background, meta, specs and QR code could only be deleted, which
+the maintainer read as a regression. He asked for it on all of them, « comme
+dans les layers d'autres applications ». Every item now carries `enabled`
+(default `true`, so an older piece shows everything it had). **It is honoured
+in two places, for every type at once**: `slides.render()` skips the item
+before its renderer, and `contentDrag.js`' `collectTargets` leaves it out —
+the second is not redundant, because a hidden item is still caught by the
+anchor-disc fallback, and by the bounds of its last drawing (three frames, or
+for good on a stopped sketch). A type whose item also acts outside the render
+loop has to check it there too, as `findActiveBreakdownItem` does. **How to
+apply**: a new content type takes `enabled: layerEnabled` in its schema and
+`layerVisibleField` in `field-config.ts`; `layerVisibility.test.ts` walks the
+union and fails otherwise.
 
 ## A layer row shows its whole action set at rest
 
