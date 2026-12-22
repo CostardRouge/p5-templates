@@ -7,6 +7,7 @@ import {
   useRouter, useSearchParams
 } from "next/navigation";
 import React, {
+  useMemo,
   useEffect, useRef, useState
 } from "react";
 import {
@@ -17,8 +18,14 @@ import type {
 } from "@/app/sketches/getSketchesData";
 
 import Link from "next/link";
+import {
+  FavoriteStar, FavoritesProvider, useFavorite
+} from "@/components/Favorites/FavoritesEditor";
+import {
+  sketchKeyOfHref
+} from "@/lib/favorites/changes";
 import AnimatedPreview from "@/components/AnimatedPreview";
-import AnimationsToggle from "@/components/AnimationsToggle";
+import PreviewPlaybackControl from "@/components/PreviewPlaybackControl";
 import Toast from "@/components/Toast";
 import {
   MenuBarSlot, useMenuBarSlot
@@ -26,9 +33,6 @@ import {
 import {
   usePersistedViewMode
 } from "@/hooks/usePersistedViewMode";
-import {
-  useAnimationsEnabled
-} from "@/hooks/useAnimationsEnabled";
 import {
   useMarqueeOnHover
 } from "@/hooks/useMarqueeOnHover";
@@ -79,7 +83,29 @@ interface SketchesListProps {
   activeEngine: string; // "all" | engine id
 }
 
-export default function SketchesList( {
+/**
+ * The sketch grid, inside the favourites editor's provider: every card reads
+ * its star from it, and in a development build E turns the grid into the
+ * editor (`Favorites/FavoritesEditor.tsx`).
+ */
+export default function SketchesList( props: SketchesListProps ) {
+  const saved = useMemo(
+    () => Object.values( props.sketches ).flatMap( ( items ) => items.filter( ( item ) => item.favorite )
+      .map( ( item ) => sketchKeyOfHref( item.href ) )
+      .filter( ( key ): key is string => key !== null ) ),
+    [
+      props.sketches
+    ]
+  );
+
+  return (
+    <FavoritesProvider saved={ saved }>
+      <SketchesGrid { ...props } />
+    </FavoritesProvider>
+  );
+}
+
+function SketchesGrid( {
   sketches,
   engineLabels,
   activeEngine
@@ -95,11 +121,6 @@ export default function SketchesList( {
     "sketchbook:view-mode",
     "grid"
   );
-  const [
-    animationsEnabled,
-    setAnimationsEnabled,
-    animationsHydrated
-  ] = useAnimationsEnabled();
   const [
     search,
     setSearch
@@ -403,11 +424,7 @@ export default function SketchesList( {
               Sketches
             </h1>
           </div>
-          <AnimationsToggle
-            enabled={ animationsEnabled }
-            onChange={ setAnimationsEnabled }
-            disabled={ !animationsHydrated }
-          />
+          <PreviewPlaybackControl />
         </div>
 
         <div className="flex items-center gap-2 w-full">
@@ -416,10 +433,11 @@ export default function SketchesList( {
             <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground/40" />
             <input
               type="text"
+              aria-label="Search sketches"
               placeholder="Search sketches..."
               value={ search }
               onChange={ ( e ) => setSearch( e.target.value ) }
-              className={ `pl-9 py-2 sm:pl-11 sm:py-2.5 rounded-lg sm:rounded-xl w-full bg-background border border-border hover:border-foreground/30 focus:border-foreground/50 focus:outline-none focus:ring-2 focus:ring-foreground/10 transition-all text-xs sm:text-sm placeholder:text-foreground/40 ${
+              className={ `pl-9 py-2 sm:pl-11 sm:py-2.5 rounded-lg sm:rounded-xl w-full bg-background border border-border hover:border-foreground/30 focus:border-foreground/50 focus:outline-hidden focus:ring-2 focus:ring-foreground/10 transition-all text-xs sm:text-sm placeholder:text-foreground/40 ${
                 search
                   ? "pr-9 sm:pr-11"
                   : "pr-3 sm:pr-4"
@@ -439,7 +457,7 @@ export default function SketchesList( {
           </div>
 
           {/* View Toggle */}
-          <div className="flex items-center bg-background border border-border rounded-lg sm:rounded-xl overflow-hidden flex-shrink-0">
+          <div className="flex items-center bg-background border border-border rounded-lg sm:rounded-xl overflow-hidden shrink-0">
             <button
               onClick={ () => setView( "grid" ) }
               className={ `px-2.5 py-2 sm:px-3 sm:py-2.5 transition-all duration-200 ${
@@ -496,7 +514,7 @@ export default function SketchesList( {
             {/* All engines tab */}
             <button
               onClick={ () => handleEngineClick( "all" ) }
-              className={ `flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 flex-shrink-0 whitespace-nowrap ${
+              className={ `flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
                 currentEngine === "all"
                   ? "bg-foreground text-background"
                   : "bg-background border border-border text-foreground/60 hover:text-foreground hover:border-foreground/30 hover:bg-hover/50"
@@ -524,7 +542,7 @@ export default function SketchesList( {
                 <button
                   key={ engineId }
                   onClick={ () => handleEngineClick( engineId ) }
-                  className={ `flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 flex-shrink-0 whitespace-nowrap ${
+                  className={ `flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
                     isActive
                       ? "bg-foreground text-background"
                       : "bg-background border border-border text-foreground/60 hover:text-foreground hover:border-foreground/30 hover:bg-hover/50"
@@ -557,7 +575,7 @@ export default function SketchesList( {
             onClick={ handleImportClick }
             disabled={ importing }
             title="Import a previously exported options.json"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 flex-shrink-0 whitespace-nowrap bg-background border border-border text-foreground/60 hover:text-foreground hover:border-foreground/30 hover:bg-hover/50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 shrink-0 whitespace-nowrap bg-background border border-border text-foreground/60 hover:text-foreground hover:border-foreground/30 hover:bg-hover/50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <FileUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>
@@ -663,7 +681,6 @@ export default function SketchesList( {
                       onToggle={ () => handleToggleSection( id ) }
                       items={ subItems }
                       view={ view }
-                      animationsEnabled={ animationsEnabled }
                     />
                   );
                 } ) }
@@ -685,7 +702,6 @@ export default function SketchesList( {
                       ) ) }
                       items={ uncategorized }
                       view={ view }
-                      animationsEnabled={ animationsEnabled }
                     />
                   ) : (
                     // No category groups for this engine — render the grid
@@ -702,7 +718,7 @@ export default function SketchesList( {
                     >
                       { uncategorized.map( (
                         {
-                          href, name, thumbnail, preview, hasSketchForm, hiddenFromGallery
+                          href, name, thumbnail, preview, hasSketchForm, hiddenFromGallery, favorite
                         }, index
                       ) => (
                         <SketchCard
@@ -713,9 +729,9 @@ export default function SketchesList( {
                           preview={ preview }
                           hasSketchForm={ hasSketchForm }
                           hiddenFromGallery={ hiddenFromGallery }
+                          favorite={ favorite }
                           view={ view }
                           eager={ index === 0 }
-                          animationsEnabled={ animationsEnabled }
                         />
                       ) ) }
                     </div>
@@ -746,8 +762,7 @@ function CategorySection( {
   forced = false,
   onToggle,
   items,
-  view,
-  animationsEnabled
+  view
 }: {
   title: string;
   count: number;
@@ -759,7 +774,6 @@ function CategorySection( {
   onToggle: () => void;
   items: SketchItem[];
   view: "grid" | "list";
-  animationsEnabled?: boolean;
 } ) {
   const isList = view === "list";
   const showGrid = expanded;
@@ -826,9 +840,9 @@ function CategorySection( {
       preview={ item.preview }
       hasSketchForm={ item.hasSketchForm }
       hiddenFromGallery={ item.hiddenFromGallery }
+      favorite={ item.favorite }
       view={ view }
       eager={ index === 0 }
-      animationsEnabled={ animationsEnabled }
     />
   ) );
 
@@ -845,7 +859,7 @@ function CategorySection( {
             aria-expanded={ expanded }
             aria-label={ expanded ? `Collapse ${ title }` : `Show all ${ title } sketches` }
             title={ expanded ? "Collapse" : "Show all" }
-            className="flex-shrink-0 grid place-items-center w-5 h-5 rounded-md border border-border text-foreground/50 hover:text-foreground hover:border-foreground/30 hover:bg-hover/50 transition-colors"
+            className="shrink-0 grid place-items-center w-5 h-5 rounded-md border border-border text-foreground/50 hover:text-foreground hover:border-foreground/30 hover:bg-hover/50 transition-colors"
           >
             <ChevronDown
               className={ `w-3 h-3 transition-transform duration-300 ease-out ${
@@ -893,9 +907,9 @@ function SketchCard( {
   thumbnail,
   preview,
   hiddenFromGallery = false,
+  favorite = false,
   view,
-  eager = false,
-  animationsEnabled
+  eager = false
 }: {
   href: string;
   name: string;
@@ -903,9 +917,9 @@ function SketchCard( {
   preview: string | null;
   hasSketchForm: boolean;
   hiddenFromGallery?: boolean;
+  favorite?: boolean;
   view: "grid" | "list";
   eager?: boolean;
-  animationsEnabled?: boolean;
 } ) {
   const {
     ref: nameRef,
@@ -914,17 +928,31 @@ function SketchCard( {
     isActive: marqueeActive,
     style: marqueeStyle
   } = useMarqueeOnHover<HTMLParagraphElement>();
+  // In the favourites editor (E, a development build) a click stars the card instead of opening it.
+  const star = useFavorite(
+    sketchKeyOfHref( href ),
+    favorite
+  );
+  const onCardClick = star.editing ? ( event: React.MouseEvent ) => {
+    event.preventDefault();
+    star.toggle();
+  } : undefined;
+  const editClass = star.editing ? ` cursor-copy${ star.dirty ? " outline-2 outline-dashed outline-offset-2 outline-foreground" : "" }` : "";
 
   if ( view === "grid" ) {
     return (
       <Link
         href={ href }
+        onClick={ onCardClick }
+        aria-pressed={ star.editing ? star.on : undefined }
+        data-favorite={ star.on ? "true" : undefined }
         className={ `group relative w-full bg-background rounded-xl sm:rounded-2xl overflow-hidden border border-border hover:border-foreground/20 transition duration-300 hover:shadow-lg hover:shadow-active/10 hover:-translate-y-0.5 ${
           hiddenFromGallery ? "opacity-40 grayscale hover:opacity-100 hover:grayscale-0" : ""
-        }` }
+        }${ editClass }` }
       >
+        { star.on ? <FavoriteStar /> : star.editing ? <FavoriteStar ghost /> : null }
         { hiddenFromGallery ? (
-          <span className="absolute top-2 right-2 z-20 font-mono text-[9px] uppercase tracking-[0.18em] bg-foreground text-background px-1.5 py-0.5 rounded-sm pointer-events-none">
+          <span className="absolute top-2 right-2 z-20 font-mono text-[9px] uppercase tracking-[0.18em] bg-foreground text-background px-1.5 py-0.5 rounded-xs pointer-events-none">
             hidden
           </span>
         ) : null }
@@ -940,7 +968,7 @@ function SketchCard( {
           {/*    className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10"*/}
           {/*    title="Has a magic form"*/}
           {/*  >*/}
-          {/*    <div className="bg-background/90 backdrop-blur-sm rounded-lg border border-border shadow-lg p-1 sm:p-1.5">*/}
+          {/*    <div className="bg-background/90 backdrop-blur-xs rounded-lg border border-border shadow-lg p-1 sm:p-1.5">*/}
           {/*      <FileSliders className="w-3 h-3 sm:w-4 sm:h-4 text-foreground" />*/}
           {/*    </div>*/}
           {/*  </div>*/}
@@ -952,7 +980,6 @@ function SketchCard( {
               thumbnailUrl={ thumbnail }
               name={ name }
               eager={ eager }
-              animationsEnabled={ animationsEnabled }
               imgClassName="w-full h-full object-contain transition-transform duration-300"
             />
           ) : (
@@ -992,20 +1019,23 @@ function SketchCard( {
   return (
     <Link
       href={ href }
+      onClick={ onCardClick }
+      aria-pressed={ star.editing ? star.on : undefined }
+      data-favorite={ star.on ? "true" : undefined }
       className={ `group flex items-center gap-2 sm:gap-3 bg-background border border-border hover:border-foreground/20 rounded-xl sm:rounded-2xl p-1.5 sm:p-2 hover:bg-hover/50 transition duration-300 hover:shadow-md hover:shadow-foreground/5 ${
         hiddenFromGallery ? "opacity-40 grayscale hover:opacity-100 hover:grayscale-0" : ""
-      }` }
+      }${ editClass }` }
     >
       <div
-        className="w-12 sm:w-16 aspect-[4/5] flex-shrink-0 relative rounded-lg sm:rounded-xl overflow-hidden border border-border"
+        className="group w-12 sm:w-16 aspect-4/5 shrink-0 relative rounded-lg sm:rounded-xl overflow-hidden border border-border"
       >
+        { star.on ? <FavoriteStar className="!left-0.5 !top-0.5 !h-4 !w-4 [&>svg]:!h-2.5 [&>svg]:!w-2.5" /> : null }
         { preview ? (
           <AnimatedPreview
             previewUrl={ preview }
             thumbnailUrl={ thumbnail }
             name={ name }
             eager={ eager }
-            animationsEnabled={ animationsEnabled }
             imgClassName="w-full h-full object-cover"
           />
         ) : (
@@ -1018,26 +1048,26 @@ function SketchCard( {
         ) }
       </div>
 
-      <div className="flex-grow min-w-0 flex items-center gap-2">
+      <div className="grow min-w-0 flex items-center gap-2">
         <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
           { name }
         </p>
         { hiddenFromGallery ? (
-          <span className="font-mono text-[9px] uppercase tracking-[0.18em] bg-foreground text-background px-1.5 py-0.5 rounded-sm flex-shrink-0">
+          <span className="font-mono text-[9px] uppercase tracking-[0.18em] bg-foreground text-background px-1.5 py-0.5 rounded-xs shrink-0">
             hidden
           </span>
         ) : null }
       </div>
 
       {/* { hasSketchForm && (*/}
-      {/*  <div className="flex-shrink-0" title="Has a magic form">*/}
+      {/*  <div className="shrink-0" title="Has a magic form">*/}
       {/*    <div className="bg-hover/50 rounded-lg border border-border p-1 sm:p-1.5">*/}
       {/*      <FileSliders className="w-3 h-3 sm:w-4 sm:h-4 text-foreground" />*/}
       {/*    </div>*/}
       {/*  </div>*/}
       {/* ) }*/}
 
-      <div className="flex-shrink-0 text-foreground/40 group-hover:text-foreground/60 transition-colors">
+      <div className="shrink-0 text-foreground/40 group-hover:text-foreground/60 transition-colors">
         <span className="text-xs sm:text-sm">→</span>
       </div>
     </Link>

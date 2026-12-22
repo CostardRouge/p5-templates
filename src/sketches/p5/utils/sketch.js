@@ -16,6 +16,7 @@ import {
   pauseLoop, resumeLoop
 } from "./loopControl.js";
 import loadProfiler from "./loadProfiler.js";
+import string from "./string.js";
 import {
   createInstanceState
 } from "./instanceState.js";
@@ -25,6 +26,12 @@ import {
 import {
   resolveAnimation
 } from "@/lib/animationConfig";
+import {
+  isWebGLUnavailable, releaseInstanceContexts, toWebGLUnavailableError
+} from "./glContext.js";
+import {
+  importWithoutTranslations, installP5Compat, snapshotTouchActions
+} from "./p5Compat.js";
 
 let _p5 = null;
 let _container = null;
@@ -117,12 +124,14 @@ export async function loadP5Class() {
     _p5ClassPromise = reportAssetLoading(
       "module",
       "p5",
-      import( "p5/lib/p5.js" ).then( ( module ) => {
+      importWithoutTranslations( () => import( "p5" ) ).then( ( module ) => {
         const P5 = module?.default ?? globalThis.p5 ?? module;
 
         if ( !P5 ) {
           throw new Error( "Failed to load p5 constructor." );
         }
+
+        installP5Compat( P5 );
 
         return P5;
       } )
@@ -241,12 +250,14 @@ const sketch = {
     const previous = getP5();
 
     if ( previous ) {
+      releaseInstanceContexts( previous );
       previous.remove();
       setP5( null );
       events.registeredEvents = {};
     }
 
     setContainer( container );
+    sketch.failure = null;
 
     const sketchOptions = sketch.sketchOptions ?? {
       size: {
@@ -291,11 +302,9 @@ const sketch = {
     // Create the p5 instance in instance mode
     new p5(
       ( p ) => {
-        setP5( p );
+        let restoreTouchActions = null;
 
-        p.preload = () => {
-          events.handle( "engine-window-preload" );
-        };
+        setP5( p );
 
         p.setup = async() => {
           loadProfiler.markSetupBegin();
@@ -316,7 +325,9 @@ const sketch = {
             } = {}
           } = sketchOptions;
 
-          sketch.canvas = p.createCanvas(
+          // p5 v2: createCanvas returns a promise for WebGL canvases (the
+          // renderer awaits its context); awaiting is a no-op for 2D.
+          sketch.canvas = await p.createCanvas(
             width,
             ratio ? width / ratio : height,
             type
@@ -354,15 +365,6 @@ const sketch = {
             } );
           }
 
-          if ( typeof sketch.canvas.touchStarted === "function" ) {
-            sketch.canvas.touchStarted( ( event ) => {
-              events.handle(
-                "engine-canvas-touch-started",
-                event
-              );
-            } );
-          }
-
           sketch.canvas.drop(
             ( file ) => {
               events.handle(
@@ -391,24 +393,75 @@ const sketch = {
             p.frameRate( effectiveFramerate );
           }
 
+          // -- preload (p5 v2: preload() is gone; load functions return
+          // promises). Handlers registered on "engine-window-preload" may
+          // return a promise; awaiting them here restores the v1 guarantee
+          // that preloaded assets are ready before the user's setup/draw.
+          await Promise.all( events.handle( "engine-window-preload" ) ?? [] );
+
           // -- setup (user function) ------------------------------------
           p.noStroke();
           p.pixelDensity( 1 );
 
-          await sketch._setupFn?.( {
-            center: sketch.getCanvasCenter(),
-            canvas: sketch.canvas,
-            p
-          } );
-          events.handle( "setup" );
+          const finishSetup = async() => {
+            try {
+              await sketch._setupFn?.( {
+                center: sketch.getCanvasCenter(),
+                canvas: sketch.canvas,
+                p
+              } );
+            } catch( error ) {
+              if ( !sketch.fail(
+                p,
+                error
+              ) ) {
+                throw error;
+              }
+            }
 
-          // -- post-setup -----------------------------------------------
-          events.handle( "post-setup" );
+            events.handle( "setup" );
 
-          loadProfiler.markSetupEnd();
+            // -- post-setup -----------------------------------------------
+            events.handle( "post-setup" );
+
+            loadProfiler.markSetupEnd();
+          };
+
+          // p5 1.x never waited for an async setup: the sketch drew while its
+          // model loaded or the camera prompt stood open. 2.x would show an
+          // empty canvas until then — for ever, if the prompt goes unanswered.
+          // A setup that only awaits what is already there still ends first.
+          await Promise.race( [
+            finishSetup().catch( ( error ) => {
+              Promise.reject( error );
+            } ),
+            new Promise( ( resolve ) => setTimeout( resolve ) )
+          ] );
+
+          restoreTouchActions = snapshotTouchActions();
         };
 
         p.draw = async() => {
+          // p5 2 runs one last frame on an instance removed while its async
+          // setup was pending; the runtime belongs to the next sketch by then.
+          if ( getHostP5() !== p ) {
+            return;
+          }
+
+          restoreTouchActions?.();
+          restoreTouchActions = null;
+
+          // A run that could not get a WebGL context has nothing to draw, and
+          // must not ask again: p.draw is async, so a throw here is a rejected
+          // promise the loop never notices — it would retry, and report, on
+          // every frame. `post-draw` still fires, because the engine's `ready`
+          // waits on the first one and the page has to become usable.
+          if ( sketch.failure ) {
+            events.handle( "post-draw" );
+
+            return;
+          }
+
           const drawStartedAt = performance.now();
 
           events.handle( "pre-draw" );
@@ -419,12 +472,21 @@ const sketch = {
           // changing the duration rescales the live preview and the recording
           // identically. At the default duration it equals the old real-seconds
           // value, so existing sketches are unchanged there.
-          await sketch._drawFn?.(
-            time.drawSeconds(),
-            sketch.getCanvasCenter(),
-            sketch.favoriteColors.purple,
-            p
-          );
+          try {
+            await sketch._drawFn?.(
+              time.drawSeconds(),
+              sketch.getCanvasCenter(),
+              sketch.favoriteColors.purple,
+              p
+            );
+          } catch( error ) {
+            if ( !sketch.fail(
+              p,
+              error
+            ) ) {
+              throw error;
+            }
+          }
 
           events.handle( "post-draw" );
 
@@ -447,7 +509,7 @@ const sketch = {
           );
         };
 
-        // Mouse
+        // Mouse, and fingers: 2.x has no touch callbacks, a touch comes here too
         p.mousePressed = ( event ) => {
           events.handle(
             "engine-mouse-pressed",
@@ -475,26 +537,6 @@ const sketch = {
         p.doubleClicked = ( event ) => {
           events.handle(
             "engine-window-double-click",
-            event
-          );
-        };
-
-        // Touch
-        p.touchStarted = ( event ) => {
-          events.handle(
-            "engine-touch-started",
-            event
-          );
-        };
-        p.touchMoved = ( event ) => {
-          events.handle(
-            "engine-touch-moved",
-            event
-          );
-        };
-        p.touchEnded = ( event ) => {
-          events.handle(
-            "engine-touch-ended",
             event
           );
         };
@@ -534,6 +576,39 @@ const sketch = {
     return sketch;
   },
 
+  // ---- failure ------------------------------------------------------
+
+  // Set once per run when the browser refuses a WebGL context; cleared by
+  // start() and reset(). `onFailure` is the engine's hook (P5Engine emits its
+  // `error` event from it), so the page can say why the canvas is empty.
+  failure: null,
+  onFailure: null,
+
+  /**
+   * Stop a run that cannot get a WebGL context: one console line, one report
+   * to the engine, no more frames. Returns false for any other error, which
+   * the caller rethrows — a sketch bug keeps surfacing the way it did.
+   */
+  fail: (
+    p, error
+  ) => {
+    if ( !isWebGLUnavailable( error ) ) {
+      return false;
+    }
+
+    if ( !sketch.failure ) {
+      sketch.failure = toWebGLUnavailableError( error );
+      p?.noLoop?.();
+      console.error(
+        `[sketch] ${ sketch.failure.message }`,
+        error
+      );
+      sketch.onFailure?.( sketch.failure );
+    }
+
+    return true;
+  },
+
   // ---- reset (called by P5Engine.ts on destroy) -----------------------
 
   reset: () => {
@@ -541,6 +616,9 @@ const sketch = {
     // element) each. nestedSketch.js installs this when it loads; a static
     // import here would make the core runtime depend on the embedding feature.
     sketch.disposeNestedSketches?.();
+    // Same arrangement for the sequence item's composites and scene buffers
+    // (slides/common/drawSlideSequence.js installs it on first render).
+    sketch.disposeSequences?.();
 
     setP5( null );
     setContainer( null );
@@ -551,9 +629,18 @@ const sketch = {
     sketch.paused = false;
     sketch.sketchOptions = undefined;
     sketch.engine = undefined;
+    sketch.failure = null;
+    sketch.onFailure = null;
 
     // Clear all registered events so the next sketch starts fresh
     events.registeredEvents = {};
+
+    // p5 v2 fonts keep a reference to the instance that loaded them; drop the
+    // cache so the next sketch loads fonts against its own live instance
+    // (files come back from the HTTP cache). Drop the matching `ready`
+    // promises too, or whenLoaded() would wait on the previous sketch's fonts.
+    string.fonts.loaded = {};
+    string.fonts.ready = {};
 
     // Reset animation time so the next sketch starts at t=0
     time.reset();
@@ -731,8 +818,10 @@ const sketch = {
     ) => {
       const p = getP5();
 
+      // p5 v2: saveCanvas wants the DOM canvas (createCanvas now returns a
+      // renderer, which saveCanvas no longer recognises).
       p?.saveCanvas(
-        sketch.canvas,
+        sketch.getCanvasElement(),
         name,
         type
       );

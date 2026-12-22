@@ -9,6 +9,10 @@ import easing from "@/p5/utils/easing.js";
 import mappers from "@/p5/utils/mappers.js";
 import graphics from "@/p5/utils/graphics.js";
 import animation from "@/p5/utils/animation.js";
+import {
+  paintBackground,
+  resolveBackground
+} from "@/p5/utils/background.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GLSL vertex shader (GLSL ES 1.00, works in both WebGL1 and WebGL2)
@@ -92,6 +96,25 @@ const FRAG_SRC = `
     gl_FragColor = vCol;
   }
 `;
+
+const IDENTITY = [
+  1,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  0,
+  1
+];
 
 // ─── WebGL helpers ────────────────────────────────────────────────────────────
 function compileShader(
@@ -404,9 +427,15 @@ sketch.draw( (
   const p = getP5();
 
   p.clear();
-  p.background( ...( options.sketch.backgroundColor ?? [
-    0
-  ] ) );
+  paintBackground( resolveBackground(
+    options.sketch.backgroundColor,
+    {
+      fallback: [
+        0
+      ],
+      palette: options.sketch.colors?.palette
+    }
+  ) );
 
   const g = sketchState.threeDimensionGraphics;
   const gpu = sketchState.gpu;
@@ -493,7 +522,7 @@ sketch.draw( (
   const noiseAnimMult = options.sketch.noise?.animMultiplier ?? 0.3;
 
   // ── Colors ────────────────────────────────────────────────────────────────
-  const colorFunction = colors.rainbow;
+  const colorFunction = colors.palette( options.sketch.colors?.palette );
   const opacityMax = options.sketch.colors?.opacityMax ?? 4;
   const opacityMin = options.sketch.colors?.opacityMin ?? 1;
   const progressionMultiplier = options.sketch.colors?.progressionMultiplier ?? 1;
@@ -520,17 +549,12 @@ sketch.draw( (
     }
   }
 
-  // ── Apply rotations through p5 to get its internal matrices ───────────────
-  // We push/pop so p5 draws nothing itself; we only need the matrix state.
-  g.push();
-  g.rotateX( rX );
-  g.rotateY( rY );
-  g.rotateZ( rZ );
-
-  const mvMat = g._renderer.uMVMatrix.mat4.slice();
-  const pMat = g._renderer.uPMatrix.mat4.slice();
-
-  g.pop();
+  // The camera sits at the centre of the sphere, looking out: the look this
+  // sketch was published with. p5 1.11 left its model-view matrix untouched
+  // until its own first draw, so what reached this shader was the identity,
+  // and the rotation only ever moved the colour noise.
+  const mvMat = IDENTITY;
+  const pMat = g._renderer.states.uPMatrix.mat4.slice();
 
   // ── CPU loop: fill per-spike instance buffer ───────────────────────────────
   // Instance layout (12 floats = 48 bytes per spike):

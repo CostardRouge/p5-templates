@@ -16,6 +16,7 @@ import {
 import type {
   Recorder,
   RecorderHost,
+  RecordingSoundtrack,
   RecordingFormat,
   RecordingMode
 } from "./types";
@@ -36,6 +37,13 @@ export type CreateRecorderOptions = {
    * every slide's audio on top of the first slide's span.
    */
   audio?: boolean;
+  /**
+   * A sound laid under the whole clip IN PLACE of the sketch's own audio
+   * (`audio` must stay true). It needs no audio bridge and, unlike the
+   * sketch's events, does not depend on the slide clock, so it also suits a
+   * combined multi-slide clip.
+   */
+  soundtrack?: RecordingSoundtrack;
 };
 
 /**
@@ -51,7 +59,7 @@ export type CreateRecorderOptions = {
  */
 export function createRecorder( opts: CreateRecorderOptions ): Recorder {
   const {
-    host, format, mode, audio = true
+    host, format, mode, audio = true, soundtrack
   } = opts;
 
   if ( format === "gif" && mode !== "async-loop" ) {
@@ -85,12 +93,18 @@ export function createRecorder( opts: CreateRecorderOptions ): Recorder {
     // buffer once the frame loop ends. Video-only sketches register no
     // bridge — no audio track is added and the output is identical to
     // before.
-    const audioOpts = audio && getAudioBridge()
+    const audioOpts = audio && soundtrack
       ? {
         sampleRate: DEFAULT_AUDIO_SAMPLE_RATE,
-        numberOfChannels: DEFAULT_AUDIO_CHANNELS
+        numberOfChannels: soundtrack.numberOfChannels,
+        wasmAacFallback: true
       }
-      : undefined;
+      : audio && getAudioBridge()
+        ? {
+          sampleRate: DEFAULT_AUDIO_SAMPLE_RATE,
+          numberOfChannels: DEFAULT_AUDIO_CHANNELS
+        }
+        : undefined;
 
     factory = createMediabunnyEncoderFactory(
       format,
@@ -102,6 +116,7 @@ export function createRecorder( opts: CreateRecorderOptions ): Recorder {
   return new AsyncLoopRecorder(
     host,
     format,
-    factory
+    factory,
+    audio ? soundtrack : undefined
   );
 }

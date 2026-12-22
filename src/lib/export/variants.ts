@@ -276,6 +276,15 @@ export function duplicateVariant( variant: ExportVariant ): ExportVariant {
   };
 }
 
+/** The slides every variant covers when they agree, or null (a mixed list, or a hand-picked subset). */
+export function sharedSlideScope( variants: ExportVariant[] ): "current" | "all" | null {
+  const first = variants[ 0 ]?.slides;
+
+  return ( first === "current" || first === "all" ) && variants.every( ( variant ) => variant.slides === first )
+    ? first
+    : null;
+}
+
 /**
  * The slide indices a variant covers, in order.
  *

@@ -35,78 +35,123 @@ function knobs( ccNumbers ) {
   return controls;
 }
 
+// One `midi.note<n>` channel id per pad, reading order: the top row left to
+// right is pad.1 … pad.8, the bottom row pad.9 … pad.16. The pad numbering is
+// the PANEL's, not the note's, so `pad.1` is the same physical pad on both
+// ports even though it sends note 40 on one and 96 on the other.
+function pads( noteNumbers ) {
+  const controls = {};
+
+  noteNumbers.forEach( (
+    note, index
+  ) => {
+    controls[ `pad.${ index + 1 }` ] = `midi.note${ note }`;
+  } );
+
+  return controls;
+}
+
+// The LED palette indices that were MEASURED to light a Launchkey Mini MK3 pad
+// — sent as the velocity of a note-on to the pad's note. Only these three are
+// known: 0 turns the pad off, 1 is a dim white, 9 an orange. The rest of the
+// 128-entry palette is documented for the Launchpad, not verified here, so it
+// is deliberately not listed. A field can still ask for any index through
+// `binding.led`.
+export const PAD_COLORS = {
+  off: 0,
+  idle: 1,
+  active: 9
+};
+
 export const CONTROLLER_MAPS = {
   // Always live, whatever the keyboard is doing. CC on channel 1.
   "Launchkey Mini MK3 MIDI Port": {
     label: "Launchkey Mini MK3 (MIDI)",
-    requiresArming: false,
-    controls: knobs( [
-      29,
-      79,
-      80,
-      104,
-      109,
-      108,
-      113,
-      112
-    ] ),
-    // Measured, kept here rather than re-derived later: the pads land in the
-    // drum layout on this port. Nothing reads these yet — driving an action
-    // from a pad needs a `component: "action"` field type, which does not
-    // exist (TODO.md, "Options: button field type").
-    padNotes: [
-      40,
-      41,
-      42,
-      43,
-      48,
-      49,
-      50,
-      51,
-      36,
-      37,
-      38,
-      39,
-      44,
-      45,
-      46,
-      47
-    ]
+    controls: {
+      ...knobs( [
+        29,
+        79,
+        80,
+        104,
+        109,
+        108,
+        113,
+        112
+      ] ),
+      ...pads( [
+        40,
+        41,
+        42,
+        43,
+        48,
+        49,
+        50,
+        51,
+        36,
+        37,
+        38,
+        39,
+        44,
+        45,
+        46,
+        47
+      ] )
+    }
+    // The pads land in the drum layout here, measured. Whether their LEDs answer
+    // a note-on on this port was never checked, so none is sent to it.
   },
 
   // Silent until armed. CC on channel 16, pads on channel 1 in the session
-  // layout — which is also why its LED channels are 1/2/3 and not 10/11/12.
+  // layout.
   "Launchkey Mini MK3 DAW Port": {
     label: "Launchkey Mini MK3 (DAW)",
-    requiresArming: true,
-    controls: knobs( [
-      21,
-      22,
-      23,
-      24,
-      25,
-      26,
-      27,
-      28
-    ] ),
-    padNotes: [
-      96,
-      97,
-      98,
-      99,
-      100,
-      101,
-      102,
-      103,
-      112,
-      113,
-      114,
-      115,
-      116,
-      117,
-      118,
-      119
-    ]
+    // DAW mode on and off: a note on channel 16, no SysEx, so no extra
+    // permission. Left on, the keyboard stays in DAW mode after the page is gone.
+    arming: {
+      on: [
+        0x9f,
+        0x0c,
+        0x7f
+      ],
+      off: [
+        0x9f,
+        0x0c,
+        0x00
+      ]
+    },
+    // Measured: a note-on on channel 1 lights the pad steadily. (2 flashes it
+    // and 3 pulses it, neither of which anything here asks for.)
+    ledChannel: 1,
+    controls: {
+      ...knobs( [
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ] ),
+      ...pads( [
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119
+      ] )
+    }
   }
 };
 
@@ -167,9 +212,54 @@ export function controlForChannel(
   return hit ?? null;
 }
 
-// Whether this port stays silent until `9F 0C 7F` is sent to it. Used to tell
-// "nothing is plugged in" apart from "nothing is armed", which are the same
-// silence but not the same problem.
-export function portRequiresArming( portName ) {
-  return controllerMapFor( portName )?.requiresArming === true;
+// What the port needs besides its numbers: the messages that `arming` it takes,
+// the channel its pad LEDs listen on. Null for an unknown port, and a missing
+// key means "not needed" or "not measured" — either way nothing is sent.
+export function portProfile( portName ) {
+  return controllerMapFor( portName );
+}
+
+// The 1-based pad number a control names, or null: `"pad.9"` → 9.
+function padIndexOf( control ) {
+  const match = typeof control === "string" ? /^pad\.(\d+)$/.exec( control ) : null;
+
+  return match ? Number( match[ 1 ] ) : null;
+}
+
+// `( "pad.1", 3 )` → `[ "pad.1", "pad.2", "pad.3" ]`: the consecutive pads that
+// drive a row of buttons, in reading order. Empty when the control is not a pad.
+// Blind to any port: where the grid ends is the port map's business, so a pad
+// off the grid simply resolves to nothing.
+export function padRun(
+  control, count
+) {
+  const first = padIndexOf( control );
+
+  return first === null
+    ? []
+    : Array.from(
+      {
+        length: count
+      },
+      (
+        _, index
+      ) => `pad.${ first + index }`
+    );
+}
+
+// `( port, "pad.1" )` → the NOTE NUMBER that pad answers to, which is also the
+// one that lights it. Null when the port is unknown or carries no such pad.
+export function padNoteFor(
+  portName, control
+) {
+  if ( padIndexOf( control ) === null ) {
+    return null;
+  }
+
+  const match = /^midi\.note(\d+)$/.exec( resolveControl(
+    portName,
+    control
+  ) ?? "" );
+
+  return match ? Number( match[ 1 ] ) : null;
 }

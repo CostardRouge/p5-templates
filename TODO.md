@@ -26,6 +26,37 @@ What's left requires actions only the repo owner can take, in this order:
 
 ---
 
+## 🔒 Audit follow-ups (2026-10-02 — details and IDs in `docs/audit-2026-10-02.md`)
+
+Owner decisions first; each unblocks a small batch. The fixed findings are on PR #380.
+
+- [ ] **Authentication** (SEC-03, DECISION-01) — no route or server action checks who
+  calls; recommended: shared secret / basic auth in `src/proxy.ts` (also covers the N8n key).
+- [ ] **Playwright base image** (COR-01) — `Dockerfile` is on `playwright:v1.59.1-jammy`, the
+  lockfile on 1.62.0: backend recording very likely fails at browser launch. Bump all three
+  `FROM`s to `v1.62.0-jammy`.
+- [ ] **Compose exposure** (SEC-08) — Redis (no password), Postgres and MinIO (default
+  credentials) are published on every host interface.
+- [ ] **Rotate the production VAPID pair** if production's `.env` came from `.env.example`.
+- [ ] **Job caps + per-job deadline** (SEC-10) — tell me the real maxima (duration, size,
+  slides, files); one request can hold a worker slot forever today.
+- [ ] **Worker as its own process** (COR-08) — deploys kill in-flight recordings and queued
+  jobs wait for the next HTTP request to start the worker.
+- [ ] Notifications sent once, from the worker only, and never able to fail a completed job (COR-06)
+- [ ] `RecordingService`'s `uncaughtException` handler: exit instead of shutting the queue
+  down and staying up with a green health check (COR-02)
+- [ ] Cancel that stops the running worker; conditional status writes (COR-03)
+- [ ] `/api/recordings` pagination + `Job(status, createdAt)` indexes (PERF-01, migration)
+- [ ] Recordings page error state with Retry; `app/error.tsx` + `global-error.tsx`; engine-init
+  failure screen (UX-03, UX-04)
+- [ ] Studio re-renders on every slider frame through `watch()` — profile, then path-scoped
+  `useWatch` (FE-01)
+- [ ] Dialogs and menus to Headless UI focus management (A11Y-02); landmarks and headings
+  (A11Y-05); contrast tokens (A11Y-06)
+- [ ] `frame-ancestors 'self'` on every non-embed route (SEC-11)
+
+---
+
 ## 🎬 Recording System
 
 - [ ] **Batch recordings** — queue multiple template+options combinations in a single action; needs UI (select multiple drafts → start all) and backend atomic/sequential enqueue
@@ -78,7 +109,7 @@ What's left requires actions only the repo owner can take, in this order:
 - [ ] **Common images handling** — define a standard `ImageInput` type and loader utility used by all sketches for loading, caching, and fallback
 - [ ] **Migrate images-stack to multiple inputs** — replace the single multi-image array field with individual typed image inputs per slot, with per-slot drag-and-drop
 - [x] **Item-list component** — `item-list` is a field type in `FieldRenderer`; it delegates each entry to the renderer for the configured item type (the breakdown item's `snapKeys` / `excludeKeys` are `item-list`s of `key-select`)
-- [ ] **Options: button field type** — support a `button` type in the settings schema; clicking triggers a named callback in the sketch (e.g. Randomize, Reset, Capture frame)
+- [x] **Options: button field type** — `component: "button"` with an `effect` (`set` / `toggle` / `cycle` / `randomize` / `reset`) on a sketch-relative target: one ordinary write, no callback into the sketch (nothing in the engine can be called from the form, and a write is what every existing one-shot already does). A `select` can also render as a row of buttons (`display: "buttons"`). "Capture frame" is not a field effect and stays with the export dialog
 - [ ] **Specialized input components**
   - [ ] Color / Palette — the named palette picker (iridescent, rainbow, purple, blue/yellow, B&W, gold) is still missing; `ControlledColorInput` already covers the colour + alpha half (draggable alpha bar over a checkerboard preview, numeric entry)
   - [ ] Noise — LOD detail, seed, noise type selector
@@ -117,9 +148,9 @@ What's left requires actions only the repo owner can take, in this order:
   - [ ] `useAudio` — Web Audio API analyser data
   - [ ] `useOrbit` — 3D orbit camera controls
   - [ ] `usePerlinNoise` — seeded Perlin/Simplex noise with optional animated offset
-- [x] **MIDI learn as a gesture** — the crosshair button beside the source picker: arm, move a control, it is assigned. A frame-to-frame diff of the channel snapshot (`observeForLearn` + `useChannelLearn`), so it learns a fader, an audio band or a hand gesture just as well as a knob; derived channels are excluded or a mirror like `midi.ccLast` wins every time. See `docs/memory/interaction-bindings.md`
+- [x] **MIDI learn as a gesture** — the crosshair button beside the source picker: arm, move a control, it is assigned. A frame-to-frame diff of the channel snapshot (`observeForLearn` + `useChannelLearn`), so it learns a fader, an audio band or a hand gesture just as well as a knob; derived channels are excluded or a mirror like `midi.ccLast` wins every time. See `docs/memory/interaction-midi.md`
 - [ ] **MIDI monitor panel** — a debug surface listing the decoded messages, every CC number seen with its raw and normalised value, the notes held, and the channel snapshot the resolver actually gets. Mocked up in full (a published artifact, Sept 2026) and worth porting behind `INTERACTION_BINDINGS`: without it, "which CC is this knob" is unanswerable from inside the app. The mock-up is what produced the measured Launchkey map in the MIDI controllers section below — guided capture of the eight encoders and sixteen pads per port, a DAW-mode arm button and a JSON dump
-- [ ] **Bind the exotic value types** — modulation covers number, 2D pad, boolean, select and colour (see `docs/memory/interaction-bindings.md`); the rest still has no `kind`
+- [ ] **Bind the exotic value types** — modulation covers number, 2D pad, 3D vector, boolean, select and colour (see `docs/memory/interaction-bindings.md`); the rest still has no `kind`
   - [ ] **Generators for the 2D pad** — it can only follow a live vector2d channel today (Orbit and Perlin noise animate without a device; everything else needs one). One generator per axis on a shared clock, with a phase offset, would give circles / figure-eights / drifts
   - [ ] **Easing** — an ordered list of easing keys, so it maps like the enum family
   - [ ] **Asset / image** — cycle a stack of assets; the value is a path, so the enum fold rule applies once the list is on the binding
@@ -140,7 +171,7 @@ What's left requires actions only the repo owner can take, in this order:
 ## 🎚️ MIDI controllers
 
 Playing a sketch from hardware. The measured truth about the Launchkey, the
-decisions and the traps live in `docs/memory/interaction-bindings.md`; this is
+decisions and the traps live in `docs/memory/interaction-midi.md`; this is
 the task register. **Complexity** is the cost of the change, **Worth** whether
 it earns that cost.
 
@@ -174,15 +205,20 @@ lighting message on the static channel is also what stops a flash or a pulse.
 | Port name exposed to the engine | `getMidiDeviceName()`, empty while listening to every input | No map can apply without it, and an ambiguous name would address the wrong knob | low | ✅ #360 |
 | Learn from the context menu | Right-click a field → "Learn a control…" → move it. A shortcut for assigning the source, not a second editor: easing, smoothing and generators stay in the popover | Four clicks down to two, on the one step that was tedious | low | ✅ #360 |
 | Abstract control on a learned binding | The document keeps `knob.3`, not `midi.cc23` | The binding survives a MIDI ↔ DAW port switch, and would travel to another controller | low | ✅ #360 |
+| Pad channels | One `midi.note<n>` scalar per pad hit, velocity while held and 0 after release; pads are `pad.1` … `pad.16` by panel position on both ports | Nothing could listen to a pad before; a checkbox with `binding: { control: "pad.9" }` now toggles on it with no other code | low | ✅ |
+| Button field | `component: "button"` with an `effect` (set / toggle / cycle / randomize / reset) on a sketch-relative target; `select` can render as a row of buttons (`display: "buttons"`) | A field that triggers rather than edits — one ordinary write, no callback into the sketch, no capture policy | medium | ✅ |
+| Pads press buttons | `PadDriver`, one per page: a Schmitt on each pad's level, presses on the rising edge even with the panel folded or hidden; a button row takes consecutive pads from `binding.control` | The performance gesture the whole thing is for, entirely editor-side | medium | ✅ |
+| MIDI output: arm / disarm DAW mode | `interaction/midi.js` pairs the output with the input by name and sends the arming bytes of the map; pads off and disarmed as soon as no sketch claims the port, on a port change and in a hidden or closing tab | Gates the LEDs; never leaves the keyboard in DAW mode after the tab closes | medium | ✅ |
+| Pad LEDs | `PadDriver` publishes one wish list through `padLedBridge`; the engine sends only what changed (`padLeds.js`), static channel; `binding.led` picks the palette indices | The active option and the wired pads show on the hardware itself | medium | ✅ |
 
 ### Next
 
 | Feature | What it does | Why it matters | Complexity | Worth |
 | --- | --- | --- | --- | --- |
-| Context menu on a checkbox | The checkbox branch of `FieldRenderer` returns before the wrapper carrying `onContextMenu`, so no boolean field has a context menu at all — and "Learn a control" is unreachable there although the `boolean` kind is bindable | A pad is the natural control for a toggle, and that is exactly the field it cannot be learned on | low, but it touches a branch every form shares | ⚠️ |
-| MIDI output: arm / disarm DAW mode | Send `9F 0C 7F` on connect, `9F 0C 00` on teardown | Nothing in `src/` writes MIDI yet, and this gates the LEDs. Leaving the keyboard armed after the tab closes is the trap | medium | ✅ |
-| Pad LEDs | Light a pad from the palette; flash and pulse | Visual feedback on the hardware itself | medium | ⚠️ comfort |
-| `component: "action"` field type | A field that triggers rather than edits a value | **Pads cannot drive anything without it** — selecting an effect is an action, not a value. Already filed under Options / Form System | **high** | ✅ but its own job |
+| Learn a pad from the context menu | Right-click a button → move a pad → it is assigned | A button has no `bindings` entry to store a learned channel in, so it needs its own home first | medium | ✅ |
+| A colour per option | `led` on each `SelectOption`, not only active/idle on the row | Eight effects, eight hues on the top row | low | ⚠️ comfort |
+| Flash / pulse on the pads | Channels 2 and 3 on the DAW port, measured but not wired | A held effect could pulse | low | ⚠️ |
+| LEDs on the MIDI port | Nothing is sent there: whether a note-on lights a pad on the drum-layout port (channels 10/11/12?) is unmeasured; the DAW port is | The MIDI port needs no arming, so it would be the simpler default | low, hardware time | ⚠️ measure |
 
 ### Later
 
@@ -192,7 +228,6 @@ lighting message on the static channel is also what stops a flash or a pulse.
 | Other control families | `axis.left-x`, `band.bass`, `pinch`, `tilt.x` | The vocabulary is already device-agnostic; each is a map entry, not a redesign | low each | ⚠️ on demand |
 | Soft takeover for absolute pots | A knob stays inert until it crosses the stored value | Kills the jump when a bank switch re-points a knob. Only matters once banks exist | medium | ⚠️ if banks |
 | Machine-level controller preference | Remember the port outside the document | "Open a sketch and it plays", without enabling MIDI inside every document | medium | ⚠️ |
-| Pads driving actions | A pad selects or bypasses an effect | The performance gesture the whole thing is for; blocked on `component: "action"` | medium | ⚠️ after the action type |
 
 ### Rejected, and why
 
@@ -242,7 +277,7 @@ Keeping these so they are not re-proposed:
 ## ⚙️ Infrastructure & DevOps
 
 - [ ] **Sentry error tracking** — frontend (error boundaries + unhandled rejections) and backend (API routes + BullMQ worker); source maps uploaded in CI
-- [ ] **Secure `.env`** — `.env.example` is tracked (ec49040) and no secret was ever committed (`git log --diff-filter=A -- '.env*'` is empty); what remains is documenting required vs optional per var and deciding on a secrets manager for production
+- [ ] **Secure `.env`** — `.env.example` is tracked (ec49040); it carried a real VAPID key pair until 2026-10-02 (now blank, `setup.sh` generates one per install). What remains: rotate the production VAPID pair if its `.env` came from the template, document required vs optional per var, and decide on a secrets manager for production
 - [x] **Notification settings corner (PWA)** — widget to manage push notification preferences (enable/disable, test notification, permission status); part of PWA install flow
 - [ ] **Multi-user support** — user accounts with auth (email/password or OAuth); recordings and jobs scoped to `userId` in DB; API auth middleware; break into sub-tasks before starting
 

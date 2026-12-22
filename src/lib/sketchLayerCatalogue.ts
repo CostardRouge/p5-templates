@@ -17,7 +17,7 @@ import type {
  * The list is free — `@/engines/metadata` already reads `metadata.json` in the
  * browser bundle (`P5Engine` resolves sketch paths through it). The form is
  * not: `options.ts` modules are server-only, so they come over the wire from
- * `/api/sketches/form`, cached here per sketch for the life of the page.
+ * `/api/sketches/form/<engine>/<name>.json`, cached here per sketch for the life of the page.
  */
 
 /** Only p5 sketches can be embedded — the layer renders into a p5 buffer. */
@@ -28,6 +28,8 @@ export type SketchChoice = {
   path: string;
   name: string;
   category: string | null;
+  /** The maintainer's star (`sketch.json`). */
+  favorite: boolean;
   thumbnail: string;
   /**
    * Why this sketch cannot be a layer, or null when it can. Offered but
@@ -51,7 +53,7 @@ let catalogue: SketchChoice[] | null = null;
  * Every sketch that can be added as a layer, in catalogue order.
  *
  * Sketches hidden from the gallery are hidden here too: the picker offers what
- * the product offers, and a sketch carrying `.hidden-template` was withdrawn on
+ * the product offers, and a sketch carrying `hiddenFromGallery` was withdrawn on
  * purpose.
  */
 export function listEmbeddableSketches(): SketchChoice[] {
@@ -65,6 +67,7 @@ export function listEmbeddableSketches(): SketchChoice[] {
       path: meta.category ? `${ meta.category }/${ meta.name }` : meta.name,
       name: meta.name,
       category: meta.category ?? null,
+      favorite: Boolean( meta.favorite ),
       thumbnail: getSketchThumbnailURL(
         EMBEDDABLE_ENGINE,
         meta.name
@@ -104,9 +107,9 @@ export function loadSketchForm( path: string ): Promise<SketchForm> {
     return cached;
   }
 
-  const pending = fetch( `/api/sketches/form?engine=${ EMBEDDABLE_ENGINE }&sketch=${
+  const pending = fetch( `/api/sketches/form/${ EMBEDDABLE_ENGINE }/${
     encodeURIComponent( sketchNameFromPath( path ) )
-  }` )
+  }.json` )
     .then( async( response ) => {
       if ( !response.ok ) {
         throw new Error( `Failed to load the form for "${ path }" (${ response.status })` );

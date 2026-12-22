@@ -5,6 +5,10 @@ import colors from "@/p5/utils/colors.js";
 import animation from "@/p5/utils/animation.js";
 import easing from "@/p5/utils/easing.js";
 import createGlowBatchRenderer from "@/p5/utils/glowBatchGpu.js";
+import {
+  HOUSE_PALETTE_IDS,
+  shaderPalette
+} from "@/p5/utils/palettes.js";
 
 // The glowing curve used to be stroked segment-by-segment on the CPU, once per
 // glow layer, once per spline — fine for one procedural curve, but the cost
@@ -32,7 +36,7 @@ const TWO_PI = Math.PI * 2;
  *   - quadratic  → quadratic Béziers whose anchors are the edge midpoints and
  *                  whose control points are the original points themselves, so
  *                  there is nothing extra to invent.
- *   - catmull-rom → p5's built-in `curveVertex()` (a Catmull-Rom spline). You
+ *   - catmull-rom → p5's built-in `splineVertex()` (a Catmull-Rom spline). You
  *                  only feed it the points to pass through; p5 derives the
  *                  tangents internally.
  */
@@ -289,7 +293,7 @@ function chaikinStepFlat(
 }
 
 /**
- * Emit a Catmull-Rom spline through `points` using p5's `curveVertex()`.
+ * Emit a Catmull-Rom spline through `points` using p5's `splineVertex()`.
  * Caller is responsible for stroke / fill styling.
  */
 export function emitCatmullRom(
@@ -297,39 +301,60 @@ export function emitCatmullRom(
 ) {
   const p = getP5();
   const count = points.length;
+  // p5 2 replaced curveVertex()/curveTightness() with splineVertex() and
+  // spline properties. `ends: EXCLUDE` keeps 1.x semantics — the first and
+  // last vertices are control points only — so the duplicated end points
+  // below still shape the tangents exactly as before.
+  const previousTightness = p.splineProperty( "tightness" );
+  const previousEnds = p.splineProperty( "ends" );
 
-  p.curveTightness( tension );
+  p.splineProperty(
+    "tightness",
+    tension
+  );
+  p.splineProperty(
+    "ends",
+    p.EXCLUDE
+  );
   p.beginShape();
 
   if ( closed ) {
     for ( let i = -1; i <= count + 1; i++ ) {
       const v = points[ ( i % count + count ) % count ];
 
-      p.curveVertex(
+      p.splineVertex(
         v.x,
         v.y
       );
     }
   } else {
-    p.curveVertex(
+    p.splineVertex(
       points[ 0 ].x,
       points[ 0 ].y
     );
 
     for ( const v of points ) {
-      p.curveVertex(
+      p.splineVertex(
         v.x,
         v.y
       );
     }
 
-    p.curveVertex(
+    p.splineVertex(
       points[ count - 1 ].x,
       points[ count - 1 ].y
     );
   }
 
   p.endShape();
+  p.splineProperty(
+    "tightness",
+    previousTightness
+  );
+  p.splineProperty(
+    "ends",
+    previousEnds
+  );
 }
 
 /**
@@ -349,6 +374,11 @@ export function emitQuadraticMidpoint(
     ( a.y + b.y ) / 2
   );
 
+  // p5 2 replaced quadraticVertex() with order-2 Bézier segments: after an
+  // anchor vertex, each bezierVertex() pair is (control, anchor).
+  const previousOrder = p.bezierOrder();
+
+  p.bezierOrder( 2 );
   p.beginShape();
 
   if ( closed ) {
@@ -369,9 +399,11 @@ export function emitQuadraticMidpoint(
         points[ ( i + 1 ) % count ]
       );
 
-      p.quadraticVertex(
+      p.bezierVertex(
         ctrl.x,
-        ctrl.y,
+        ctrl.y
+      );
+      p.bezierVertex(
         anchor.x,
         anchor.y
       );
@@ -391,9 +423,11 @@ export function emitQuadraticMidpoint(
         points[ i + 1 ]
       );
 
-      p.quadraticVertex(
+      p.bezierVertex(
         ctrl.x,
-        ctrl.y,
+        ctrl.y
+      );
+      p.bezierVertex(
         anchor.x,
         anchor.y
       );
@@ -406,6 +440,8 @@ export function emitQuadraticMidpoint(
 
     p.endShape();
   }
+
+  p.bezierOrder( previousOrder );
 }
 
 /**
@@ -671,10 +707,12 @@ export function drawUniformCurve(
     tension,
     weight,
     glow,
-    hueSpeed
+    hueSpeed,
+    palette
   }
 ) {
   const p = getP5();
+  const colorFunction = colors.palette( palette );
 
   p.noFill();
 
@@ -692,7 +730,7 @@ export function drawUniformCurve(
     );
 
     p.strokeWeight( layerWeight );
-    p.stroke( colors.rainbow( {
+    p.stroke( colorFunction( {
       hueIndex: Math.sin( animation.angle * hueSpeed ) * p.PI * 2,
       opacityFactor
     } ) );
@@ -769,7 +807,8 @@ export function renderSplines(
     hueEaseFn: easing[ stroke.hueEasing ] ?? easing.linear,
     weightStart: stroke.weightStart ?? 1,
     weightEnd: stroke.weightEnd ?? 1,
-    weightEaseFn: easing[ stroke.weightEasing ] ?? easing.linear
+    weightEaseFn: easing[ stroke.weightEasing ] ?? easing.linear,
+    palette: stroke.palette
   };
 
   // Raw polygon overlay (behind the curve), straight onto the p2d canvas.
@@ -790,6 +829,12 @@ export function renderSplines(
   if ( method === "chaikin" ) {
     const gradient = stroke.gradient ?? true;
 
+    batch.setPalette( shaderPalette(
+      stroke,
+      {
+        own: HOUSE_PALETTE_IDS
+      }
+    ) );
     batch.beginStrokes();
     splines.forEach( ( points ) => emitStroke(
       points,

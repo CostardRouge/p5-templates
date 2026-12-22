@@ -18,6 +18,7 @@ import {
   POINT_BUILTIN_SOURCES,
   flattenKeys,
   flattenPointKeys,
+  flattenTripleKeys,
   groupKeyPaths,
   isProbeSource,
   probeSourceId,
@@ -33,9 +34,10 @@ type Props = {
   /**
    * The value shape the consuming widget can act on. "point" narrows the list
    * to the `{ x, y }` key-paths and the point built-ins; anything else lists
-   * the scalars, as before.
+   * the scalars, as before. "triple" lists the `{ x, y, z }` key-paths and no
+   * built-in (no live source is three-dimensional).
    */
-  kind?: "scalar" | "point";
+  kind?: "scalar" | "point" | "triple";
   isModified?: boolean;
   onReset?: ( event: React.MouseEvent ) => void;
 };
@@ -81,18 +83,23 @@ export default function ControlledSourceSelect( {
   } );
 
   const isPointPicker = kind === "point";
-  const builtins = isPointPicker ? POINT_BUILTIN_SOURCES : BUILTIN_SOURCES;
-  const keys = isPointPicker
-    ? flattenPointKeys( sketch ?? {} )
-    : flattenKeys( sketch ?? {} );
+  const isTriplePicker = kind === "triple";
+  const builtins = isTriplePicker ? [] : isPointPicker ? POINT_BUILTIN_SOURCES : BUILTIN_SOURCES;
+  const keys = isTriplePicker
+    ? flattenTripleKeys( sketch ?? {} )
+    : isPointPicker
+      ? flattenPointKeys( sketch ?? {} )
+      : flattenKeys( sketch ?? {} );
   const {
     rootOptions, groups
   } = groupKeyPaths( keys );
 
   // A picker offers what its consumer can read: the point pickers list the
-  // point-shaped probes, the scalar pickers everything else.
+  // point-shaped probes, the scalar pickers everything else. The triple picker
+  // lists none: its view tiles preview the value from the form, where a probe
+  // does not exist.
   const liveProbes = useLiveProbes().filter( ( probe ) =>
-    ( probe.shape === "point" ) === isPointPicker );
+    !isTriplePicker && ( probe.shape === "point" ) === isPointPicker );
   const currentValue = typeof field.value === "string" ? field.value : "";
   const builtin = builtins.find( ( source ) => source.value === currentValue );
   const currentProbe = isProbeSource( currentValue )
@@ -129,13 +136,22 @@ export default function ControlledSourceSelect( {
         onChange={ ( e ) => field.onChange( e.target.value ) }
         onBlur={ field.onBlur }
       >
-        <optgroup label="Live / built-in">
-          {builtins.map( ( source ) => (
-            <option key={ source.value } value={ source.value }>
-              {source.label}
-            </option>
-          ) )}
-        </optgroup>
+        {builtins.length > 0 && (
+          <optgroup label="Live / built-in">
+            {builtins.map( ( source ) => (
+              <option key={ source.value } value={ source.value }>
+                {source.label}
+              </option>
+            ) )}
+          </optgroup>
+        )}
+
+        {/* An unset source still needs a selected option to show. */}
+        {!currentValue && (
+          <option value="" disabled>
+            —
+          </option>
+        )}
 
         {( liveProbes.length > 0 || missingProbe ) && (
           <optgroup label="Probes (live)">
@@ -160,7 +176,7 @@ export default function ControlledSourceSelect( {
         )}
 
         {rootOptions.length > 0 && (
-          <optgroup label={ isPointPicker ? "Sketch vectors" : "Sketch parameters" }>
+          <optgroup label={ isPointPicker || isTriplePicker ? "Sketch vectors" : "Sketch parameters" }>
             {rootOptions.map( ( option ) => (
               <option key={ option.value } value={ option.value }>
                 {option.label}

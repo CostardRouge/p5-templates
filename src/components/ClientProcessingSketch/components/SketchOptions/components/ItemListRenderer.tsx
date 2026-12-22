@@ -31,6 +31,9 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import FieldRenderer from "./FieldRenderer";
+import {
+  isValueless
+} from "../utils/liveFields";
 import CollapsibleItem from "@/components/CollapsibleItem";
 import type {
   FieldConfig
@@ -422,7 +425,7 @@ export default function ItemListRenderer( {
           // section rather than a visually distinct component.
           <div
             className={ clsx(
-              "cursor-pointer select-none flex items-center justify-between w-full gap-2 min-h-[2.5rem] md:min-h-0",
+              "cursor-pointer select-none flex items-center justify-between w-full gap-2 min-h-10 md:min-h-0",
               isBand
                 ? clsx(
                   "py-2 md:py-1.5",
@@ -532,7 +535,8 @@ function getDefaultValueForConfig( config: FieldConfig ): any {
         255,
         255
       ];
-    case "select": {
+    case "select":
+    case "palette-picker": {
       return config.options[ 0 ]?.value ?? "";
     }
     // The pad edits an { x, y } pair in place: without a shaped default a new
@@ -566,9 +570,40 @@ function getDefaultValueForConfig( config: FieldConfig ): any {
         key,
         subConfig
       ] of Object.entries( config.fields ) ) {
-        obj[ key ] = getDefaultValueForConfig( subConfig );
+        if ( !isValueless( subConfig ) ) {
+          obj[ key ] = getDefaultValueForConfig( subConfig );
+        }
       }
       return obj;
+    }
+    // A list of variants (a sequence's scenes): a new row is the first
+    // variant, whole — parsed through the group's schema when it has one, so
+    // every nested default is filled, else built from that branch's configs.
+    case "conditional-group": {
+      const first = config.typeSelector.options[ 0 ]?.value ?? "";
+      const seed = {
+        [ config.conditionalOn ]: first
+      };
+
+      if ( config.schema && typeof ( config.schema as any ).parse === "function" ) {
+        return config.schema.parse( seed );
+      }
+
+      const branch = config.configs[ String( first ) ] ?? {};
+
+      return {
+        ...seed,
+        ...Object.fromEntries( Object.entries( branch ).filter( ( [
+          , subConfig
+        ] ) => !isValueless( subConfig ) )
+          .map( ( [
+            key,
+            subConfig
+          ] ) => [
+            key,
+            subConfig.default !== undefined ? subConfig.default : getDefaultValueForConfig( subConfig )
+          ] ) )
+      };
     }
     default:
       return "";

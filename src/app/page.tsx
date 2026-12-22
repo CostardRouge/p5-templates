@@ -10,6 +10,9 @@ import {
 import {
   getSketchesData
 } from "./sketches/getSketchesData";
+import {
+  APP_VERSION
+} from "@/lib/version";
 
 export const metadata: Metadata = {
   title: SITE_NAME,
@@ -35,8 +38,8 @@ export default async function Home() {
 
   const allSketches = Object.values( sketchesByEngine ).flat();
 
-  // `.hidden-template` is the public gate — anything hidden from the gallery
-  // page is also hidden from the home page, search included. `.hidden-home`
+  // `hiddenFromGallery` is the public gate — anything hidden from the gallery
+  // page is also hidden from the home page, search included. `hiddenFromHome`
   // entries stay searchable from the home page but are filtered out of its
   // latest/random sections by HomePage itself.
   const gallerySketches = allSketches.filter( ( t ) => !t.hiddenFromGallery );
@@ -57,6 +60,7 @@ export default async function Home() {
         sketches={ gallerySketches }
         engineLabels={ engineLabels }
         studioFeatures={ <StudioFeatures /> }
+        version={ APP_VERSION }
       />
     </>
   );

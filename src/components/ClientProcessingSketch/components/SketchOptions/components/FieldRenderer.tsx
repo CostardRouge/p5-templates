@@ -1,5 +1,5 @@
 import {
-  ChevronDown, CopyPlus, Crosshair, RotateCcw
+  ChevronDown, CopyPlus, Crosshair, ListMinus, RotateCcw
 } from "lucide-react";
 import clsx from "clsx";
 import {
@@ -21,8 +21,14 @@ import ControlledFormatSelect
   from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledFormatSelect/ControlledFormatSelect";
 import ControlledSourceSelect
   from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledSourceSelect/ControlledSourceSelect";
+import ControlledVector3DViewPicker
+  from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledVector3DViewPicker/ControlledVector3DViewPicker";
 import ControlledKeySelect
   from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledKeySelect/ControlledKeySelect";
+import ControlledPalettePicker
+  from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledPalettePicker/ControlledPalettePicker";
+import ControlledBackgroundInput
+  from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledBackgroundInput/ControlledBackgroundInput";
 import ControlledEasingInput
   from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledEasingInput/ControlledEasingInput";
 import ControlledVector2DInput
@@ -41,6 +47,8 @@ import ControlledJoypadDeviceSelect
   from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledJoypadDeviceSelect";
 import ControlledSketchPicker
   from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/SketchLayerPicker/ControlledSketchPicker";
+import EmbeddedSketchFields
+  from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/SketchLayerPicker/EmbeddedSketchFields";
 import CollapsibleItem from "@/components/CollapsibleItem";
 import RandomizeSettingsButton from "@/components/RandomizeSettingsButton";
 import RandomizeFieldButton from "@/components/RandomizeFieldButton";
@@ -63,11 +71,30 @@ import {
 import BindingAffordance
   from "./ContentItems/components/BindingAffordance/BindingAffordance";
 import {
-  bindingKindFor
+  bindingKindFor, getSketchScope
 } from "./ContentItems/components/BindingAffordance/bindingUtils";
+import EffectButton from "./ContentItems/components/EffectButton";
+import ButtonRow from "./ContentItems/components/ButtonRow";
+import usePressButton from "../hooks/usePressButton";
+import {
+  isValueless
+} from "../utils/liveFields";
+import {
+  isButtonRow
+} from "../utils/padFields";
+import {
+  pickOption
+} from "../utils/pickOption";
 import {
   useChannelLearn
 } from "./ContentItems/components/BindingAffordance/useLiveChannels";
+import useFieldBinding
+  from "./ContentItems/components/BindingAffordance/useFieldBinding";
+import LiveBindingValue
+  from "./ContentItems/components/BindingAffordance/LiveBindingValue";
+import {
+  bindingValueVarName
+} from "@/lib/channelBridge";
 import {
   applyLearnedChannel, armLearnForField, canLearnBindingFor
 } from "../utils/learnBindingForField";
@@ -90,6 +117,11 @@ import {
   BarLabelSegment, CardLabelHeader, ToggleSwitch
 } from "./ContentItems/components/ControlChrome";
 import ItemListRenderer from "./ItemListRenderer";
+import BreakdownStepsList from "./ContentItems/components/BreakdownStepsList/BreakdownStepsList";
+import useBreakdownExclusion from "../hooks/useBreakdownExclusion";
+import {
+  isFieldInactive, resolveRelativePath
+} from "../utils/resolveRelativePath";
 import {
   useCollapsibleContext
 } from "../hooks/useCollapsibleStates";
@@ -111,6 +143,22 @@ type FieldRendererProps = {
    *  so the band itself can stay full-bleed. */
   leafPaddingClassName?: string;
 };
+
+// What `errors` holds at a field's path is a FieldError, a nested
+// FieldErrors (an object or array field whose children failed) or nothing,
+// and react-hook-form's `get` says so since 7.91 by returning `unknown`. The
+// message is read only where there is one, never assumed.
+function errorMessageOf( error: unknown ): string | undefined {
+  if ( typeof error !== "object" || error === null || !( "message" in error ) ) {
+    return undefined;
+  }
+
+  const {
+    message
+  } = error;
+
+  return message === undefined || message === null ? undefined : String( message );
+}
 
 export default function FieldRenderer( {
   fieldBasePath,
@@ -134,10 +182,13 @@ export default function FieldRenderer( {
     ? `${ fieldBasePath }.${ fieldName }`
     : fieldBasePath;
 
-  const error = get(
+  const press = usePressButton();
+
+  const error: unknown = get(
     errors,
     registeredName
   );
+  const errorMessage = errorMessageOf( error );
 
   // Capture the value the field was loaded with once on mount via a ref. We
   // clone it so a later in-place mutation of the form value can't drift our
@@ -152,6 +203,25 @@ export default function FieldRenderer( {
     control,
     name: registeredName
   } );
+
+  // `inactiveUnless`: another field overrides this one (a palette preset
+  // replaces the custom colour stops). The hook is called unconditionally —
+  // watching the field itself when there is no rule — to keep the hook count
+  // stable.
+  const inactivePath = config.inactiveUnless
+    ? resolveRelativePath(
+      registeredName,
+      config.inactiveUnless.field
+    )
+    : null;
+  const decidingValue = useWatch( {
+    control,
+    name: inactivePath ?? registeredName
+  } );
+  const inactive = inactivePath !== null && isFieldInactive(
+    config.inactiveUnless,
+    decidingValue
+  );
 
   if ( !isInitializedRef.current ) {
     isInitializedRef.current = true;
@@ -213,7 +283,13 @@ export default function FieldRenderer( {
     ]
   ) );
 
-  const canApply = canApplyToAllSlides(
+  // Whether an interaction binding drives this field right now, and over what
+  // — the outline its own control draws (live fill, range, option lane). The
+  // pastille beside it edits the same array.
+  const fieldBinding = useFieldBinding( bindingKindFor( config.component ) !== null ? registeredName : null );
+  const driven = fieldBinding?.live ? fieldBinding : null;
+
+  const canApply = !isValueless( config ) && canApplyToAllSlides(
     getValues,
     registeredName
   );
@@ -232,11 +308,26 @@ export default function FieldRenderer( {
     config
   );
 
+  // While a breakdown plays, a sketch control can be left out of it from here,
+  // where its value is, rather than found again in the breakdown's own list.
+  const exclusion = useBreakdownExclusion(
+    registeredName,
+    currentValue,
+    config.label
+  );
+
+  const leftOutIcon = (
+    <ListMinus
+      aria-label="Left out of the breakdown"
+      className="h-2.5 w-2.5 text-label"
+    />
+  );
+
   // Whether this field should host a context-menu affordance: at least one
   // entry applies, and not over an editable input (whose native menu and
   // pointer behaviour we leave alone).
   const canContextApply = ( target: EventTarget | null ): boolean => {
-    if ( !canApply && !canApplyHud && !canLearn && quickAddKinds.length === 0 ) {
+    if ( !canApply && !canApplyHud && !canLearn && !exclusion && quickAddKinds.length === 0 ) {
       return false;
     }
 
@@ -294,12 +385,33 @@ export default function FieldRenderer( {
               "aria-invalid": !!error,
               ...register( registeredName )
             } }
+            live={ driven ? {
+              varName: bindingValueVarName( driven.target ),
+              base: !!currentValue
+            } : null }
+          />
+        );
+
+      case "button":
+        return (
+          <EffectButton
+            id={ registeredName }
+            config={ config }
+            label={ inlineLabel }
+            onPress={ () => press(
+              config,
+              registeredName
+            ) }
           />
         );
 
       case "number":
         return (
-          <div className={ `${ CONTROL_BAR_CLASS } focus-within:ring-1 focus-within:ring-focus` }>
+          <div className={ clsx(
+            CONTROL_BAR_CLASS,
+            "focus-within:ring-1 focus-within:ring-focus",
+            driven && "binding-live-ring"
+          ) }>
             <BarLabelSegment
               label={ inlineLabel }
               isModified={ isModified }
@@ -336,6 +448,10 @@ export default function FieldRenderer( {
             step={ config.step }
             isModified={ isModified }
             onReset={ handleReset }
+            live={ driven ? {
+              target: driven.target,
+              range: driven.range
+            } : null }
           />
         );
 
@@ -359,6 +475,29 @@ export default function FieldRenderer( {
         );
 
       case "select": {
+        if ( isButtonRow( config ) ) {
+          return (
+            <ButtonRow
+              config={ config }
+              name={ registeredName }
+              label={ inlineLabel }
+              value={ currentValue }
+              isModified={ isModified }
+              onReset={ handleReset }
+              onPick={ ( option ) => pickOption(
+                setValue,
+                registeredName,
+                config,
+                option
+              ) }
+              live={ driven?.values?.length ? {
+                target: driven.target,
+                values: driven.values
+              } : null }
+            />
+          );
+        }
+
         // Segmented one-liner sharing the slider bar chrome: label segment on
         // the left, current value + chevron on the right. The invisible
         // native <select> covers the whole bar so any tap opens the platform
@@ -366,18 +505,72 @@ export default function FieldRenderer( {
         const selectedOption = config.options.find( ( option ) => String( option.value ) === String( currentValue ?? "" ) );
         const selectedLabel =
           selectedOption?.label ?? ( config.noneLabel || "--" );
+        // Driven: the bar names the option the sketch is on right now, and a
+        // lane along its bottom edge has one segment per option the binding
+        // cycles through — how many it will switch between, and which is lit.
+        const cycle = driven?.values?.length ? driven.values : null;
+        const cycleLabels = cycle?.map( ( value ) => config.options.find( ( option ) => String( option.value ) === String( value ) )?.label ?? String( value ) );
+        const baseIndex = cycle
+          ? cycle.findIndex( ( value ) => String( value ) === String( currentValue ?? "" ) )
+          : -1;
+        const indexVar = driven
+          ? `var(${ bindingValueVarName( driven.target ) }, ${ baseIndex >= 0 ? baseIndex : -9 })`
+          : "";
 
         return (
-          <div className={ CONTROL_BAR_CLASS }>
+          <div className={ clsx(
+            CONTROL_BAR_CLASS,
+            cycle && "binding-live-ring"
+          ) }>
             <BarLabelSegment
               label={ inlineLabel }
               isModified={ isModified }
               onReset={ handleReset }
             />
 
-            <span className="pointer-events-none flex min-w-0 flex-1 items-center justify-between gap-1 px-2.5">
-              <span className="truncate">{selectedLabel}</span>
+            <span className="pointer-events-none relative flex min-w-0 flex-1 items-center justify-between gap-1 self-stretch px-2.5">
+              {cycle && driven && cycleLabels ? (
+                <span className="flex min-w-0 items-center gap-1">
+                  <LiveBindingValue
+                    target={ driven.target }
+                    fallback={ selectedLabel }
+                    labels={ cycleLabels }
+                    className="truncate text-foreground"
+                  />
+                  <span className="shrink-0 truncate text-label">· {selectedLabel}</span>
+                </span>
+              ) : (
+                <span className="truncate">{selectedLabel}</span>
+              )}
               <ChevronDown className={ CONTROL_CHEVRON_CLASS } />
+
+              {cycle && cycle.length > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute inset-x-2.5 bottom-0.5 grid h-[3px] gap-0.5"
+                  style={ {
+                    gridTemplateColumns: `repeat(${ cycle.length }, minmax(0, 1fr))`
+                  } }
+                >
+                  {cycle.map( (
+                    value, index
+                  ) => (
+                    <span
+                      key={ `${ String( value ) }-${ index }` }
+                      className="relative overflow-hidden rounded-full bg-foreground/15"
+                    >
+                      {/* Lit only at the published index: 1 - |index - i|,
+                          floored at 0 — CSS has max() everywhere, abs() not. */}
+                      <span
+                        className="binding-iridescent absolute inset-0"
+                        style={ {
+                          opacity: `max(0, 1 - max(${ indexVar } - ${ index }, ${ index } - ${ indexVar }))`
+                        } }
+                      />
+                    </span>
+                  ) )}
+                </span>
+              )}
             </span>
 
             <select
@@ -429,7 +622,7 @@ export default function FieldRenderer( {
                 return (
                   <label
                     key={ value }
-                    className="flex min-h-[2.5rem] md:min-h-0 cursor-pointer items-center justify-between gap-2 px-2.5 py-1.5 md:py-1 select-none transition-colors hover:bg-hover/50"
+                    className="flex min-h-10 md:min-h-0 cursor-pointer items-center justify-between gap-2 px-2.5 py-1.5 md:py-1 select-none transition-colors hover:bg-hover/50"
                   >
                     <span className="min-w-0 truncate">{option.label}</span>
                     <input
@@ -488,6 +681,11 @@ export default function FieldRenderer( {
             className="flex items-center gap-0.5"
             onClick={ ( e ) => e.stopPropagation() }
           >
+            {exclusion?.isLeftOut && (
+              <span title="Left out of the breakdown" className="mr-1">
+                {leftOutIcon}
+              </span>
+            )}
             {isModified && (
               <button
                 type="button"
@@ -521,7 +719,7 @@ export default function FieldRenderer( {
             header={ ( expanded ) => (
               <div
                 className={ clsx(
-                  "cursor-pointer select-none flex items-center justify-between w-full gap-2 min-h-[2.5rem] md:min-h-0",
+                  "cursor-pointer select-none flex items-center justify-between w-full gap-2 min-h-10 md:min-h-0",
                   isBand
                     ? clsx(
                       "py-2 md:py-1.5",
@@ -596,6 +794,32 @@ export default function FieldRenderer( {
             label={ config.label ?? fieldName }
             isModified={ isModified }
             onReset={ handleReset }
+            live={ driven ? {
+              target: driven.target,
+              ramp: driven.ramp
+            } : null }
+          />
+        );
+
+      case "background":
+        return (
+          <ControlledBackgroundInput
+            name={ registeredName }
+            config={ config }
+            label={ inlineLabel }
+            isModified={ isModified }
+            onReset={ handleReset }
+            renderField={ (
+              subFieldName, subConfig
+            ) => (
+              <FieldRenderer
+                key={ subFieldName || "colour" }
+                fieldBasePath={ registeredName }
+                fieldName={ subFieldName }
+                config={ subConfig }
+                depth={ depth + 1 }
+              />
+            ) }
           />
         );
 
@@ -666,6 +890,12 @@ export default function FieldRenderer( {
           />
         );
 
+      // The embedded sketch's own form, for the `settings` beside a
+      // `sketch-picker` (a sequence's sketch scene declares it; the sketch
+      // layer renders it by name in GenericItemForm).
+      case "sketch-settings":
+        return <EmbeddedSketchFields itemPath={ fieldBasePath } />;
+
       case "json":
         return (
           <ControlledJsonInput
@@ -688,6 +918,21 @@ export default function FieldRenderer( {
           />
         );
 
+      case "palette-picker":
+        return (
+          <ControlledPalettePicker
+            name={ registeredName }
+            config={ config }
+            label={ inlineLabel }
+            isModified={ isModified }
+            onReset={ handleReset }
+            live={ driven?.values?.length ? {
+              target: driven.target,
+              values: driven.values
+            } : null }
+          />
+        );
+
       case "easing":
         return (
           <ControlledEasingInput
@@ -703,6 +948,10 @@ export default function FieldRenderer( {
           <ControlledVector2DInput
             name={ registeredName }
             config={ config }
+            live={ driven ? {
+              target: driven.target,
+              area: driven.area
+            } : null }
           />
         );
 
@@ -711,6 +960,10 @@ export default function FieldRenderer( {
           <ControlledVector3DInput
             name={ registeredName }
             config={ config }
+            live={ driven ? {
+              target: driven.target,
+              area: driven.area
+            } : null }
           />
         );
 
@@ -722,6 +975,25 @@ export default function FieldRenderer( {
             kind={ config.kind }
             isModified={ isModified }
             onReset={ handleReset }
+          />
+        );
+
+      case "vector3d-view":
+        return (
+          <ControlledVector3DViewPicker
+            name={ registeredName }
+            itemPath={ fieldBasePath }
+            label={ inlineLabel }
+            isModified={ isModified }
+            onReset={ handleReset }
+          />
+        );
+
+      case "breakdown-steps":
+        return (
+          <BreakdownStepsList
+            name={ registeredName }
+            label={ inlineLabel }
           />
         );
 
@@ -758,19 +1030,13 @@ export default function FieldRenderer( {
   };
 
   // Interactive-binding affordance. `bindingKindFor` is the single list of what
-  // can be modulated (slider / number, the 2D pad, checkbox, select, colour —
+  // can be modulated (slider / number, the 2D pad, checkbox, select and the
+  // palette picker, colour —
   // see bindingUtils); the affordance hides itself for non-sketch fields.
   // Gated by the interaction-bindings plugin so a field doesn't even mount the
   // affordance (and its per-field useWatch) when the feature is off.
   const bindable =
     bindingKindFor( config.component ) !== null && interactionBindingsEnabled();
-  const bindingAffordance = bindable ? (
-    <BindingAffordance
-      fieldPath={ registeredName }
-      component={ config.component }
-      config={ config }
-    />
-  ) : null;
   // One-line bar controls take the pastille beside the bar; the checkbox row
   // and the vector pads place it themselves, below.
   const isVectorPad =
@@ -779,52 +1045,218 @@ export default function FieldRenderer( {
     bindable &&
     !isVectorPad &&
     config.component !== "checkbox";
+  const bindingAffordance = bindable ? (
+    <BindingAffordance
+      fieldPath={ registeredName }
+      component={ config.component }
+      config={ config }
+      matchBar={ inlineBinding }
+    />
+  ) : null;
 
   // Checkbox: label and switch share a single row — denser, and the whole
   // row is a finger-sized tap target. The reset button lives outside the
   // <label> elements so its clicks never race the label→checkbox activation.
+  // Greyed and inert while overridden, binding button and context menu
+  // included — a binding on an overridden value would play to nothing — with
+  // the reason above it, outside the inert part so it stays readable.
+  const withInactive = ( node: React.ReactNode ) => ( inactive ? (
+    <div className="flex flex-col gap-1">
+      {config.inactiveUnless?.note && (
+        <p className="text-[11px] leading-4 text-label">{config.inactiveUnless.note}</p>
+      )}
+      <div
+        inert
+        aria-disabled
+        className="opacity-40 grayscale"
+      >
+        {node}
+      </div>
+    </div>
+  ) : node );
+
+  const withContextMenu = ( node: React.ReactNode ) => ( <div
+    className={ clsx(
+      "relative text-sm md:text-xs",
+      learn.armed && "rounded-md outline-solid outline-1 outline-focus outline-offset-2"
+    ) }
+    onPointerDownCapture={ handleSecondaryButtonCapture }
+    onMouseDownCapture={ handleSecondaryButtonCapture }
+    onContextMenu={ handleFieldContextMenu }
+  >
+    {/*
+        The context menu closes on click, so the field itself has to say it is
+        listening — a control that does nothing otherwise reads as a fault. It
+        also reports when no frames are arriving, which is the one case where
+        moving a knob genuinely cannot be seen: a paused sketch publishes no
+        snapshot to diff against.
+      */}
+    {learn.armed && (
+      <button
+        type="button"
+        onClick={ learn.disarm }
+        className="mb-1 flex w-full items-center gap-1.5 text-left text-focus"
+      >
+        <Crosshair className="h-3 w-3 shrink-0" />
+        <span>
+          { learn.seenSignal
+            ? "Move a control to assign it"
+            : "Waiting for frames — is the sketch paused?" }
+        </span>
+      </button>
+    )}
+    {contextMenu.position && (
+      <FieldContextMenu
+        position={ contextMenu.position }
+        onClose={ contextMenu.close }
+        items={ [
+          ...( canApply
+            ? [
+              {
+                label: config.label
+                  ? `Apply "${ config.label }" to all slides`
+                  : "Apply to all slides",
+                icon: CopyPlus,
+                onClick: handleApplyToAllSlides
+              }
+            ]
+            : [] ),
+          ...( canApplyHud
+            ? [
+              {
+                label: config.label
+                  ? `Apply "${ config.label }" to all HUD layers`
+                  : "Apply to all HUD layers",
+                icon: CopyPlus,
+                onClick: () => applyToAllHudLayers(
+                  getValues,
+                  setValue,
+                  registeredName
+                )
+              }
+            ]
+            : [] ),
+          {
+            separator: true
+          } as const,
+          ...( exclusion?.menuItems() ?? [] ),
+          // Four groups — propagate this value, leave it out of the breakdown,
+          // modulate this field, visualise it. The separators are written
+          // unconditionally; the menu drops the ones a missing group would
+          // leave dangling.
+          {
+            separator: true
+          } as const,
+          ...( canLearn
+            ? [
+              {
+                label: config.label
+                  ? `Learn a control for "${ config.label }"`
+                  : "Learn a control",
+                icon: Crosshair,
+                onClick: () => {
+                  // Order matters: MIDI has to be switched on BEFORE
+                  // listening, or the handler never requests access, no CC
+                  // is ever published, and the knob turns into nothing.
+                  void armLearnForField(
+                    getValues,
+                    setValue,
+                    registeredName
+                  );
+                  learn.arm();
+                }
+              }
+            ]
+            : [] ),
+          {
+            separator: true
+          } as const,
+          ...quickAddKinds.map( ( kind ) => ( {
+            label: config.label
+              ? `Add a ${ ITEM_META[ kind ].label.toLowerCase() } for "${ config.label }"`
+              : `Add a ${ ITEM_META[ kind ].label.toLowerCase() } for this control`,
+            icon: ITEM_META[ kind ].Icon,
+            onClick: () => addHudElementForControl(
+              getValues,
+              setValue,
+              registeredName,
+              config,
+              kind
+            )
+          } ) )
+        ] }
+      />
+    )}
+    {/* In the gutter, clear of every kind of control. A group says it in its
+        own header instead: a band runs edge to edge and has no gutter. */}
+    {exclusion?.isLeftOut && config.component !== "nested-object" && (
+      <span
+        title="Left out of the breakdown"
+        className="absolute -left-2.5 top-3.5 md:top-2"
+      >
+        {leftOutIcon}
+      </span>
+    )}
+    {node}
+  </div> );
+
   if ( config.component === "checkbox" ) {
-    return (
-      <div className="text-sm md:text-xs">
-        <div className="flex min-h-[2.5rem] md:min-h-0 items-center justify-between gap-2 py-1 md:py-0.5">
-          {config.label && !hideLabel && (
-            <label
-              htmlFor={ registeredName }
-              className={ clsx(
-                "min-w-0 flex-1 cursor-pointer select-none truncate",
-                isModified ? "font-medium" : "text-gray-400"
-              ) }
+    return withInactive( withContextMenu( <>
+      <div className="flex min-h-10 md:min-h-0 items-center justify-between gap-2 py-1 md:py-0.5">
+        {config.label && !hideLabel && (
+          <label
+            htmlFor={ registeredName }
+            className={ clsx(
+              "min-w-0 flex-1 cursor-pointer select-none truncate",
+              isModified ? "font-medium" : "text-gray-400"
+            ) }
+          >
+            {config.label}
+          </label>
+        )}
+
+        <span className="flex shrink-0 items-center gap-1">
+          {isModified && (
+            <button
+              type="button"
+              onClick={ handleReset }
+              tabIndex={ -1 }
+              title="Reset to saved value"
+              className={ CONTROL_RESET_BUTTON_CLASS }
             >
-              {config.label}
-            </label>
+              <RotateCcw className="h-3.5 w-3.5 md:h-3 md:w-3" />
+            </button>
           )}
 
-          <span className="flex shrink-0 items-center gap-1">
-            {isModified && (
-              <button
-                type="button"
-                onClick={ handleReset }
-                tabIndex={ -1 }
-                title="Reset to saved value"
-                className={ CONTROL_RESET_BUTTON_CLASS }
-              >
-                <RotateCcw className="h-3.5 w-3.5 md:h-3 md:w-3" />
-              </button>
-            )}
+          {/* Driven: the switch shows the live state, so the row also
+                names both — live first, then the base a click edits. */}
+          {driven && (
+            <span className="flex items-center gap-1 font-mono tabular-nums">
+              <LiveBindingValue
+                target={ driven.target }
+                labels={ [
+                  "off",
+                  "on"
+                ] }
+                fallback={ currentValue ? "on" : "off" }
+                className="text-foreground"
+              />
+              <span className="text-label">· {currentValue ? "on" : "off"}</span>
+            </span>
+          )}
 
-            {bindingAffordance}
+          {bindingAffordance}
 
-            <label htmlFor={ registeredName } className="cursor-pointer">
-              {renderInput()}
-            </label>
-          </span>
-        </div>
-
-        {error && (
-          <p className="text-red-500 mt-1">{error.message?.toString()}</p>
-        )}
+          <label htmlFor={ registeredName } className="cursor-pointer">
+            {renderInput()}
+          </label>
+        </span>
       </div>
-    );
+
+      {!!error && (
+        <p className="text-red-500 mt-1">{errorMessage}</p>
+      )}
+    </> ) );
   }
 
   // Components whose label can't live inside the control itself: the vector
@@ -837,171 +1269,69 @@ export default function FieldRenderer( {
     config.component === "asset" ||
     config.component === "asset-stack";
 
-  return (
-    <div
-      className={ clsx(
-        "text-sm md:text-xs",
-        learn.armed && "rounded-md outline outline-1 outline-focus outline-offset-2"
-      ) }
-      onPointerDownCapture={ handleSecondaryButtonCapture }
-      onMouseDownCapture={ handleSecondaryButtonCapture }
-      onContextMenu={ handleFieldContextMenu }
-    >
-      {/*
-        The context menu closes on click, so the field itself has to say it is
-        listening — a control that does nothing otherwise reads as a fault. It
-        also reports when no frames are arriving, which is the one case where
-        moving a knob genuinely cannot be seen: a paused sketch publishes no
-        snapshot to diff against.
-      */}
-      {learn.armed && (
-        <button
-          type="button"
-          onClick={ learn.disarm }
-          className="mb-1 flex w-full items-center gap-1.5 text-left text-focus"
-        >
-          <Crosshair className="h-3 w-3 shrink-0" />
-          <span>
-            { learn.seenSignal
-              ? "Move a control to assign it"
-              : "Waiting for frames — is the sketch paused?" }
-          </span>
-        </button>
-      )}
-      {contextMenu.position && (
-        <FieldContextMenu
-          position={ contextMenu.position }
-          onClose={ contextMenu.close }
-          items={ [
-            ...( canApply
-              ? [
-                {
-                  label: config.label
-                    ? `Apply "${ config.label }" to all slides`
-                    : "Apply to all slides",
-                  icon: CopyPlus,
-                  onClick: handleApplyToAllSlides
-                }
-              ]
-              : [] ),
-            ...( canApplyHud
-              ? [
-                {
-                  label: config.label
-                    ? `Apply "${ config.label }" to all HUD layers`
-                    : "Apply to all HUD layers",
-                  icon: CopyPlus,
-                  onClick: () => applyToAllHudLayers(
-                    getValues,
-                    setValue,
-                    registeredName
-                  )
-                }
-              ]
-              : [] ),
-            // Three groups — propagate this value, modulate this field,
-            // visualise it. The separators are written unconditionally; the
-            // menu drops the ones a missing group would leave dangling.
-            {
-              separator: true
-            } as const,
-            ...( canLearn
-              ? [
-                {
-                  label: config.label
-                    ? `Learn a control for "${ config.label }"`
-                    : "Learn a control",
-                  icon: Crosshair,
-                  onClick: () => {
-                    // Order matters: MIDI has to be switched on BEFORE
-                    // listening, or the handler never requests access, no CC
-                    // is ever published, and the knob turns into nothing.
-                    void armLearnForField(
-                      getValues,
-                      setValue,
-                      registeredName
-                    );
-                    learn.arm();
-                  }
-                }
-              ]
-              : [] ),
-            {
-              separator: true
-            } as const,
-            ...quickAddKinds.map( ( kind ) => ( {
-              label: config.label
-                ? `Add a ${ ITEM_META[ kind ].label.toLowerCase() } for "${ config.label }"`
-                : `Add a ${ ITEM_META[ kind ].label.toLowerCase() } for this control`,
-              icon: ITEM_META[ kind ].Icon,
-              onClick: () => addHudElementForControl(
-                getValues,
-                setValue,
-                registeredName,
-                config,
-                kind
-              )
-            } ) )
-          ] }
-        />
-      )}
-      {needsOuterLabel &&
+  return withInactive( withContextMenu( <>
+    {needsOuterLabel &&
         config.label &&
         !hideLabel && (
-        <div className="flex min-w-0 items-center justify-between gap-1">
-          <div className="flex min-w-0 items-center gap-1">
-            <label
-              htmlFor={ registeredName }
-              className={ `select-none truncate ${
-                isModified
-                  ? "font-medium"
-                  : "text-gray-400"
-              }` }
+      <div className="flex min-w-0 items-center justify-between gap-1">
+        <div className="flex min-w-0 items-center gap-1">
+          <label
+            htmlFor={ registeredName }
+            className={ `select-none truncate ${
+              isModified
+                ? "font-medium"
+                : "text-gray-400"
+            }` }
+          >
+            {config.label}
+          </label>
+          {isModified && (
+            <button
+              type="button"
+              onClick={ handleReset }
+              tabIndex={ -1 }
+              title="Reset to saved value"
+              className={ `shrink-0 ${ CONTROL_RESET_BUTTON_CLASS }` }
             >
-              {config.label}
-            </label>
-            {isModified && (
-              <button
-                type="button"
-                onClick={ handleReset }
-                tabIndex={ -1 }
-                title="Reset to saved value"
-                className={ `shrink-0 ${ CONTROL_RESET_BUTTON_CLASS }` }
-              >
-                <RotateCcw className="h-3.5 w-3.5 md:h-3 md:w-3" />
-              </button>
-            )}
-          </div>
-          {/* The pad's per-field actions, as one cluster: redraw the pair
-              (or triple), then modulate it. Both are hidden with the label
-              (an item-list row passes hideLabel), which is where the pad has
-              no room for them anyway. The 3D pad is not bindable yet, so its
-              cluster is the shuffle alone. */}
-          {isVectorPad && (
-            <div className="flex shrink-0 items-center gap-1">
-              <RandomizeFieldButton
-                name={ registeredName }
-                config={ config }
-              />
-              {bindingAffordance}
-            </div>
+              <RotateCcw className="h-3.5 w-3.5 md:h-3 md:w-3" />
+            </button>
           )}
         </div>
-      )}
+        {/* The pad's per-field actions, as one cluster: redraw the pair
+              (or triple), then modulate it. Both are hidden with the label
+              (an item-list row passes hideLabel), which is where the pad has
+              no room for them anyway. */}
+        {isVectorPad && (
+          <div className="flex shrink-0 items-center gap-1">
+            <RandomizeFieldButton
+              name={ registeredName }
+              config={ config }
+            />
+            {bindingAffordance}
+          </div>
+        )}
+      </div>
+    )}
 
-      {inlineBinding ? (
-        <div className="flex items-center gap-1.5">
-          <div className="min-w-0 flex-1">{renderInput()}</div>
-          {bindingAffordance}
-        </div>
-      ) : (
-        renderInput()
-      )}
+    {inlineBinding && ( config.component === "palette-picker" || isButtonRow( config ) ) ? (
+    // The picker unfolds a grid under its bar, a button row wraps: the
+    // pastille is pinned to the top, level with the bar, not centred on it.
+      <div className="flex items-start gap-1.5">
+        <div className="min-w-0 flex-1">{renderInput()}</div>
+        {bindingAffordance}
+      </div>
+    ) : inlineBinding ? (
+      <div className="flex items-center gap-1.5">
+        <div className="min-w-0 flex-1">{renderInput()}</div>
+        {bindingAffordance}
+      </div>
+    ) : (
+      renderInput()
+    )}
 
-      {/* Display validation errors */}
-      {error && (
-        <p className="text-red-500 mt-1">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
+    {/* Display validation errors */}
+    {!!error && (
+      <p className="text-red-500 mt-1">{errorMessage}</p>
+    )}
+  </> ) );
 }

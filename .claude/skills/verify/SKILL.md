@@ -43,11 +43,17 @@ reports ms per frame and the lit fraction, and keeps the pixels; `--diff <a>
 <b>` compares two dumps pixel for pixel. Bench a production build, pass
 `interaction.mouse.enabled false` in `--options` for anything that reacts to
 the pointer, and read SwiftShader's numbers as ratios (it over-prices texture
-fetches); `--gpu` is for a machine with a real one. `scripts/README.md` has
+fetches); `--gpu` is for a machine with a real one (it runs Playwright's full
+Chromium, the headless shell being software-only on macOS). Two builds over the
+whole catalogue: `scripts/bench-catalogue.mjs`. `scripts/README.md` has
 the full usage.
 
 ## Gotchas
 
+- **Driving `window.__sketchCapture` yourself: call `prepare()` first.** Until
+  it runs, `renderFrame( k )` draws on the live clock, so the same *k* renders
+  different pixels twice and a determinism check fails for no reason in the
+  sketch. `bench-sketch.mjs` already does it.
 - **`page.screenshot()` times out** — and it is the SwiftShader launch flags,
   not the page: a browser started with `--use-angle=swiftshader` never
   completes a screenshot, even of `setContent( "<h1>hi</h1>" )`, and CDP

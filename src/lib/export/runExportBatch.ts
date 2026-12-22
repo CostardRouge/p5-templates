@@ -2,7 +2,8 @@ import {
   createEngineHost,
   createRecorder,
   createSlidePlaylistHost,
-  type RecorderProgress
+  type RecorderProgress,
+  type RecordingSoundtrack
 } from "@/engines/recording";
 import {
   captureFreshPngBlob
@@ -112,6 +113,12 @@ export type RunExportBatchArgs = {
   signal?: AbortSignal;
   /** Switch slides. Injected so the runner stays testable without `window`. */
   selectSlide?: ( slideIndex: number ) => Promise<void>;
+  /**
+   * The video's sound: absent = the sketch's own (its audio engine), `"none"`
+   * = no audio track at all, a soundtrack = that sound under every video
+   * variant of the run, in place of the sketch's.
+   */
+  soundtrack?: RecordingSoundtrack | "none";
 };
 
 export type ExportArtifact = {
@@ -174,11 +181,12 @@ function recordToBlob( args: {
   host: Parameters<typeof createRecorder>[ 0 ][ "host" ];
   variant: ExportVariant;
   audio: boolean;
+  soundtrack?: RecordingSoundtrack;
   signal?: AbortSignal;
   onProgress: ( progress: RecorderProgress ) => void;
 } ): Promise<Blob> {
   const {
-    host, variant, audio, signal, onProgress
+    host, variant, audio, soundtrack, signal, onProgress
   } = args;
 
   return new Promise<Blob>( (
@@ -191,7 +199,8 @@ function recordToBlob( args: {
         host,
         format: variant.format,
         mode: "async-loop",
-        audio
+        audio,
+        soundtrack
       } );
     } catch( error ) {
       reject( error );
@@ -299,7 +308,8 @@ export async function runExportBatch( {
   onProgress,
   onArtifacts,
   signal,
-  selectSlide = defaultSelectSlide
+  selectSlide = defaultSelectSlide,
+  soundtrack
 }: RunExportBatchArgs ): Promise<ExportItemState[]> {
   const slideCount = Array.isArray( options.slides ) ? options.slides.length : 0;
 
@@ -390,6 +400,7 @@ export async function runExportBatch( {
           handle: scope,
           signal,
           selectSlide,
+          soundtrack,
           report: ( update ) => {
             const span = update.slideTotal ?? 1;
             const position = update.slidePosition ?? 0;
@@ -491,6 +502,7 @@ type RunVariantArgs = {
   handle: OverrideHandle;
   signal?: AbortSignal;
   selectSlide: ( slideIndex: number ) => Promise<void>;
+  soundtrack?: RecordingSoundtrack | "none";
   report: ( update: StageUpdate ) => void;
 };
 
@@ -768,7 +780,8 @@ async function runVideoVariant( args: RunVariantArgs ): Promise<ExportArtifact[]
         frameRate: framerate
       },
       variant,
-      audio: true,
+      audio: args.soundtrack !== "none",
+      soundtrack: soundtrackOf( args ),
       signal: args.signal,
       onProgress: ( progress ) => report( {
         ...recorderPhase( progress ),
@@ -793,13 +806,19 @@ async function runVideoVariant( args: RunVariantArgs ): Promise<ExportArtifact[]
   return artifacts;
 }
 
+/** The run's chosen sound, when it is one (not the sketch's own, not «none»). */
+function soundtrackOf( args: Pick<RunVariantArgs, "soundtrack"> ): RecordingSoundtrack | undefined {
+  return args.soundtrack && args.soundtrack !== "none" ? args.soundtrack : undefined;
+}
+
 /**
  * Every selected slide captured into ONE encoder, producing a single
  * continuous file.
  *
- * Audio is deliberately off: the audio engine timestamps events against the
- * deterministic clock, which restarts on each slide, so one offline render
- * would pile every slide's sound onto the first slide's span.
+ * The sketch's own audio is off here: the audio engine timestamps events
+ * against the deterministic clock, which restarts on each slide, so one
+ * offline render would pile every slide's sound onto the first slide's span.
+ * A chosen soundtrack has no such clock and spans the joined clip.
  */
 async function runCombinedVideoVariant( args: RunVariantArgs ): Promise<ExportArtifact[]> {
   const {
@@ -822,7 +841,10 @@ async function runCombinedVideoVariant( args: RunVariantArgs ): Promise<ExportAr
   const blob = await recordToBlob( {
     host,
     variant,
-    audio: false,
+    // A chosen sound does not follow the slide clock, so it spans the joined
+    // clip whole; the sketch's own events would stack on the first slide.
+    audio: Boolean( soundtrackOf( args ) ),
+    soundtrack: soundtrackOf( args ),
     signal: args.signal,
     // No slide position: every slide feeds one encoder here, so this IS the
     // whole variant. Folding it over a slide count would cap it at 1/N.

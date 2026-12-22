@@ -12,10 +12,11 @@
 // frame number) are injected by the caller — see options.js, which wires this
 // into the live `options.sketch` proxy.
 //
-// Five families, one per `kind`: "continuous" (slider / number), "vector2d"
+// Six families, one per `kind`: "continuous" (slider / number), "vector2d"
 // (an {x,y} passthrough), "boolean" (a Schmitt trigger, optionally edge-
 // toggled), "enum" (the shaped signal quantized to one of the target's option
-// values) and "color" (a two-stop [r,g,b,a] ramp). Everything upstream of the
+// values), "color" (a two-stop [r,g,b,a] ramp) and "vector3d" (an {x,y,z}
+// swept along per-axis ranges by one scalar signal). Everything upstream of the
 // mapping — sources, generators, projection, invert, curve — is shared, so a
 // new family is a `kind` branch in `bindingValue` plus a fold rule.
 
@@ -523,6 +524,34 @@ export function mapVector(
   };
 }
 
+// Vector3d: one shaped 0..1 signal sweeps every axis from its `min` to its
+// `max` at once — a straight path between two corners of the box. Driven by a
+// scalar on purpose: no channel publishes a triple, and a generator keeps the
+// 3D target deterministic under capture, which a device never would.
+export function mapVector3(
+  signal, binding
+) {
+  const mapping = binding.mapping ?? {};
+  const s = clamp01( signal );
+  const axis = ( range ) => lerp(
+    num(
+      range?.min,
+      0
+    ),
+    num(
+      range?.max,
+      1
+    ),
+    s
+  );
+
+  return {
+    x: axis( mapping.x ),
+    y: axis( mapping.y ),
+    z: axis( mapping.z )
+  };
+}
+
 // Boolean: a Schmitt trigger over the shaped signal. `threshold` is where it
 // rises; `hysteresis` widens the gap it must fall back through before it goes
 // low again, so a signal hovering on the line does not chatter. In "toggle"
@@ -537,10 +566,39 @@ export function mapVector(
 const SIGNAL_SMOOTHED_KINDS = new Set( [
   "boolean",
   "enum",
-  "color"
+  "color",
+  "vector3d"
 ] );
 
 const _triggerState = new Map();
+
+// Drop the trigger state of every binding whose id starts with `prefix`, so a
+// toggle flipped on one sketch or one keyboard is not still flipped on the next.
+export function forgetTriggers( prefix ) {
+  for ( const key of _triggerState.keys() ) {
+    if ( key.startsWith( prefix ) ) {
+      _triggerState.delete( key );
+    }
+  }
+}
+
+// A trigger whose channel vanished has let go, whether or not the release was
+// ever heard: without this a pad unplugged while held came back unable to fire,
+// because its next press was no rising edge.
+function rearmTrigger( binding ) {
+  const key = binding.id ?? bindingKey( binding );
+  const state = _triggerState.get( key );
+
+  if ( state?.high ) {
+    _triggerState.set(
+      key,
+      {
+        ...state,
+        high: false
+      }
+    );
+  }
+}
 
 export function mapBoolean(
   signal, binding
@@ -821,6 +879,8 @@ function bindingValue(
   const channel = channels[ binding.source ];
 
   if ( !generator && !channel ) {
+    rearmTrigger( binding );
+
     return null;
   }
 
@@ -867,6 +927,13 @@ function bindingValue(
 
   if ( kind === "enum" ) {
     return mapEnum(
+      signal,
+      binding
+    );
+  }
+
+  if ( kind === "vector3d" ) {
+    return mapVector3(
       signal,
       binding
     );
@@ -1025,11 +1092,16 @@ function foldTarget(
     }
 
     const kind = binding.kind ?? "continuous";
-    const value = smoothBindingValue(
-      binding,
-      raw,
-      kind
-    );
+    // A `relative` toggle flips what is under it rather than replacing it, so a
+    // pad's first press always shows, on a switch that starts on as on one that
+    // starts off, and the switch itself still answers a click.
+    const value = kind === "boolean" && binding.relative
+      ? raw !== Boolean( acc )
+      : smoothBindingValue(
+        binding,
+        raw,
+        kind
+      );
     const weight = clamp01( num(
       binding.weight,
       1
@@ -1066,6 +1138,51 @@ function foldTarget(
           ),
           num(
             value.y,
+            0
+          ),
+          mode,
+          weight
+        )
+      };
+    } else if ( kind === "vector3d" ) {
+      // Per axis, like the 2D pad; every blend mode applies to each axis.
+      const prev = started && acc && typeof acc === "object"
+        ? acc
+        : ( baseValue && typeof baseValue === "object" ? baseValue : {} );
+
+      acc = {
+        ...( baseValue && typeof baseValue === "object" ? baseValue : {} ),
+        x: blendAxis(
+          num(
+            prev.x,
+            0
+          ),
+          num(
+            value.x,
+            0
+          ),
+          mode,
+          weight
+        ),
+        y: blendAxis(
+          num(
+            prev.y,
+            0
+          ),
+          num(
+            value.y,
+            0
+          ),
+          mode,
+          weight
+        ),
+        z: blendAxis(
+          num(
+            prev.z,
+            0
+          ),
+          num(
+            value.z,
             0
           ),
           mode,
@@ -1308,4 +1425,82 @@ export function computeBindingSignals(
     out,
     targetMax
   );
+}
+
+// ── Per-target resolved values ──────────────────────────────────────────────
+// What a bound field's own control shows while it is driven: the value the
+// sketch actually reads this frame, taken from the resolved clone so layering,
+// blend, weight and smoothing are all already applied. A number for a
+// continuous target, the index in the winning layer's option list for an enum,
+// 0/1 for a boolean, `[r, g, b, a]` bytes for a colour, `{ x, y }` for a pad,
+// `{ x, y, z }` for a 3D vector.
+// Keyed by target. Pure so it can be unit-tested.
+
+export function computeBindingValues(
+  resolved, bindings
+) {
+  const out = {};
+
+  for ( const binding of selectActiveBindings( bindings ) ) {
+    if ( !binding?.target ) {
+      continue;
+    }
+
+    const kind = binding.kind ?? "continuous";
+    const value = getPath(
+      resolved,
+      binding.target
+    );
+
+    if ( kind === "continuous" ) {
+      if ( typeof value === "number" && Number.isFinite( value ) ) {
+        out[ binding.target ] = value;
+      }
+    } else if ( kind === "enum" ) {
+      // Later layers win the fold, so the last active one names the list the
+      // index refers to — the same layer the editor reads its segments from.
+      const values = Array.isArray( binding.mapping?.values ) ? binding.mapping.values : [];
+      const index = values.findIndex( ( candidate ) => String( candidate ) === String( value ) );
+
+      if ( index >= 0 ) {
+        out[ binding.target ] = index;
+      }
+    } else if ( kind === "boolean" ) {
+      out[ binding.target ] = value ? 1 : 0;
+    } else if ( kind === "color" ) {
+      // Whole bytes: the editor turns them into a hex readout and an `rgb()`.
+      if ( Array.isArray( value ) && value.length >= 3 ) {
+        out[ binding.target ] = [
+          0,
+          1,
+          2,
+          3
+        ].map( ( i ) => clampByte( num(
+          value[ i ],
+          i === 3 ? 255 : 0
+        ) ) );
+      }
+    } else if ( kind === "vector2d" ) {
+      if ( value && Number.isFinite( value.x ) && Number.isFinite( value.y ) ) {
+        out[ binding.target ] = {
+          x: value.x,
+          y: value.y
+        };
+      }
+    } else if ( kind === "vector3d" ) {
+      if ( value && [
+        value.x,
+        value.y,
+        value.z
+      ].every( Number.isFinite ) ) {
+        out[ binding.target ] = {
+          x: value.x,
+          y: value.y,
+          z: value.z
+        };
+      }
+    }
+  }
+
+  return out;
 }

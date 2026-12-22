@@ -43,7 +43,7 @@ import {
 import animation from "./animation.js";
 
 import {
-  resolveBindings, computeBindingSignals
+  resolveBindings, computeBindingSignals, computeBindingValues, forgetTriggers
 } from "./interaction/bindings.js";
 import {
   sampleChannels, midiPortName
@@ -65,7 +65,7 @@ import {
   publishMidiPortName
 } from "@/lib/channelBridge";
 import {
-  publishChannels, publishBindingSignals
+  publishChannels, publishBindingSignals, publishBindingValues, publishDeclaredTargets
 } from "@/lib/channelBridge";
 
 import {
@@ -84,8 +84,10 @@ const BINDINGS_ENABLED = interactionBindingsEnabled();
 let refreshTimer = -1;
 
 function refreshAssets() {
+  let immediate;
+
   if ( refreshTimer === -1 ) {
-    _refreshAssets();
+    immediate = _refreshAssets();
   }
 
   clearTimeout( refreshTimer );
@@ -93,6 +95,10 @@ function refreshAssets() {
     _refreshAssets,
     80
   );
+
+  // Returned so the engine's preload phase can await the initial load
+  // (p5 v2 loadImage is promise-based; there is no blocking preload()).
+  return immediate;
 }
 
 async function _refreshAssets() {
@@ -236,6 +242,12 @@ async function _refreshAssets() {
       ...newMap.values()
     ]
   );
+
+  // p5 2 has no blocking preload(): the engine awaits this function during
+  // setup instead, so resolve only once every image has decoded (or failed).
+  await Promise.all( [
+    ...newMap.values()
+  ].map( ( o ) => o.ready ) );
 }
 
 async function readExifInfo(
@@ -544,9 +556,16 @@ export function registerEvents() {
   registerProbeEvents();
 }
 
-// Tracks whether the interaction handler was booted for the current sketch, so
-// dispose-on-reset only loads the (lazy) module when there's something to free.
+// Tracks whether the interaction handler ran for the current sketch, at setup or
+// because a source was switched on later, so dispose-on-reset only loads the
+// (lazy) module when there's something to free.
 let _interactionInited = false;
+
+// Ids of the bindings rebuilt from what a sketch declares on its fields.
+const DECLARED_PREFIX = "declared:";
+
+// The port the declared bindings were last resolved against.
+let _declaredPort = "";
 
 // The handler-managed source groups, each gated by its own `enabled` flag
 // (`vision` covers all camera trackers). Mirrors the per-source guards the
@@ -611,6 +630,8 @@ function initInteractionForOptions() {
 // fixes a pre-existing leak — reset never disposed interaction). Only loads the
 // module when it was actually booted (so the dynamic import resolves from cache).
 export function disposeInteractionOnReset() {
+  forgetTriggers( DECLARED_PREFIX );
+
   if ( !_interactionInited ) {
     return;
   }
@@ -734,11 +755,12 @@ function withResolvedControls( stored ) {
     fromDeclared.push( {
       // Derived, never minted: smoothing and trigger state is keyed by id, so a
       // fresh uuid per frame would reset it on every frame.
-      id: `declared:${ entry.control }:${ entry.target }`,
+      id: `${ DECLARED_PREFIX }${ entry.control }:${ entry.target }`,
       source,
       target: entry.target,
       kind: entry.kind,
       mapping: entry.mapping,
+      relative: entry.mapping?.mode === "toggle",
       smoothing: entry.smoothing,
       enabled: true,
       weight: 1,
@@ -774,7 +796,7 @@ function bindingContext() {
 // Sample the interaction channels once per frame and publish them, plus each
 // active binding's resolved 0..1 signal (keyed by target) for the UI's VU
 // meters. Runs for every sketch; `sampleChannels` is memoized per frame and the
-// binding-signal pass is skipped entirely when a sketch has no bindings.
+// binding-signal computation is skipped when a sketch has no bindings.
 function publishChannelsFrame() {
   if ( !BINDINGS_ENABLED ) {
     return;
@@ -784,7 +806,15 @@ function publishChannelsFrame() {
   // abstract control, and it must not import the interaction handler to get it
   // (that drags MediaPipe into the editor bundle). It rides the bridge that
   // already carries a snapshot every frame.
-  publishMidiPortName( midiPortName() );
+  const port = midiPortName();
+
+  publishMidiPortName( port );
+
+  // Unplugged, or another keyboard: what its pads had toggled goes with it.
+  if ( port !== _declaredPort ) {
+    _declaredPort = port;
+    forgetTriggers( DECLARED_PREFIX );
+  }
 
   try {
     const live = getSketchOptions();
@@ -797,18 +827,44 @@ function publishChannelsFrame() {
     );
     const channels = sampleChannels( interaction );
 
+    _interactionInited ||= Boolean( interaction ) &&
+      interaction.enabled !== false &&
+      hasEnabledInteractionSource( interaction );
+
     publishChannels( channels );
 
-    if ( Array.isArray( bindings ) && bindings.length > 0 ) {
-      publishBindingSignals( computeBindingSignals(
-        {
-          ...base,
-          bindings
-        },
-        channels,
-        bindingContext()
-      ) );
+    // An empty set still publishes: it is what clears the meters of a slide
+    // (or a removed binding) that no longer plays.
+    if ( !Array.isArray( bindings ) || bindings.length === 0 ) {
+      publishBindingSignals( {} );
+      publishBindingValues( {} );
+      publishDeclaredTargets( [] );
+
+      return;
     }
+
+    // Which declared controls the connected port resolved (withResolvedControls
+    // only keeps those, under a derived `declared:` id): the editor gives their
+    // fields the driven treatment, and cannot work this out itself.
+    publishDeclaredTargets( bindings
+      .filter( ( binding ) => typeof binding?.id === "string" && binding.id.startsWith( DECLARED_PREFIX ) )
+      .map( ( binding ) => binding.target ) );
+
+    publishBindingSignals( computeBindingSignals(
+      {
+        ...base,
+        bindings
+      },
+      channels,
+      bindingContext()
+    ) );
+    // The values a driven field's own control shows are read from the SAME
+    // resolved clone the sketch draws from (resolveBindings memoizes it per
+    // frame), so the bar can never disagree with the picture.
+    publishBindingValues( computeBindingValues(
+      resolveSketch( live ),
+      bindings
+    ) );
   } catch {
     // Never let telemetry break the draw loop.
   }

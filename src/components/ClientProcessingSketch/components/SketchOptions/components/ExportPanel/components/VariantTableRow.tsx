@@ -41,7 +41,15 @@ import {
  * which is the same defect wearing a different hat.
  */
 export const VARIANT_GRID =
-  "grid grid-cols-[minmax(0,1fr)_148px_96px_52px_80px_148px_48px]";
+  "grid grid-cols-[minmax(0,1fr)_148px_96px_52px_80px_148px_48px] @max-[40rem]/vt:grid-cols-[minmax(0,1fr)_140px_92px_148px_44px]";
+
+/**
+ * Rate and Slides step out when the table sits in Publish's narrower column
+ * (lab 6): Posts as is the column that matters while publishing. Only there —
+ * the `vt` container is named in Publish alone, so Save keeps its six columns
+ * on every screen.
+ */
+export const NARROW_HIDDEN = "@max-[40rem]/vt:hidden";
 
 const CELL = "min-w-0 px-2.5";
 
@@ -65,6 +73,20 @@ type VariantTableRowProps = {
   onPatch: ( patch: Partial<ExportVariant> ) => void;
   onDuplicate: () => void;
   onRemove: () => void;
+  /**
+   * Export › Publish: this row as a candidate post — the pastille that picks
+   * THE variant that goes, and what Postiz would receive in place of the
+   * delivery choice (or a dash with the reason). Absent in Save mode, which
+   * then draws exactly as before.
+   */
+  publish?: {
+    chosen: boolean;
+    /** `Reel · mp4`, `Carousel · 4 jpg`; null when it cannot be posted. */
+    postsAs: string | null;
+    reason: string | null;
+    /** Absent since each account picks its own variant (2026-11-11): no pastille then. */
+    onChoose?: () => void;
+  };
 };
 
 /**
@@ -100,7 +122,8 @@ export default function VariantTableRow( {
   onPreview,
   onPatch,
   onDuplicate,
-  onRemove
+  onRemove,
+  publish
 }: VariantTableRowProps ) {
   const fields = {
     variant,
@@ -122,11 +145,37 @@ export default function VariantTableRow( {
         // Taller on a phone, which gets this same table: 52px puts every cell's
         // control within a thumb's reach. Fixed either way — a row whose height
         // depends on what it is saying is a row that jumps mid-run.
-        "relative isolate h-[52px] items-center border-b border-theme bg-background last:border-b-0 md:h-[38px]"
+        "relative isolate h-[52px] items-center border-b border-theme bg-background last:border-b-0 md:h-[38px]",
+        // Publish renders only the chosen variant: the others step back,
+        // still editable.
+        publish && !publish.chosen && "[&>[role=cell]:not(:first-child)]:opacity-45"
       ) }
     >
-      <div role="cell" className={ CELL }>
-        <VariantName { ...fields } />
+      <div
+        role="cell"
+        className={ clsx(
+          CELL,
+          publish?.onChoose && "flex items-center gap-1.5"
+        ) }
+      >
+        {publish?.onChoose && (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={ publish.chosen }
+            aria-label={ `Post ${ variant.name }` }
+            disabled={ running || !publish.postsAs }
+            title={ publish.reason ?? `Post ${ variant.name }` }
+            onClick={ publish.onChoose }
+            className={ clsx(
+              "grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors disabled:opacity-30 pointer-coarse:h-5 pointer-coarse:w-5",
+              publish.chosen ? "border-foreground" : "border-label hover:border-foreground"
+            ) }
+          >
+            {publish.chosen && <span className="h-2 w-2 rounded-full bg-foreground" />}
+          </button>
+        )}
+        <VariantName { ...fields } className={ publish && !publish.chosen ? "text-[11.5px] opacity-60" : undefined } />
       </div>
 
       <div role="cell" className={ CELL }>
@@ -145,6 +194,7 @@ export default function VariantTableRow( {
         role="cell"
         className={ clsx(
           CELL,
+          NARROW_HIDDEN,
           "font-mono text-[11px] tabular-nums"
         ) }
       >
@@ -154,7 +204,11 @@ export default function VariantTableRow( {
       {/* Which slide a run is on belongs in the Slides cell, not appended to
           the status: a ` · slide 2/7` tacked onto a label is one more string
           that changes width while the run reports. */}
-      <div role="cell" className={ CELL }>
+      <div role="cell" className={ clsx(
+        CELL,
+        NARROW_HIDDEN
+      ) }
+      >
         {showSlideCounter ? (
           <span className="font-mono text-[11px] tabular-nums text-foreground/80">
             {state.slide}/{state.slideCount}
@@ -205,6 +259,16 @@ export default function VariantTableRow( {
               )}
             </span>
           )
+        ) : publish ? (
+          <span
+            title={ publish.reason ?? undefined }
+            className={ clsx(
+              "px-1 font-mono tabular-nums",
+              publish.postsAs ? "text-foreground" : "text-label"
+            ) }
+          >
+            {publish.postsAs ?? "—"}
+          </span>
         ) : (
           <VariantDelivery { ...fields } slideSpan={ slideSpan } align="right" />
         )}

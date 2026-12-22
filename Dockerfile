@@ -2,14 +2,13 @@
 
 # ─── Stage 1: build ──────────────────────────────────────────────────────────
 # Full toolchain (dev deps included) to compile the Next.js standalone bundle.
-FROM mcr.microsoft.com/playwright:v1.59.1-jammy AS builder
+FROM mcr.microsoft.com/playwright:v1.64.1-jammy AS builder
 
 WORKDIR /app
 
 # Build-time flags used by Next.js when generating client bundles.
 ARG BACKEND_RECORDING=false
 ARG NOTIFICATIONS=false
-ARG LIVE_THUMBNAIL=false
 ARG INTERACTION_BINDINGS=false
 ARG NEXT_PUBLIC_GITHUB_REPO_URL=
 ARG NEXT_PUBLIC_SITE_URL=
@@ -19,13 +18,12 @@ ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY=
 # silently ship every image with analytics off. The id mirrors the default in
 # src/lib/analytics/umami.ts — keep the two in sync, or pass --build-arg to
 # override (an explicitly empty id disables tracking).
-ARG NEXT_PUBLIC_UMAMI_SRC=https://insight.steeve.website/insight
+ARG NEXT_PUBLIC_UMAMI_SRC=https://insight.steevepommier.com/insight
 ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID=3c44d1c6-1c3e-4ef7-aeb8-646012e9b963
 ARG NEXT_PUBLIC_UMAMI_DOMAINS=p5.steeve.website
 
 ENV BACKEND_RECORDING=${BACKEND_RECORDING}
 ENV NOTIFICATIONS=${NOTIFICATIONS}
-ENV LIVE_THUMBNAIL=${LIVE_THUMBNAIL}
 ENV INTERACTION_BINDINGS=${INTERACTION_BINDINGS}
 ENV NEXT_PUBLIC_GITHUB_REPO_URL=${NEXT_PUBLIC_GITHUB_REPO_URL}
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
@@ -49,7 +47,7 @@ RUN npm pkg delete scripts.prepare \
  && npm ci
 
 # Copy configuration files.
-COPY next.config.ts tsconfig.json tailwind.config.ts postcss.config.mjs ./
+COPY next.config.ts tsconfig.json postcss.config.mjs ./
 
 # Copy application code.
 COPY src ./src
@@ -65,7 +63,7 @@ RUN npm run build
 # with its FULL dependency closure (@prisma/*, effect, c12, deepmerge-ts, …).
 # The runtime runs `migrate deploy` on startup; cherry-picking node_modules
 # subtrees misses transitive deps, so install the CLI properly instead.
-FROM mcr.microsoft.com/playwright:v1.59.1-jammy AS prisma-deps
+FROM mcr.microsoft.com/playwright:v1.64.1-jammy AS prisma-deps
 
 WORKDIR /prisma-cli
 
@@ -80,7 +78,7 @@ RUN PRISMA_VERSION="$(node -p "require('./lock.json').packages['node_modules/pri
 # Slim runtime: Playwright base (browsers + Node already present) + ffmpeg.
 # Only the standalone server, static assets, public files and an isolated Prisma
 # CLI (for `migrate deploy` on startup) are copied over — no dev deps.
-FROM mcr.microsoft.com/playwright:v1.59.1-jammy AS runner
+FROM mcr.microsoft.com/playwright:v1.64.1-jammy AS runner
 
 WORKDIR /app
 
@@ -100,6 +98,16 @@ RUN apt-get update \
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+
+# Playwright whole, over the traced copy. Next's file tracing keeps the modules
+# it sees `require`d and drops the rest, and playwright-core reads
+# `browsers.json` by a path it computes at runtime: the traced copy lacked it,
+# so the first recording died with "Cannot find module
+# …/playwright-core/browsers.json" (found 2026-12-08, the first time the image
+# ran a job since the front went static). scripts/__tests__/dockerfile.test.ts
+# holds these two lines.
+COPY --from=builder /app/node_modules/playwright-core ./node_modules/playwright-core
+COPY --from=builder /app/node_modules/playwright ./node_modules/playwright
 
 # Prisma schema + migrations (read by `migrate deploy`) and the generated
 # Rust-free client (the app server queries through the @prisma/adapter-pg driver
