@@ -11,6 +11,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Added
 
+- **HUD elements can show what a sketch computes**, not only its settings: a counter, a gauge or a crosshair picks its
+  source from a *Probes (live)* group listing the values the running sketch exposes, such as where the dragon's head is.
+  *Dragon corridor v3* is the first sketch to expose some.
 - **Your work survives a refresh.** What you change in a sketch is kept as a draft in your browser, slides included:
   refresh the page and it is back, with a button to start from the defaults instead. Open the sketch again later and it
   shows its defaults, with a *Resume* button for what you left. Uploaded files are not part of the draft.

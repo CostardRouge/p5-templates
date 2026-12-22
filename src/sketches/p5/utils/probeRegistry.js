@@ -83,6 +83,7 @@ function makeSlot( name ) {
     frame: -1,
     value: undefined,
     count: 0,
+    numbers: 0,
     fold: "last",
     min: Infinity,
     max: -Infinity,
@@ -110,6 +111,7 @@ function accumulate(
     }
 
     slot.sum += value;
+    slot.numbers += 1;
   }
 }
 
@@ -126,7 +128,7 @@ function foldedValue( slot ) {
     case "max":
       return slot.max === -Infinity ? undefined : slot.max;
     case "mean":
-      return slot.count > 0 && slot.sum !== undefined ? slot.sum / slot.count : undefined;
+      return slot.numbers > 0 ? slot.sum / slot.numbers : undefined;
     case "sum":
       return slot.sum;
     case "count":
@@ -189,6 +191,7 @@ export function createProbeRegistry( options = {} ) {
     if ( slot.frame !== frame ) {
       slot.frame = frame;
       slot.count = 0;
+      slot.numbers = 0;
       slot.min = Infinity;
       slot.max = -Infinity;
       slot.sum = 0;

@@ -120,6 +120,30 @@ describe(
     );
 
     it(
+      "leaves a value that is not a finite number out of the mean",
+      () => {
+        const registry = createProbeRegistry();
+
+        registry.beginFrame();
+
+        for ( const value of [
+          4,
+          NaN,
+          8
+        ] ) {
+          registry.fold(
+            "r",
+            value,
+            "mean"
+          );
+        }
+
+        expect( registry.read( "r" ) ).toBe( 6 );
+        expect( registry.snapshot()[ 0 ].count ).toBe( 3 );
+      }
+    );
+
+    it(
       "folds a non-numeric value as last, and an unknown mode as last",
       () => {
         const registry = createProbeRegistry();

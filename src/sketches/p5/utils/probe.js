@@ -123,7 +123,11 @@ function publishFrame() {
   publishProbes( entries );
 }
 
-function resetForNewSketch() {
+/**
+ * Forget every probe and tell the studio: a new sketch starts, or the page
+ * leaves p5 — the bridge outlives the runtime, so the next page would list them.
+ */
+export function resetProbes() {
   registry.reset();
   _lastPublishedCount = -1;
   publishProbes( [] );
@@ -137,7 +141,7 @@ function resetForNewSketch() {
 export function registerProbeEvents() {
   events.register(
     "pre-setup",
-    resetForNewSketch
+    resetProbes
   );
   events.register(
     "pre-draw",
