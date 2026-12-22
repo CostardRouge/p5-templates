@@ -227,6 +227,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 | `docs/memory/agent-commands.md` | The agent command registry, the MCP servers in `scripts/mcp/` (headless and the studio relay), the tab's commands in `src/lib/agent/`, or a route/page contract they call (`/embed`, `/api/sketches/form`, `/api/recordings/*`, `__sketchCapture`) |
 | `docs/memory/agent-roadmap.md` | Planning the next agent/MCP work or the browser-side snapshot gallery: what the studio MCP can do, its gaps in agreed order, the gallery proposal and its open points |
 | `docs/memory/cloud-sync.md` | Signing in with Sésame, the sync with the shared store (`src/lib/stockage/`), what leaves the browser, `/auth/sesame` |
+| `docs/memory/closed-branches.md` | Proposing an idea that may have been tried, reopening an old branch, or closing one: each dropped branch, why, and what would reopen it |
 | `docs/memory/recap.md` | The recap sketch (`src/sketches/p5/sketches/recap/`), `src/lib/recap/`, an end-of-month or end-of-year post drawn from the catalogue |
 | `docs/memory/gallery.md` | The snapshot gallery: `src/lib/gallery/` (IndexedDB store, fingerprint, keep, archive), the `/gallery` page, the Keep button, keep-after-export, the `gallery.*` agent commands |
 | `docs/memory/campaigns.md` | A campaign per sketch: `src/lib/planner/campaign*.ts`, `beatStage.ts`, `beatVariant.ts`, `src/lib/variations/`, the variation mark on a kept piece, `CampaignPanel.tsx`, the `campaign.*` / `variations.*` / `process.build` commands |
