@@ -1,96 +1,92 @@
 // ── Pad LED messages, pure ──────────────────────────────────────────────────
 // Turning the editor's wish list ("pad.3 orange, pad.4 dim") into the note-on
-// messages a Launchkey wants, and only the ones that CHANGED since the last
-// flush. Pure so it is tested without Web MIDI; index.js owns the output port
+// messages a controller wants, and only the ones that CHANGED since the last
+// flush. Pure so it is tested without Web MIDI; midi.js owns the output port
 // and sends what this returns.
 //
-// A pad LED is addressed by the same note the pad sends, with the palette
-// index as velocity. The MIDI channel picks the behaviour — measured on the
-// DAW port: 1 lights the colour steadily, 2 flashes between it and whatever
-// was there, 3 pulses it. A lighting message on channel 1 is also what STOPS
-// a flash or a pulse, which is why "off" always goes out on channel 1.
+// A pad LED is addressed by the same note the pad sends, with the palette index
+// as velocity, on the channel its port profile names.
 
-export const LED_CHANNELS = {
-  static: 1,
-  flash: 2,
-  pulse: 3
-};
+import {
+  padNoteFor, portProfile
+} from "./controllerMap.js";
 
 const NOTE_ON = 0x90;
 
-// `[{ control, color, mode }]` + a resolver from control to note number →
-// `{ [note]: { color, channel } }`. A control the port does not carry (a
-// knob, an unknown port, a pad off the grid) resolves to null and is dropped:
-// a wish the hardware cannot show is not an error.
+function paletteIndex( color ) {
+  return Number.isFinite( color )
+    ? Math.max(
+      0,
+      Math.min(
+        127,
+        Math.round( color )
+      )
+    )
+    : 0;
+}
+
+// `[{ control, color }]` on a port → `{ [note]: { status, color } }`. A control
+// the port does not carry, or a port whose LEDs were never measured, lights
+// nothing: a wish the hardware cannot show is not an error.
 export function desiredPadLeds(
-  entries, noteFor
+  entries, portName
 ) {
   const desired = {};
+  const channel = portProfile( portName )?.ledChannel;
 
-  if ( !Array.isArray( entries ) ) {
+  if ( !channel || !Array.isArray( entries ) ) {
     return desired;
   }
 
   for ( const entry of entries ) {
-    const note = noteFor( entry?.control );
+    const note = padNoteFor(
+      portName,
+      entry?.control
+    );
 
-    if ( typeof note !== "number" ) {
-      continue;
+    if ( note !== null ) {
+      desired[ note ] = {
+        status: NOTE_ON | ( channel - 1 ),
+        color: paletteIndex( entry.color )
+      };
     }
-
-    const color = Number.isFinite( entry.color )
-      ? Math.max(
-        0,
-        Math.min(
-          127,
-          Math.round( entry.color )
-        )
-      )
-      : 0;
-
-    desired[ note ] = {
-      color,
-      channel: LED_CHANNELS[ entry.mode ] ?? LED_CHANNELS.static
-    };
   }
 
   return desired;
 }
 
 // What to send to move the pads from `previous` to `desired`, and the state to
-// remember for next time. Unchanged pads cost nothing — this runs every frame.
-// A pad that left the wish list is switched off explicitly, on the static
-// channel, so a flashing pad does not keep flashing after its field unmounts.
+// remember for next time. A pad that left the wish list is switched off.
 export function padLedDiff(
   previous, desired
 ) {
   const messages = [];
-  const next = {};
-  const before = previous ?? {};
 
   for ( const [
-    key,
-    wish
-  ] of Object.entries( desired ?? {} ) ) {
-    const note = Number( key );
-    const was = before[ note ];
-
-    if ( !was || was.color !== wish.color || was.channel !== wish.channel ) {
+    note,
+    {
+      status, color
+    }
+  ] of Object.entries( desired ) ) {
+    if ( previous[ note ]?.color !== color ) {
       messages.push( [
-        NOTE_ON | ( wish.channel - 1 ),
-        note,
-        wish.color
+        status,
+        Number( note ),
+        color
       ] );
     }
-
-    next[ note ] = wish;
   }
 
-  for ( const key of Object.keys( before ) ) {
-    if ( !( key in next ) ) {
+  for ( const [
+    note,
+    {
+      status
+    }
+  ] of Object.entries( previous ) ) {
+    if ( !( note in desired ) ) {
       messages.push( [
-        NOTE_ON,
-        Number( key ),
+        status,
+        Number( note ),
         0
       ] );
     }
@@ -98,12 +94,12 @@ export function padLedDiff(
 
   return {
     messages,
-    next
+    next: desired
   };
 }
 
-// Every "off" for the pads currently lit — what a teardown sends before it
-// disarms, so the keyboard is not left glowing after the tab closes.
+// Every "off" for the pads currently lit: what a teardown sends before it
+// disarms, so the keyboard is not left glowing.
 export function padLedsOff( previous ) {
   return padLedDiff(
     previous,

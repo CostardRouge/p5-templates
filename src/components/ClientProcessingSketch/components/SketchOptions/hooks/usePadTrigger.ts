@@ -5,7 +5,7 @@ import {
   getChannelsSnapshot, getMidiPortName, subscribeChannels, type ChannelSnapshot
 } from "@/lib/channelBridge";
 import {
-  padSequence
+  padRun, resolveControl
 } from "@/p5/utils/interaction/controllerMap.js";
 
 // A Schmitt trigger on the pad's 0..1 level: fire when it climbs past ON,
@@ -73,11 +73,14 @@ export function usePadTrigger(
         }
 
         port = name;
-        ids = padSequence(
-          name,
+        // A pad off the grid resolves to nothing and never fires.
+        ids = padRun(
           control,
           count
-        );
+        ).map( ( pad ) => resolveControl(
+          name,
+          pad
+        ) ?? "" );
         // Seed against the current levels so a pad that is down right now is
         // waited out, not counted.
         high = ( ids ?? [] ).map( ( id ) => seed && level( snapshot[ id ] ) > ON );

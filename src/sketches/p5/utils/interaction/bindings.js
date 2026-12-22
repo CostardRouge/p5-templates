@@ -572,6 +572,34 @@ const SIGNAL_SMOOTHED_KINDS = new Set( [
 
 const _triggerState = new Map();
 
+// Drop the trigger state of every binding whose id starts with `prefix`, so a
+// toggle flipped on one sketch or one keyboard is not still flipped on the next.
+export function forgetTriggers( prefix ) {
+  for ( const key of _triggerState.keys() ) {
+    if ( key.startsWith( prefix ) ) {
+      _triggerState.delete( key );
+    }
+  }
+}
+
+// A trigger whose channel vanished has let go, whether or not the release was
+// ever heard: without this a pad unplugged while held came back unable to fire,
+// because its next press was no rising edge.
+function rearmTrigger( binding ) {
+  const key = binding.id ?? bindingKey( binding );
+  const state = _triggerState.get( key );
+
+  if ( state?.high ) {
+    _triggerState.set(
+      key,
+      {
+        ...state,
+        high: false
+      }
+    );
+  }
+}
+
 export function mapBoolean(
   signal, binding
 ) {
@@ -851,6 +879,8 @@ function bindingValue(
   const channel = channels[ binding.source ];
 
   if ( !generator && !channel ) {
+    rearmTrigger( binding );
+
     return null;
   }
 
@@ -1062,11 +1092,16 @@ function foldTarget(
     }
 
     const kind = binding.kind ?? "continuous";
-    const value = smoothBindingValue(
-      binding,
-      raw,
-      kind
-    );
+    // A `relative` toggle flips what is under it rather than replacing it, so a
+    // pad's first press always shows, on a switch that starts on as on one that
+    // starts off, and the switch itself still answers a click.
+    const value = kind === "boolean" && binding.relative
+      ? raw !== Boolean( acc )
+      : smoothBindingValue(
+        binding,
+        raw,
+        kind
+      );
     const weight = clamp01( num(
       binding.weight,
       1

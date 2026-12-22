@@ -18,7 +18,7 @@ import mediapipe, {
   isWarmedUp as isVisionWarmedUp
 } from "@/p5/utils/mediapipe/mediapipe.js";
 import {
-  getP5
+  getP5, getSurfaceOverride
 } from "@/p5/utils/sketch.js";
 import {
   computeInteractionMetrics
@@ -33,14 +33,8 @@ import {
   resolveAssetURL
 } from "@/lib/assets/resolveAssetURL";
 import {
-  getPadLeds
-} from "@/lib/padLedBridge";
-import {
-  padNoteFor, portRequiresArming
-} from "@/p5/utils/interaction/controllerMap.js";
-import {
-  desiredPadLeds, padLedDiff, padLedsOff
-} from "@/p5/utils/interaction/padLeds.js";
+  claimMidi, forgetHeldMidi, heldMidiNotes, releaseMidi
+} from "@/p5/utils/interaction/midi.js";
 import {
   ensurePointerTracking,
   removePointerTracking,
@@ -233,47 +227,6 @@ let _gyroInitialized = false;
 let _gyroOrientationListener = null;
 let _gyroMotionListener = null;
 let _gyroPermissionListener = null;
-
-// MIDI state
-let _midiInitialized = false;
-let _midiAccess = null;
-const _midiNotes = new Map(); // noteNumber → velocity
-// The LEVEL of every note the controller has sent since the last reset:
-// noteNumber → velocity while held, 0 once released. Distinct from _midiNotes
-// (which forgets a released note, because the spatial fold only wants what is
-// down) — a pad channel must publish its falling edge, or a trigger listening
-// for the next press never re-arms. Read by channels.js as `midi.note<n>`.
-const _midiNoteLevels = new Map(); // noteNumber → level (0–127)
-// Held control-change state: ccNumber → raw value (0–127). Kept exactly like
-// _midiNotes (filled by _onMidiMessage, cleared on reset / device switch /
-// dispose) and read by channels.js, which normalizes it to 0..1 scalars.
-const _midiControls = new Map(); // ccNumber → value (0–127)
-// The CC number that moved most recently, so one channel can act as a
-// zero-config "MIDI learn" (bind it, then wiggle a knob). -1 = nothing yet.
-let _midiLastControl = -1;
-// The input id the layer currently listens to ("" = every input). Tracked so a
-// runtime change of the picker re-wires the message handlers without a reload.
-let _midiDeviceId = "";
-// The NAME of that input, which is what a known-controller map is keyed on — a
-// device exposes several ports and they do not agree on which CC a knob sends,
-// so the port name is the identity that matters. Empty while listening to every
-// input: with two ports open there is no single name to answer, and a map
-// applied to the wrong one would silently address the wrong knob.
-let _midiDeviceName = "";
-// The OUTPUT port paired with that input — same name on a Launchkey — through
-// which the pads are lit and the DAW port is armed. Null while listening to
-// every input: no single port to arm, and the pads of the wrong one would
-// light. Everything below it is what this layer owes the hardware on the way
-// out: a DAW port left armed after the tab closes keeps the keyboard in DAW
-// mode until it is power-cycled, and a pad left lit stays lit.
-let _midiOutput = null;
-let _midiArmed = false;
-// note → { color, channel } as last sent, so a frame that changes nothing
-// sends nothing (see padLeds.js), and a teardown knows what to switch off.
-let _ledSent = {};
-// The wish list identity and port the last flush resolved against.
-let _ledSeen = null;
-let _ledPort = "";
 
 // Audio state
 let _audioInitialized = false;
@@ -690,217 +643,6 @@ function _readScreenAngle() {
   return typeof legacy === "number" ? legacy : 0;
 }
 
-// ── MIDI helpers ───────────────────────────────────────────────────────────
-
-function _wireMidiInputs() {
-  if ( !_midiAccess ) {
-    return;
-  }
-
-  // With no device picked ("") listen to every input; otherwise only the
-  // selected one fires, so the other controllers are ignored.
-  _midiDeviceName = "";
-
-  _midiAccess.inputs.forEach( ( input ) => {
-    const listening = !_midiDeviceId || input.id === _midiDeviceId;
-
-    input.onmidimessage = listening ? _onMidiMessage : null;
-
-    // Only a specific pick yields a name: this is the one place that sees the
-    // input objects, and it re-runs on every `onstatechange`, so the name
-    // follows a device being unplugged without any extra bookkeeping.
-    if ( listening && _midiDeviceId ) {
-      _midiDeviceName = input.name || "";
-    }
-  } );
-
-  _wireMidiOutputs();
-}
-
-function _sendMidi( bytes ) {
-  if ( !_midiOutput ) {
-    return;
-  }
-
-  try {
-    _midiOutput.send( bytes );
-  } catch {
-    // An output that vanished between the state change and this send.
-  }
-}
-
-// Pair the output with the input by NAME, which is how a Launchkey exposes
-// its ports: "… DAW Port" in, "… DAW Port" out. Re-run on every state change
-// like the inputs. Arms the port when the map says it needs it — `9F 0C 7F`,
-// a plain note-on on channel 16, no SysEx, so no extra permission prompt.
-function _wireMidiOutputs() {
-  const name = _midiDeviceName;
-  let output = null;
-
-  if ( _midiAccess && name ) {
-    _midiAccess.outputs.forEach( ( candidate ) => {
-      if ( !output && candidate.name === name ) {
-        output = candidate;
-      }
-    } );
-  }
-
-  if ( output === _midiOutput ) {
-    return;
-  }
-
-  // Release the previous port cleanly before adopting the new one: its pads
-  // off, its DAW mode off.
-  _disarmMidiOutput();
-  _midiOutput = output;
-
-  if ( output && portRequiresArming( name ) ) {
-    _sendMidi( [
-      0x9f,
-      0x0c,
-      0x7f
-    ] );
-    _midiArmed = true;
-  }
-}
-
-// Undo everything sent to the output: every lit pad off, then `9F 0C 00` if
-// the port was armed. Runs from _clearMidiState (reset, dispose, a device
-// switch) and from `pagehide`, because leaving a keyboard in DAW mode after
-// the tab is gone is the trap TODO.md names — the pads stay dark and the
-// knobs stay silent until the user power-cycles it.
-function _disarmMidiOutput() {
-  if ( _midiOutput ) {
-    padLedsOff( _ledSent ).forEach( _sendMidi );
-
-    if ( _midiArmed ) {
-      _sendMidi( [
-        0x9f,
-        0x0c,
-        0x00
-      ] );
-    }
-  }
-
-  _midiOutput = null;
-  _midiArmed = false;
-  _ledSent = {};
-  _ledSeen = null;
-  _ledPort = "";
-}
-
-// Send the pads what the editor wants them to show, and only what changed.
-// Called every frame from _collectMidi, so the wish list is compared by
-// identity first (the bridge hands back the same array until a publish) and
-// the diff only runs when a field changed its mind or the port moved.
-function _flushPadLeds() {
-  if ( !_midiOutput ) {
-    return;
-  }
-
-  const entries = getPadLeds();
-
-  if ( entries === _ledSeen && _ledPort === _midiDeviceName ) {
-    return;
-  }
-
-  _ledSeen = entries;
-  _ledPort = _midiDeviceName;
-
-  const port = _midiDeviceName;
-  const {
-    messages, next
-  } = padLedDiff(
-    _ledSent,
-    desiredPadLeds(
-      entries,
-      ( control ) => padNoteFor(
-        port,
-        control
-      )
-    )
-  );
-
-  messages.forEach( _sendMidi );
-  _ledSent = next;
-}
-
-function _onMidiMessage( msg ) {
-  if ( !msg.data || msg.data.length < 3 ) {
-    return;
-  }
-
-  const command = msg.data[ 0 ] & 0xf0;
-  const note = msg.data[ 1 ];
-  const velocity = msg.data[ 2 ];
-
-  if ( command === 0x90 && velocity > 0 ) {
-    _midiNotes.set(
-      note,
-      velocity
-    );
-    _midiNoteLevels.set(
-      note,
-      velocity
-    );
-  } else if ( command === 0x80 || ( command === 0x90 && velocity === 0 ) ) {
-    _midiNotes.delete( note );
-    _midiNoteLevels.set(
-      note,
-      0
-    );
-  } else if ( command === 0xb0 ) {
-    // Control change: a knob/fader position, which unlike a note is HELD —
-    // there is no "off" message, so the entry stays until a reset.
-    _midiControls.set(
-      note,
-      velocity
-    );
-    _midiLastControl = note;
-  }
-}
-
-// Drop held MIDI state. Notes and controls are cleared together everywhere: a
-// value from a device we stopped listening to is stale either way.
-function _clearMidiState() {
-  _disarmMidiOutput();
-  _midiNotes.clear();
-  _midiNoteLevels.clear();
-  _midiControls.clear();
-  _midiLastControl = -1;
-  _midiDeviceName = "";
-}
-
-async function _initMidi( opts ) {
-  if ( _midiInitialized ) {
-    return;
-  }
-
-  _midiInitialized = true;
-  // Seed the selected input before the first wire so it is honoured from the
-  // start (the picker may already point at a specific device).
-  _midiDeviceId = opts?.midi?.deviceId || "";
-
-  if ( typeof navigator === "undefined" || typeof navigator.requestMIDIAccess !== "function" ) {
-    return;
-  }
-
-  try {
-    _midiAccess = await navigator.requestMIDIAccess();
-    _wireMidiInputs();
-    _midiAccess.onstatechange = () => _wireMidiInputs();
-    // The one teardown React cannot run: the tab going away. `pagehide`
-    // fires on close, reload and bfcache entry alike; a synchronous send
-    // still goes out from it. Registered once — access is requested once.
-    window.addEventListener(
-      "pagehide",
-      _disarmMidiOutput
-    );
-  } catch {
-    // Permission denied or MIDI not available
-  }
-}
-
 // ── Audio helpers ──────────────────────────────────────────────────────────
 
 // Tear down the live audio graph and release the microphone. Stopping the
@@ -1020,17 +762,13 @@ export async function initInteraction( opts = {} ) {
   removePointerTracking();
   ensurePointerTracking();
 
-  // ── MIDI reset (lazy init triggered by _collectMidi) ─────────────────────
-  if ( _midiAccess ) {
-    _midiAccess.inputs.forEach( ( input ) => {
-      input.onmidimessage = null;
-    } );
+  // ── MIDI ─────────────────────────────────────────────────────────────────
+  // The port is claimed frame by frame (see midi.js), so booting a sketch only
+  // drops what the previous one left held. A sketch LAYER boots through here
+  // too and must not touch the page's keyboard.
+  if ( !getSurfaceOverride() ) {
+    forgetHeldMidi();
   }
-
-  _midiAccess = null;
-  _midiInitialized = false;
-  _midiDeviceId = "";
-  _clearMidiState();
 
   // ── Audio reset (lazy init triggered by _collectAudio) ───────────────────
   _closeAudio();
@@ -1067,17 +805,7 @@ export function disposeInteraction() {
   // Mouse + touch
   removePointerTracking();
 
-  // MIDI
-  if ( _midiAccess ) {
-    _midiAccess.inputs.forEach( ( input ) => {
-      input.onmidimessage = null;
-    } );
-    _midiAccess = null;
-  }
-
-  _midiInitialized = false;
-  _midiDeviceId = "";
-  _clearMidiState();
+  releaseMidi();
 
   // Audio — stop the mic tracks (not just close the context) so the browser
   // microphone indicator clears when the sketch is torn down.
@@ -2705,35 +2433,19 @@ function _collectMidi(
     return;
   }
 
-  // Trigger lazy MIDI access request on first call
-  if ( !_midiInitialized ) {
-    _initMidi( opts );
+  claimMidi(
+    midi,
+    getSurfaceOverride()
+  );
 
-    return;
-  }
-
-  // Re-wire when the picker changes input at runtime, dropping notes and knob
-  // positions still held on the previously-selected device so they don't linger.
-  const desiredDevice = midi.deviceId || "";
-
-  if ( _midiDeviceId !== desiredDevice ) {
-    _midiDeviceId = desiredDevice;
-    _clearMidiState();
-    _wireMidiInputs();
-  }
-
-  const maxNotes = midi.maxNotes ?? 10;
-  let count = 0;
-
+  // Note number (0–127) → X, velocity (0–127) → Y (loud = top)
   for ( const [
     note,
     velocity
-  ] of _midiNotes ) {
-    if ( count >= maxNotes ) {
-      break;
-    }
-
-    // Note number (0–127) → X, velocity (0–127) → Y (loud = top)
+  ] of heldMidiNotes().slice(
+      0,
+      midi.maxNotes ?? 10
+    ) ) {
     out.push( p.createVector(
       p.map(
         note,
@@ -2750,12 +2462,7 @@ function _collectMidi(
         0
       )
     ) );
-    count++;
   }
-
-  // The pads' LEDs ride the same per-frame call, so they only ever run while
-  // MIDI is enabled and initialised — the one lifecycle this layer has.
-  _flushPadLeds();
 }
 
 function _collectAudio(
@@ -2999,62 +2706,6 @@ export function getGyroscopeStatus( gyro ) {
  */
 export function recalibrateGyroscope() {
   recalibrateGyroState( _gyro.step );
-}
-
-/**
- * Held MIDI control-change (CC) state: the same live Map every call, keyed by
- * CC number with the raw 0–127 value the controller last sent. Only CC numbers
- * actually received since the last reset are present — an untouched knob has no
- * entry at all, which is what keeps a binding on it a no-op (see channels.js).
- *
- * Populated only while `interaction.midi.enabled` is on (the per-frame
- * collector is what requests MIDI access).
- *
- * @returns {Map<number, number>} ccNumber → value (0–127)
- */
-export function getMidiControls() {
-  return _midiControls;
-}
-
-/**
- * The level of every note received since the last reset: velocity while the
- * key or pad is held, 0 after release. The same live Map every call. A note
- * never sent has no entry, which is what keeps a pad binding a no-op until the
- * pad is actually hit (the CC policy, see `getMidiControls`).
- *
- * Backs the `midi.note<n>` channels — a pad is a scalar that goes 0 → v → 0,
- * and the rising edge is what a trigger listens for.
- *
- * @returns {Map<number, number>} noteNumber → level (0–127)
- */
-export function getMidiNoteLevels() {
-  return _midiNoteLevels;
-}
-
-/**
- * The CC number that moved most recently, or -1 when none has. Backs the
- * `midi.ccLast` channel, which is a zero-config MIDI learn: bind it, move any
- * knob, and that knob drives the parameter regardless of its CC number.
- *
- * @returns {number}
- */
-export function getMidiLastControl() {
-  return _midiLastControl;
-}
-
-/**
- * The NAME of the MIDI input currently listened to, or "" when none is picked.
- *
- * Empty is deliberate rather than a best guess: with `deviceId` left at "" the
- * layer listens to every port at once, and a Launchkey publishes two whose
- * knobs send different CC numbers — so there is no single name to answer, and a
- * controller map applied to the wrong one would address the wrong knob without
- * any visible error. Callers treat "" as "no known controller".
- *
- * @returns {string}
- */
-export function getMidiDeviceName() {
-  return _midiDeviceName;
 }
 
 /**

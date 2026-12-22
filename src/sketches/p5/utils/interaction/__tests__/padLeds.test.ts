@@ -1,57 +1,29 @@
-/**
- * Tests for the pad LED messages. Pure — no Web MIDI, no handler — like the
- * channel adapter and the controller map.
- */
+/** Pad LED messages: pure, so no Web MIDI and no handler. */
 import {
-  LED_CHANNELS, desiredPadLeds, padLedDiff, padLedsOff
+  desiredPadLeds, padLedDiff, padLedsOff
 } from "../padLeds.js";
-import {
-  padNoteFor
-} from "../controllerMap.js";
 
 const DAW_PORT = "Launchkey Mini MK3 DAW Port";
-const noteOnDaw = ( control: string ) => padNoteFor(
-  DAW_PORT,
-  control
-);
+
+const wishes = ( ...colors: number[] ) => colors.map( (
+  color, index
+) => ( {
+  control: `pad.${ index + 1 }`,
+  color
+} ) );
 
 describe(
   "desiredPadLeds",
   () => {
     it(
-      "resolves each wish to the pad's note, with the channel its mode needs",
+      "resolves each wish to the pad's note, clamped to the palette",
       () => {
         expect( desiredPadLeds(
           [
-            {
-              control: "pad.1",
-              color: 9
-            },
-            {
-              control: "pad.9",
-              color: 1,
-              mode: "pulse"
-            }
-          ],
-          noteOnDaw
-        ) ).toEqual( {
-          96: {
-            color: 9,
-            channel: LED_CHANNELS.static
-          },
-          112: {
-            color: 1,
-            channel: LED_CHANNELS.pulse
-          }
-        } );
-      }
-    );
-
-    it(
-      "drops a wish the port cannot show, and clamps the colour to the palette",
-      () => {
-        expect( desiredPadLeds(
-          [
+            ...wishes(
+              9,
+              400
+            ),
             {
               control: "knob.1",
               color: 9
@@ -59,30 +31,36 @@ describe(
             {
               control: "pad.17",
               color: 9
-            },
-            {
-              control: "pad.2",
-              color: 300
-            },
-            {
-              control: "pad.3",
-              color: Number.NaN
             }
           ],
-          noteOnDaw
+          DAW_PORT
         ) ).toEqual( {
-          97: {
-            color: 127,
-            channel: 1
+          96: {
+            status: 0x90,
+            color: 9
           },
-          98: {
-            color: 0,
-            channel: 1
+          97: {
+            status: 0x90,
+            color: 127
           }
         } );
+      }
+    );
+
+    it(
+      "lights nothing on a port whose LEDs were never measured",
+      () => {
         expect( desiredPadLeds(
-          null,
-          noteOnDaw
+          wishes( 9 ),
+          "Launchkey Mini MK3 MIDI Port"
+        ) ).toEqual( {} );
+        expect( desiredPadLeds(
+          wishes( 9 ),
+          "Some Other Controller"
+        ) ).toEqual( {} );
+        expect( desiredPadLeds(
+          null as any,
+          DAW_PORT
         ) ).toEqual( {} );
       }
     );
@@ -93,156 +71,50 @@ describe(
   "padLedDiff",
   () => {
     it(
-      "sends a note-on for a new pad and for one whose colour or channel changed",
+      "sends only what changed, and switches off a pad nobody asks for",
       () => {
-        const {
-          messages, next
-        } = padLedDiff(
-          {
-            96: {
-              color: 1,
-              channel: 1
-            },
-            97: {
-              color: 1,
-              channel: 1
-            }
-          },
-          {
-            96: {
-              color: 9,
-              channel: 1
-            },
-            97: {
-              color: 1,
-              channel: 2
-            },
-            98: {
-              color: 1,
-              channel: 1
-            }
-          }
+        const first = padLedDiff(
+          {},
+          desiredPadLeds(
+            wishes(
+              9,
+              1,
+              1
+            ),
+            DAW_PORT
+          )
         );
 
-        expect( messages ).toEqual( [
+        expect( first.messages ).toHaveLength( 3 );
+
+        const second = padLedDiff(
+          first.next,
+          desiredPadLeds(
+            wishes(
+              1,
+              1
+            ),
+            DAW_PORT
+          )
+        );
+
+        expect( second.messages ).toEqual( [
           [
             0x90,
             96,
-            9
-          ],
-          [
-            0x91,
-            97,
             1
           ],
           [
             0x90,
             98,
-            1
-          ]
-        ] );
-        expect( next ).toEqual( {
-          96: {
-            color: 9,
-            channel: 1
-          },
-          97: {
-            color: 1,
-            channel: 2
-          },
-          98: {
-            color: 1,
-            channel: 1
-          }
-        } );
-      }
-    );
-
-    it(
-      "sends nothing when nothing changed — this runs every frame",
-      () => {
-        const state = {
-          96: {
-            color: 9,
-            channel: 1
-          }
-        };
-
-        expect( padLedDiff(
-          state,
-          {
-            ...state
-          }
-        ).messages ).toEqual( [] );
-      }
-    );
-
-    it(
-      "switches a pad off, on the static channel, when it leaves the wish list",
-      () => {
-        // Channel 1 is also what stops a flash, so a pulsing pad goes dark.
-        const {
-          messages, next
-        } = padLedDiff(
-          {
-            96: {
-              color: 9,
-              channel: 3
-            }
-          },
-          {}
-        );
-
-        expect( messages ).toEqual( [
-          [
-            0x90,
-            96,
             0
           ]
         ] );
-        expect( next ).toEqual( {} );
-      }
-    );
-
-    it(
-      "starts from nothing",
-      () => {
         expect( padLedDiff(
-          undefined,
-          {
-            96: {
-              color: 1,
-              channel: 1
-            }
-          }
-        ).messages ).toEqual( [
-          [
-            0x90,
-            96,
-            1
-          ]
-        ] );
-      }
-    );
-  }
-);
-
-describe(
-  "padLedsOff",
-  () => {
-    it(
-      "is every lit pad going dark — what a teardown sends before disarming",
-      () => {
-        expect( padLedsOff( {
-          96: {
-            color: 9,
-            channel: 1
-          },
-          112: {
-            color: 1,
-            channel: 2
-          }
-        } ) ).toEqual( [
+          second.next,
+          second.next
+        ).messages ).toEqual( [] );
+        expect( padLedsOff( second.next ) ).toEqual( [
           [
             0x90,
             96,
@@ -250,11 +122,10 @@ describe(
           ],
           [
             0x90,
-            112,
+            97,
             0
           ]
         ] );
-        expect( padLedsOff( {} ) ).toEqual( [] );
       }
     );
   }

@@ -5,7 +5,7 @@ import {
   publishPadLeds
 } from "@/lib/padLedBridge";
 import {
-  PAD_COLORS, padControlAt
+  PAD_COLORS, padRun
 } from "@/p5/utils/interaction/controllerMap.js";
 
 type PadLedColors = {
@@ -44,24 +44,15 @@ export function usePadLeds(
         return;
       }
 
-      const entries = [];
-
-      for ( let index = 0; index < count; index++ ) {
-        const pad = padControlAt(
-          control,
-          index
-        );
-
-        if ( !pad ) {
-          break;
-        }
-
-        entries.push( {
-          control: pad,
-          color: index === activeIndex ? active : idle,
-          mode: "static" as const
-        } );
-      }
+      const entries = padRun(
+        control,
+        count
+      ).map( (
+        pad, index
+      ) => ( {
+        control: pad,
+        color: index === activeIndex ? active : idle
+      } ) );
 
       publishPadLeds(
         owner,

@@ -13,14 +13,11 @@
  * fields claiming one pad is a sketch-authoring mistake, not a crash.
  */
 
-export type PadLedMode = "static" | "flash" | "pulse";
-
 export interface PadLedEntry {
   /** Abstract pad control, e.g. `"pad.3"`. */
   control: string;
   /** Palette index 0–127 sent as the note-on velocity; 0 is off. */
   color: number;
-  mode?: PadLedMode;
 }
 
 const owners = new Map<string, PadLedEntry[]>();

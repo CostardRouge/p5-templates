@@ -67,7 +67,6 @@ export const CONTROLLER_MAPS = {
   // Always live, whatever the keyboard is doing. CC on channel 1.
   "Launchkey Mini MK3 MIDI Port": {
     label: "Launchkey Mini MK3 (MIDI)",
-    requiresArming: false,
     controls: {
       ...knobs( [
         29,
@@ -97,34 +96,32 @@ export const CONTROLLER_MAPS = {
         46,
         47
       ] )
-    },
-    // Measured: the pads land in the drum layout on this port. Whether their
-    // LEDs answer a note-on here has not been checked — the DAW port's have.
-    padNotes: [
-      40,
-      41,
-      42,
-      43,
-      48,
-      49,
-      50,
-      51,
-      36,
-      37,
-      38,
-      39,
-      44,
-      45,
-      46,
-      47
-    ]
+    }
+    // The pads land in the drum layout here, measured. Whether their LEDs answer
+    // a note-on on this port was never checked, so none is sent to it.
   },
 
   // Silent until armed. CC on channel 16, pads on channel 1 in the session
-  // layout — which is also why its LED channels are 1/2/3 and not 10/11/12.
+  // layout.
   "Launchkey Mini MK3 DAW Port": {
     label: "Launchkey Mini MK3 (DAW)",
-    requiresArming: true,
+    // DAW mode on and off: a note on channel 16, no SysEx, so no extra
+    // permission. Left on, the keyboard stays in DAW mode after the page is gone.
+    arming: {
+      on: [
+        0x9f,
+        0x0c,
+        0x7f
+      ],
+      off: [
+        0x9f,
+        0x0c,
+        0x00
+      ]
+    },
+    // Measured: a note-on on channel 1 lights the pad steadily. (2 flashes it
+    // and 3 pulses it, neither of which anything here asks for.)
+    ledChannel: 1,
     controls: {
       ...knobs( [
         21,
@@ -154,25 +151,7 @@ export const CONTROLLER_MAPS = {
         118,
         119
       ] )
-    },
-    padNotes: [
-      96,
-      97,
-      98,
-      99,
-      100,
-      101,
-      102,
-      103,
-      112,
-      113,
-      114,
-      115,
-      116,
-      117,
-      118,
-      119
-    ]
+    }
   }
 };
 
@@ -233,90 +212,54 @@ export function controlForChannel(
   return hit ?? null;
 }
 
-// Whether this port stays silent until `9F 0C 7F` is sent to it. Used to tell
-// "nothing is plugged in" apart from "nothing is armed", which are the same
-// silence but not the same problem.
-export function portRequiresArming( portName ) {
-  return controllerMapFor( portName )?.requiresArming === true;
+// What the port needs besides its numbers: the messages that `arming` it takes,
+// the channel its pad LEDs listen on. Null for an unknown port, and a missing
+// key means "not needed" or "not measured" — either way nothing is sent.
+export function portProfile( portName ) {
+  return controllerMapFor( portName );
 }
 
-// The 1-based pad number a control names, or null: `"pad.9"` → 9, and a bare
-// `"pad"` → 1, so a field can say "the pads, from the first" without picking.
+// The 1-based pad number a control names, or null: `"pad.9"` → 9.
 function padIndexOf( control ) {
-  if ( typeof control !== "string" ) {
-    return null;
-  }
-
-  if ( control === "pad" ) {
-    return 1;
-  }
-
-  const match = /^pad\.(\d+)$/.exec( control );
+  const match = typeof control === "string" ? /^pad\.(\d+)$/.exec( control ) : null;
 
   return match ? Number( match[ 1 ] ) : null;
 }
 
-// `( "pad.1", 3 )` → `"pad.4"`: the control `offset` pads after this one, in
-// reading order — how a row of buttons names the pad of its i-th option, and
-// the LED it lights. Null when the control is not a pad. Deliberately blind to
-// any port: the grid's edge is the port map's business (see padSequence).
-export function padControlAt(
-  control, offset
+// `( "pad.1", 3 )` → `[ "pad.1", "pad.2", "pad.3" ]`: the consecutive pads that
+// drive a row of buttons, in reading order. Empty when the control is not a pad.
+// Blind to any port: where the grid ends is the port map's business, so a pad
+// off the grid simply resolves to nothing.
+export function padRun(
+  control, count
 ) {
   const first = padIndexOf( control );
 
-  if ( first === null || !Number.isInteger( offset ) || offset < 0 ) {
-    return null;
-  }
-
-  return `pad.${ first + offset }`;
+  return first === null
+    ? []
+    : Array.from(
+      {
+        length: count
+      },
+      (
+        _, index
+      ) => `pad.${ first + index }`
+    );
 }
 
-// `( port, "pad.1", 8 )` → the channel ids of eight CONSECUTIVE pads starting
-// at that one, in reading order — what a select rendered as a row of buttons
-// needs: option i is driven by pad first+i, and no field ever spells a note.
-// Truncated at the last pad rather than wrapped, so a 12-option row on a
-// 16-pad grid starting at pad.9 drives what it can and leaves the rest to the
-// mouse. Null when the port is unknown or the control is not a pad.
-export function padSequence(
-  portName, control, count
-) {
-  const map = controllerMapFor( portName );
-  const first = padIndexOf( control );
-
-  if ( !map || first === null || !( count > 0 ) ) {
-    return null;
-  }
-
-  const ids = [];
-
-  for ( let index = first; index < first + count; index++ ) {
-    const id = map.controls[ `pad.${ index }` ];
-
-    if ( !id ) {
-      break;
-    }
-
-    ids.push( id );
-  }
-
-  return ids;
-}
-
-// `( port, "pad.1" )` → the NOTE NUMBER that pad answers to — what lighting its
-// LED needs, since the LED is addressed by the same note the pad sends. Null
-// when the port is unknown or the control is not a pad on it.
+// `( port, "pad.1" )` → the NOTE NUMBER that pad answers to, which is also the
+// one that lights it. Null when the port is unknown or carries no such pad.
 export function padNoteFor(
   portName, control
 ) {
-  const map = controllerMapFor( portName );
-  const index = padIndexOf( control );
-
-  if ( !map || index === null ) {
+  if ( padIndexOf( control ) === null ) {
     return null;
   }
 
-  const note = map.padNotes[ index - 1 ];
+  const match = /^midi\.note(\d+)$/.exec( resolveControl(
+    portName,
+    control
+  ) ?? "" );
 
-  return typeof note === "number" ? note : null;
+  return match ? Number( match[ 1 ] ) : null;
 }
