@@ -16,6 +16,11 @@ Why it happened, and the rule to carry forward:
 - `src/lib/__tests__/seo.test.ts` pins all four branches. The production fallback is the one that matters; treat a change to it as a change to the site's indexability.
 - Consequence worth knowing: a **local** production build now prints the real domain in share links, embed URLs and QR codes. That is what makes the embed/share dialog capture possible, which the tour section below records as skipped for exactly this reason.
 
+## The words the site is found by (2026-12-23)
+
+- 2026-12-23 — **"generative art" and "creative coding" are said wherever a search engine reads**: home title, description and `h1`, tagline, site description, share card, the library's title, every sketch's description. Why: his statistics show that the term "generative art" is what still brings visitors, to his archived gallery (art.steeve.website) and its project page; he asked that Sketchbook capture the same terms. Until then the home page's title was the bare « Sketchbook » and the term stood only in `SITE_KEYWORDS`, a tag search engines ignore. The archive gallery links here since the same day (a banner, and « Remix it » on the sketches both sites have, matched by folder name): **renaming a sketch or moving its category breaks its link there** until `npm run sketchbook:sync` is run in `generative-art-p5js`.
+- The name stays Sketchbook, first in the title. `HOME_DESCRIPTION` says « hundreds », not a count, so it cannot go stale. **How to apply**: a new public page says one of the two terms in its description, in a sentence that is true of the page — never a list of keywords; `src/lib/__tests__/seo.test.ts` holds the shared strings and the lengths a result page shows. Whether it works is read in Umami and the search console weeks later, not in the code.
+
 ## Two site maps, one machine-readable and one for people (2026-09-04)
 
 `app/sitemap.ts` (the metadata file) owns `/sitemap.xml`; `app/sitemap/page.tsx` owns `/sitemap`. Next resolves the two independently — both show up as separate static routes in the build output — so the folder does **not** need a different name to avoid a collision.
@@ -38,7 +43,7 @@ Rules that are load-bearing:
 - **Every picture is a real capture of the running studio.** No mockups, no hand-drawn diagrams — the maintainer's standard for verification (`MEMORY.md`, "Working with Steeve Pommier") applies to marketing material too. How to retake them is below.
 - **Captures are 2× assets rendered at half size** (`style={{ width: capture.width / 2 }}`) with `max-h-[70svh] w-auto`: crisp on dense displays, and a 944px-tall inspector panel does not become a screenful of scrolling on a phone. `width`/`height` are always on the `<img>` so the aspect ratio is reserved before the file arrives.
 - **`APP_FEATURE_LIST` (site config → WebApplication JSON-LD) is kept in step with the tour.** If a feature earns a section, it earns a line there. It listed "EXIF data overlay" for months, which no longer exists anywhere in the UI.
-- The home page carries its own `HOME_DESCRIPTION`, distinct from `SITE_DESCRIPTION`: it is now a feature page, not a generic landing page.
+- The home page carries its own `HOME_TITLE` and `HOME_DESCRIPTION`, distinct from `SITE_DESCRIPTION`; both are written for a search result (« The words the site is found by », below), not as a summary of the tour.
 - **`/` was missing from `sitemap.ts`** — only `/sketches`, `/recordings` and every sketch route were listed. It is there now at priority 1.0; do not drop it again.
 
 ## Accessibility (2026-08-31)

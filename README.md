@@ -2,7 +2,7 @@
 
 # Sketchbook
 
-A Next.js app for building and exporting visuals from creative-coding sketches. Sketches run on multiple engines (p5.js, GSAP, Three.js); configure them through a UI, then render and export them as images or videos — either in-browser or via a headless Playwright backend.
+A studio for generative art and creative coding, at [p5.steeve.website](https://p5.steeve.website): a Next.js app for building and exporting visuals from sketches. Sketches run on multiple engines (p5.js, GSAP, Three.js); configure them through a UI, then render and export them as images or videos — either in-browser or via a headless Playwright backend.
 
 ## Stack
 

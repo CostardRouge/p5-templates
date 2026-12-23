@@ -4,6 +4,7 @@ import { APP_FEATURE_LIST, OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } fro
 export {
   APP_FEATURE_LIST,
   HOME_DESCRIPTION,
+  HOME_TITLE,
   OG_IMAGE,
   SITE_AUTHOR,
   SITE_CATEGORY,
@@ -74,14 +75,22 @@ export function buildThumbnailUrl(engineId: string, sketchName: string, baseUrl:
 
 /** Builds the meta description for a sketch detail page. */
 export function buildSketchDescription(sketchTitle: string, engineLabel: string): string {
-  return `Create ${sketchTitle} content with ${engineLabel}. A customizable creative-coding sketch.`;
+  return `${sketchTitle}, a generative art sketch in ${engineLabel}: tune it live in the browser, then export images or video.`;
 }
 
 /** Builds the keyword list for a sketch detail page. */
 export function buildSketchKeywords(sketchName: string, engineLabel: string): string[] {
   const title = formatSketchTitle(sketchName);
 
-  return [title, engineLabel, "creative coding sketch", "video generator", "creative coding", ...sketchName.split("-")];
+  return [
+    title,
+    engineLabel,
+    "generative art",
+    "creative coding sketch",
+    "video generator",
+    "creative coding",
+    ...sketchName.split("-"),
+  ];
 }
 
 // ─── Share / embed page utilities ─────────────────────────────────────────────
@@ -93,7 +102,7 @@ export function buildShareTitle(sketchTitle: string): string {
 
 /** Meta description for a shared sketch link (the /embed view). */
 export function buildShareDescription(sketchTitle: string, engineLabel: string): string {
-  return `${sketchTitle} — a creative-coding sketch shared from ${SITE_NAME}. Watch it render live in your browser, powered by ${engineLabel}.`;
+  return `${sketchTitle} — a generative art sketch shared from ${SITE_NAME}. Watch it render live in your browser, powered by ${engineLabel}.`;
 }
 
 // ─── JSON-LD generators ───────────────────────────────────────────────────────
