@@ -146,45 +146,32 @@ export default async function Image() {
         >
           <div
             style={{
-              fontSize: "104px",
+              fontSize: "72px",
               fontWeight: 900,
-              lineHeight: 0.92,
+              lineHeight: 0.98,
               letterSpacing: "-0.045em",
               display: "flex",
               flexDirection: "column",
               color: "#fff",
             }}
           >
+            <span>a studio for</span>
             <span
               style={{
-                display: "flex",
+                fontWeight: 200,
+                fontStyle: "italic",
+                color: "rgba(255,255,255,0.85)",
               }}
             >
-              a studio
+              generative art
             </span>
-            <span
-              style={{
-                display: "flex",
-                gap: "20px",
-              }}
-            >
-              <span>for</span>
-              <span
-                style={{
-                  fontWeight: 200,
-                  fontStyle: "italic",
-                  color: "rgba(255,255,255,0.85)",
-                }}
-              >
-                social
-              </span>
-            </span>
+            <span>and creative</span>
             <span
               style={{
                 display: "flex",
               }}
             >
-              <span>visuals</span>
+              <span>coding</span>
               <span
                 style={{
                   color: "#ec4899",

@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<RouteParams
 
   const label = (await getSketchesData()).engineLabels[engine] || engine;
   const title = `${label} Sketches`;
-  const description = `Browse all ${label} sketches. Create stunning visuals with ${label}.`;
+  const description = `Browse every generative art sketch written with ${label}. Open one, tune it live, export it as images or video.`;
 
   return {
     title,

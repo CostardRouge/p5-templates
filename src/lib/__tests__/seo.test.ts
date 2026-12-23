@@ -5,7 +5,11 @@ import {
   buildSketchDescription,
   formatSketchTitle,
   getBaseUrl,
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  SITE_DESCRIPTION,
   SITE_NAME,
+  SITE_TAGLINE,
   SITE_URL,
 } from "@/lib/seo";
 
@@ -35,6 +39,32 @@ describe("share/embed SEO helpers", () => {
 
   it("suffixes OG titles with the site name", () => {
     expect(buildOgTitle("Photo Balloons — Shared Sketch")).toBe(`Photo Balloons — Shared Sketch | ${SITE_NAME}`);
+  });
+});
+
+/**
+ * "generative art" is the term visitors arrive by; the home page said it
+ * nowhere but in its keywords, which search engines ignore.
+ */
+describe("the words the site is found by", () => {
+  it.each([
+    ["home title", HOME_TITLE],
+    ["home description", HOME_DESCRIPTION],
+    ["site description", SITE_DESCRIPTION],
+    ["tagline", SITE_TAGLINE],
+  ])("says generative art and creative coding in the %s", (_, text) => {
+    expect(text).toMatch(/generative art/i);
+    expect(text).toMatch(/creative coding/i);
+  });
+
+  it("fits a search result", () => {
+    expect(HOME_TITLE.length).toBeLessThanOrEqual(60);
+    expect(HOME_DESCRIPTION.length).toBeLessThanOrEqual(180);
+  });
+
+  it("calls a sketch generative art on its own page and when shared", () => {
+    expect(buildSketchDescription("Photo Balloons", "p5.js")).toMatch(/generative art/);
+    expect(buildShareDescription("Photo Balloons", "p5.js")).toMatch(/generative art/);
   });
 });
 

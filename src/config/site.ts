@@ -1,15 +1,17 @@
 // ─── Site Identity ────────────────────────────────────────────────────────────
 export const SITE_NAME = "Sketchbook";
 export const SITE_SHORT_NAME = "Sketchbook";
-export const SITE_TAGLINE = "a studio for creative-coding visuals.";
+export const SITE_TAGLINE = "a studio for generative art and creative coding.";
 export const SITE_DESCRIPTION =
-  "Customizable creative-coding sketches built on p5.js, GSAP, and Three.js. Tweak parameters in a live editor, then export images or record full animations to video — never leaving the browser.";
+  "Generative art and creative coding sketches built on p5.js, GSAP, and Three.js. Tweak parameters in a live editor, then export images or record full animations to video — never leaving the browser.";
 
-// The home page documents the editor surface by surface (see
-// `components/StudioFeatures`), so it carries its own description naming what
-// that tour actually shows.
+// What a search result shows for the home page, so both say what people type:
+// "generative art" is the term that brings visitors to the author's sites, and
+// a bare "Sketchbook" says nothing of what this is. Kept under ~60 and ~180
+// characters, past which a result page cuts them.
+export const HOME_TITLE = `${SITE_NAME}: generative art and creative coding studio`;
 export const HOME_DESCRIPTION =
-  "A browser studio for creative-coding visuals: a generated parameter form for every sketch, layers and live telemetry overlays, parameters bound to audio, camera, hands or face, slides that morph into one another, and an export queue that renders mp4, webm, gif and png at several sizes at once.";
+  "Make generative art in the browser: hundreds of creative coding sketches in p5.js, GSAP and Three.js. Tune them live with sliders, sound or a camera, then export images and video.";
 
 // ─── Canonical origin ─────────────────────────────────────────────────────────
 // The domain the site is actually served from, hardcoded on purpose: it is the
@@ -36,6 +38,9 @@ export const SITE_CATEGORY = "technology";
 
 // ─── SEO Keywords ─────────────────────────────────────────────────────────────
 export const SITE_KEYWORDS: string[] = [
+  "generative art",
+  "generative art sketches",
+  "generative art generator",
   "creative coding",
   "creative coding sketches",
   "sketchbook",
@@ -43,7 +48,6 @@ export const SITE_KEYWORDS: string[] = [
   "p5.js",
   "GSAP animation",
   "Three.js",
-  "generative art",
   "motion graphics",
   "video recording",
   "video export",

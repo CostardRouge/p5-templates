@@ -6,9 +6,9 @@ import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd/BreadcrumbJsonLd";
 import SketchesList from "@/components/SketchesList";
 import { filterSketchesForGallery, getSketchesData } from "./getSketchesData";
 
-const TITLE = "Sketches";
+const TITLE = "Generative art sketches";
 const DESCRIPTION =
-  "Browse all available creative-coding sketches. Choose from p5.js, GSAP, and Three.js sketches to create stunning visual content.";
+  "Browse every generative art and creative coding sketch of the library, in p5.js, GSAP and Three.js. Open one, tune it live, export it as images or video.";
 
 export const metadata: Metadata = {
   title: TITLE,

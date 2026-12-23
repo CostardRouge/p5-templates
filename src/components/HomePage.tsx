@@ -281,12 +281,13 @@ export default function HomePage({ sketches, engineLabels, studioFeatures, versi
           </p>
 
           <h1 className="font-black text-4xl sm:text-6xl lg:text-7xl tracking-[-0.04em] leading-[0.95] text-balance">
-            a studio for <span className="italic font-extralight">creative-coding</span> visuals
+            a studio for <span className="italic font-extralight whitespace-nowrap">generative art</span> and creative
+            coding
             <span className="text-fuchsia-500">.</span>
           </h1>
 
           <p className="mt-5 sm:mt-6 max-w-[60ch] text-sm sm:text-base text-label leading-relaxed text-pretty">
-            Customizable sketches built on <span className="text-foreground font-medium">p5.js</span>,{" "}
+            Customizable generative art sketches built on <span className="text-foreground font-medium">p5.js</span>,{" "}
             <span className="text-foreground font-medium">gsap</span> and{" "}
             <span className="text-foreground font-medium">html stages</span>. Tweak parameters live, randomize, then
             export images or record video — in the browser or on the server.

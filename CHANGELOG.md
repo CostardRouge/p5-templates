@@ -16,6 +16,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 ### Changed
 
 - The gallery's day panel is wider on a computer, with the pills in a column of their own.
+- The site says what it is: a studio for generative art and creative coding, on the home page, in search results and on
+  the cards shown when a link is shared.
 
 ### Fixed
 
