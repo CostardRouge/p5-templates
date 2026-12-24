@@ -1,4 +1,6 @@
-import webpush from "web-push";
+// web-push 4 is ESM with named exports only: a default import is `undefined`
+// at run time, and neither the types nor a hand-written mock say so.
+import * as webpush from "web-push";
 import { prisma } from "@/lib/connections/prisma";
 import { isAllowedPushEndpoint, parsePushSubscription, type PushSubscriptionData } from "@/lib/pushSubscription";
 

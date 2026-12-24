@@ -5,11 +5,9 @@
  * This script checks for existing keys and generates new ones if needed
  */
 
-import webpush from "web-push";
+import { generateVAPIDKeys } from "web-push";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { join } from "path";
-
-const { generateVAPIDKeys } = webpush;
 
 const ENV_FILE = join(process.cwd(), ".env");
 

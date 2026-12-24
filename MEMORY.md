@@ -52,6 +52,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - Two TypeScript compilers coexist on purpose — `typescript` 6 for ts-jest/`next build`, `typescript7` for `npm run typecheck` → `tooling.md`.
 - Biome is the linter and the formatter since 2026-12-22, ESLint and the old `@stylistic` house style given up; a branch from before is brought over the reformat with a recipe, never by hand → `tooling.md`.
 - CI gates on four parallel jobs; the build job exists to compile every sketch route → `testing-and-ci.md`.
+- A green CI does not clear a major bump of a mocked dependency (web-push 4, 2026-12-24): a mock is built from the package's real exports, and code behind an env var CI lacks is loaded once with it set → `testing-and-ci.md`.
 - Deployment is event-driven: GHCR image plus a Watchtower HTTP API call on a NAS, replacing registry polling → `deployment.md`.
 - Analytics is self-hosted Umami with auto-track off and a hand-rolled pageview queue; an empty website id disables it → `architecture.md`, `docs/analytics.md`.
 - Dev-only studio affordances are hidden behind a menu toggle, off by default, so the app reads and screenshots as the shipped product → `studio-ui.md`.
