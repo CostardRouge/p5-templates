@@ -12,6 +12,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 ### Added
 
 - The gallery remembers the formats a piece was exported in. A day's list shows them as pills beside each piece: the type, the size, the length and the file, under the network it was posted to, or a download arrow when it was only exported. A planned post is dashed with its date, a failed one is red. The sketch's panel shows them all. Pieces exported before this version show only what was posted.
+- A new sketch, Iridescent v8 — peaks fold: a flat town of spikes with straight streets, flown over behind one tall pillar, whose far end bends up over the horizon as the lens opens wide, until the streets meet in a star, then unfolds. The amount of fold, its reach, the lens and the camera are all controls.
 
 ### Changed
 

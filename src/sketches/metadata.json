@@ -8143,5 +8143,30 @@
     "createdAt": "2026-09-23",
     "mtime": "2026-12-21T23:58:07.199Z",
     "ctime": "2026-12-21T23:53:24.104Z"
+  },
+  {
+    "name": "iridescent-v8-peaks-fold",
+    "engine": "p5",
+    "category": "iridescent",
+    "hasSketchForm": true,
+    "hasThumbnail": false,
+    "hasPreview": false,
+    "hasPreviewMd": false,
+    "hiddenFromHome": false,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "A flat town of iridescent spikes — square blocks with straight streets between them — flown over behind one tall pillar. As the lens opens wide, the far end of the field bends up over the horizon until the streets pinch to a point and open again where the sky was, then it unfolds. Colours shift with the viewing angle, so the fold sweeps them across the ground.",
+    "tags": [
+      "3d",
+      "mesh",
+      "iridescent",
+      "grid",
+      "geometry",
+      "colourful"
+    ],
+    "createdAt": "2026-12-24",
+    "mtime": "2026-12-24T10:51:05.957Z",
+    "ctime": "2026-12-24T10:50:13.965Z"
   }
 ]
