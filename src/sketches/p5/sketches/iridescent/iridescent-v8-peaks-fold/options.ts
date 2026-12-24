@@ -7,75 +7,78 @@ import {
   renderingFormConfiguration,
 } from "../_form.js";
 
-// A flat field of peaks laid out as a town — blocks of spikes, straight
-// streets between them — seen by a camera flying over it, and the fold that
-// bends the far end of that field up over the horizon. The fold's reach is a
-// few camera heights on purpose: that is what brings the far field back close
-// to the lens, as large above the seam as the near field is below it. Plus the material,
+// A flat field of peaks and the fold that bends its far end up over the
+// horizon. The defaults are the maintainer's (2026-12-24): the camera low
+// among tall cones, no streets, no ground, no pillar, and a late, far fold
+// that hangs the distant rows overhead as a dome. The other picture this form
+// holds is a town seen from above folding into a star: streets, ground and
+// pillar on, the camera high, and a reach of a few camera heights — which is
+// what brings the far field back as large above the seam as the near field is
+// below it. Plus the material,
 // the background and the rendering blocks every iridescent sketch shares.
 export const formValues = {
   fold: {
-    amount: 1,
-    angle: 96,
+    amount: 0.56,
+    angle: 170,
     start: 0,
-    reach: 2300,
-    curve: 1.15,
+    reach: 5950,
+    curve: 3.35,
     animated: true,
     cycles: 1,
-    hold: 0.3,
+    hold: 0.8,
     easing: "easeInOutCubic",
   },
   lens: {
-    fov: 60,
-    fovFolded: 140,
-    dolly: 0.65,
+    fov: 55,
+    fovFolded: 100,
+    dolly: 1,
   },
   camera: {
-    height: 1100,
-    distance: 950,
-    tilt: 28,
-    tiltFolded: 2,
-    yawSway: 9,
-    rollSway: 10,
-    swayCycles: 1,
+    height: 190,
+    distance: 910,
+    tilt: -13,
+    tiltFolded: 11,
+    yawSway: 36,
+    rollSway: 39,
+    swayCycles: 2,
   },
   travel: {
-    streetsPerLoop: 2,
+    streetsPerLoop: -8,
   },
   field: {
-    blocksAcross: 20,
-    blocksAlong: 16,
-    blockCells: 4,
-    streetCells: 2,
-    spacing: 75,
-    crown: 0.55,
-    behind: 1500,
+    blocksAcross: 40,
+    blocksAlong: 18,
+    blockCells: 5,
+    streetCells: 0,
+    spacing: 140,
+    crown: 0.5,
+    behind: 1440,
   },
   peaks: {
-    spikeLengthMax: 400,
-    spikeLengthMin: 70,
+    spikeLengthMax: 800,
+    spikeLengthMin: 137,
     depthEasing: "easeOutQuad",
     point: {
       strokeWeightMin: 0.5,
-      strokeWeightMax: 56,
-      strokeWeightEasing: "easeOutQuint",
+      strokeWeightMax: 62,
+      strokeWeightEasing: "easeOutQuad",
     },
   },
   hero: {
-    enabled: true,
-    height: 440,
-    thickness: 2,
+    enabled: false,
+    height: 75,
+    thickness: 0.85,
   },
   surface: {
-    noiseScale: 4.2,
-    contrast: 2.2,
+    noiseScale: 9.4,
+    contrast: 3.05,
     contrastEasing: "easeInOutQuad",
     noiseOffset: 0,
     animated: true,
     drift: 0.5,
   },
   ground: {
-    enabled: true,
+    enabled: false,
   },
   noise: {
     seed: 4259,
