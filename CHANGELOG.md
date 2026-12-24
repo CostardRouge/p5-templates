@@ -22,6 +22,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 ### Fixed
 
 - In the gallery's sketch panel, a long list of sends was squashed until its accounts and buttons were cut off. It scrolls now.
+- *pad-rack-v1-launchkey* has its picture and its preview loop in the sketch list, where its card was blank.
 
 ## [1.6.0] - 2026-12-22 — Strophoid
 
