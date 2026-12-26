@@ -3,15 +3,15 @@ import { group, sharedFormConfiguration, sharedFormValues, slider, yearFormConfi
 export const formValues = {
   year: 2026,
   land: {
-    height: 0.36,
-    horizon: 0.3,
-    depth: 0.5,
+    height: 0.45,
+    horizon: 0.46,
+    depth: 0.39,
     detail: 2.4,
     change: 0.25,
-    ridge: 0.35,
-    busy: 0.6,
-    haze: 0.4,
-    seed: 4,
+    ridge: 0.53,
+    busy: 0.06,
+    haze: 0,
+    seed: 24,
   },
   ground: {
     run: 0,
@@ -25,7 +25,7 @@ export const formValues = {
   ...sharedFormValues,
   colors: {
     ...sharedFormValues.colors,
-    repeat: 1,
+    repeat: 0.5,
   },
   motion: {
     ...sharedFormValues.motion,

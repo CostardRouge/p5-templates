@@ -25,10 +25,10 @@ Sketches of the `recap` category are left out of every recap now, v1 included. H
 - **Gradient noise, not value noise** (`wander`): value noise flattens every hill on the same grid lines, and stacked lines show it as vertical seams.
 - **Strata's heights are baked on the CPU** (`_land.js`) with a skyline that only rises going back, so a pixel finds its layer by halving. Walking the layers cost 156 ms at the defaults and 1.2 s with sharp ridges; it is 17 ms now in both. Going back is monotone only because the skyline keeps the running minimum: do not hand it the raw tops.
 - **Glass ribs and `scatter` break a line on purpose**; closed shapes (rings, wreath) force whole repeats of the colours or show a seam.
-- **The word cuts and turns the lines by default** and does not lift them: lifted, a word is only read when the lines are straight and one colour each. `/` starts a new line, which is how «20/26» fills a 4:5.
+- **The word turns the lines** rather than lifting them, and there is none in his defaults: lifted, a word is only read when the lines are straight and one colour each. `/` starts a new line, which is how «20/26» fills a 4:5.
 - The colours are read from the thumbnails: a grey thumbnail gives a grey thread, which `colors.vivid` lifts.
 
-Measured 2026-12-26 on his M1 Max, 1080 × 1350, headless Chrome on Metal: 8 to 20 ms a frame, loops closing (frame 0 against the end under 0.0002 mean difference), `grow` mode and 9:16, 16:9 and a light background looked at. **Not done**: a phone, Safari, an export through the Export dialog; the defaults are an agent's, not yet tuned by him.
+Measured 2026-12-26 on his M1 Max, 1080 × 1350, headless Chrome on Metal: 8 to 20 ms a frame, loops closing (frame 0 against the end under 0.0002 mean difference), `grow` mode and 9:16, 16:9 and a light background looked at. **Not done**: a phone, Safari, an export through the Export dialog. He tuned v3 (no word, a fan, a slant) and v4 (three close hearts, five knots, larger than the frame) himself on 2026-12-27; v5 and v6 keep an agent's defaults.
 
 ## Series are four more views, steered by three text fields (2026-12-10)
 

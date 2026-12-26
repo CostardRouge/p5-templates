@@ -20,7 +20,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
   per sketch.
 - **The year in color, four ways**: four new sketches where every sketch of the year is one line of its own colors. *Lines*
-  folds them in a wave and turns them inside the digits of the year (or any word). *Tree rings* cuts the year like a
+  fans and folds them in a wave, and can turn them inside a word or the digits of the year. *Tree rings* cuts the year like a
   trunk, with knots, cracks and up to four hearts. *Strata* stacks it as hills you can fly over. *Braid* twists it into a
   rope or a wreath. All four can order the sketches by date, hue, light or family, widen the ones that came after a long
   silence, bring a family, a month or the favorites forward, send a lens through the year, or grow from January to
