@@ -129,7 +129,7 @@ export class P5Engine extends BaseSketchEngine {
       rememberSketchFns(sketchPath, {
         setupFn: runtime._setupFn,
         drawFn: runtime._drawFn,
-        sketchOptions: runtime.sketchOptions,
+        sketchOptions: runtime._declaredOptions,
       });
     } else {
       const cached = getSketchFns(sketchPath);
@@ -137,9 +137,7 @@ export class P5Engine extends BaseSketchEngine {
       if (cached) {
         runtime._setupFn = cached.setupFn;
         runtime._drawFn = cached.drawFn;
-        if (!runtime.sketchOptions && cached.sketchOptions) {
-          runtime.sketchOptions = cached.sketchOptions;
-        }
+        runtime._declaredOptions = cached.sketchOptions;
       }
     }
 

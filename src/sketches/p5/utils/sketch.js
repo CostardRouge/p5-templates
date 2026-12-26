@@ -125,8 +125,7 @@ export async function loadP5Class() {
 
 /**
  * The canvas size and loop asked for in the option store, as a fresh record:
- * options.js and slides/index.js write the effective values into it, and only
- * when it exists.
+ * options.js and slides/index.js write the effective values into it.
  */
 function defaultSketchOptions() {
   const { size, animation } = options;
@@ -149,6 +148,9 @@ const sketch = {
   // ---- stored sketch functions (set by sketch modules) ----------------
   _setupFn: null,
   _drawFn: null,
+  // The second argument of setup(). Never the live `sketchOptions` below: the
+  // engine caches it for the next visit, and nothing may write a size into it.
+  _declaredOptions: undefined,
 
   // ---- engine state (previously in engine/p5.js) ----------------------
   engine: undefined,
@@ -163,8 +165,6 @@ const sketch = {
   // ---- public API (called by sketch modules) --------------------------
 
   setup: (setupEngineFunction, sketchOptions) => {
-    sketchOptions = Object.assign(defaultSketchOptions(), sketchOptions);
-
     const setupFn = typeof setupEngineFunction === "function" ? setupEngineFunction : null;
 
     // An embedded sketch's registration is captured, never installed — see
@@ -175,7 +175,7 @@ const sketch = {
       return;
     }
 
-    sketch.sketchOptions = sketchOptions;
+    sketch._declaredOptions = sketchOptions;
     sketch._setupFn = setupFn;
   },
 
@@ -227,12 +227,16 @@ const sketch = {
     setContainer(container);
     sketch.failure = null;
 
-    // A sketch that registered a draw and no setup has no options yet. They are
-    // installed here rather than in draw(): start() is the page's own run, so a
-    // captured layer keeps none, and every visit reads the current store.
-    sketch.sketchOptions ??= defaultSketchOptions();
+    // What the sketch declared (nothing, without a setup) over what the store
+    // asks for now. Resolved here, not in setup(): a module registers once and
+    // its registration is cached (sketchFnCache.js), so a size read there would
+    // come back on the next visit.
+    const sketchOptions = {
+      ...defaultSketchOptions(),
+      ...sketch._declaredOptions,
+    };
 
-    const { sketchOptions } = sketch;
+    sketch.sketchOptions = sketchOptions;
 
     // backward compat: sketch.engine points to sketch itself
     sketch.engine = sketch;
@@ -500,6 +504,7 @@ const sketch = {
     setContainer(null);
     sketch._setupFn = null;
     sketch._drawFn = null;
+    sketch._declaredOptions = undefined;
     sketch.canvas = undefined;
     sketch.camera = undefined;
     sketch.paused = false;
