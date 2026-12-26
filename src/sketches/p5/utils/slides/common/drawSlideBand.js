@@ -1,11 +1,11 @@
-// ── The band: a strip of glass over the foot of the picture, with its words ──
+// ── The band: a strip of glass over the foot or the head of the picture ──────
 //
-// It blurs whatever the frame holds below it in the layer order — the sketch
-// and the layers under it — read off the canvas the way the scene cut does.
-// Everything is laid out, coloured and painted by the pure modules in
-// ../../band; this file reads the frame, keeps what the loop has shown, and
-// puts the result back. The band is painted into a P2D buffer of its own, so a
-// WEBGL host gets one flat picture and both hosts the same one.
+// Its words are on it. It blurs whatever the frame holds below it in the layer
+// order — the sketch and the layers under it — read off the canvas the way the
+// scene cut does. Everything is laid out, coloured and painted by the pure
+// modules in ../../band; this file reads the frame, keeps what the loop has
+// shown, and puts the result back. The band is painted into a P2D buffer of its
+// own, so a WEBGL host gets one flat picture and both hosts the same one.
 
 import options from "../../options.js";
 import sketch, { getP5 } from "../../sketch.js";
@@ -109,6 +109,7 @@ function sliderOf(item) {
 function signatureOf(item, title, slide) {
   return JSON.stringify([
     title,
+    item.place,
     item.height,
     item.blur,
     item.vivid,
@@ -188,6 +189,7 @@ export default function drawSlideBand(item, address) {
     width,
     height,
     bandHeight: item.height,
+    place: item.place,
     titleWidth: (title?.width ?? 0) * TITLE_SIZE,
     labelWidth: (label?.width ?? 0) * (isNumber ? TITLE_SIZE : LABEL_SIZE),
     slider: item.slider,
@@ -240,9 +242,11 @@ export default function drawSlideBand(item, address) {
     memory.side = choice.side;
   }
 
-  // A resting band needs only the foot of the frame, plus its knob's room.
-  const top = moves ? 0 : Math.max(0, Math.floor(layout.rest - OVERHANG * layout.u));
-  const buffer = sceneGraphics(`${address}:band`, width, height - top);
+  // A resting band needs only its own end of the frame, plus its knob's room.
+  const over = OVERHANG * layout.u;
+  const top = moves || layout.atTop ? 0 : Math.max(0, Math.floor(layout.rest - over));
+  const bottom = moves || !layout.atTop ? height : Math.min(height, Math.ceil(layout.rest + over));
+  const buffer = sceneGraphics(`${address}:band`, width, bottom - top);
 
   if (!buffer) {
     return;
@@ -251,7 +255,7 @@ export default function drawSlideBand(item, address) {
   const ctx = buffer.drawingContext;
 
   ctx.save();
-  ctx.clearRect(0, 0, width, height - top);
+  ctx.clearRect(0, 0, width, bottom - top);
   ctx.translate(0, -top);
   paintBand(ctx, {
     width,
@@ -271,10 +275,10 @@ export default function drawSlideBand(item, address) {
     host.blendMode(host.BLEND);
     host.noTint();
     host.imageMode(host.CORNER);
-    host.image(buffer, 0, top, width, height - top);
+    host.image(buffer, 0, top, width, bottom - top);
   });
 
-  reportItemBounds(0, layout.top, width, height - layout.top);
+  reportItemBounds(0, layout.top, width, layout.bottom - layout.top);
   offerBandPicture(picture, big);
   publishBandReadout(address, {
     five: palette.five,

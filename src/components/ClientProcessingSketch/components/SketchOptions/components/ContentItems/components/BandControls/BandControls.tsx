@@ -71,6 +71,7 @@ function paintTile(canvas: HTMLCanvasElement, picture: Picture, item: BandItem) 
     width,
     height,
     bandHeight: item.height,
+    place: item.place,
     titleWidth: (title?.width ?? 0) * TITLE_SIZE,
     labelWidth: 0,
     edge: item.edge,
@@ -129,6 +130,7 @@ export function BandStyleTiles({ itemPath }: { itemPath: string }) {
   const canvases = useRef<Array<HTMLCanvasElement | null>>([]);
   const current = bandStyleOf(item);
   const height = item?.height ?? 270;
+  const place = item?.place ?? "bottom";
 
   useEffect(() => {
     if (!picture) {
@@ -146,10 +148,11 @@ export function BandStyleTiles({ itemPath }: { itemPath: string }) {
           type: "band",
           slider: "none",
           height,
+          place,
         } as BandItem);
       }
     });
-  }, [picture, height]);
+  }, [picture, height, place]);
 
   return (
     <div role="group" aria-label="Style">
@@ -179,7 +182,10 @@ export function BandStyleTiles({ itemPath }: { itemPath: string }) {
                 canvases.current[index] = element;
               }}
               aria-hidden="true"
-              className="block aspect-square w-full rounded-md bg-foreground/5 object-cover object-bottom"
+              className={clsx(
+                "block aspect-square w-full rounded-md bg-foreground/5 object-cover",
+                place === "top" ? "object-top" : "object-bottom",
+              )}
             />
             <span className="w-full text-center text-balance">{style.label}</span>
           </button>

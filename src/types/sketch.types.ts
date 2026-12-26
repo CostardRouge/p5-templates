@@ -6,6 +6,7 @@ import {
   BAND_FILLS,
   BAND_INKS,
   BAND_MOTIONS,
+  BAND_PLACES,
   BAND_SLIDERS,
   BAND_STYLES,
   BAND_TEXTURES,
@@ -682,7 +683,7 @@ export const FramesItemSchema = z.object({
 });
 
 /* ---------------- the band ---------------------------------------- */
-// Glass across the foot of the picture, with a title, a label and an optional
+// Glass across the foot or the head of the picture, with a title, a label and an optional
 // slider. Sizes are in units of a 1080-wide canvas. A style is not stored: it
 // is what these values amount to (`bandStyleOf`), so nothing can disagree.
 const bandDefaults = BAND_STYLES[0].values;
@@ -690,6 +691,7 @@ const bandDefaults = BAND_STYLES[0].values;
 export const BandItemSchema = z.object({
   type: z.literal("band"),
   enabled: layerEnabled,
+  place: z.enum(BAND_PLACES).default("bottom"),
   fill: z.enum(BAND_FILLS).default("clear"),
   // Share of the colour in a tinted glass, in %.
   amount: z.number().min(10).max(100).default(bandDefaults.amount),

@@ -16,7 +16,7 @@ export const KNOB_SIZE = 66;
 export const NOTCH_HEIGHT = 78;
 const NOTCH_HALF = 0.042;
 const LINE_LIFT = 28;
-/** Room above the band's top edge for the knob and the notch. */
+/** Room past the band's edge, over the picture, for the knob and the notch. */
 export const OVERHANG = 84;
 
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
@@ -31,9 +31,9 @@ export function isTall(width, height) {
 }
 
 /**
- * How far down the picture the band's top edge is, 0 (the glass covers all)
- * to 1 (gone), for a curtain `seconds` into a loop: a full plate, down to the
- * band, held, out, the picture alone, and back up as the loop closes. Constant
+ * How far the band's edge is from the far side of the picture, 0 (the glass
+ * covers all) to 1 (gone), for a curtain `seconds` into a loop: a full plate, drawn back
+ * to the band, held, out, the picture alone, and back over it as the loop closes. Constant
  * speed, no easing: a curtain, not a bounce. Scaled to any duration.
  */
 export function curtainTop(phase, bandTop) {
@@ -73,13 +73,16 @@ export function sliderPosition(value, min, max) {
 }
 
 /**
- * The band laid out in canvas pixels. `titleWidth` and `labelWidth` are the
+ * The band laid out in canvas pixels, along the foot of the picture or along
+ * its head (`place`), where everything on the edge is mirrored: the strip stays
+ * inside the glass, the notch and the knob look at the picture. `titleWidth` and `labelWidth` are the
  * widths of the texts at their full sizes, in charter units.
  */
 export function layoutBand({
   width,
   height,
   bandHeight,
+  place = "bottom",
   titleWidth,
   labelWidth,
   slider = "none",
@@ -94,15 +97,21 @@ export function layoutBand({
   const tall = isTall(width, height);
   const band = Math.min(h, tall ? bandHeight * 2 : bandHeight);
   const rest = h - band;
-  const top = phase === null ? rest : curtainTop(phase, rest / h) * h;
+  const drawn = phase === null ? rest : curtainTop(phase, rest / h) * h;
+  const atTop = place === "top";
+  // The glass runs from its edge to the side of the picture it stands on.
+  const line = atTop ? h - drawn : drawn;
   const inner = w - 2 * MARGIN;
 
   // Text stands where the band rests: a curtain uncovers it, never carries it.
-  const textTop = (tall ? rest + 66 : rest + band / 2 - TITLE_SIZE / 2) - (slider === "line" ? LINE_LIFT : 0);
+  // On a phone screen it keeps to the edge: an app covers both ends of the screen.
+  const inTall = atTop ? band - 66 - TITLE_SIZE : rest + 66;
+  const middle = (atTop ? 0 : rest) + band / 2 - TITLE_SIZE / 2;
+  const textTop = (tall ? inTall : middle) - (slider === "line" ? LINE_LIFT : 0);
   const labelSize = slider === "number" ? TITLE_SIZE : LABEL_SIZE;
   const room = inner - (labelWidth > 0 ? labelWidth + 36 : 0);
   const titleSize = titleWidth > room ? Math.max(TITLE_MIN, (TITLE_SIZE * room) / titleWidth) : TITLE_SIZE;
-  const drawn = (titleWidth * titleSize) / TITLE_SIZE;
+  const written = (titleWidth * titleSize) / TITLE_SIZE;
   const x = MARGIN + inner * position;
   const px = (rect) => ({
     x: rect.x * u,
@@ -111,7 +120,7 @@ export function layoutBand({
     h: rect.h * u,
   });
   // The title may be a blank: something is still weighed where it would be.
-  const read = Math.max(120, Math.min(drawn, room));
+  const read = Math.max(120, Math.min(written, room));
   const parts = [0, 1, 2, 3, 4, 5].map((i) =>
     px({
       x: MARGIN + (i * read) / 6,
@@ -134,9 +143,12 @@ export function layoutBand({
 
   return {
     u,
-    top: top * u,
-    rest: rest * u,
-    hidden: top >= h,
+    atTop,
+    top: atTop ? 0 : line * u,
+    bottom: (atTop ? line : h) * u,
+    // Where its edge rests, wherever a curtain has it now.
+    rest: (atTop ? band : rest) * u,
+    hidden: drawn >= h,
     title: {
       x: MARGIN * u,
       // The capitals' middle on the line's, whatever size the title shrank to.
@@ -160,19 +172,19 @@ export function layoutBand({
         ? null
         : px({
             x: 0,
-            y: top,
+            y: atTop ? line - edgeSize : line,
             w,
             h: edgeSize,
           }),
     slider: {
       x: x * u,
       knob: {
-        y: (top + (edge === "none" ? 0 : edgeSize / 2)) * u,
+        y: (line + (edge === "none" ? 0 : (atTop ? -1 : 1) * (edgeSize / 2))) * u,
         radius: (KNOB_SIZE / 2) * u,
       },
       notch: px({
         x: x - NOTCH_HALF * w,
-        y: top - NOTCH_HEIGHT,
+        y: atTop ? line : line - NOTCH_HEIGHT,
         w: 2 * NOTCH_HALF * w,
         h: NOTCH_HEIGHT,
       }),

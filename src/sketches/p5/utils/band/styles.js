@@ -3,6 +3,7 @@
 // Import-free on purpose: the schema, the form and the renderer all read it,
 // and form data must never reach the p5 runtime.
 
+export const BAND_PLACES = /** @type {const} */ (["bottom", "top"]);
 export const BAND_FILLS = /** @type {const} */ (["clear", "tint", "flat"]);
 export const BAND_TEXTURES = /** @type {const} */ (["smooth", "pixels"]);
 export const BAND_EDGES = /** @type {const} */ (["none", "line", "gradient", "blocks"]);
@@ -13,7 +14,7 @@ export const BAND_MOTIONS = /** @type {const} */ (["none", "curtain"]);
 /** `color` left to the picture: its own main colour, read live. */
 export const BAND_COLOR_AUTO = -1;
 
-/** What a style decides. Everything else (texts, height, slider) is the piece's. */
+/** What a style decides. Everything else (place, texts, height, slider) is the piece's. */
 const LOOK = {
   fill: "clear",
   amount: 55,

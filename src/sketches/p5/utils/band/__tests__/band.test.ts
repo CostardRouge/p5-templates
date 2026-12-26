@@ -131,6 +131,12 @@ describe("glass", () => {
     ]);
   });
 
+  test("or from the top one, under a band that stands there", () => {
+    const rows = Float32Array.from(flat, (_, i) => (Math.floor(i / 3 / width) < 3 ? 200 : 0));
+
+    expect(meanColor(pixelate(rows, width, height, 3, true), width, height, 0, 0, width, 3)).toEqual([200, 200, 200]);
+  });
+
   test("no vividness is grey", () => {
     const [r, g, b] = saturate(Float32Array.from([200, 40, 90]), 0);
 
@@ -246,6 +252,53 @@ describe("layout", () => {
     expect(at(1080, 1350).top).toBe(1080);
     expect(at(1080, 1920).top).toBe(1380);
     expect(at(540, 675).top).toBe(540);
+  });
+
+  test("at the head of the picture it is the same band, turned over", () => {
+    const head = (width: number, height: number, extra = {}) =>
+      at(width, height, {
+        place: "top",
+        ...extra,
+      });
+    const post = head(1080, 1350, {
+      slider: "notch",
+      edge: "line",
+      edgeSize: 20,
+    });
+
+    expect(post).toMatchObject({
+      top: 0,
+      bottom: 270,
+      rest: 270,
+    });
+    expect(post.title.middle).toBe(135);
+    // The strip stays inside the glass, the notch looks at the picture.
+    expect(post.edge).toMatchObject({
+      y: 250,
+      h: 20,
+    });
+    expect(post.slider.notch.y).toBe(270);
+    expect(post.slider.knob.y).toBe(260);
+    // On a phone screen the words are as far from the edge as at the foot.
+    const foot = at(1080, 1920);
+    const phone = head(1080, 1920);
+
+    expect(phone.bottom - phone.title.middle).toBe(foot.title.middle - foot.top);
+    expect(
+      head(1080, 1350, {
+        phase: 0,
+      }).bottom,
+    ).toBe(1350);
+    expect(
+      head(1080, 1350, {
+        phase: 2 / 6,
+      }).bottom,
+    ).toBe(270);
+    expect(
+      head(1080, 1350, {
+        phase: 4 / 6,
+      }).hidden,
+    ).toBe(true);
   });
 
   test("a long title shrinks beside its label, down to a floor", () => {

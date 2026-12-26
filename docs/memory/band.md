@@ -8,7 +8,9 @@ Read before touching `src/sketches/p5/utils/band/`, `slides/common/drawSlideBand
 
 **A style is not stored**: `bandStyleOf( item )` reads it off the values, so a hand-made change simply lights no tile, and there is no second truth to keep in step. A new style is an entry of `BAND_STYLES` and nothing else.
 
-**It is a content item**, not a slide mode: placed on the root it is shared by every slide, which is what makes a carousel hold together. It is not draggable: it is defined by its height.
+**It is a content item**, not a slide mode: placed on the root it is shared by every slide, which is what makes a carousel hold together. It is not draggable: it is defined by its height and the side it stands on.
+
+**Bottom or top** (2026-12-27, his ask: a piece whose subject sits low is covered by a band at the foot). `place` is the piece's, never a style's, and a document without it reads « bottom ». At the top everything on the edge is turned over — strip inside the glass, notch and knob towards the picture, curtain leaving by the top — but the words keep their order, and on a phone-shaped canvas they stay next to the edge, clear of what an app prints over the screen's end. Left and right are NOT built: he does not see yet what they would look like, so it needs a mock-up first (upright words, or a title turned on its side), not a third value of `place`.
 
 ## How it reads
 

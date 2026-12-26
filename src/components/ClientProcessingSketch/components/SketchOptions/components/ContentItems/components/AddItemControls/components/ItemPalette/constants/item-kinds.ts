@@ -122,7 +122,7 @@ export const ITEM_META: Record<ItemKind, ItemKindMeta> = {
   band: {
     label: "Band",
     Icon: BandIcon,
-    description: "Blurred glass across the bottom, with a title and an optional slider",
+    description: "Blurred glass across the bottom or the top, with a title and an optional slider",
   },
   frames: {
     label: "Frames",

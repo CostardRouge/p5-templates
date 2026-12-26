@@ -11,8 +11,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Added
 
-- **A band for your words**: a new layer that blurs the foot of the picture and sets a title over it, in one click among
-  four styles (Clear, Clear + line, Tinted, Flat). It keeps the text readable over the whole loop and says what it had
+- **A band for your words**: a new layer that blurs the foot of the picture, or the top of it, and sets a title there, in one
+  click among four styles (Clear, Clear + line, Tinted, Flat). It keeps the text readable over the whole loop and says what it had
   to add. It can show a slider that follows one of the sketch's settings, and open the loop like a curtain.
 - **Make a carousel** from any sketch, next to its slides: step by step, one slider moved, a palette switch, the loop as a
   contact sheet, or one frame running over several slides. Pick a few options and the slides are written for you, titles
