@@ -1,8 +1,10 @@
+import { Fragment } from "react";
 import { useFormContext } from "react-hook-form";
 import { ContentItem, SketchOption, ContentItemSchema } from "@/types/sketch.types";
 
-import { formConfig } from "../constants/field-config";
+import { formConfig, type VisibleWhen } from "../constants/field-config";
 import FieldRenderer from "../../FieldRenderer";
+import { BandStyleTiles } from "./BandControls/BandControls";
 import EmbeddedSketchFields from "./SketchLayerPicker/EmbeddedSketchFields";
 
 type GenericItemFormProps = {
@@ -39,6 +41,7 @@ export default function GenericItemForm({ baseFieldName, index }: GenericItemFor
 
   return (
     <div className="flex flex-col gap-2">
+      {itemType === "band" && <BandStyleTiles itemPath={itemPath} />}
       {fieldNames.map((fieldName) => {
         // Don't render a field for the 'type' discriminator itself
         if (fieldName === "type") {
@@ -63,14 +66,24 @@ export default function GenericItemForm({ baseFieldName, index }: GenericItemFor
 
         // A field that only means something for some values of a sibling
         // (the Vector 3D spin, for the views with a camera) hides otherwise.
-        if (
-          fieldConfig.visibleWhen &&
-          !fieldConfig.visibleWhen.in.includes(watch(`${itemPath}.${fieldConfig.visibleWhen.field}` as any))
-        ) {
+        const conditions = ([] as VisibleWhen[]).concat(fieldConfig.visibleWhen ?? []);
+
+        if (conditions.some((condition) => !condition.in.includes(watch(`${itemPath}.${condition.field}` as any)))) {
           return null;
         }
 
-        return <FieldRenderer key={fieldName} fieldBasePath={itemPath} fieldName={fieldName} config={fieldConfig} />;
+        const field = <FieldRenderer fieldBasePath={itemPath} fieldName={fieldName} config={fieldConfig} />;
+
+        if (!fieldConfig.section) {
+          return <Fragment key={fieldName}>{field}</Fragment>;
+        }
+
+        return (
+          <Fragment key={fieldName}>
+            <h4 className="mt-2 text-xs font-medium text-label">{fieldConfig.section}</h4>
+            {field}
+          </Fragment>
+        );
       })}
 
       {itemType === "sketch" && <EmbeddedSketchFields itemPath={itemPath} />}

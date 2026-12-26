@@ -1,0 +1,194 @@
+// ── Where everything on the band goes, and when ─────────────────────────────
+//
+// Measured on the charter's 1080-wide canvas, then scaled. Pure.
+
+const WIDTH = 1080;
+/** The canvas is a phone screen, not a post: a taller band, text up top. */
+const TALL_RATIO = 1.5;
+
+export const MARGIN = 56;
+export const TITLE_SIZE = 88;
+export const TITLE_MIN = 48;
+export const LABEL_SIZE = 32;
+export const TITLE_SPACING = -0.035;
+export const LABEL_SPACING = -0.01;
+export const KNOB_SIZE = 66;
+export const NOTCH_HEIGHT = 78;
+const NOTCH_HALF = 0.042;
+const LINE_LIFT = 28;
+/** Room above the band's top edge for the knob and the notch. */
+export const OVERHANG = 84;
+
+const clamp01 = (value) => Math.min(1, Math.max(0, value));
+
+/** Charter units → canvas pixels, by the short side, so a landscape canvas reads the same. */
+export function unitOf(width, height) {
+  return Math.min(width, height) / WIDTH;
+}
+
+export function isTall(width, height) {
+  return height / width > TALL_RATIO;
+}
+
+/**
+ * How far down the picture the band's top edge is, 0 (the glass covers all)
+ * to 1 (gone), for a curtain `seconds` into a loop: a full plate, down to the
+ * band, held, out, the picture alone, and back up as the loop closes. Constant
+ * speed, no easing: a curtain, not a bounce. Scaled to any duration.
+ */
+export function curtainTop(phase, bandTop) {
+  const t = clamp01(phase) * 6;
+  const ramp = (from, to, a, b) => a + ((t - from) / (to - from)) * (b - a);
+
+  if (t < 0.8) {
+    return 0;
+  }
+
+  if (t < 1.3) {
+    return ramp(0.8, 1.3, 0, bandTop);
+  }
+
+  if (t < 3) {
+    return bandTop;
+  }
+
+  if (t < 3.25) {
+    return ramp(3, 3.25, bandTop, 1);
+  }
+
+  if (t < 5.5) {
+    return 1;
+  }
+
+  return ramp(5.5, 6, 1, 0);
+}
+
+/** A slider value's place between its ends, 0 … 1. */
+export function sliderPosition(value, min, max) {
+  if (!(max !== min) || !Number.isFinite(value)) {
+    return 0;
+  }
+
+  return clamp01((value - min) / (max - min));
+}
+
+/**
+ * The band laid out in canvas pixels. `titleWidth` and `labelWidth` are the
+ * widths of the texts at their full sizes, in charter units.
+ */
+export function layoutBand({
+  width,
+  height,
+  bandHeight,
+  titleWidth,
+  labelWidth,
+  slider = "none",
+  position = 0,
+  edge = "none",
+  edgeSize = 0,
+  phase = null,
+}) {
+  const u = unitOf(width, height);
+  const w = width / u;
+  const h = height / u;
+  const tall = isTall(width, height);
+  const band = Math.min(h, tall ? bandHeight * 2 : bandHeight);
+  const rest = h - band;
+  const top = phase === null ? rest : curtainTop(phase, rest / h) * h;
+  const inner = w - 2 * MARGIN;
+
+  // Text stands where the band rests: a curtain uncovers it, never carries it.
+  const textTop = (tall ? rest + 66 : rest + band / 2 - TITLE_SIZE / 2) - (slider === "line" ? LINE_LIFT : 0);
+  const labelSize = slider === "number" ? TITLE_SIZE : LABEL_SIZE;
+  const room = inner - (labelWidth > 0 ? labelWidth + 36 : 0);
+  const titleSize = titleWidth > room ? Math.max(TITLE_MIN, (TITLE_SIZE * room) / titleWidth) : TITLE_SIZE;
+  const drawn = (titleWidth * titleSize) / TITLE_SIZE;
+  const x = MARGIN + inner * position;
+  const px = (rect) => ({
+    x: rect.x * u,
+    y: rect.y * u,
+    w: rect.w * u,
+    h: rect.h * u,
+  });
+  // The title may be a blank: something is still weighed where it would be.
+  const read = Math.max(120, Math.min(drawn, room));
+  const parts = [0, 1, 2, 3, 4, 5].map((i) =>
+    px({
+      x: MARGIN + (i * read) / 6,
+      y: textTop,
+      w: read / 6,
+      h: TITLE_SIZE,
+    }),
+  );
+
+  if (labelWidth > 0) {
+    parts.push(
+      px({
+        x: w - MARGIN - labelWidth,
+        y: textTop + 20,
+        w: labelWidth,
+        h: 50,
+      }),
+    );
+  }
+
+  return {
+    u,
+    top: top * u,
+    rest: rest * u,
+    hidden: top >= h,
+    title: {
+      x: MARGIN * u,
+      // The capitals' middle on the line's, whatever size the title shrank to.
+      middle: (textTop + TITLE_SIZE / 2) * u,
+      size: titleSize * u,
+    },
+    label: {
+      right: (w - MARGIN) * u,
+      middle: (textTop + TITLE_SIZE / 2) * u,
+      size: labelSize * u,
+    },
+    whole: px({
+      x: MARGIN,
+      y: textTop,
+      w: read,
+      h: TITLE_SIZE,
+    }),
+    parts,
+    edge:
+      edge === "none"
+        ? null
+        : px({
+            x: 0,
+            y: top,
+            w,
+            h: edgeSize,
+          }),
+    slider: {
+      x: x * u,
+      knob: {
+        y: (top + (edge === "none" ? 0 : edgeSize / 2)) * u,
+        radius: (KNOB_SIZE / 2) * u,
+      },
+      notch: px({
+        x: x - NOTCH_HALF * w,
+        y: top - NOTCH_HEIGHT,
+        w: 2 * NOTCH_HALF * w,
+        h: NOTCH_HEIGHT,
+      }),
+      fill: position * w * u,
+      track: px({
+        x: MARGIN,
+        y: textTop + 94 + LINE_LIFT,
+        w: inner,
+        h: 5,
+      }),
+      bar: px({
+        x: MARGIN,
+        y: textTop + 90 + LINE_LIFT,
+        w: inner * position,
+        h: 13,
+      }),
+    },
+  };
+}

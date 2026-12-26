@@ -9,6 +9,7 @@ import {
   Clapperboard as SequenceIcon,
   Terminal as SpecsIcon,
   QrCode as QrCodeIcon,
+  PanelBottom as BandIcon,
   ListOrdered as BreakdownIcon,
   Tag as BadgeIcon,
   Gauge as GaugeIcon,
@@ -39,6 +40,7 @@ export const ITEM_ORDER: ItemKind[] = [
   "breakdown",
   "background",
   "qrcode",
+  "band",
   "hud-badge",
   "hud-gauge",
   "hud-sparkline",
@@ -68,6 +70,7 @@ export const ITEM_GROUPS: ItemKindGroup[] = [
       "breakdown",
       "background",
       "qrcode",
+      "band",
     ],
   },
   {
@@ -112,6 +115,11 @@ export const ITEM_META: Record<ItemKind, ItemKindMeta> = {
     label: "Breakdown",
     Icon: BreakdownIcon,
     description: "Step-by-step diff: the sketch stabilizes while each changed parameter is narrated",
+  },
+  band: {
+    label: "Band",
+    Icon: BandIcon,
+    description: "Blurred glass across the bottom, with a title and an optional slider",
   },
   "hud-badge": {
     label: "Badge",

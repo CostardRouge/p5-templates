@@ -1,5 +1,15 @@
 /* ---------------- shared atoms stay unchanged ------------------- */
 import { z } from "zod";
+import {
+  BAND_COLOR_AUTO,
+  BAND_EDGES,
+  BAND_FILLS,
+  BAND_INKS,
+  BAND_MOTIONS,
+  BAND_SLIDERS,
+  BAND_STYLES,
+  BAND_TEXTURES,
+} from "@/p5/utils/band/styles.js";
 import { DURATION_DEFAULT, FRAMERATE_DEFAULT } from "@/lib/animationConfig";
 import makeSlideId from "@/utils/makeSlideId";
 
@@ -646,6 +656,41 @@ export const QrCodeItemSchema = z.object({
   urlFont: z.string().default("spaceMonoRegular"),
   urlSize: z.number().positive().default(20),
   urlFill: RGBA.default([255, 255, 255]),
+});
+
+/* ---------------- the band ---------------------------------------- */
+// Glass across the foot of the picture, with a title, a label and an optional
+// slider. Sizes are in units of a 1080-wide canvas. A style is not stored: it
+// is what these values amount to (`bandStyleOf`), so nothing can disagree.
+const bandDefaults = BAND_STYLES[0].values;
+
+export const BandItemSchema = z.object({
+  type: z.literal("band"),
+  enabled: layerEnabled,
+  fill: z.enum(BAND_FILLS).default("clear"),
+  // Share of the colour in a tinted glass, in %.
+  amount: z.number().min(10).max(100).default(bandDefaults.amount),
+  // Which of the picture's five colours, dark to light; -1 is its main one.
+  color: z.number().int().min(BAND_COLOR_AUTO).max(4).default(BAND_COLOR_AUTO),
+  blur: z.number().min(16).max(120).default(bandDefaults.blur),
+  vivid: z.number().min(0).max(200).default(bandDefaults.vivid),
+  texture: z.enum(BAND_TEXTURES).default("smooth"),
+  // Doubled on a canvas shaped like a phone screen.
+  height: z.number().min(190).max(400).default(270),
+  edge: z.enum(BAND_EDGES).default("none"),
+  edgeSize: z.number().min(2).max(40).default(bandDefaults.edgeSize),
+  // Empty: the slider's control, else the slide's name, else the sketch's.
+  title: z.string().default(""),
+  label: z.string().default(""),
+  ink: z.enum(BAND_INKS).default("plain"),
+  slider: z.enum(BAND_SLIDERS).default("none"),
+  // A parameter of the sketch: its value, its label and its ends are read live.
+  source: z.string().default(""),
+  value: z.number().default(50),
+  min: z.number().default(0),
+  max: z.number().default(100),
+  readable: z.boolean().default(true),
+  motion: z.enum(BAND_MOTIONS).default("none"),
 });
 
 /* ---------------- HUD / telemetry content-items ------------------ */
@@ -1514,6 +1559,7 @@ export const ContentItemSchema = z.discriminatedUnion("type", [
   SketchLayerItemSchema,
   SequenceItemSchema,
   QrCodeItemSchema,
+  BandItemSchema,
   HudBadgeItemSchema,
   HudGaugeItemSchema,
   HudSparklineItemSchema,

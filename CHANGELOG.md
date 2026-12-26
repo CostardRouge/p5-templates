@@ -11,6 +11,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Added
 
+- **A band for your words**: a new layer that blurs the foot of the picture and sets a title over it, in one click among
+  four styles (Clear, Clear + line, Tinted, Flat). It keeps the text readable over the whole loop and says what it had
+  to add. It can show a slider that follows one of the sketch's settings, and open the loop like a curtain.
 - The gallery remembers the formats a piece was exported in. A day's list shows them as pills beside each piece: the type, the size, the length and the file, under the network it was posted to, or a download arrow when it was only exported. A planned post is dashed with its date, a failed one is red. The sketch's panel shows them all. Pieces exported before this version show only what was posted.
 
 ### Changed

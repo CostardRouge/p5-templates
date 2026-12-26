@@ -98,10 +98,19 @@ interface BaseConfig {
    * only in the two views that have a camera. Hiding never clears the value,
    * so switching back finds it where it was. Read by GenericItemForm.
    */
-  visibleWhen?: {
-    field: string;
-    in: readonly unknown[];
-  };
+  visibleWhen?: VisibleWhen | readonly VisibleWhen[];
+  /**
+   * The heading this field and the ones after it stand under, inside a content
+   * item's own settings — for an item long enough to need them (the band).
+   * Read by GenericItemForm.
+   */
+  section?: string;
+}
+
+/** A sibling field and the values that show the field; a list needs them all. */
+export interface VisibleWhen {
+  field: string;
+  in: readonly unknown[];
 }
 
 // Step 2: Define the config shape for each component type
@@ -484,6 +493,12 @@ interface Vector3DViewConfig extends BaseConfig {
   component: "vector3d-view";
 }
 
+// The band's two controls that read the running picture: its own colours, and
+// the readability switch with what it had to add. See BandControls.
+interface BandControlConfig extends BaseConfig {
+  component: "band-color" | "band-readable";
+}
+
 // Parameter-key picker for key lists (the breakdown's snap keys): the sketch's
 // key-paths plus their groups, derived at render time (see ControlledKeySelect).
 interface KeySelectConfig extends BaseConfig {
@@ -568,6 +583,7 @@ export type FieldConfig =
   | Vector3DConfig
   | SourceSelectConfig
   | Vector3DViewConfig
+  | BandControlConfig
   | KeySelectConfig
   | BreakdownStepsConfig
   | AssetInputConfig
@@ -596,6 +612,8 @@ export const fontNames = [
   "cloitre",
   "agiro",
   "peix",
+  "archivoExtraBold",
+  "archivoBold",
   "onlysansVariable",
   "waverseVariable",
 ];
@@ -673,6 +691,23 @@ const hudBlendField: FieldConfig = {
 };
 
 // The layer row's eye, repeated as the first field of the layer's own settings.
+/** What each setting of the band needs to mean something. */
+const bandHasGlass: VisibleWhen = {
+  field: "fill",
+  in: ["clear", "tint"],
+};
+const bandHasSlider: VisibleWhen = {
+  field: "slider",
+  in: ["knob", "notch", "fill", "line", "number"],
+};
+const bandSliderByHand: readonly VisibleWhen[] = [
+  bandHasSlider,
+  {
+    field: "source",
+    in: [""],
+  },
+];
+
 const layerVisibleField: FieldConfig = {
   label: "Visible",
   component: "checkbox",
@@ -3271,6 +3306,216 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
           },
         },
       },
+    },
+  },
+  band: {
+    enabled: layerVisibleField,
+    fill: {
+      label: "Fill",
+      section: "Glass",
+      component: "select",
+      display: "buttons",
+      options: [
+        {
+          value: "clear",
+          label: "Clear",
+        },
+        {
+          value: "tint",
+          label: "Tinted",
+        },
+        {
+          value: "flat",
+          label: "Flat",
+        },
+      ],
+    },
+    amount: {
+      label: "Tint (%)",
+      component: "slider",
+      min: 10,
+      max: 100,
+      step: 5,
+      visibleWhen: {
+        field: "fill",
+        in: ["tint"],
+      },
+    },
+    color: {
+      label: "Color",
+      component: "band-color",
+      visibleWhen: {
+        field: "fill",
+        in: ["tint", "flat"],
+      },
+    },
+    blur: {
+      label: "Blur",
+      component: "slider",
+      min: 16,
+      max: 120,
+      step: 2,
+      visibleWhen: bandHasGlass,
+    },
+    vivid: {
+      label: "Vividness (%)",
+      component: "slider",
+      min: 0,
+      max: 200,
+      step: 5,
+      visibleWhen: bandHasGlass,
+    },
+    texture: {
+      label: "Texture",
+      component: "select",
+      options: [
+        {
+          value: "smooth",
+          label: "Smooth",
+        },
+        {
+          value: "pixels",
+          label: "Low resolution",
+        },
+      ],
+      visibleWhen: bandHasGlass,
+    },
+    height: {
+      label: "Height (px)",
+      component: "slider",
+      min: 190,
+      max: 400,
+      step: 10,
+    },
+    edge: {
+      label: "Strip",
+      section: "Edge",
+      component: "select",
+      options: [
+        {
+          value: "none",
+          label: "None",
+        },
+        {
+          value: "line",
+          label: "One line",
+        },
+        {
+          value: "gradient",
+          label: "Smooth gradient",
+        },
+        {
+          value: "blocks",
+          label: "Five colors",
+        },
+      ],
+    },
+    edgeSize: {
+      label: "Thickness (px)",
+      component: "slider",
+      min: 2,
+      max: 40,
+      step: 1,
+      visibleWhen: {
+        field: "edge",
+        in: ["line", "gradient", "blocks"],
+      },
+    },
+    title: {
+      label: "Title",
+      section: "Text",
+      component: "text",
+      placeholder: "Empty: the slide's name, else the sketch's",
+    },
+    label: {
+      label: "Label",
+      component: "text",
+      placeholder: "None",
+    },
+    ink: {
+      label: "Color",
+      component: "select",
+      options: [
+        {
+          value: "plain",
+          label: "Black or white",
+        },
+        {
+          value: "image",
+          label: "From the image",
+        },
+      ],
+    },
+    slider: {
+      label: "Show",
+      section: "Slider",
+      component: "select",
+      options: [
+        {
+          value: "none",
+          label: "None",
+        },
+        {
+          value: "knob",
+          label: "Knob on the edge",
+        },
+        {
+          value: "notch",
+          label: "Notch in the glass",
+        },
+        {
+          value: "fill",
+          label: "Band fills up",
+        },
+        {
+          value: "line",
+          label: "Line under the title",
+        },
+        {
+          value: "number",
+          label: "Number only",
+        },
+      ],
+    },
+    source: {
+      label: "Follows",
+      component: "source-select",
+      visibleWhen: bandHasSlider,
+    },
+    value: {
+      label: "Value",
+      component: "number",
+      visibleWhen: bandSliderByHand,
+    },
+    min: {
+      label: "From",
+      component: "number",
+      visibleWhen: bandSliderByHand,
+    },
+    max: {
+      label: "To",
+      component: "number",
+      visibleWhen: bandSliderByHand,
+    },
+    readable: {
+      label: "Keep text readable",
+      section: "Readability",
+      component: "band-readable",
+    },
+    motion: {
+      label: "Over the loop",
+      section: "Motion",
+      component: "select",
+      options: [
+        {
+          value: "none",
+          label: "Stays",
+        },
+        {
+          value: "curtain",
+          label: "Curtain (opens the loop, then leaves)",
+        },
+      ],
     },
   },
   qrcode: {

@@ -14,6 +14,7 @@ import drawSlideImagesStack from "./common/drawSlideImagesStack.js";
 import drawSlideSketch from "./common/drawSlideSketch.js";
 import drawSlideSequence from "./common/drawSlideSequence.js";
 import drawSceneCut from "./common/drawSceneCut.js";
+import drawSlideBand from "./common/drawSlideBand.js";
 import drawSlideQrCode from "./common/drawSlideQrCode.js";
 import drawSlideBreakdown from "./common/drawSlideBreakdown.js";
 
@@ -270,6 +271,11 @@ const slides = {
         // keyed by the layer's address like an embedded sketch's buffer.
         case "sequence":
           drawSlideSequence(item, source, itemBoundsKey(scope, index));
+          break;
+        // Reads the frame under it off the canvas, so its place in the list is
+        // what it blurs; what it saw of the loop is kept by its address.
+        case "band":
+          drawSlideBand(item, itemBoundsKey(scope, index));
           break;
         case "qrcode":
           drawSlideQrCode(item, source);
