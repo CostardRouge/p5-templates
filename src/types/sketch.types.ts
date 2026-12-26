@@ -10,6 +10,7 @@ import {
   BAND_STYLES,
   BAND_TEXTURES,
 } from "@/p5/utils/band/styles.js";
+import { FRAMES_LAYOUTS } from "@/p5/utils/frames/cells.js";
 import { DURATION_DEFAULT, FRAMERATE_DEFAULT } from "@/lib/animationConfig";
 import makeSlideId from "@/utils/makeSlideId";
 
@@ -656,6 +657,28 @@ export const QrCodeItemSchema = z.object({
   urlFont: z.string().default("spaceMonoRegular"),
   urlSize: z.number().positive().default(20),
   urlFill: RGBA.default([255, 255, 255]),
+});
+
+/* ---------------- the frames layer -------------------------------- */
+// The page's own sketch, several times over the whole canvas: moments of its
+// loop on a contact sheet, looks side by side, or one held frame seen closer
+// (p5/utils/frames/cells.js says which part of which frame goes where).
+export const FramesItemSchema = z.object({
+  type: z.literal("frames"),
+  enabled: layerEnabled,
+  layout: z.enum(FRAMES_LAYOUTS).default("grid"),
+  columns: z.number().int().min(1).max(10).default(5),
+  rows: z.number().int().min(1).max(10).default(5),
+  // The cell left as it is, counted from 1, the others a blur around it. 0: none.
+  keep: z.number().int().min(0).max(100).default(0),
+  // Where in the loop the first cell is.
+  moment: z.number().min(0).max(1).default(0),
+  zoom: z.number().min(1).max(4).default(1),
+  center: Vec2,
+  // Off holds every cell on its moment, drawn once. On runs them all.
+  play: z.boolean().default(false),
+  // Parts of the sketch's parameters, one per cell, laid over the slide's own.
+  looks: z.array(z.any()).max(20).default([]),
 });
 
 /* ---------------- the band ---------------------------------------- */
@@ -1560,6 +1583,7 @@ export const ContentItemSchema = z.discriminatedUnion("type", [
   SequenceItemSchema,
   QrCodeItemSchema,
   BandItemSchema,
+  FramesItemSchema,
   HudBadgeItemSchema,
   HudGaugeItemSchema,
   HudSparklineItemSchema,

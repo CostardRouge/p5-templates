@@ -70,6 +70,7 @@ import { pushOptionsOverride, popOptionsOverride } from "./options.js";
 import { isPlain, withDefaults } from "./layerDefaults.js";
 import { getSketchFns, hasSketchFns, rememberSketchFns } from "./sketchFnCache.js";
 import { removeGraphics } from "./glContext.js";
+import { notePendingLayer, pendingNotes } from "@/lib/assets/pendingLayers";
 import time, { pushPhaseOverride, popPhaseOverride } from "./time.js";
 
 // A buffer bigger than this in either axis is refused: an embedded sketch is a
@@ -719,11 +720,13 @@ export function renderNestedSketchLayer(key, item, width, height, resolution = 1
   if (!hasSketchFns(sketchPath)) {
     ensureSketchLoaded(sketchPath);
     void ensureDefaults(sketchPath);
+    notePendingLayer();
     return null;
   }
   // Its defaults first: a layer set up without them lays itself out on nothing.
   if (!defaults.has(sketchPath)) {
     void ensureDefaults(sketchPath);
+    notePendingLayer();
     return null;
   }
 
@@ -768,6 +771,8 @@ export function renderNestedSketchLayer(key, item, width, height, resolution = 1
       runSetup(instance, item, fns);
     }
 
+    notePendingLayer();
+
     return null;
   }
 
@@ -794,6 +799,7 @@ export function renderNestedSketchLayer(key, item, width, height, resolution = 1
   }
 
   const buffer = instance.buffer;
+  const notes = pendingNotes();
 
   instance.state.suppressBackground = item.drawBackground !== true;
 
@@ -839,7 +845,8 @@ export function renderNestedSketchLayer(key, item, width, height, resolution = 1
 
     // Remembered only on a frame that actually completed, so a layer frozen
     // while its draw threw is retried rather than holding a half-frame forever.
-    instance.frozenItem = frozen ? item : null;
+    // The same for one that said a file of its own was missing.
+    instance.frozenItem = frozen && pendingNotes() === notes ? item : null;
   } catch (error) {
     instance.error = error;
     console.warn(`[nested-sketch] draw failed for "${instance.sketchPath}"`, error);

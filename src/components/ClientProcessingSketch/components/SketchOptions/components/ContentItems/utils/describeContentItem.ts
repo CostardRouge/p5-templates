@@ -134,6 +134,13 @@ export default function describeContentItem(item: unknown): ContentItemDescripti
         return firstNonEmpty(record.title, style?.label);
       }
 
+      case "frames":
+        return record.layout === "grid"
+          ? `${record.columns} × ${record.rows}`
+          : record.layout === "strips"
+            ? "Side by side"
+            : "One frame";
+
       case "qrcode":
         return firstNonEmpty(record.domainOverride);
 

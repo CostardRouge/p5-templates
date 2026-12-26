@@ -15,6 +15,7 @@ import drawSlideSketch from "./common/drawSlideSketch.js";
 import drawSlideSequence from "./common/drawSlideSequence.js";
 import drawSceneCut from "./common/drawSceneCut.js";
 import drawSlideBand from "./common/drawSlideBand.js";
+import drawSlideFrames from "./common/drawSlideFrames.js";
 import drawSlideQrCode from "./common/drawSlideQrCode.js";
 import drawSlideBreakdown from "./common/drawSlideBreakdown.js";
 
@@ -43,6 +44,8 @@ import { resolveEffectiveSketch } from "@/lib/effectiveSketch";
 
 // Safe modulo that wraps negatives too
 const wrap = (i, n) => ((i % n) + n) % n;
+
+const hasOwnBand = (slide) => Boolean(slide?.content?.some((item) => item?.type === "band"));
 
 const slides = {
   index: 0,
@@ -213,6 +216,12 @@ const slides = {
         return;
       }
 
+      // A slide with a band of its own, even one switched off, does without the
+      // shared one: two bands would lie on the same strip.
+      if (rawItem?.type === "band" && scope === GLOBAL_CONTENT_SCOPE && hasOwnBand(this.current)) {
+        return;
+      }
+
       const item = resolveDraggedItem(scope, index, rawItem);
 
       beginItemBounds(scope, index);
@@ -276,6 +285,10 @@ const slides = {
         // what it blurs; what it saw of the loop is kept by its address.
         case "band":
           drawSlideBand(item, itemBoundsKey(scope, index));
+          break;
+        // The page's own sketch, several times: its sheet is kept by its address.
+        case "frames":
+          drawSlideFrames(item, itemBoundsKey(scope, index));
           break;
         case "qrcode":
           drawSlideQrCode(item, source);

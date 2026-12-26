@@ -2,6 +2,7 @@ import { BaseSketchEngine } from "@/engines/BaseSketchEngine";
 import { registerServerCaptureController, unregisterServerCaptureController } from "@/engines/recording/serverCapture";
 import type { SketchOption } from "@/types/sketch.types";
 import { resolveSketchPath } from "@/engines/metadata";
+import { settleLayers, takePendingLayers } from "@/lib/assets/pendingLayers";
 import { getAnimationBridge } from "@/lib/animationBridge";
 import { pauseLoop, resumeLoop } from "@/p5/utils/loopControl.js";
 import { releaseInstanceContexts } from "@/p5/utils/glContext.js";
@@ -188,14 +189,20 @@ export class P5Engine extends BaseSketchEngine {
       captureKind: "canvas",
       surfaceSelector: "canvas.p5Canvas",
       prepare: () => this.beginDeterministicCapture(),
-      renderFrame: (index) => {
+      renderFrame: async (index) => {
         // Pin the deterministic clock to this frame, then step exactly one
         // redraw. enableRecordingMode makes incrementElapsedTime derive time
         // from the pinned index, so each redraw advances by exactly one frame
         // — and an out-of-order or repeated request still renders the right
         // frame rather than drifting.
-        window.setRecordingFrame?.(index);
-        this.sketchRuntime?.getP5()?.redraw();
+        const draw = () => {
+          window.setRecordingFrame?.(index);
+          this.sketchRuntime?.getP5()?.redraw();
+        };
+
+        takePendingLayers();
+        draw();
+        await settleLayers(draw);
       },
     });
 

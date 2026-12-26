@@ -10,6 +10,7 @@ import {
   Terminal as SpecsIcon,
   QrCode as QrCodeIcon,
   PanelBottom as BandIcon,
+  Grid3x3 as FramesIcon,
   ListOrdered as BreakdownIcon,
   Tag as BadgeIcon,
   Gauge as GaugeIcon,
@@ -41,6 +42,7 @@ export const ITEM_ORDER: ItemKind[] = [
   "background",
   "qrcode",
   "band",
+  "frames",
   "hud-badge",
   "hud-gauge",
   "hud-sparkline",
@@ -71,6 +73,7 @@ export const ITEM_GROUPS: ItemKindGroup[] = [
       "background",
       "qrcode",
       "band",
+      "frames",
     ],
   },
   {
@@ -120,6 +123,11 @@ export const ITEM_META: Record<ItemKind, ItemKindMeta> = {
     label: "Band",
     Icon: BandIcon,
     description: "Blurred glass across the bottom, with a title and an optional slider",
+  },
+  frames: {
+    label: "Frames",
+    Icon: FramesIcon,
+    description: "This sketch several times: a contact sheet of its loop, looks side by side, a close-up",
   },
   "hud-badge": {
     label: "Badge",

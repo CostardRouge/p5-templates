@@ -3308,6 +3308,95 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
       },
     },
   },
+  frames: {
+    enabled: layerVisibleField,
+    layout: {
+      label: "Layout",
+      component: "select",
+      display: "buttons",
+      options: [
+        {
+          value: "grid",
+          label: "Grid",
+        },
+        {
+          value: "strips",
+          label: "Side by side",
+        },
+        {
+          value: "single",
+          label: "One frame",
+        },
+      ],
+    },
+    columns: {
+      label: "Columns",
+      component: "slider",
+      min: 1,
+      max: 10,
+      step: 1,
+      visibleWhen: {
+        field: "layout",
+        in: ["grid", "strips"],
+      },
+    },
+    rows: {
+      label: "Rows",
+      component: "slider",
+      min: 1,
+      max: 10,
+      step: 1,
+      visibleWhen: {
+        field: "layout",
+        in: ["grid"],
+      },
+    },
+    keep: {
+      label: "Keep one sharp (0: none)",
+      component: "slider",
+      min: 0,
+      max: 100,
+      step: 1,
+      visibleWhen: {
+        field: "layout",
+        in: ["grid"],
+      },
+    },
+    zoom: {
+      label: "Zoom",
+      component: "slider",
+      min: 1,
+      max: 4,
+      step: 0.05,
+      visibleWhen: {
+        field: "layout",
+        in: ["single"],
+      },
+    },
+    center: {
+      label: "Center",
+      component: "vector2d",
+      allowNegative: false,
+      min: 0,
+      max: 1,
+      step: 0.01,
+      visibleWhen: {
+        field: "layout",
+        in: ["single"],
+      },
+    },
+    moment: {
+      label: "Starts at (0-1)",
+      component: "slider",
+      min: 0,
+      max: 1,
+      step: 0.01,
+    },
+    play: {
+      label: "Play",
+      component: "checkbox",
+    },
+  },
   band: {
     enabled: layerVisibleField,
     fill: {

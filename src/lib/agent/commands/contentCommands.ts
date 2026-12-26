@@ -18,6 +18,7 @@ export const ITEM_KINDS = [
   "images-stack",
   "qrcode",
   "band",
+  "frames",
   "background",
   "meta",
   "specs",
@@ -460,7 +461,7 @@ export function contentCommands(h: StudioHandles): CommandSpec[] {
       id: "content.place",
       title: "Move a content item",
       description:
-        "Move an item on the canvas, as dragging it does: x and y are 0–1 of the canvas (0,0 top-left) and say where the item's VISIBLE CENTRE goes. Text, title, image, QR code, specs, breakdown and sketch layers move their position; the HUD widgets their offset; a band, a background, meta labels, crosshairs and bounding boxes do not move. by=\"field\" writes x,y straight into that field instead (a text's position is the corner of its layout box, not its centre).",
+        "Move an item on the canvas, as dragging it does: x and y are 0–1 of the canvas (0,0 top-left) and say where the item's VISIBLE CENTRE goes. Text, title, image, QR code, specs, breakdown and sketch layers move their position; the HUD widgets their offset; a band, a frames sheet, a background, meta labels, crosshairs and bounding boxes do not move. by=\"field\" writes x,y straight into that field instead (a text's position is the corner of its layout box, not its centre).",
       params: {
         ...PATH_PARAM,
         x: {

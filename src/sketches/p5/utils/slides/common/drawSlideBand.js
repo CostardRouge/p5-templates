@@ -14,6 +14,7 @@ import time from "../../time.js";
 import { isPaused } from "../../loopControl.js";
 import { getSketchOptions } from "../../../shared/syncSketchOptions.js";
 import { withHudTransform } from "../../hud/widgets/common.js";
+import { notePendingLayer } from "@/lib/assets/pendingLayers";
 import { resolveValue } from "../../hud/sources.js";
 import { sceneGraphics } from "../../sequence/sceneCanvas.js";
 import {
@@ -177,6 +178,12 @@ export default function drawSlideBand(item, address) {
     ? lettering(big, words.label, TITLE_SPACING)
     : lettering(string.fonts.archivoBold, words.label, LABEL_SPACING);
   const moves = item.motion === "curtain";
+
+  if ((words.title && !title) || (words.label && !label)) {
+    // Its font is still coming.
+    notePendingLayer();
+  }
+
   const layout = layoutBand({
     width,
     height,
