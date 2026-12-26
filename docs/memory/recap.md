@@ -28,7 +28,7 @@ Sketches of the `recap` category are left out of every recap now, v1 included. H
 - **The word turns the lines** rather than lifting them, and there is none in his defaults: lifted, a word is only read when the lines are straight and one colour each. `/` starts a new line, which is how «20/26» fills a 4:5.
 - The colours are read from the thumbnails: a grey thumbnail gives a grey thread, which `colors.vivid` lifts.
 
-Measured 2026-12-26 on his M1 Max, 1080 × 1350, headless Chrome on Metal: 8 to 20 ms a frame, loops closing (frame 0 against the end under 0.0002 mean difference), `grow` mode and 9:16, 16:9 and a light background looked at. **Not done**: a phone, Safari, an export through the Export dialog. He tuned v3 (no word, a fan, a slant) and v4 (three close hearts, five knots, larger than the frame) himself on 2026-12-27; v5 and v6 keep an agent's defaults.
+Measured 2026-12-26 on his M1 Max, 1080 × 1350, headless Chrome on Metal: 8 to 20 ms a frame, loops closing (frame 0 against the end under 0.0002 mean difference), `grow` mode and 9:16, 16:9 and a light background looked at. **Not done**: a phone, Safari, an export through the Export dialog. He tuned v3 (no word, a fan, a slant) and v4 (three close hearts, five knots, larger than the frame) and v5 (lower horizon, sharper crests, no haze) himself on 2026-12-27; v6 keeps an agent's defaults.
 
 ## Series are four more views, steered by three text fields (2026-12-10)
 
