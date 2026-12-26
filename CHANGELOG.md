@@ -19,6 +19,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   included. Everything stays editable, and one undo brings your slides back.
 - **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
   per sketch.
+- **The year in color, four ways**: four new sketches where every sketch of the year is one line of its own colors. *Lines*
+  folds them in a wave and turns them inside the digits of the year (or any word). *Tree rings* cuts the year like a
+  trunk, with knots, cracks and up to four hearts. *Strata* stacks it as hills you can fly over. *Braid* twists it into a
+  rope or a wreath. All four can order the sketches by date, hue, light or family, widen the ones that came after a long
+  silence, bring a family, a month or the favorites forward, send a lens through the year, or grow from January to
+  December.
 - **A Frames layer**: the sketch shown several times on one picture, as a contact sheet, as strips or as a close-up.
 - The gallery remembers the formats a piece was exported in. A day's list shows them as pills beside each piece: the type, the size, the length and the file, under the network it was posted to, or a download arrow when it was only exported. A planned post is dashed with its date, a failed one is red. The sketch's panel shows them all. Pieces exported before this version show only what was posted.
 - A new sketch, Iridescent v8 — peaks fold: a forest of tall iridescent cones whose far rows lift off the horizon and curl overhead into a dome, then settle, while the camera sways through them. The amount of fold, its reach, the lens and the camera are all controls; with streets, a ground and a higher camera the same sketch is a town folding into a star.

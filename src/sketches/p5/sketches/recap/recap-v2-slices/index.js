@@ -3,12 +3,9 @@ import sketch, { getP5 } from "@/p5/utils/sketch.js";
 import animation from "@/p5/utils/animation.js";
 import easing from "@/p5/utils/easing.js";
 import probe from "@/p5/utils/probe.js";
-import { loadImageAsset } from "@/p5/utils/assetLoaders.js";
-import { histogramOf, luminance, quantize } from "@/p5/utils/band/palette.js";
 import { getMetadata } from "@/engines/metadata";
-import { notePendingLayer } from "@/lib/assets/pendingLayers";
 import { recapSlices } from "@/lib/recap/recap";
-import getSketchThumbnailURL from "@/utils/getSketchThumbnailURL";
+import { coloursOf, thumbnail } from "../_thumbnails.js";
 
 // The recap as one picture made of slices of the thumbnails, with no word of
 // its own: the words are the band's (docs/memory/band.md). A pure function of
@@ -22,78 +19,11 @@ const LANDING = 0.4;
 const EYE = 0.52;
 
 const sketchState = sketch.state(() => ({
-  images: new Map(),
-  colors: new Map(),
   key: "",
   slices: null,
 }));
 
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
-
-/** The thumbnail once decoded; null while it loads, undefined if it never will. */
-function thumbnail(entry, large) {
-  const url = getSketchThumbnailURL(entry.engine, entry.name);
-  const key = large ? url.replace("thumbnail.webp", "thumbnail-2x.webp") : url;
-
-  if (!sketchState.images.has(key)) {
-    sketchState.images.set(
-      key,
-      loadImageAsset(key, {
-        label: entry.name,
-        onError: () => sketchState.images.set(key, undefined),
-      }),
-    );
-  }
-
-  const held = sketchState.images.get(key);
-
-  if (held && !(held.img.width > 1)) {
-    // A still waits for it instead of keeping the hole.
-    notePendingLayer();
-
-    return null;
-  }
-
-  return held?.img;
-}
-
-/** The sketch's own colours, dark to light; near-black is left out unless there is nothing else. */
-function colorsOf(entry) {
-  const held = sketchState.colors.get(entry.name);
-
-  if (held) {
-    return held;
-  }
-
-  const img = thumbnail(entry, false);
-
-  if (!img) {
-    return null;
-  }
-
-  const small = document.createElement("canvas");
-
-  small.width = 64;
-  small.height = 80;
-
-  const ctx = small.getContext("2d", {
-    willReadFrequently: true,
-  });
-
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img.canvas, 0, 0, small.width, small.height);
-
-  const all = quantize(histogramOf(ctx.getImageData(0, 0, small.width, small.height).data), 6)
-    .map(({ color }) => color.map(Math.round))
-    .sort((a, b) => luminance(a) - luminance(b));
-  const lit = all.filter((color) => Math.max(...color) > 46);
-  const kept = lit.length > 1 ? lit : all.slice(-2);
-  const colors = kept.length > 1 ? kept : [kept[0], kept[0]];
-
-  sketchState.colors.set(entry.name, colors);
-
-  return colors;
-}
 
 function slicesOf(cfg) {
   const input = {
@@ -189,7 +119,7 @@ function drawMonth(ctx, size, cfg, list) {
 /** One line of colour each, in the order they came. */
 function drawYear(ctx, size, cfg, list) {
   list.forEach((entry, index) => {
-    const colors = colorsOf(entry);
+    const colors = coloursOf(entry)?.colors;
 
     if (!colors) {
       return;
