@@ -8145,6 +8145,31 @@
     "ctime": "2026-12-21T23:53:24.104Z"
   },
   {
+    "name": "iridescent-v8-peaks-fold",
+    "engine": "p5",
+    "category": "iridescent",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": false,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "A forest of tall iridescent cones standing in rows on nothing, seen from among them. The far rows lift off the horizon and curl overhead into a dome of spikes pointing back at the lens, then settle, while the camera sways and rolls and the forest slides past. Colours shift with the viewing angle, so each cone is striped pink, cream, green and blue.",
+    "tags": [
+      "3d",
+      "mesh",
+      "iridescent",
+      "grid",
+      "geometry",
+      "colourful"
+    ],
+    "createdAt": "2026-12-24",
+    "mtime": "2026-12-24T10:51:05.957Z",
+    "ctime": "2026-12-24T10:50:13.965Z"
+  },
+  {
     "name": "recap-v2-slices",
     "engine": "p5",
     "category": "recap",
