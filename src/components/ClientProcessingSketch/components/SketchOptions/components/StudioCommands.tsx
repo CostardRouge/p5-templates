@@ -18,6 +18,7 @@ import { planCommands } from "@/lib/agent/commands/planCommands";
 import { attachPlanRunner } from "@/lib/planner/runner";
 import PlanRunBanner from "./PlanRunBanner";
 import { activePostKey } from "@/lib/postiz/postKey";
+import { carouselCommands } from "@/lib/agent/commands/carouselCommands";
 import { campaignCommands } from "@/lib/agent/commands/campaignCommands";
 import { variationCommands } from "@/lib/agent/commands/variationCommands";
 import { favoriteCommands } from "@/lib/agent/commands/favoriteCommands";
@@ -710,6 +711,7 @@ export default function StudioCommands({
           ...planCommands(handles),
           ...campaignCommands(handles),
           ...variationCommands(handles),
+          ...carouselCommands(handles),
           ...favoriteCommands(handles),
           ...statsCommands(handles),
           ...assetCommands(handles),

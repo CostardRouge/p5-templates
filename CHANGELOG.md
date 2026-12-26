@@ -14,6 +14,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - **A band for your words**: a new layer that blurs the foot of the picture and sets a title over it, in one click among
   four styles (Clear, Clear + line, Tinted, Flat). It keeps the text readable over the whole loop and says what it had
   to add. It can show a slider that follows one of the sketch's settings, and open the loop like a curtain.
+- **Make a carousel** from any sketch, next to its slides: step by step, one slider moved, a palette switch, the loop as a
+  contact sheet, or one frame running over several slides. Pick a few options and the slides are written for you, titles
+  included. Everything stays editable, and one undo brings your slides back.
+- **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
+  per sketch.
+- **A Frames layer**: the sketch shown several times on one picture, as a contact sheet, as strips or as a close-up.
 - The gallery remembers the formats a piece was exported in. A day's list shows them as pills beside each piece: the type, the size, the length and the file, under the network it was posted to, or a download arrow when it was only exported. A planned post is dashed with its date, a failed one is red. The sketch's panel shows them all. Pieces exported before this version show only what was posted.
 
 ### Changed
@@ -24,6 +30,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A sketch used as a layer could be missing from the first frame of an export, or from a picture. Exports wait for it now.
 - In the gallery's sketch panel, a long list of sends was squashed until its accounts and buttons were cut off. It scrolls now.
 
 ## [1.6.0] - 2026-12-22 — Strophoid
