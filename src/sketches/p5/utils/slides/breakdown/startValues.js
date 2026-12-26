@@ -28,7 +28,7 @@ function isPlainObject(value) {
 // Numeric range of a form field, when it exposes one. For a leaf nested
 // under a vector2d pad ("position.x"), the range comes from the pad's shared
 // + per-axis config.
-function numericRange(fieldConfig, axis) {
+export function numericRange(fieldConfig, axis) {
   if (!fieldConfig) {
     return null;
   }

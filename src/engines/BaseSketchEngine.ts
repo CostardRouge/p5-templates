@@ -4,8 +4,9 @@ import { createCanvasCaptureSource } from "@/engines/recording/captureSource";
 import type { SketchOption } from "@/types/sketch.types";
 import { getEffectiveSlideSettings } from "@/lib/effectiveSlideSettings";
 import { resolveAnimation, totalFramesFor } from "@/lib/animationConfig";
-import { settleLayers, takePendingLayers } from "@/lib/assets/pendingLayers";
+import { takePendingLayers } from "@/lib/assets/pendingLayers";
 import { getAnimationBridge } from "@/lib/animationBridge";
+import { settleFrame } from "@/lib/export/loopScout";
 import { yieldToEventLoop } from "@/lib/export/nextFrame";
 
 /** How often a `performance` sample reaches the listeners while the loop runs. */
@@ -122,7 +123,7 @@ export abstract class BaseSketchEngine implements SketchEngine {
     takePendingLayers();
     this.seek(frame);
     await yieldToEventLoop();
-    await settleLayers(() => this.seek(frame));
+    await settleFrame((at) => this.seek(at), frame);
   }
 
   async captureFrame(frame: number): Promise<string> {

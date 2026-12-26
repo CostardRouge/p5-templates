@@ -4,7 +4,9 @@
 // were typed: a slide is named for what it shows, and a slider for the control
 // it stands for. Pure.
 
+import { isProbeSource, probeSourceName } from "../hud/keyPaths.js";
 import { formConfigAt } from "../slides/breakdown/formConfigAt.js";
+import { numericRange } from "../slides/breakdown/startValues.js";
 import { plainLabel } from "../slides/breakdown/names.js";
 import { humanizeKey } from "../slides/breakdown/format.js";
 
@@ -23,16 +25,32 @@ export function sketchTitle(name) {
   return sentence((after ?? bare.replace(/-v\d+$/, "")).replaceAll("-", " ").trim());
 }
 
-/** The control behind a slider's source: its name, its ends, its step. */
-export function sliderControl(source, form, values) {
-  const config = source ? formConfigAt(form, source, values) : undefined;
+const finite = (value) => (Number.isFinite(value) ? value : null);
+
+/**
+ * What stands behind a slider's source: its name, its ends, its step. An end
+ * nobody gave is null, never a guess: 0 to 1 put every value under zero at one
+ * end and most of the others at the other. `meta` is what a probe says of itself.
+ *
+ * @param { string } source
+ * @param { object } [form]
+ * @param { object } [values]
+ * @param { { label?: string, min?: number, max?: number, decimals?: number } | null } [meta]
+ */
+export function sliderControl(source, form, values, meta = null) {
+  const path = isProbeSource(source) ? probeSourceName(source) : String(source ?? "");
+  const last = path.split(".").pop();
+  const config = isProbeSource(source) ? null : formConfigAt(form, path, values);
+  // One axis of a pad: the pad holds the range, and it goes under zero unless told not to.
+  const pad = config ? null : formConfigAt(form, path.slice(0, -last.length - 1), values);
+  const range = numericRange(config, null) ?? numericRange(pad, last) ?? config ?? meta;
+  const decimals = finite(meta?.decimals);
 
   return {
-    label:
-      plainLabel(config?.label) || (source ? sentence(humanizeKey(String(source).split(".").pop()).toLowerCase()) : ""),
-    min: Number.isFinite(config?.min) ? config.min : 0,
-    max: Number.isFinite(config?.max) ? config.max : 1,
-    step: Number.isFinite(config?.step) ? config.step : null,
+    label: plainLabel(config?.label ?? meta?.label) || (path ? sentence(humanizeKey(last).toLowerCase()) : ""),
+    min: finite(range?.min),
+    max: finite(range?.max),
+    step: finite(range?.step) ?? (decimals === null ? null : 10 ** -decimals),
   };
 }
 

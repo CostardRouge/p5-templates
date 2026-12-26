@@ -5,6 +5,7 @@ import { MOMENTS, createLoopMemory } from "../loopMemory.js";
 import { contrast, histogramOf, readPalette } from "../palette.js";
 import { FLOOR_PART, FLOOR_WHOLE, chooseInk } from "../readable.js";
 import { bandAddress } from "../readout.js";
+import { createRange, placeBetween } from "../sliderEnds.js";
 import { BAND_STYLES, bandStyleOf } from "../styles.js";
 import { bandWords, formatNumber, sketchTitle, sliderControl } from "../words.js";
 
@@ -331,6 +332,100 @@ describe("layout", () => {
     expect(sliderPosition(30, 0, 60)).toBe(0.5);
     expect(sliderPosition(90, 0, 60)).toBe(1);
     expect(sliderPosition(5, 5, 5)).toBe(0);
+  });
+});
+
+describe("slider ends", () => {
+  const loop = (range: ReturnType<typeof createRange>, reach: number) => {
+    for (let i = 0; i < 120; i++) {
+      range.note(i / 120, reach * Math.sin((i / 120) * 2 * Math.PI));
+    }
+  };
+
+  test("a control's own ends, under zero or not", () => {
+    const form = {
+      height: {
+        component: "slider",
+        min: -300,
+        max: 300,
+        step: 5,
+      },
+      drift: {
+        component: "vector2d",
+        yAxis: {
+          max: 4,
+        },
+      },
+      seed: {
+        component: "number",
+      },
+    };
+
+    expect(sliderControl("height", form, {})).toMatchObject({
+      min: -300,
+      max: 300,
+      step: 5,
+    });
+    expect(placeBetween(-150, -300, 300)).toBe(0.25);
+    // One axis of a pad: the pad holds the range.
+    expect(sliderControl("drift.x", form, {})).toMatchObject({
+      min: -1,
+      max: 1,
+    });
+    expect(sliderControl("drift.y", form, {})).toMatchObject({
+      min: -1,
+      max: 4,
+    });
+    // Not known, and said so: never 0 to 1.
+    expect(sliderControl("seed", form, {})).toMatchObject({
+      min: null,
+      max: null,
+    });
+  });
+
+  test("a probe's ends are what it says, else nothing", () => {
+    expect(sliderControl("probe:camera.yaw", {}, {})).toMatchObject({
+      label: "Yaw",
+      min: null,
+      max: null,
+    });
+    expect(
+      sliderControl(
+        "probe:head",
+        {},
+        {},
+        {
+          label: "Head",
+          min: -2,
+          decimals: 1,
+        },
+      ),
+    ).toEqual({
+      label: "Head",
+      min: -2,
+      max: null,
+      step: 0.1,
+    });
+  });
+
+  test("the loop gives the lowest and the highest, and follows a value that shrinks", () => {
+    const range = createRange();
+
+    expect(range.ends).toBeNull();
+    range.note(0, Number.NaN);
+    expect(range.ends).toBeNull();
+    loop(range, 40);
+    expect(range.ends?.[0]).toBeCloseTo(-40);
+    expect(range.ends?.[1]).toBeCloseTo(40);
+    loop(range, 10);
+    loop(range, 10);
+    expect(range.ends?.[0]).toBeCloseTo(-10);
+    expect(range.ends?.[1]).toBeCloseTo(10);
+  });
+
+  test("a value that does not move stands in the middle", () => {
+    expect(placeBetween(5, 5, 5)).toBe(0.5);
+    expect(placeBetween(0.1 + 0.2, 0.3, 0.1 + 0.2)).toBe(0.5);
   });
 });
 
