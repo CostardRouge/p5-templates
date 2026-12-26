@@ -8203,7 +8203,7 @@
     "hiddenFromGallery": false,
     "favorite": false,
     "asyncDraw": false,
-    "description": "A whole year as one sheet of lines, one per sketch, each in the colors of its own picture. A wave folds the sheet, the lines turn inside the year's own digits, and a lens travels from January to December.",
+    "description": "A whole year as one sheet of lines, one per sketch, each in the colors of its own picture. They fan out from one side and fold in a wave, a word can turn them, and a lens travels from January to December.",
     "tags": [
       "shader",
       "colourful",
