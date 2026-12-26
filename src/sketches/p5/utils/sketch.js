@@ -123,6 +123,26 @@ export async function loadP5Class() {
   return _p5ClassPromise;
 }
 
+/**
+ * The canvas size and loop asked for in the option store, as a fresh record:
+ * options.js and slides/index.js write the effective values into it, and only
+ * when it exists.
+ */
+function defaultSketchOptions() {
+  const { size, animation } = options;
+
+  return {
+    size: {
+      width: size?.width ?? 1080,
+      height: size?.height ?? 1350,
+    },
+    animation: {
+      framerate: animation?.framerate ?? 60,
+      duration: animation?.duration ?? 12,
+    },
+  };
+}
+
 const sketch = {
   name: typeof location !== "undefined" ? location.pathname.split("/").slice(1, -1).join("-") : "",
 
@@ -143,28 +163,7 @@ const sketch = {
   // ---- public API (called by sketch modules) --------------------------
 
   setup: (setupEngineFunction, sketchOptions) => {
-    const size = options.size ?? {
-      width: 1080,
-      height: 1350,
-    };
-    const animation = options.animation ?? {
-      framerate: 60,
-      duration: 12,
-    };
-
-    sketchOptions = Object.assign(
-      {
-        size: {
-          width: size.width,
-          height: size.height,
-        },
-        animation: {
-          framerate: animation.framerate ?? 60,
-          duration: animation.duration ?? 12,
-        },
-      },
-      sketchOptions,
-    );
+    sketchOptions = Object.assign(defaultSketchOptions(), sketchOptions);
 
     const setupFn = typeof setupEngineFunction === "function" ? setupEngineFunction : null;
 
@@ -228,16 +227,12 @@ const sketch = {
     setContainer(container);
     sketch.failure = null;
 
-    const sketchOptions = sketch.sketchOptions ?? {
-      size: {
-        width: 1080,
-        height: 1350,
-      },
-      animation: {
-        framerate: 60,
-        duration: 12,
-      },
-    };
+    // A sketch that registered a draw and no setup has no options yet. They are
+    // installed here rather than in draw(): start() is the page's own run, so a
+    // captured layer keeps none, and every visit reads the current store.
+    sketch.sketchOptions ??= defaultSketchOptions();
+
+    const { sketchOptions } = sketch;
 
     // backward compat: sketch.engine points to sketch itself
     sketch.engine = sketch;
