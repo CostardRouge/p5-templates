@@ -8,6 +8,12 @@ Read when you touch `src/sketches/p5/sketches/recap/`, `src/lib/recap/`, or buil
 
 **The model is pure** (`src/lib/recap/recap.ts`, spec beside it): `buildRecap( catalogue, { year, scope, favoritesOnly, exclude } )` → the sketches oldest first (a day's by series, version, name), twelve month picks (a favourite of the month, else its last sketch, else null — an empty month stays empty), counts. It imports the timeline's `ARRIVAL_MIN`, `seriesOf` and `parseName`: **one rule for what an arrival day is**, in both places. Hidden-from-gallery sketches, a sketch without a thumbnail and the recap itself are never shown.
 
+## v2: the catalogue cut in slices (2026-12-26)
+
+He did not take v1's recap for his feed and chose three directions from new drawings (https://claude.ai/artifact/Y82Z9zfn4D7Ecw1Wbxd7w8): **a family side by side** (each sketch keeps its place in the frame and shows one slice), **a month in bands**, **a year where a sketch is one line of its own colours**, dark to light. `recap-v2-slices` draws them, plus `wall` (the latest sketches, every other row moved by half a tile: the end slide of his carousels) and `one`. A new sketch and not views of v1: it draws **no word**, the band does. `recapSlices` in the pure model picks the sketches and gives the title and the count. `still` is its default, since it is made for images; `build` slides the parts in and out.
+
+Sketches of the `recap` category are left out of every recap now, v1 included. How a recap becomes slides: `carousel.md`.
+
 ## Series are four more views, steered by three text fields (2026-12-10)
 
 **His ask**: «commence par les vues par série», after the composer (https://claude.ai/artifact/6q33eEUhmSA53fKe6DHgo5) let him pick series, their order, a cover each and the images of each carousel. **Built**: `series-grid` (a cover per series), `series-cover` (ONE series, its cover over the whole sheet, its name, count and months, `n / N`), `series-strip` (one series, every sketch with `v3 · letter orbit` under it), `lineage` (its ancestors, itself, up to three children). **A carousel is slides, not a view**: each slide of one document carries `view: series-cover` and its own `series.index`, so «a carousel of the series» is N slides and «a series' carousel» is `series-strip` or one `series-cover` per sketch — nothing in the sketch knows it is a carousel.
