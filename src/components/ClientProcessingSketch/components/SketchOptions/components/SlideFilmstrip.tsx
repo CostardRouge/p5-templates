@@ -1,4 +1,6 @@
-import { Plus } from "lucide-react";
+import { useState } from "react";
+import dynamic from "next/dynamic";
+import { GalleryHorizontalEnd, Plus } from "lucide-react";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import {
   closestCenter,
@@ -19,7 +21,11 @@ import { mergeSlideOverride } from "@/lib/effectiveSlideSettings";
 import { SortableRow } from "@/components/ClientProcessingSketch/components/SketchOptions/components/SortableRow";
 import { indexToLetters } from "@/utils/slideNaming";
 import CollapsibleItem from "@/components/CollapsibleItem";
+import type { CarouselInput } from "@/lib/carousel/carousel";
 import SlideThumbnail from "./SlideThumbnail";
+
+// Opened now and then: its builder stays out of the page until it is.
+const CarouselDialog = dynamic(() => import("./CarouselDialog"));
 
 export type SlideFilmstripProps = {
   slideFields: any[];
@@ -33,6 +39,9 @@ export type SlideFilmstripProps = {
   onDuplicate: (index: number) => void;
   onDelete: (index: number) => void;
   onRename: (index: number, newName: string) => void;
+  /** What a carousel is made from, read when the dialog opens; null where slides cannot carry layers. */
+  readCarouselInput: (() => CarouselInput) | null;
+  onBuildCarousel: (document: Record<string, unknown>) => void;
   /** Thumbnail height in px — the strip's own height derives from it. */
   thumbnailHeight?: number;
   className?: string;
@@ -85,19 +94,39 @@ function AddSlideTile({
  * current state (see useSlideManagement), so there is nothing to configure
  * and nothing to lose — the copy says exactly that in one line.
  */
-function EmptyDeckRow({ onAdd, disabled }: { onAdd: () => void; disabled: boolean }) {
+function EmptyDeckRow({
+  onAdd,
+  onCarousel,
+  disabled,
+}: {
+  onAdd: () => void;
+  onCarousel: (() => void) | null;
+  disabled: boolean;
+}) {
   return (
-    <button
-      type="button"
-      onClick={onAdd}
-      disabled={disabled}
-      className="flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed"
-    >
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-dashed border-theme text-label">
-        <Plus className="h-3.5 w-3.5" />
-      </span>
-      <span className="min-w-0 flex-1 truncate text-xs text-label">Add a slide to start a collection</span>
-    </button>
+    <div className="flex items-stretch">
+      <button
+        type="button"
+        onClick={onAdd}
+        disabled={disabled}
+        className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-dashed border-theme text-label">
+          <Plus className="h-3.5 w-3.5" />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-xs text-label">Add a slide to start a collection</span>
+      </button>
+      {onCarousel && (
+        <button
+          type="button"
+          onClick={onCarousel}
+          className="flex shrink-0 items-center gap-1.5 px-3 text-xs text-label transition-colors hover:bg-hover hover:text-foreground"
+        >
+          <GalleryHorizontalEnd className="h-3.5 w-3.5" />
+          Make a carousel
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -127,10 +156,14 @@ export default function SlideFilmstrip({
   onDuplicate,
   onDelete,
   onRename,
+  readCarouselInput,
+  onBuildCarousel,
   thumbnailHeight = 72,
   className,
 }: SlideFilmstripProps) {
   const { control } = useFormContext();
+  const [carouselInput, setCarouselInput] = useState<CarouselInput | null>(null);
+  const openCarousel = readCarouselInput ? () => setCarouselInput(readCarouselInput()) : null;
 
   // Per-slide aspect ratio: the slide's own size override wins, the global
   // canvas size fills in — same precedence as getEffectiveSlideSettings, so
@@ -195,7 +228,7 @@ export default function SlideFilmstrip({
   return (
     <div className={clsx("flex flex-col", className)}>
       <CollapsibleItem expanded={!hasSlides} header={() => <></>}>
-        <EmptyDeckRow onAdd={onAdd} disabled={isAdding} />
+        <EmptyDeckRow onAdd={onAdd} onCarousel={openCarousel} disabled={isAdding} />
       </CollapsibleItem>
 
       <CollapsibleItem expanded={hasSlides} header={() => <></>}>
@@ -263,9 +296,36 @@ export default function SlideFilmstrip({
               aspectRatio={addAspectRatio}
               label="Add new slide"
             />
+
+            {openCarousel && (
+              <button
+                type="button"
+                onClick={openCarousel}
+                aria-label="Make a carousel"
+                title="Make a carousel"
+                className="flex w-10 shrink-0 items-center justify-center rounded-lg text-label transition-colors hover:bg-hover hover:text-foreground"
+                style={{
+                  height: thumbnailHeight,
+                }}
+              >
+                <GalleryHorizontalEnd className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </DndContext>
       </CollapsibleItem>
+
+      {carouselInput && (
+        <CarouselDialog
+          input={carouselInput}
+          slideCount={slideFields.length}
+          onBuild={(document) => {
+            setCarouselInput(null);
+            onBuildCarousel(document);
+          }}
+          onClose={() => setCarouselInput(null)}
+        />
+      )}
     </div>
   );
 }

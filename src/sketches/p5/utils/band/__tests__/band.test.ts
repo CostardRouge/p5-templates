@@ -1,0 +1,371 @@
+import { ContentItemSchema } from "@/types/sketch.types";
+import { blur, meanColor, pixelate, saturate } from "../glass.js";
+import { curtainTop, layoutBand, sliderPosition } from "../layout.js";
+import { MOMENTS, createLoopMemory } from "../loopMemory.js";
+import { contrast, histogramOf, readPalette } from "../palette.js";
+import { FLOOR_PART, FLOOR_WHOLE, chooseInk } from "../readable.js";
+import { bandAddress } from "../readout.js";
+import { BAND_STYLES, bandStyleOf } from "../styles.js";
+import { bandWords, formatNumber, sketchTitle, sliderControl } from "../words.js";
+
+type Color = [number, number, number];
+
+const BLACK: Color = [0, 0, 0];
+const WHITE: Color = [255, 255, 255];
+
+function flood(shares: [Color, number][]) {
+  return new Uint8ClampedArray(
+    shares.flatMap(([color, count]) => Array.from({ length: count }, () => [...color, 255]).flat()),
+  );
+}
+
+describe("styles", () => {
+  test("a band added blind is the Clear style, with no strip", () => {
+    const item = ContentItemSchema.parse({
+      type: "band",
+    });
+
+    expect(bandStyleOf(item)).toBe("clear");
+    expect(item).toMatchObject({
+      fill: "clear",
+      edge: "none",
+      slider: "none",
+      readable: true,
+    });
+  });
+
+  test("each style is recognised, and lost by a change that shows", () => {
+    for (const { id, values } of BAND_STYLES) {
+      expect(bandStyleOf(values)).toBe(id);
+    }
+
+    const [{ values }] = BAND_STYLES;
+
+    expect(
+      bandStyleOf({
+        ...values,
+        blur: 90,
+      }),
+    ).toBeNull();
+    // The thickness of a strip there is none of shows nothing.
+    expect(
+      bandStyleOf({
+        ...values,
+        edgeSize: 9,
+      }),
+    ).toBe("clear");
+  });
+});
+
+describe("palette", () => {
+  test("the main colour is the vivid one, not the largest", () => {
+    const palette = readPalette(
+      histogramOf(
+        flood([
+          [[200, 205, 210], 700],
+          [[220, 40, 90], 200],
+          [[20, 20, 25], 100],
+        ]),
+      ),
+    );
+
+    expect(palette.five[palette.main]).toEqual([220, 40, 90]);
+    expect(palette.five).toHaveLength(5);
+  });
+
+  test("a grey picture still answers five colours, dark to light", () => {
+    const { five, main } = readPalette(histogramOf(flood([[[90, 90, 90], 50]])));
+
+    expect(five).toHaveLength(5);
+    expect(five[main]).toEqual([90, 90, 90]);
+  });
+
+  test("two equals do not swap from one reading to the next", () => {
+    const first = readPalette(
+      histogramOf(
+        flood([
+          [[220, 40, 40], 105],
+          [[40, 40, 220], 100],
+        ]),
+      ),
+    );
+    const next = readPalette(
+      histogramOf(
+        flood([
+          [[220, 40, 40], 100],
+          [[40, 40, 220], 105],
+        ]),
+      ),
+      first,
+    );
+
+    expect(next.five[next.main]).toEqual(first.five[first.main]);
+  });
+});
+
+describe("glass", () => {
+  const width = 12;
+  const height = 8;
+  const flat = new Float32Array(width * height * 3).fill(120);
+
+  test("a flat picture stays flat to its very edges", () => {
+    for (const value of blur(flat, width, height, 5)) {
+      expect(value).toBeCloseTo(120, 3);
+    }
+  });
+
+  test("the source is left as it was", () => {
+    const source = Float32Array.from(flat, (_, i) => i % 255);
+    const copy = source.slice();
+
+    blur(source, width, height, 2);
+    pixelate(source, width, height, 4);
+    expect(source).toEqual(copy);
+  });
+
+  test("cells are counted from the bottom edge", () => {
+    const rows = Float32Array.from(flat, (_, i) => (Math.floor(i / 3 / width) >= height - 3 ? 200 : 0));
+
+    expect(meanColor(pixelate(rows, width, height, 3), width, height, 0, height - 3, width, 3)).toEqual([
+      200, 200, 200,
+    ]);
+  });
+
+  test("no vividness is grey", () => {
+    const [r, g, b] = saturate(Float32Array.from([200, 40, 90]), 0);
+
+    expect(r).toBeCloseTo(g, 3);
+    expect(g).toBeCloseTo(b, 3);
+  });
+});
+
+describe("readability", () => {
+  const ask = (whole: Color[], parts: Color[], extra = {}) =>
+    chooseInk({
+      areas: {
+        whole,
+        parts,
+      },
+      fill: "clear",
+      color: [220, 40, 90],
+      amount: 0.55,
+      ink: "plain",
+      five: [BLACK, BLACK, BLACK, WHITE, WHITE],
+      auto: true,
+      ...extra,
+    });
+
+  test("nothing is added where the text already reads", () => {
+    expect(ask([[230, 230, 235]], [[230, 230, 235]])).toMatchObject({
+      side: "dark",
+      veil: 0,
+      good: true,
+    });
+    expect(ask([[12, 12, 20]], [[12, 12, 20]])).toMatchObject({
+      side: "light",
+      veil: 0,
+    });
+  });
+
+  test("a part too weak brings a veil, and just enough of it", () => {
+    const choice = ask([[128, 128, 128]], [BLACK, WHITE]);
+
+    expect(choice.veil).toBeGreaterThan(0);
+    expect(choice.whole).toBeGreaterThanOrEqual(FLOOR_WHOLE);
+    expect(choice.part).toBeGreaterThanOrEqual(FLOOR_PART);
+  });
+
+  test("switched off, it adds nothing and says so", () => {
+    expect(
+      ask([[128, 128, 128]], [BLACK, WHITE], {
+        auto: false,
+      }),
+    ).toMatchObject({
+      veil: 0,
+      good: false,
+    });
+  });
+
+  test("an ink from the image stays readable", () => {
+    const glass: Color = [210, 215, 230];
+    const { ink, part } = ask([glass], [glass], {
+      ink: "image",
+      five: [[60, 20, 90], BLACK, BLACK, WHITE, WHITE],
+    });
+
+    expect(ink).toEqual([60, 20, 90]);
+    expect(contrast(ink, glass)).toBeCloseTo(part, 1);
+  });
+});
+
+describe("loop memory", () => {
+  const dark = [BLACK, BLACK];
+  const light = [WHITE, WHITE];
+
+  test("a moment counts for the whole loop, until it is seen again without it", () => {
+    const memory = createLoopMemory();
+    const loop = (areas: Color[][]) => areas.forEach((colors, i) => memory.note(i / areas.length, colors));
+    const calm = Array.from({ length: 24 }, () => dark);
+    const flash = calm.map((colors, i) => (i === 10 ? light : colors));
+    const bright = () => memory.seen.some((places) => places[0][0] === 255);
+
+    loop(flash);
+    expect(memory.learned).toBe(false);
+    loop(calm);
+    expect(memory.learned).toBe(true);
+    expect(bright()).toBe(true);
+    loop(calm);
+    expect(bright()).toBe(false);
+  });
+
+  test("the picture's colours are counted once a moment", () => {
+    const memory = createLoopMemory();
+    const histogram = jest.fn(() => histogramOf(flood([[[220, 40, 90], 10]])));
+
+    for (let i = 0; i < 120; i++) {
+      memory.note(i / 120, dark, histogram);
+    }
+
+    expect(histogram).toHaveBeenCalledTimes(MOMENTS);
+    expect(memory.palette?.five[memory.palette.main]).toEqual([220, 40, 90]);
+  });
+});
+
+describe("layout", () => {
+  const at = (width: number, height: number, extra = {}) =>
+    layoutBand({
+      width,
+      height,
+      bandHeight: 270,
+      titleWidth: 400,
+      labelWidth: 0,
+      ...extra,
+    });
+
+  test("a band rests at the foot of a post, twice as tall on a phone screen", () => {
+    expect(at(1080, 1350).top).toBe(1080);
+    expect(at(1080, 1920).top).toBe(1380);
+    expect(at(540, 675).top).toBe(540);
+  });
+
+  test("a long title shrinks beside its label, down to a floor", () => {
+    expect(
+      at(1080, 1350, {
+        titleWidth: 1100,
+        labelWidth: 200,
+      }).title.size,
+    ).toBeCloseTo((88 * 732) / 1100);
+    expect(
+      at(1080, 1350, {
+        titleWidth: 9000,
+      }).title.size,
+    ).toBe(48);
+  });
+
+  test("the curtain opens full, rests as a band, leaves, and closes the loop", () => {
+    expect(curtainTop(0, 0.7)).toBe(0);
+    expect(curtainTop(2 / 6, 0.7)).toBe(0.7);
+    expect(curtainTop(4 / 6, 0.7)).toBe(1);
+    expect(curtainTop(1, 0.7)).toBe(0);
+    expect(
+      at(1080, 1920, {
+        phase: 4 / 6,
+      }).hidden,
+    ).toBe(true);
+  });
+
+  test("a slider stays between its ends", () => {
+    expect(sliderPosition(30, 0, 60)).toBe(0.5);
+    expect(sliderPosition(90, 0, 60)).toBe(1);
+    expect(sliderPosition(5, 5, 5)).toBe(0);
+  });
+});
+
+describe("words", () => {
+  const item = {
+    title: "",
+    label: "",
+    slider: "none",
+  };
+
+  test("typed, then the slide's name, then the sketch's", () => {
+    const words = (extra: object) =>
+      bandWords({
+        item,
+        sketchName: "iridescent/iridescent-v6-peaks-knot",
+        slideName: undefined,
+        ...extra,
+      }).title;
+
+    expect(words({})).toBe("Peaks knot");
+    expect(
+      words({
+        slideName: "Acid",
+      }),
+    ).toBe("Acid");
+    // The filmstrip's own letters are places, not names.
+    expect(
+      words({
+        slideName: "B-1",
+      }),
+    ).toBe("Peaks knot");
+    expect(
+      words({
+        slideName: "Acid",
+        item: {
+          ...item,
+          title: "Knot",
+        },
+      }),
+    ).toBe("Knot");
+  });
+
+  test("a slider says its control and its value", () => {
+    const control = sliderControl("peaks.length", {
+      peaks: {
+        component: "nested-object",
+        fields: {
+          length: {
+            label: "Spike length (px)",
+            component: "slider",
+            min: 0,
+            max: 600,
+            step: 10,
+          },
+        },
+      },
+    });
+
+    expect(control).toMatchObject({
+      min: 0,
+      max: 600,
+    });
+    expect(
+      bandWords({
+        item: {
+          ...item,
+          slider: "knob",
+        },
+        slideName: "A",
+        sketchName: "x",
+        control,
+        value: 340,
+      }),
+    ).toEqual({
+      title: "Spike length",
+      label: "340",
+    });
+  });
+
+  test("names and numbers", () => {
+    expect(sketchTitle("sculpt-v4-sphere")).toBe("Sphere");
+    expect(sketchTitle("text-dice")).toBe("Text dice");
+    expect(formatNumber(0.30000000000000004, 0.1)).toBe("0.3");
+    expect(formatNumber(12.7, 1)).toBe("13");
+  });
+
+  test("the panel finds its band by the form's path", () => {
+    expect(bandAddress("content.2")).toBe("global:2");
+    expect(bandAddress("slides.1.content.0.color")).toBe("slide:1:0");
+  });
+});

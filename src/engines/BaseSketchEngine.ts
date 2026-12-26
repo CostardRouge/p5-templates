@@ -4,6 +4,7 @@ import { createCanvasCaptureSource } from "@/engines/recording/captureSource";
 import type { SketchOption } from "@/types/sketch.types";
 import { getEffectiveSlideSettings } from "@/lib/effectiveSlideSettings";
 import { resolveAnimation, totalFramesFor } from "@/lib/animationConfig";
+import { settleLayers, takePendingLayers } from "@/lib/assets/pendingLayers";
 import { getAnimationBridge } from "@/lib/animationBridge";
 import { yieldToEventLoop } from "@/lib/export/nextFrame";
 
@@ -118,8 +119,10 @@ export abstract class BaseSketchEngine implements SketchEngine {
    * overrides this with a frame wait that falls back to a timer.
    */
   async seekAndDraw(frame: number): Promise<void> {
+    takePendingLayers();
     this.seek(frame);
     await yieldToEventLoop();
+    await settleLayers(() => this.seek(frame));
   }
 
   async captureFrame(frame: number): Promise<string> {

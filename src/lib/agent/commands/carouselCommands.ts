@@ -1,0 +1,129 @@
+/**
+ * Carousels from the tab: the filmstrip's « Make a carousel », for an agent.
+ * The builder is the dialog's own (`src/lib/carousel/carousel.ts`), so both
+ * make the same slides and refuse for the same reasons.
+ */
+import { CommandError, isRecord, type CommandSpec } from "../../../../scripts/mcp/registry.ts";
+import {
+  buildCarousel,
+  carouselChoices,
+  defaultPicks,
+  kindsOf,
+  CAROUSEL_KINDS,
+  RECAP_KINDS,
+  type CarouselKind,
+  type CarouselPicks,
+} from "../../carousel/carousel";
+import { readCarouselInput } from "../../carousel/readInput";
+import type { StudioHandles } from "../handles";
+
+export function carouselCommands(h: StudioHandles): CommandSpec[] {
+  const input = () => {
+    const document = h.getValues();
+
+    return readCarouselInput(
+      h.engineId,
+      h.sketchId,
+      isRecord(document) ? document : {},
+      h.formConfiguration,
+      h.activeSlide(),
+    );
+  };
+
+  return [
+    {
+      id: "carousel.options",
+      title: "What a carousel can be made of",
+      description:
+        "The kinds of carousel the open sketch can make, each with the picks it starts from, and the controls, sliders and palettes those picks may name. Read it before carousel.build. Changes nothing.",
+      run: () => {
+        const from = input();
+        const choices = carouselChoices(from.configuration, from.values);
+
+        return {
+          kinds: Object.fromEntries(
+            kindsOf(from.document.name).map((kind) => [kind, defaultPicks(kind, choices, from.values)]),
+          ),
+          ...choices,
+        };
+      },
+    },
+    {
+      id: "carousel.build",
+      title: "Make a carousel",
+      description:
+        "Turn the open sketch into a carousel: steps (a control comes in on each slide), slider (one value moved), palettes, sheet (the loop as a contact sheet, then one frame), panorama (one frame over several slides); on recap-v2-slices: family, month or year. It REPLACES the slides of this tab's document (one undo brings them back); pass discard: true when there are changes that are not saved. Nothing is exported or sent.",
+      params: {
+        kind: {
+          type: "string",
+          description: "Which carousel",
+          enum: [...CAROUSEL_KINDS, ...RECAP_KINDS],
+        },
+        picks: {
+          type: "object",
+          description:
+            'What to change of the kind\'s own picks (carousel.options lists them), e.g. { "slider": "peaks.spikeLengthMax", "from": 0, "to": 600 }',
+          optional: true,
+        },
+        discard: {
+          type: "boolean",
+          description: "Leave this tab's unsaved changes behind",
+          optional: true,
+        },
+      },
+      run: (params) => {
+        const kind = params.kind as CarouselKind;
+        const from = input();
+        const kinds = kindsOf(from.document.name);
+
+        if (!kinds.includes(kind)) {
+          throw new CommandError("invalid", `this sketch makes: ${kinds.join(", ")}`);
+        }
+
+        const picks = defaultPicks(kind, carouselChoices(from.configuration, from.values), from.values);
+        const asked = isRecord(params.picks) ? params.picks : {};
+
+        for (const [key, value] of Object.entries(asked)) {
+          const own = picks[key as keyof CarouselPicks];
+
+          if (own === undefined) {
+            throw new CommandError("invalid", `no pick "${key}" — known: ${Object.keys(picks).join(", ")}`);
+          }
+          if (typeof own !== typeof value || Array.isArray(own) !== Array.isArray(value)) {
+            throw new CommandError("invalid", `"${key}" takes ${Array.isArray(own) ? "a list" : `a ${typeof own}`}`);
+          }
+        }
+
+        const built = buildCarousel(
+          kind,
+          {
+            ...picks,
+            ...asked,
+          },
+          from,
+        );
+
+        if (!built.ok) {
+          throw new CommandError("invalid", built.reason);
+        }
+        if (h.history.canUndo() && !params.discard) {
+          throw new CommandError(
+            "invalid",
+            "this tab has changes that are not saved — a carousel replaces its slides; pass discard: true to go anyway",
+          );
+        }
+
+        const applied = h.gallery.importDocument(built.document);
+
+        if (!applied.ok) {
+          throw new CommandError("failed", `the carousel could not be made: ${applied.reason}`);
+        }
+
+        return {
+          sketch: h.sketchId,
+          slides: (built.document.slides as { name: string }[]).map((slide) => slide.name),
+        };
+      },
+    },
+  ];
+}

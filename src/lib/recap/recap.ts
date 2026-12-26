@@ -107,7 +107,12 @@ export function buildRecap(catalogue: readonly RecapSketch[], input: RecapInput)
   const year = String(input.year);
   const excluded = new Set(input.exclude ?? []);
   const shown = catalogue.filter(
-    (sketch) => !sketch.hiddenFromGallery && sketch.hasThumbnail !== false && !excluded.has(sketch.name),
+    (sketch) =>
+      !sketch.hiddenFromGallery &&
+      sketch.hasThumbnail !== false &&
+      // A recap shows the work, not the sheets that show it.
+      sketch.category !== "recap" &&
+      !excluded.has(sketch.name),
   );
   const arrivals = arrivalDays(shown);
   const firstOfSeries = new Map<string, string>();
@@ -389,4 +394,78 @@ export function parseCovers(text: string | undefined): Record<string, string> {
   }
 
   return covers;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Slices: a family, a month or a year side by side                   */
+/* ------------------------------------------------------------------ */
+
+export const RECAP_SLICES = ["family", "month", "year", "wall"] as const;
+
+export type RecapSlicesView = (typeof RECAP_SLICES)[number];
+
+export type RecapSlicesInput = {
+  view: RecapSlicesView;
+  year: number;
+  /** 1 = January. */
+  month?: number;
+  /** The family's key, as `seriesOf` names it. */
+  series?: string;
+};
+
+export type RecapSlices = {
+  /** Oldest first, a family by version, the wall newest first. */
+  sketches: RecapSketch[];
+  /** What a slide says of them. */
+  title: string;
+  label: string;
+};
+
+/** 0 = January. */
+export function monthName(month: number): string {
+  return new Date(Date.UTC(2000, month, 1)).toLocaleString("en-US", {
+    month: "long",
+    timeZone: "UTC",
+  });
+}
+
+/**
+ * The sketches a sheet of slices shows, and its words. A family is shown
+ * whole, whatever the year; a month and a year hold what was MADE in them.
+ */
+export function recapSlices(catalogue: readonly RecapSketch[], input: RecapSlicesInput): RecapSlices {
+  const { year } = input;
+  const made = () => buildRecap(catalogue, { year }).sketches;
+  const all = () =>
+    buildRecap(catalogue, {
+      year: 9999,
+      scope: "all",
+    });
+  let sketches: RecapSketch[];
+  let title = String(year);
+
+  if (input.view === "family") {
+    const [family] = recapSeries(all(), {
+      list: [input.series ?? ""],
+    });
+
+    sketches = family?.sketches ?? [];
+    title = seriesTitle(input.series ?? "");
+  } else if (input.view === "month") {
+    const month = Math.min(12, Math.max(1, Math.round(input.month ?? 1)));
+
+    sketches = made().filter((sketch) => Number(sketch.createdAt.slice(5, 7)) === month);
+    title = monthName(month - 1);
+  } else if (input.view === "wall") {
+    sketches = all().sketches.reverse();
+    title = "Latest";
+  } else {
+    sketches = made();
+  }
+
+  return {
+    sketches,
+    title,
+    label: `${sketches.length} ${sketches.length === 1 ? "sketch" : "sketches"}`,
+  };
 }

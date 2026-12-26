@@ -1,6 +1,8 @@
 import {
+  BandItemSchema,
   BackgroundItemSchema,
   BreakdownItemSchema,
+  FramesItemSchema,
   HudBadgeItemSchema,
   HudBoundingBoxItemSchema,
   HudCounterItemSchema,
@@ -142,6 +144,16 @@ export default function makeDefaultItem(type: ItemKind, seed: Record<string, unk
       });
     case "qrcode":
       return QrCodeItemSchema.parse({
+        ...seed,
+        type,
+      });
+    case "band":
+      return BandItemSchema.parse({
+        ...seed,
+        type,
+      });
+    case "frames":
+      return FramesItemSchema.parse({
         ...seed,
         type,
       });

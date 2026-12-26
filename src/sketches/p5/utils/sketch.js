@@ -123,12 +123,34 @@ export async function loadP5Class() {
   return _p5ClassPromise;
 }
 
+/**
+ * The canvas size and loop asked for in the option store, as a fresh record:
+ * options.js and slides/index.js write the effective values into it.
+ */
+function defaultSketchOptions() {
+  const { size, animation } = options;
+
+  return {
+    size: {
+      width: size?.width ?? 1080,
+      height: size?.height ?? 1350,
+    },
+    animation: {
+      framerate: animation?.framerate ?? 60,
+      duration: animation?.duration ?? 12,
+    },
+  };
+}
+
 const sketch = {
   name: typeof location !== "undefined" ? location.pathname.split("/").slice(1, -1).join("-") : "",
 
   // ---- stored sketch functions (set by sketch modules) ----------------
   _setupFn: null,
   _drawFn: null,
+  // The second argument of setup(). Never the live `sketchOptions` below: the
+  // engine caches it for the next visit, and nothing may write a size into it.
+  _declaredOptions: undefined,
 
   // ---- engine state (previously in engine/p5.js) ----------------------
   engine: undefined,
@@ -143,29 +165,6 @@ const sketch = {
   // ---- public API (called by sketch modules) --------------------------
 
   setup: (setupEngineFunction, sketchOptions) => {
-    const size = options.size ?? {
-      width: 1080,
-      height: 1350,
-    };
-    const animation = options.animation ?? {
-      framerate: 60,
-      duration: 12,
-    };
-
-    sketchOptions = Object.assign(
-      {
-        size: {
-          width: size.width,
-          height: size.height,
-        },
-        animation: {
-          framerate: animation.framerate ?? 60,
-          duration: animation.duration ?? 12,
-        },
-      },
-      sketchOptions,
-    );
-
     const setupFn = typeof setupEngineFunction === "function" ? setupEngineFunction : null;
 
     // An embedded sketch's registration is captured, never installed — see
@@ -176,7 +175,7 @@ const sketch = {
       return;
     }
 
-    sketch.sketchOptions = sketchOptions;
+    sketch._declaredOptions = sketchOptions;
     sketch._setupFn = setupFn;
   },
 
@@ -228,16 +227,16 @@ const sketch = {
     setContainer(container);
     sketch.failure = null;
 
-    const sketchOptions = sketch.sketchOptions ?? {
-      size: {
-        width: 1080,
-        height: 1350,
-      },
-      animation: {
-        framerate: 60,
-        duration: 12,
-      },
+    // What the sketch declared (nothing, without a setup) over what the store
+    // asks for now. Resolved here, not in setup(): a module registers once and
+    // its registration is cached (sketchFnCache.js), so a size read there would
+    // come back on the next visit.
+    const sketchOptions = {
+      ...defaultSketchOptions(),
+      ...sketch._declaredOptions,
     };
+
+    sketch.sketchOptions = sketchOptions;
 
     // backward compat: sketch.engine points to sketch itself
     sketch.engine = sketch;
@@ -505,6 +504,7 @@ const sketch = {
     setContainer(null);
     sketch._setupFn = null;
     sketch._drawFn = null;
+    sketch._declaredOptions = undefined;
     sketch.canvas = undefined;
     sketch.camera = undefined;
     sketch.paused = false;

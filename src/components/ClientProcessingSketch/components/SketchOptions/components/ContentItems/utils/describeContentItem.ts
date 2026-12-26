@@ -1,4 +1,5 @@
 import { ITEM_META } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/AddItemControls/components/ItemPalette/constants/item-kinds";
+import { BAND_STYLES, bandStyleOf } from "@/p5/utils/band/styles";
 import { vector3dViewLabel } from "@/p5/utils/hud/vector3dViews";
 import type { ItemKind } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/AddItemControls/components/ItemPalette/types/item-kinds";
 
@@ -125,6 +126,20 @@ export default function describeContentItem(item: unknown): ContentItemDescripti
 
         return firstNonEmpty(pattern?.type);
       }
+
+      // The words typed, else the style: an untitled band says the slide's.
+      case "band": {
+        const style = BAND_STYLES.find(({ id }) => id === bandStyleOf(record));
+
+        return firstNonEmpty(record.title, style?.label);
+      }
+
+      case "frames":
+        return record.layout === "grid"
+          ? `${record.columns} × ${record.rows}`
+          : record.layout === "strips"
+            ? "Side by side"
+            : "One frame";
 
       case "qrcode":
         return firstNonEmpty(record.domainOverride);

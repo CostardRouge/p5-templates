@@ -8168,5 +8168,119 @@
     "createdAt": "2026-12-24",
     "mtime": "2026-12-24T10:51:05.957Z",
     "ctime": "2026-12-24T10:50:13.965Z"
+  },
+  {
+    "name": "recap-v2-slices",
+    "engine": "p5",
+    "category": "recap",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": true,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "The catalogue cut into slices. A family stands side by side, a month lies in bands, and a year becomes one line of color per sketch, in the order they came.",
+    "tags": [
+      "grid",
+      "color",
+      "flat"
+    ],
+    "createdAt": "2026-12-26",
+    "mtime": "2026-12-26T19:17:48.765Z",
+    "ctime": "2026-12-26T19:17:39.578Z"
+  },
+  {
+    "name": "recap-v3-lines",
+    "engine": "p5",
+    "category": "recap",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": false,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "A whole year as one sheet of lines, one per sketch, each in the colors of its own picture. They fan out from one side and fold in a wave, a word can turn them, and a lens travels from January to December.",
+    "tags": [
+      "shader",
+      "colourful",
+      "typography",
+      "drift"
+    ],
+    "createdAt": "2026-12-26",
+    "mtime": "2026-12-26T21:20:47.158Z",
+    "ctime": "2026-12-26T21:20:47.049Z"
+  },
+  {
+    "name": "recap-v4-tree-rings",
+    "engine": "p5",
+    "category": "recap",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": false,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "A year cut like a trunk: one ring per sketch, the first at the heart and the latest at the bark, each in its own colors. Knots, a lean and a slow sway keep it alive.",
+    "tags": [
+      "shader",
+      "colourful",
+      "noise",
+      "drift"
+    ],
+    "createdAt": "2026-12-26",
+    "mtime": "2026-12-26T21:20:47.187Z",
+    "ctime": "2026-12-26T21:20:47.049Z"
+  },
+  {
+    "name": "recap-v5-strata",
+    "engine": "p5",
+    "category": "recap",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": false,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "A year as land. Every sketch is a layer in its own colors, the latest in front, and the hills rise higher where the days were full.",
+    "tags": [
+      "shader",
+      "colourful",
+      "noise",
+      "drift"
+    ],
+    "createdAt": "2026-12-26",
+    "mtime": "2026-12-26T21:20:47.214Z",
+    "ctime": "2026-12-26T21:20:47.049Z"
+  },
+  {
+    "name": "recap-v6-braid",
+    "engine": "p5",
+    "category": "recap",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": false,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "A year as a rope: one thread per sketch, in its own colors, twisted into strands and braided. It turns without end, and can close into a wreath.",
+    "tags": [
+      "shader",
+      "colourful",
+      "3d",
+      "orbit"
+    ],
+    "createdAt": "2026-12-26",
+    "mtime": "2026-12-26T21:20:47.243Z",
+    "ctime": "2026-12-26T21:20:47.049Z"
   }
 ]
