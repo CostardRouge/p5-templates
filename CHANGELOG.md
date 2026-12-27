@@ -17,7 +17,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   (its lowest and highest are read over the loop), and open the loop like a curtain.
 - **Make a carousel** from any sketch, next to its slides: step by step, one slider moved, a palette switch, the loop as a
   contact sheet, or one frame running over several slides. Pick a few options and the slides are written for you, titles
-  included. Everything stays editable, and one undo brings your slides back.
+  included. Everything stays editable, and one undo brings your slides back. Controls are listed under the group
+  you know them by, palettes show their colors, and Preview draws the slides before you make them.
 - **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
   per sketch.
 - **Seven ways to end a carousel**: your latest sketches travelling right to left, or filling a grid tile by tile; your name

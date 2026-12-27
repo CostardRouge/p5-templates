@@ -44,6 +44,8 @@ import { useGalleryPiece } from "./hooks/useGalleryPiece";
 import { useSketchDraft } from "./hooks/useSketchDraft";
 import { settleSlideFrame, usePendingSlide } from "@/lib/slideFrame";
 import { readCarouselInput } from "@/lib/carousel/readInput";
+import { previewCarousel } from "@/lib/carousel/preview";
+import type { CarouselPreviewer } from "./components/CarouselDialog";
 import { documentHasAssets } from "@/lib/gallery/canonical";
 import { sketchPath } from "@/lib/gallery/keep";
 import { useCollapsibleStates, CollapsibleProvider } from "./hooks/useCollapsibleStates";
@@ -719,6 +721,20 @@ export default function SketchOptions({
     );
   };
 
+  // The slides a carousel would make, drawn by the engine without the form knowing.
+  const handlePreviewCarousel = useCallback<CarouselPreviewer>(
+    async (document, onSlide, signal) => {
+      // Read the way the form reads it: the builder leaves to the schema what a
+      // layer is by default, and a band without its height draws nothing.
+      const parsed = parseImportedOptions(document);
+
+      if (parsed.ok) {
+        await previewCarousel(engine, parsed.options as unknown as Record<string, unknown>, onSlide, signal);
+      }
+    },
+    [engine],
+  );
+
   const filmstripProps = {
     slideFields,
     slides,
@@ -743,6 +759,7 @@ export default function SketchOptions({
             )
         : null,
     onBuildCarousel: handleBuildCarousel,
+    onPreviewCarousel: handlePreviewCarousel,
   };
 
   const studioSlideHandlers = useMemo(

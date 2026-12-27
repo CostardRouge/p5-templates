@@ -91,6 +91,34 @@ describe("carousels of a sketch", () => {
     expect(shared).toEqual([expect.objectContaining({ type: "band", slider: "knob", source: "peaks.spikeLengthMax" })]);
   });
 
+  it("files every step under the group the inspector shows it in", () => {
+    const from = input();
+    const { steps } = carouselChoices(from.configuration, from.values);
+    const configuration = from.configuration as Record<string, { label?: string }>;
+
+    expect(steps.length).toBeGreaterThan(8);
+
+    for (const step of steps) {
+      const top = step.path.split(".")[0];
+
+      expect(step.group).toBe(step.path.includes(".") ? (configuration[top].label ?? top) : "");
+    }
+
+    expect(new Set(steps.map((step) => step.group)).size).toBeGreaterThan(3);
+  });
+
+  it("says what each palette is made of, the one set by hand included", () => {
+    const from = input();
+    const [palette] = carouselChoices(from.configuration, from.values).palettes;
+    const custom = palette.options.find((option) => option.value === "custom");
+    const preset = palette.options.find((option) => option.value !== "custom");
+
+    expect(preset?.look?.stops?.length).toBeGreaterThan(1);
+    // Its stops are the ones the form holds, not a preset's.
+    expect(custom?.look?.stops).toEqual((from.values as any).material.ramp.stops);
+    expect(palette.options.every((option) => option.look)).toBe(true);
+  });
+
   it("refuses more slides than the slider has steps", () => {
     const from = input();
     const picks = defaultPicks("slider", carouselChoices(from.configuration, from.values));

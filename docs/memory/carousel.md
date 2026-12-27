@@ -42,6 +42,19 @@ Read before touching `src/lib/carousel/`, `CarouselDialog.tsx`, the `frames` con
 
 **Verified** 2026-12-27, headless Chrome on Metal, dev server, 1080 × 1350, each built through the dialog on `iridescent-v6-peaks-knot` and its last slide looked at: the seven endings, the code at the top and in the middle of the wall, in a corner beside the window, alone; the wall seen at two moments (it travels), the grid at three (full, full, filling), replay on steps and on palettes (it changes look, the blur follows); « replay » greyed out for a contact sheet. **Not done**: a phone, an export of a moving last slide as a video, whether Instagram through Postiz takes a video as a carousel's last slide, a recap carousel's ending, a band at the head looked at (tested only).
 
+## The dialog (2026-12-27)
+
+**His words**: in Step by step « everything is mixed up », a pill's outline is cut at the top, Palette switch should show the colours as the controls do, and a look at the slides before making them would help, on a click and never by itself.
+
+- **Ticks stand under the group the inspector shows them in** (`CarouselStep.group`, the top-level field's own label), group name on the left, in the form's order. The numbers still count across groups: they are the order of the slides.
+- **A palette is ticked by its swatch**: `CarouselPalette.options[].look` carries stops, hardness and paper, the hand-made one read from where the picker's `custom` paths point. Drawn by `LookSwatch`, moved out of the picker for that. A `select` of palette names has no look and stays a name.
+- **A list that scrolls needs room for a focus ring** (`-m-1 p-1`): the ring is drawn outside its button and the scrolling box cut it on the first row and the first column.
+- **`picks` is memoised.** `defaultPicks()` made a new object at every render, so the carousel was built again each time; anything keyed on the built document (the preview) saw a new one at every render.
+- **Preview draws the slides through the ENGINE alone** (`src/lib/carousel/preview.ts`), as an export pushes a size: React's sync is suspended, the parsed document goes to the store under the `export` origin, each slide is shown, drawn, settled (`settleLayers`) and read at 240 px, then the store is put back. Nothing reaches the form, the undo stack, the draft or the gallery. Checked: store identical after a run, after Stop, after closing mid-run, and after a real build undone.
+- **`settleLayers( draw )` only draws AGAIN**: the first draw is the caller's. Without it every other slide was read black, the canvas a slide switch had just emptied.
+- **The document is parsed first** (`parseImportedOptions`): the builder leaves a layer's defaults to the schema, and a band without its height draws nothing. Every band was missing from the first preview.
+- About 2 s for seven slides of `iridescent-v6-peaks-knot`. Stop works between two slides, not inside one. **Not measured**: a heavy sketch, a phone, the dialog on a small screen.
+
 ## The `frames` layer
 
 The page's own sketch, several times: a grid of moments, looks side by side, or one held frame seen closer. **One nested run draws every cell in turn** onto a 2D sheet: one run per cell would ask for 25 GL contexts and a page gets sixteen. Live, a sheet fills in at 12 ms a frame so a slide never freezes; a capture draws it whole. A sketch that draws asynchronously cannot be a layer, so it has no sheet, no panorama and no cover.
