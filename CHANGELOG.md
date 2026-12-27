@@ -20,6 +20,11 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   included. Everything stays editable, and one undo brings your slides back.
 - **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
   per sketch.
+- **Seven ways to end a carousel**: your latest sketches travelling right to left, or filling a grid tile by tile; your name
+  on the piece gone soft; the piece small on its own blur; the slides again in that window; two other sketches, named; or a
+  QR code that opens the sketch. The code can also sit on any of the others: top, middle or a corner.
+- The *frames* layer can show the sketch **small, on its own blur**, and *Recap slices* gained a wall that travels, a wall
+  that fills, and a view of a few chosen sketches side by side.
 - **The year in color, four ways**: four new sketches where every sketch of the year is one line of its own colors. *Lines*
   fans and folds them in a wave, and can turn them inside a word or the digits of the year. *Tree rings* cuts the year like a
   trunk, with knots, cracks and up to four hearts. *Strata* stacks it as hills you can fly over. *Braid* twists it into a

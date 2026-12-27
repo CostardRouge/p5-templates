@@ -8,6 +8,9 @@
  * `frames`, `sketch`), so everything stays editable once built and nothing at
  * run time knows a carousel exists.
  *
+ * It can close on a signed slide: seven endings, with or without a QR code to
+ * the sketch (`ENDINGS`, `QR_PLACES`).
+ *
  * Pure: a form, its values and a few picks in, a document out.
  * `docs/memory/carousel.md`.
  */
@@ -41,6 +44,48 @@ export const MAX_RECAP = 18;
 
 /** The sketch that cuts the catalogue in slices: the recaps' own, and the wall the last slide shows. */
 const RECAP = "recap/recap-v2-slices";
+
+/**
+ * What the last slide shows, under the band that signs it: the latest sketches
+ * travelling right to left, or filling a grid tile by tile; the piece soft
+ * with nothing over it, or small on its own blur; the slides gone through
+ * again in that window; two other sketches; or the code that opens this one.
+ */
+export const ENDINGS = ["wall", "grid", "signature", "thumbnail", "replay", "next", "code"] as const;
+
+export type Ending = (typeof ENDINGS)[number];
+
+/** Where a QR code to the sketch stands on the last slide, over whatever it shows. */
+export const QR_PLACES = ["none", "top", "center", "top-left", "top-right", "bottom-left", "bottom-right"] as const;
+
+export type QrPlace = (typeof QR_PLACES)[number];
+
+/** The middle of the code for a band at the foot, as shares of the canvas; a band at the head turns them over. */
+const QR_AT: Record<Exclude<QrPlace, "none">, { x: number; y: number }> = {
+  top: { x: 0.5, y: 0.2 },
+  center: { x: 0.5, y: 0.4 },
+  "top-left": { x: 0.2, y: 0.16 },
+  "top-right": { x: 0.8, y: 0.16 },
+  "bottom-left": { x: 0.2, y: 0.64 },
+  "bottom-right": { x: 0.8, y: 0.64 },
+};
+
+const QR_ALONE_TOP = { x: 0.5, y: 0.27 };
+
+/** Its side, as a share of the canvas' short side: in a corner, in the middle, and when it is the slide. */
+const QR_SIZE = {
+  corner: 0.28,
+  middle: 0.36,
+  alone: 0.5,
+};
+
+/** The window a piece is shown in on its own blur: its width, and where its middle is. */
+const WINDOW = {
+  size: 0.6,
+  center: { x: 0.5, y: 0.4 },
+  // With a code in a corner, it stands in the opposite one.
+  aside: 0.54,
+};
 
 /** The kinds the open sketch can make. */
 export function kindsOf(sketchName: unknown): readonly CarouselKind[] {
@@ -80,8 +125,12 @@ export type CarouselChoices = {
 export type CarouselPicks = {
   /** The title of a cover slide. Empty: none, for the kinds that can do without. */
   cover: string;
-  /** Close on a wall of the latest sketches, signed. */
+  /** Close on a signed slide. */
   end: boolean;
+  /** What that slide shows. */
+  ending: Ending;
+  /** A QR code to the sketch on it, and where. */
+  qr: QrPlace;
   /** Steps: the controls, in the order they come. */
   steps: string[];
   /** One slider: the control, its two ends and how many slides. */
@@ -212,6 +261,8 @@ export function defaultPicks(kind: CarouselKind, choices: CarouselChoices, value
         panorama: "Close-up",
       }[kind as string] ?? "",
     end: kind !== "panorama",
+    ending: "wall",
+    qr: "none",
     steps: steps.map((step) => step.path),
     slider: slider?.path ?? "",
     from: slider?.min ?? 0,
@@ -248,6 +299,37 @@ function pickOf(sketches: readonly RecapSketch[], limit: number): RecapSketch[] 
   return sketches.filter((sketch) => kept.has(sketch));
 }
 
+/**
+ * Two sketches to point to from `name`'s last slide: of two other families
+ * than its own, the starred first, then the newest.
+ */
+function nextOf(catalogue: readonly RecapSketch[], name: unknown): RecapSketch[] {
+  const bare = String(name ?? "")
+    .split("/")
+    .pop();
+  const latest = recapSlices(catalogue, {
+    view: "wall",
+    year: 0,
+  }).sketches;
+  const own = catalogue.find((sketch) => sketch.name === bare);
+  const taken = new Set(own ? [seriesOf(own)] : []);
+  const out: RecapSketch[] = [];
+
+  for (const sketch of leading(latest, (entry) => entry.favorite === true)) {
+    const family = seriesOf(sketch);
+
+    if (sketch.name !== bare && !taken.has(family)) {
+      taken.add(family);
+      out.push(sketch);
+    }
+    if (out.length === 2) {
+      break;
+    }
+  }
+
+  return out;
+}
+
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const clampInt = (value: number, min: number, max: number) =>
@@ -276,9 +358,15 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
     source: "",
   };
   const slides: Values[] = [];
+  // The looks the slides wear, each once, in the order they come: what « replay » goes through.
+  const worn = new Map<string, Values>();
   const cover = picks.cover.trim();
 
   const slide = (name: string, look?: Values, layers: Values[] = []) => {
+    if (look) {
+      worn.set(JSON.stringify(look), look);
+    }
+
     slides.push({
       name,
       sketch: look ? withLook(values, look) : values,
@@ -524,17 +612,128 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
   }
 
   if (picks.end) {
-    slide("End", undefined, [
-      {
-        type: "sketch",
-        sketch: RECAP,
-        settings: {
+    const { ending, qr } = picks;
+
+    if (!ENDINGS.includes(ending)) {
+      return refuse(`No ending "${String(ending)}": ${ENDINGS.join(", ")}.`);
+    }
+    if (!QR_PLACES.includes(qr)) {
+      return refuse(`No place "${String(qr)}" for the QR code: ${QR_PLACES.join(", ")}.`);
+    }
+
+    const head = style.place === "top";
+    const turned = ({ x, y }: { x: number; y: number }) => ({
+      x,
+      y: head ? 1 - y : y,
+    });
+    // The catalogue drawn by the recap sketch, as a layer: it moves only when asked to.
+    const catalogueLayer = (settings: Values) => ({
+      type: "sketch",
+      sketch: RECAP,
+      settings,
+      play: settings.motion !== undefined,
+    });
+    // The piece itself, soft over the whole slide. A sketch that cannot be
+    // drawn twice keeps its slide as it is under what comes over it.
+    const soft = canRepeat
+      ? [
+          frames({
+            layout: "inset",
+            window: 0,
+          }),
+        ]
+      : [];
+    // Alone it is the slide; with something else it stays out of its way.
+    const where = ending === "code" && qr === "none" ? "top" : qr;
+    const corner = where.includes("-");
+    const code =
+      where === "none"
+        ? []
+        : [
+            {
+              type: "qrcode",
+              // Larger, it is set lower so that it stays off the edge.
+              position: turned(ending === "code" && where === "top" ? QR_ALONE_TOP : QR_AT[where]),
+              size: ending === "code" ? QR_SIZE.alone : corner ? QR_SIZE.corner : QR_SIZE.middle,
+              quietZone: 2,
+              // The band says where it leads.
+              showUrl: false,
+            },
+          ];
+    const windowed = (extra: Values = {}) =>
+      frames({
+        layout: "inset",
+        window: corner ? WINDOW.aside : WINDOW.size,
+        center: turned(
+          corner
+            ? {
+                x: where.endsWith("left") ? 1 - WINDOW.aside / 2 - 0.04 : WINDOW.aside / 2 + 0.04,
+                y: where.startsWith("top") ? 0.5 : 0.3,
+              }
+            : WINDOW.center,
+        ),
+        ...extra,
+      });
+    let layers: Values[];
+    let title: string = SITE_AUTHOR;
+    let label = new URL(SITE_URL).host;
+
+    if (ending === "wall" || ending === "grid") {
+      layers = [
+        // A grid is bare until it fills: the piece shows through, soft.
+        ...(ending === "grid" ? soft : []),
+        catalogueLayer({
           view: "wall",
-        },
-        play: false,
-      },
-      band(SITE_AUTHOR, new URL(SITE_URL).host),
-    ]);
+          motion: ending === "wall" ? "scroll" : "fill",
+          wall: {
+            columns: 5,
+            skip: 0,
+            shift: ending === "wall",
+          },
+        }),
+      ];
+    } else if (ending === "signature" || ending === "code") {
+      layers = soft;
+    } else if (ending === "thumbnail" || ending === "replay") {
+      if (!canRepeat) {
+        return refuse(
+          "This sketch draws asynchronously, so it cannot be shown small on its own blur yet. Pick another ending.",
+        );
+      }
+      if (ending === "replay" && worn.size < 2) {
+        return refuse("These slides show one look: there is nothing to replay. Pick another ending.");
+      }
+
+      layers = [
+        windowed(
+          ending === "replay"
+            ? {
+                play: true,
+                looks: [...worn.values()].slice(0, MAX_LOOKS),
+              }
+            : {},
+        ),
+      ];
+    } else {
+      const others = nextOf(input.catalogue ?? [], base.name);
+
+      if (others.length < 2) {
+        return refuse("There are not two other sketches to point to. Pick another ending.");
+      }
+
+      layers = [
+        ...soft,
+        catalogueLayer({
+          view: "few",
+          sketch: others.map((entry) => entry.name).join(", "),
+        }),
+      ];
+      // Two names leave no room for a third thing: here the band names them.
+      title = others.map((entry) => sketchTitle(entry.name)).join(" · ");
+      label = "";
+    }
+
+    slide("End", undefined, [...layers, ...code, band(title, label)]);
   }
 
   return {

@@ -1,11 +1,37 @@
 import { ContentItemSchema } from "@/types/sketch.types";
-import { cellsOf, cellsThisFrame, densityOf, withLook } from "../cells.js";
+import { cellsOf, cellsThisFrame, densityOf, windowOf, withLook } from "../cells.js";
 
 const frames = (seed: Record<string, unknown> = {}) =>
   ContentItemSchema.parse({
     type: "frames",
     ...seed,
   });
+
+describe("an inset: the frame small on its own blur", () => {
+  it("is the whole frame once, and its window keeps the canvas' shape and never leaves it", () => {
+    expect(cellsOf(frames({ layout: "inset" }))).toEqual([
+      { x: 0, y: 0, w: 1, h: 1, sx: 0, sy: 0, sw: 1, sh: 1, phase: 0, look: null },
+    ]);
+    expect(windowOf(frames({ layout: "inset" }))).toEqual({ x: 0.2, y: 0.2, w: 0.6, h: 0.6 });
+
+    const corner = windowOf(frames({ layout: "inset", window: 0.5, center: { x: 1, y: 0 } }));
+
+    expect(corner).toEqual({ x: 0.5, y: 0, w: 0.5, h: 0.5 });
+  });
+
+  it("has no window at 0, and no other layout has one", () => {
+    expect(windowOf(frames({ layout: "inset", window: 0 }))).toBeNull();
+    expect(windowOf(frames({ layout: "single" }))).toBeNull();
+  });
+
+  it("holds its first look, and playing gives each an equal share of the loop", () => {
+    const item = (play: boolean) => frames({ layout: "inset", play, looks: [{ a: 1 }, { a: 2 }, { a: 3 }] });
+    const lookAt = (now: number) => cellsOf(item(true), now)[0].look;
+
+    expect(cellsOf(item(false), 0.9)[0].look).toBe(0);
+    expect([0, 0.33, 0.34, 0.66, 0.67, 0.999, 1, 1.5].map(lookAt)).toEqual([0, 0, 1, 1, 2, 2, 0, 1]);
+  });
+});
 
 describe("cellsOf", () => {
   it("spreads the loop over the sheet, in reading order", () => {
