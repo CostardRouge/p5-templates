@@ -22,11 +22,33 @@ Read before touching `src/lib/carousel/`, `CarouselDialog.tsx`, the `frames` con
 - A recap plays a sketch live on its slide only when its tags say it is drawn whole on each frame (`raymarched`, `mesh`, `shader`) and needs nobody. The others show their thumbnail (720 × 900, so softer): a sketch that builds itself up is black on frame 0, the frame a still takes. Seen on three slides of the year's recap.
 - 18 sketches at most after a recap's cover (Instagram takes 20 slides): the starred, then the newest. The cover still counts them all.
 
+## The last slide (2026-12-27)
+
+**His ask**: a first build closed every carousel on one still wall of thumbnails, where he had chosen, on a page of seven endings (https://claude.ai/artifact/WR4pDLcvkncrv6wwaMAXCC, then the charter https://claude.ai/artifact/Xm6yEUAKwPf2zFaCEPQoag), all seven as settings, the travelling wall by default and a QR code he can put over any of them. « It is not at all what I wanted »: build the maximum, and let him compose.
+
+**Two picks, not seven booleans**: `ending` (`ENDINGS`: wall, grid, signature, thumbnail, replay, next, code) and `qr` (`QR_PLACES`: none, top, center, four corners). `end: false` still means no last slide. An unknown value is refused, never read as the default. The dialog greys out an ending by ASKING the builder, so its list and its button cannot disagree.
+
+**Still an ordinary document**: each ending is layers he could add by hand — the recap sketch as a `sketch` layer (wall, grid, two others), a `frames` layer in the new `inset` layout (signature, thumbnail, replay, and the soft ground under grid, next and code), a `qrcode`, then the band. Nothing new at run time knows it is an ending.
+
+- **Wall and grid are the recap sketch moving** (`recap.md`), so a still export takes their first frame, which is whole.
+- **Replay goes through the looks the slides wore**, each once, cut from one to the next (the charter allows cut and wipe, no push). A carousel whose slides wear no look (contact sheet, panorama) has nothing to replay and is refused.
+- **« Two other sketches » are of two other families** than the piece's, the starred first, then the newest. The band NAMES them and drops the author and the address: a title and a long label overlap, the band shrinks its title only.
+- **The code says nothing under itself** (`showUrl: false`): the band carries the host, and the code's path is the live page's, so it opens the sketch being shown. Alone it is half the short side and stands lower so it clears the edge; over something it is 36 %, 28 % in a corner.
+- **A code in a corner sends the window to the opposite one**: that is the diagonal he asked for (piece and code stacked).
+- **A band at the head turns every place over** (`y → 1 − y`): « top » always means the side away from the band.
+- A sketch that cannot be a layer of itself (`canRepeat` false) keeps the endings that do not need it: no soft ground, and « small on its blur » and « replay » refused.
+
+**Which place for the code**: he answered « the middle of the wall » in the workshop and « at the top » a day later. It is a pick, off by default, and « code » alone stands at the top; which one becomes HIS default is his to say once he has seen them on a phone.
+
+**Verified** 2026-12-27, headless Chrome on Metal, dev server, 1080 × 1350, each built through the dialog on `iridescent-v6-peaks-knot` and its last slide looked at: the seven endings, the code at the top and in the middle of the wall, in a corner beside the window, alone; the wall seen at two moments (it travels), the grid at three (full, full, filling), replay on steps and on palettes (it changes look, the blur follows); « replay » greyed out for a contact sheet. **Not done**: a phone, an export of a moving last slide as a video, whether Instagram through Postiz takes a video as a carousel's last slide, a recap carousel's ending, a band at the head looked at (tested only).
+
 ## The `frames` layer
 
 The page's own sketch, several times: a grid of moments, looks side by side, or one held frame seen closer. **One nested run draws every cell in turn** onto a 2D sheet: one run per cell would ask for 25 GL contexts and a page gets sixteen. Live, a sheet fills in at 12 ms a frame so a slide never freezes; a capture draws it whole. A sketch that draws asynchronously cannot be a layer, so it has no sheet, no panorama and no cover.
 
 A panorama is `single` with `zoom` = the number of panels: 4 at most, since the render is capped at 4096 px on its long side.
+
+`inset` (2026-12-27) is the frame ONCE: softened over the whole canvas by the same blur a kept cell gets (`drawAround`), then set whole in a window that keeps the canvas' shape (`windowOf`; `window` 0 = the blur alone). Playing with `looks`, the look is a function of the page's phase (`cellsOf( item, now )`), each for an equal share of the loop: it is the only layout whose cells depend on time.
 
 ## A capture waits for what is missing (`pendingLayers.ts`)
 

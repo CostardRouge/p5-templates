@@ -3327,6 +3327,10 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
           value: "single",
           label: "One frame",
         },
+        {
+          value: "inset",
+          label: "Small, on its blur",
+        },
       ],
     },
     columns: {
@@ -3382,7 +3386,18 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
       step: 0.01,
       visibleWhen: {
         field: "layout",
-        in: ["single"],
+        in: ["single", "inset"],
+      },
+    },
+    window: {
+      label: "Window (0: the blur alone)",
+      component: "slider",
+      min: 0,
+      max: 1,
+      step: 0.01,
+      visibleWhen: {
+        field: "layout",
+        in: ["inset"],
       },
     },
     moment: {

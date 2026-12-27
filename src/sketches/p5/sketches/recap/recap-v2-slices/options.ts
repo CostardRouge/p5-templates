@@ -8,6 +8,7 @@ export const formValues = {
   wall: {
     columns: 5,
     skip: 0,
+    shift: true,
   },
 };
 
@@ -36,6 +37,10 @@ export const formConfiguration: Record<string, any> = {
         value: "one",
         label: "One sketch",
       },
+      {
+        value: "few",
+        label: "A few sketches, side by side",
+      },
     ],
   },
   series: {
@@ -58,7 +63,7 @@ export const formConfiguration: Record<string, any> = {
   },
   sketch: {
     component: "text",
-    label: "Sketch (for One sketch)",
+    label: "Sketch, or a few with commas between",
   },
   motion: {
     component: "select",
@@ -71,6 +76,14 @@ export const formConfiguration: Record<string, any> = {
       {
         value: "build",
         label: "Slides in, holds, slides out (video)",
+      },
+      {
+        value: "scroll",
+        label: "The wall travels right to left (video)",
+      },
+      {
+        value: "fill",
+        label: "The wall fills tile by tile (video)",
       },
     ],
   },
@@ -91,6 +104,10 @@ export const formConfiguration: Record<string, any> = {
         min: 0,
         max: 40,
         step: 1,
+      },
+      shift: {
+        component: "checkbox",
+        label: "Every other row moved by half a tile",
       },
     },
   },

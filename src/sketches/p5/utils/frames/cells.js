@@ -1,11 +1,12 @@
 // ── The cells of a "frames" layer ───────────────────────────────────────────
 //
 // A frames layer shows the page's own sketch several times: moments of its
-// loop on a contact sheet, looks side by side, or one held frame seen closer.
-// This module says which part of which frame goes where. Pure, in fractions of
+// loop on a contact sheet, looks side by side, one held frame seen closer, or
+// the frame small on its own blur. This module says which part of which frame
+// goes where. Pure, in fractions of
 // the canvas and of the frame: nothing here knows a pixel.
 
-export const FRAMES_LAYOUTS = /** @type {const} */ (["grid", "strips", "single"]);
+export const FRAMES_LAYOUTS = /** @type {const} */ (["grid", "strips", "single", "inset"]);
 
 /** Every cell of a sheet is one more run of the sketch: this many at most. */
 export const MAX_CELLS = 100;
@@ -26,13 +27,54 @@ function cover(w, h) {
 }
 
 /**
+ * The window of an "inset" layer: the frame whole and small, over the soft
+ * copy of itself that fills the canvas. `window` is its width as a share of
+ * the canvas, and it keeps the canvas' shape; 0 leaves the soft copy alone.
+ * It never leaves the canvas, wherever `center` asks for it.
+ */
+export function windowOf(item) {
+  const size = clamp(item.window ?? 0.6, 0, 1);
+
+  if (item.layout !== "inset" || size <= 0) {
+    return null;
+  }
+
+  return {
+    x: clamp((item.center?.x ?? 0.5) - size / 2, 0, 1 - size),
+    y: clamp((item.center?.y ?? 0.5) - size / 2, 0, 1 - size),
+    w: size,
+    h: size,
+  };
+}
+
+/**
  * The cells of a layer, in reading order. Each has where it lands
  * (`x y w h`), what it shows of the frame (`sx sy sw sh`), the moment of the
  * loop (`phase`) and which look it wears (`look`, null for the slide's own).
+ * `now` is where the page's loop is, for the one layout that changes with it.
  */
-export function cellsOf(item) {
+export function cellsOf(item, now = 0) {
   const looks = item.looks?.length ?? 0;
   const start = item.moment ?? 0;
+
+  // The whole frame, once: the renderer softens it and sets it in its window.
+  // Playing, its looks take the loop in turn, each for an equal share of it.
+  if (item.layout === "inset") {
+    return [
+      {
+        x: 0,
+        y: 0,
+        w: 1,
+        h: 1,
+        sx: 0,
+        sy: 0,
+        sw: 1,
+        sh: 1,
+        phase: wrap(start),
+        look: looks ? (item.play ? Math.min(looks - 1, Math.floor(wrap(now) * looks)) : 0) : null,
+      },
+    ];
+  }
 
   if (item.layout === "single") {
     const zoom = Math.max(1, item.zoom ?? 1);

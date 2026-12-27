@@ -662,8 +662,9 @@ export const QrCodeItemSchema = z.object({
 
 /* ---------------- the frames layer -------------------------------- */
 // The page's own sketch, several times over the whole canvas: moments of its
-// loop on a contact sheet, looks side by side, or one held frame seen closer
-// (p5/utils/frames/cells.js says which part of which frame goes where).
+// loop on a contact sheet, looks side by side, one held frame seen closer, or
+// the frame small on its own blur (p5/utils/frames/cells.js says which part of
+// which frame goes where).
 export const FramesItemSchema = z.object({
   type: z.literal("frames"),
   enabled: layerEnabled,
@@ -676,6 +677,8 @@ export const FramesItemSchema = z.object({
   moment: z.number().min(0).max(1).default(0),
   zoom: z.number().min(1).max(4).default(1),
   center: Vec2,
+  // Inset: the window's width as a share of the canvas. 0: the soft copy alone.
+  window: z.number().min(0).max(1).default(0.6),
   // Off holds every cell on its moment, drawn once. On runs them all.
   play: z.boolean().default(false),
   // Parts of the sketch's parameters, one per cell, laid over the slide's own.

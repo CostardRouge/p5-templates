@@ -5,8 +5,10 @@ import {
   CAROUSEL_KINDS,
   carouselChoices,
   defaultPicks,
+  ENDINGS,
   kindsOf,
   MAX_RECAP,
+  QR_PLACES,
   RECAP_KINDS,
   valuesOnScreen,
   type CarouselInput,
@@ -187,5 +189,151 @@ describe("valuesOnScreen", () => {
     expect(valuesOnScreen(document, 0)).toEqual({ a: 2 });
     expect(valuesOnScreen(document, 1)).toEqual({ a: 1 });
     expect(valuesOnScreen(document, undefined)).toEqual({ a: 1 });
+  });
+});
+
+describe("the last slide", () => {
+  const catalogue = [
+    ["iridescent-v6-peaks-knot", "iridescent", "2026-11-10", false],
+    ["iridescent-v5-spiral-bloom", "iridescent", "2026-11-09", true],
+    ["braid-v3-chainmail", "braid", "2026-07-01", true],
+    ["materials-v6-lava", "materials", "2026-11-11", false],
+    ["sculpt-v5-letter-pinch", "sculpt", "2026-09-23", false],
+  ].map(([name, category, createdAt, favorite]) => ({
+    name,
+    engine: "p5",
+    category,
+    createdAt,
+    favorite,
+    hasThumbnail: true,
+    tags: [],
+  })) as unknown as NonNullable<CarouselInput["catalogue"]>;
+  const from = (more: Partial<CarouselInput> = {}) => input({ catalogue, ...more });
+  const end = (picks: Partial<CarouselPicks> = {}, kind: CarouselKind = "steps", source = from()) => {
+    const { slides, document } = build(kind, picks, source);
+
+    expect(() => OptionsSchema.parse(document)).not.toThrow();
+
+    return slides[slides.length - 1];
+  };
+  const refusal = (picks: Partial<CarouselPicks>, kind: CarouselKind = "steps", source = from()) => {
+    const choices = carouselChoices(source.configuration, source.values);
+    const result = buildCarousel(kind, { ...defaultPicks(kind, choices, source.values), ...picks }, source);
+
+    return result.ok ? "" : result.reason;
+  };
+
+  it.each(ENDINGS)("%s: one signed slide the studio accepts, the band last", (ending) => {
+    const slide = end({ ending });
+
+    expect(slide.name).toBe("End");
+    expect(slide.content[slide.content.length - 1]).toMatchObject({ type: "band", title: expect.any(String) });
+    expect(slide.content.filter((item) => item.type === "band")).toHaveLength(1);
+  });
+
+  it("is the latest sketches travelling by default, with no code", () => {
+    const slide = end();
+
+    expect(layer(slide, "sketch")).toMatchObject({
+      sketch: "recap/recap-v2-slices",
+      play: true,
+      settings: { view: "wall", motion: "scroll" },
+    });
+    expect(layer(slide, "qrcode")).toBeUndefined();
+  });
+
+  it("fills an unshifted grid over the piece gone soft", () => {
+    const slide = end({ ending: "grid" });
+
+    expect(slide.content.map((item) => item.type)).toEqual(["frames", "sketch", "band"]);
+    expect(layer(slide, "sketch")).toMatchObject({ settings: { motion: "fill", wall: { shift: false } } });
+  });
+
+  it("shows the piece soft, and small in a window that stays clear of the band", () => {
+    expect(layer(end({ ending: "signature" }), "frames")).toMatchObject({ layout: "inset", window: 0 });
+
+    const small = layer(end({ ending: "thumbnail" }), "frames") as Record<string, any>;
+
+    expect(small).toMatchObject({ layout: "inset" });
+    expect(small.play ?? false).toBe(false);
+    expect(small.center.y + small.window / 2).toBeLessThanOrEqual(0.8);
+  });
+
+  it("replays the looks its slides wore, each once, and refuses when there is one", () => {
+    const { slides } = build("steps", { ending: "replay" }, from());
+    const replay = layer(slides[slides.length - 1], "frames") as Record<string, any>;
+
+    expect(replay).toMatchObject({ layout: "inset", play: true });
+    expect(replay.looks.length).toBeGreaterThan(1);
+    expect(new Set(replay.looks.map((look: unknown) => JSON.stringify(look))).size).toBe(replay.looks.length);
+    expect(refusal({ ending: "replay" }, "sheet")).toMatch(/nothing to replay/);
+  });
+
+  it("points to two sketches of two other families, the starred first, and names them", () => {
+    const slide = end({ ending: "next" });
+
+    expect(layer(slide, "sketch")).toMatchObject({
+      play: false,
+      settings: { view: "few", sketch: "braid-v3-chainmail, materials-v6-lava" },
+    });
+    expect(layer(slide, "band")).toMatchObject({ title: "Chainmail · Lava", label: "" });
+    expect(refusal({ ending: "next" }, "steps", input({ catalogue: catalogue.slice(0, 3) }))).toMatch(/two other/);
+  });
+
+  it("puts a code on any ending where it is asked, and is one alone at the top", () => {
+    const placed = Object.fromEntries(
+      QR_PLACES.filter((qr) => qr !== "none").map((qr) => [qr, layer(end({ qr }), "qrcode") as Record<string, any>]),
+    );
+
+    expect(Object.keys(placed)).toHaveLength(6);
+    expect(placed.top.position).toEqual({ x: 0.5, y: 0.2 });
+    expect(placed["top-left"].position.x).toBeLessThan(0.5);
+    expect(placed["bottom-right"].position.y).toBeGreaterThan(placed["top-right"].position.y);
+    // In a corner it is smaller than in the middle, and always clear of the band.
+    expect(placed["top-left"].size).toBeLessThan(placed.center.size);
+    Object.values(placed).forEach((code) => expect(code.position.y + code.size / 2).toBeLessThan(0.8));
+
+    const alone = layer(end({ ending: "code" }), "qrcode") as Record<string, any>;
+
+    expect(alone.size).toBeGreaterThan(placed.top.size);
+    // Larger, it is lower: on a 4:5 canvas its top edge stays off the canvas' own.
+    expect(alone.position.x).toBe(0.5);
+    expect(alone.position.y * 1350 - (alone.size * 1080) / 2).toBeGreaterThan(60);
+    expect(layer(end({ ending: "code", qr: "center" }), "qrcode")).toMatchObject({ position: { x: 0.5, y: 0.4 } });
+  });
+
+  it("moves the window to the corner opposite the code", () => {
+    const window = (qr: CarouselPicks["qr"]) =>
+      layer(end({ ending: "thumbnail", qr }), "frames") as Record<string, any>;
+
+    expect(window("bottom-right").center.x).toBeLessThan(0.5);
+    expect(window("bottom-right").center.y).toBeLessThan(window("top-right").center.y);
+    expect(window("top-left").center.x).toBeGreaterThan(0.5);
+  });
+
+  it("turns everything over for a band at the head", () => {
+    const top = from({
+      document: { ...from().document, content: [{ type: "band", place: "top" }] },
+    });
+    const slide = end({ ending: "thumbnail", qr: "top" }, "steps", top);
+
+    expect((layer(slide, "qrcode") as Record<string, any>).position.y).toBeCloseTo(0.8);
+    expect((layer(slide, "frames") as Record<string, any>).center.y).toBeCloseTo(0.6);
+  });
+
+  it("refuses what a sketch drawn once cannot show, and what it does not know", () => {
+    const once = from({ canRepeat: false });
+
+    expect(refusal({ ending: "thumbnail" }, "steps", once)).toMatch(/asynchronously/);
+    expect(refusal({ ending: "signature" }, "steps", once)).toBe("");
+    expect(layer(end({ ending: "code" }, "steps", once), "frames")).toBeUndefined();
+    expect(refusal({ ending: "confetti" as CarouselPicks["ending"] })).toMatch(/No ending/);
+    expect(refusal({ qr: "left" as CarouselPicks["qr"] })).toMatch(/No place/);
+  });
+
+  it("is left out when not asked for", () => {
+    const { slides } = build("steps", { end: false, ending: "code" }, from());
+
+    expect(slides.some((slide) => slide.name === "End")).toBe(false);
   });
 });

@@ -10,12 +10,16 @@ import {
   carouselChoices,
   defaultPicks,
   kindsOf,
+  ENDINGS,
+  QR_PLACES,
   MAX_PALETTES,
   MAX_PANELS,
   MAX_STEPS,
   type CarouselInput,
   type CarouselKind,
   type CarouselPicks,
+  type Ending,
+  type QrPlace,
 } from "@/lib/carousel/carousel";
 import { buildRecap, monthName, recapSeries, seriesTitle } from "@/lib/recap/recap";
 
@@ -25,6 +29,26 @@ type CarouselDialogProps = {
   slideCount: number;
   onBuild: (document: Record<string, unknown>) => void;
   onClose: () => void;
+};
+
+const ENDING_NAMES: Record<Ending, string> = {
+  wall: "My latest sketches, travelling",
+  grid: "My latest sketches, filling a grid",
+  signature: "My name on the piece, soft",
+  thumbnail: "The piece, small on its own blur",
+  replay: "The slides again, in a window",
+  next: "Two other sketches",
+  code: "A QR code to this sketch",
+};
+
+const QR_NAMES: Record<QrPlace, string> = {
+  none: "None",
+  top: "Top",
+  center: "Middle",
+  "top-left": "Top left",
+  "top-right": "Top right",
+  "bottom-left": "Bottom left",
+  "bottom-right": "Bottom right",
 };
 
 const KINDS: Record<CarouselKind, { title: string; line: string }> = {
@@ -201,6 +225,31 @@ export default function CarouselDialog({ input, slideCount, onBuild, onClose }: 
   const picks = picksOf[kind] ?? defaultPicks(kind, choices, input.values);
   const result = useMemo(() => buildCarousel(kind, picks, input), [kind, picks, input]);
   const names = result.ok ? (result.document.slides as { name: string }[]).map((slide) => slide.name) : [];
+  // The endings these slides cannot have, greyed out: asked of the builder, so
+  // the list and the button never disagree.
+  const shut = useMemo(() => {
+    const ends = (change: Partial<CarouselPicks>) =>
+      buildCarousel(
+        kind,
+        {
+          ...picks,
+          ...change,
+        },
+        input,
+      ).ok;
+
+    return ends({
+      end: false,
+    })
+      ? ENDINGS.filter(
+          (ending) =>
+            !ends({
+              end: true,
+              ending,
+            }),
+        )
+      : [];
+  }, [kind, picks, input]);
 
   const patch = (change: Partial<CarouselPicks>) =>
     setPicksOf((held) => ({
@@ -539,18 +588,50 @@ export default function CarouselDialog({ input, slideCount, onBuild, onClose }: 
                 }
               />
             </Row>
-            <Row label="End on my latest sketches">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-current"
-                checked={picks.end}
+            <Row label="Last slide">
+              <select
+                className={clsx(FIELD, "max-w-72")}
+                value={picks.end ? picks.ending : "none"}
                 onChange={(event) =>
-                  patch({
-                    end: event.target.checked,
-                  })
+                  patch(
+                    event.target.value === "none"
+                      ? {
+                          end: false,
+                        }
+                      : {
+                          end: true,
+                          ending: event.target.value as Ending,
+                        },
+                  )
                 }
-              />
+              >
+                <option value="none">None</option>
+                {ENDINGS.map((ending) => (
+                  <option key={ending} value={ending} disabled={shut.includes(ending)}>
+                    {ENDING_NAMES[ending]}
+                  </option>
+                ))}
+              </select>
             </Row>
+            {picks.end && (
+              <Row label="QR code to the sketch">
+                <select
+                  className={clsx(FIELD, "max-w-72")}
+                  value={picks.ending === "code" && picks.qr === "none" ? "top" : picks.qr}
+                  onChange={(event) =>
+                    patch({
+                      qr: event.target.value as QrPlace,
+                    })
+                  }
+                >
+                  {QR_PLACES.filter((place) => place !== "none" || picks.ending !== "code").map((place) => (
+                    <option key={place} value={place}>
+                      {QR_NAMES[place]}
+                    </option>
+                  ))}
+                </select>
+              </Row>
+            )}
           </div>
         </div>
 
