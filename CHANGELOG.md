@@ -44,6 +44,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 ### Fixed
 
 - A sketch used as a layer could be missing from the first frame of an export, or from a picture. Exports wait for it now.
+- Carousels no longer slow the studio down. A slide covered by a contact sheet or a wall of thumbnails does not draw the sketch hidden under it, the band stops re-reading a picture that has not changed, and a sheet of a heavy sketch fills in cell by cell instead of freezing the page. Exports of such slides are faster too, and give the same pictures.
 - In the gallery's sketch panel, a long list of sends was squashed until its accounts and buttons were cut off. It scrolls now.
 - 27 sketches, the ribbons, the letter traces and the empty sketch among them, ignored the length you gave their loop and always ran on 12 seconds, exports included. Shared or embedded at another size, they also opened at 1080 × 1350. They follow both now.
 - A sketch you had resized, left and opened again in the same tab came back at the old size while its settings showed the default one. It opens at the size its settings show.

@@ -161,3 +161,29 @@ export function withLook(settings, look) {
 
   return out;
 }
+
+/**
+ * The budget only sees the processor. A shader sketch costs it nothing and the
+ * GPU everything: twenty-five cells went out in one frame and the page froze
+ * until they were drawn. So the cells of a frame are also counted, from how
+ * long the last frame took to come: more while frames come fast, fewer when
+ * they come late.
+ */
+const FAST_FRAME = 34;
+const SLOW_FRAME = 60;
+
+/**
+ * How many cells a live frame may draw: one to begin with, twice as many
+ * after each frame that came fast, half as many after one that came late.
+ */
+export function cellsThisFrame(held, now) {
+  const before = held.cells ?? 0;
+
+  if (!(before > 0) || held.at == null) {
+    return Math.max(1, before);
+  }
+
+  const took = now - held.at;
+
+  return took > SLOW_FRAME ? Math.max(1, Math.floor(before / 2)) : took < FAST_FRAME ? before * 2 : before;
+}

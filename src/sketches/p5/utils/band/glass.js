@@ -21,22 +21,33 @@ export function unpack(rgba, width, height, from = 0) {
 
 // One running-sum pass along a line of `length` samples, `stride` apart; the
 // picture's edges repeat outwards, so the glass never darkens at its border.
+// The sums are taken in the order they always were, sample for sample: the
+// glass is the same to the last bit, whatever the engine does with the loop.
 function boxPass(source, target, lines, length, stride, lineStride, radius) {
   const span = 2 * radius + 1;
+  const step = stride * 3;
+  const last = (length - 1) * step;
 
   for (let line = 0; line < lines; line++) {
     for (let c = 0; c < 3; c++) {
       const base = line * lineStride * 3 + c;
-      const at = (i) => source[base + (i < 0 ? 0 : i >= length ? length - 1 : i) * stride * 3];
+      const first = source[base];
+      const end = source[base + last];
       let sum = 0;
 
       for (let i = -radius; i <= radius; i++) {
-        sum += at(i);
+        sum += i < 0 ? first : i >= length ? end : source[base + i * step];
       }
 
-      for (let i = 0; i < length; i++) {
-        target[base + i * stride * 3] = sum / span;
-        sum += at(i + radius + 1) - at(i - radius);
+      let ahead = base + (radius + 1) * step;
+      let behind = base - radius * step;
+      const stop = base + last;
+
+      for (let at = base; at <= stop; at += step) {
+        target[at] = sum / span;
+        sum += (ahead > stop ? end : source[ahead]) - (behind < base ? first : source[behind]);
+        ahead += step;
+        behind += step;
       }
     }
   }

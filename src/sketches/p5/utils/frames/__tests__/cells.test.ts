@@ -1,5 +1,5 @@
 import { ContentItemSchema } from "@/types/sketch.types";
-import { cellsOf, densityOf, windowOf, withLook } from "../cells.js";
+import { cellsOf, cellsThisFrame, densityOf, windowOf, withLook } from "../cells.js";
 
 const frames = (seed: Record<string, unknown> = {}) =>
   ContentItemSchema.parse({
@@ -76,5 +76,19 @@ describe("withLook", () => {
       colors: [3],
     });
     expect(own.peaks.length).toBe(1);
+  });
+});
+
+describe("cellsThisFrame", () => {
+  it("starts with one cell, since nothing says yet what one costs", () => {
+    expect(cellsThisFrame({}, 0)).toBe(1);
+    expect(cellsThisFrame({ cells: 1, at: null }, 500)).toBe(1);
+  });
+
+  it("doubles while frames come fast, and halves after one that came late", () => {
+    expect(cellsThisFrame({ cells: 4, at: 100 }, 116)).toBe(8);
+    expect(cellsThisFrame({ cells: 4, at: 100 }, 145)).toBe(4);
+    expect(cellsThisFrame({ cells: 4, at: 100 }, 430)).toBe(2);
+    expect(cellsThisFrame({ cells: 1, at: 100 }, 430)).toBe(1);
   });
 });

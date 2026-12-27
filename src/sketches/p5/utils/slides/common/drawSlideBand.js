@@ -39,6 +39,7 @@ import { offerBandPicture, publishBandReadout } from "../../band/readout.js";
 import { createRange, isClock, placeBetween, stepFor } from "../../band/sliderEnds.js";
 import { bandWords, sliderControl } from "../../band/words.js";
 import getFormMeta from "../breakdown/formMeta.js";
+import { layersBelow, noteLayer, pictureVersion } from "../picture.js";
 import { reportItemBounds } from "./itemBoundsRegistry.js";
 
 /** Width of the small copy the glass is worked out on. */
@@ -65,6 +66,10 @@ function memoryOf(key) {
 
 let shrunk = null;
 let readable = null;
+
+/** buffer → the painting it holds: one buffer serves a shared band on every slide. */
+const painted = new WeakMap();
+let paintings = 0;
 
 // The frame, `SMALL` px wide. In two steps because reading pixels back moves a
 // canvas to the CPU, and drawing the full frame onto a CPU canvas would read
@@ -304,14 +309,34 @@ export default function drawSlideBand(item, address) {
     return;
   }
 
-  const picture = readSmall(canvas, SMALL, Math.max(1, Math.round((SMALL * height) / width)));
-  const glass = makeGlass(picture, {
-    width,
-    item,
-    layout,
-  });
-  const paused = !time.isRecording && isPaused(p);
   const memory = memoryOf(`${address}|${slideIndex ?? "-"}|${(width / height).toFixed(2)}`);
+  // Under a sheet held still the canvas answers the same every time, and the
+  // answer is dear: reading it back waits for the GPU, blurring it is the
+  // band's whole cost. Read and blurred again only when something under the
+  // band says it drew, or when the band asks for another glass.
+  const under = `${pictureVersion()}|${layersBelow()}|${width}x${height}`;
+  const still = memory.still?.under === under ? memory.still : null;
+  const picture = still?.picture ?? readSmall(canvas, SMALL, Math.max(1, Math.round((SMALL * height) / width)));
+  const glassKey = JSON.stringify([
+    item.blur,
+    item.texture,
+    item.fill,
+    item.vivid,
+    layout.top,
+    layout.bottom,
+    layout.u,
+    layout.whole,
+    layout.parts,
+  ]);
+  const glass =
+    still?.glassKey === glassKey
+      ? still.glass
+      : makeGlass(picture, {
+          width,
+          item,
+          layout,
+        });
+  const paused = !time.isRecording && isPaused(p);
   const { seen, palette: read } = lookBack({
     memory,
     item,
@@ -353,24 +378,55 @@ export default function drawSlideBand(item, address) {
     return;
   }
 
-  const ctx = buffer.drawingContext;
-
-  ctx.save();
-  ctx.clearRect(0, 0, width, bottom - top);
-  ctx.translate(0, -top);
-  paintBand(ctx, {
-    width,
-    height,
+  // Painted again only when it would not be the same painting.
+  const paintKey = JSON.stringify([
+    glassKey,
     item,
     layout,
-    glass,
-    five: palette.five,
+    palette.five,
     color,
     choice,
-    title,
-    label,
-  });
-  ctx.restore();
+    words,
+    Boolean(title),
+    Boolean(label),
+    top,
+    bottom,
+  ]);
+  let painting = still?.painting;
+
+  if (!still || still.glass !== glass || still.paintKey !== paintKey || painted.get(buffer) !== painting) {
+    const ctx = buffer.drawingContext;
+
+    ctx.save();
+    ctx.clearRect(0, 0, width, bottom - top);
+    ctx.translate(0, -top);
+    paintBand(ctx, {
+      width,
+      height,
+      item,
+      layout,
+      glass,
+      five: palette.five,
+      color,
+      choice,
+      title,
+      label,
+    });
+    ctx.restore();
+    painting = ++paintings;
+    painted.set(buffer, painting);
+  }
+
+  memory.still = {
+    under,
+    picture,
+    glassKey,
+    glass,
+    paintKey,
+    painting,
+  };
+  // A band over this one reads this painting: a new one is a change under it.
+  noteLayer(`band#${painting}`);
 
   withHudTransform((host) => {
     host.blendMode(host.BLEND);

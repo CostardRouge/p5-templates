@@ -18,13 +18,14 @@ import time from "../../time.js";
 import { getSketchOptions } from "../../../shared/syncSketchOptions.js";
 import { withHudTransform } from "../../hud/widgets/common.js";
 import { renderNestedSketchLayer } from "../../nestedSketch.js";
-import { sceneGraphics } from "../../sequence/sceneCanvas.js";
+import { peekSceneGraphics, sceneGraphics } from "../../sequence/sceneCanvas.js";
 import { blur, saturate, unpack } from "../../band/glass.js";
 import { canvasOf } from "../../band/paint.js";
-import { cellsOf, densityOf, windowOf, withLook } from "../../frames/cells.js";
+import { cellsOf, cellsThisFrame, densityOf, windowOf, withLook } from "../../frames/cells.js";
 import { resolveSketchPath } from "@/engines/metadata";
 import { resolveEffectiveSketch } from "@/lib/effectiveSketch";
 import { notePendingLayer, pendingNotes } from "@/lib/assets/pendingLayers";
+import { isOpaque, pageWasDrawn, pictureChanged } from "../picture.js";
 import { reportItemBounds } from "./itemBoundsRegistry.js";
 
 /** What a live frame may spend filling a sheet, in milliseconds. */
@@ -37,8 +38,19 @@ const AROUND = {
   light: 0.92,
 };
 
+/**
+ * How long a sheet outlives its slide, in frames: coming back to a slide finds
+ * it as it was. The run that drew it is freed long before, GL context included.
+ */
+const KEEP = 1800;
+const KNOWN = 64;
+
 /** key → what its sheet holds. */
 const sheets = new Map();
+/** signature → whether that sheet, once whole, had no see-through pixel. */
+const opaque = new Map();
+/** sheet canvas → the size it was first drawn on at: it holds something to look at. */
+const begun = new WeakMap();
 let soft = null;
 
 /** The slide's own parameters as stored: a live binding must not redraw a held sheet. */
@@ -73,6 +85,86 @@ function drawAround(ctx, sheet, width, height) {
   ctx.drawImage(soft.canvas, 0, 0, width, height);
 }
 
+/**
+ * What a sheet shows, and nothing else of its layer: two layers that show the
+ * same thing have the same sheet, whichever cell one of them brings forward.
+ */
+const signatureOf = (path, width, height, item, settings) =>
+  JSON.stringify([
+    path,
+    width,
+    height,
+    item.layout,
+    item.columns,
+    item.rows,
+    item.moment,
+    item.zoom,
+    item.center,
+    item.looks,
+    item.play === true,
+    settings,
+  ]);
+
+const sheetKey = (key) => `${key}:frames`;
+
+let taster = null;
+
+/**
+ * Wait until the cells just asked for are drawn, by reading one pixel of
+ * them. Without it a frame "takes" no time however heavy its cells are, the
+ * count above doubles on nothing, and the wait comes all at once later.
+ */
+function waitForCells(source) {
+  taster = canvasOf(taster, 1, 1, {
+    willReadFrequently: true,
+  });
+  taster.drawImage(source, 0, 0, 1, 1);
+  taster.getImageData(0, 0, 1, 1);
+}
+
+/** A whole sheet showing the same thing under another layer, still in memory. */
+function twinOf(signature, own) {
+  for (const [key, other] of sheets) {
+    if (
+      other !== own &&
+      other.done &&
+      other.signature === signature &&
+      peekSceneGraphics(sheetKey(key)) === other.buffer
+    ) {
+      return other.buffer;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Whether this layer hides the page's own sketch, which then need not be
+ * drawn. A sheet covers the whole canvas; what is asked is whether it is
+ * opaque, known once it is whole. While it fills in, the live preview takes it
+ * for opaque as soon as a first cell is there, so that a heavy sketch is not
+ * drawn under its own contact sheet; a capture (`sure`) waits to know.
+ */
+export function framesCover(item, key, sure) {
+  const p = getP5();
+  const path = resolveSketchPath(options.name ?? sketch.name, "p5");
+
+  if (!p || !path || !(p.width > 0) || !(p.height > 0)) {
+    return false;
+  }
+
+  const signature = signatureOf(path, p.width, p.height, item, ownSettings());
+  const known = opaque.get(signature);
+  const held = sheets.get(key);
+
+  // A sheet whose canvas was let go has to be filled again, over a page drawn once more.
+  if (known === false || held?.signature !== signature || peekSceneGraphics(sheetKey(key)) !== held.buffer) {
+    return false;
+  }
+
+  return held.done ? known === true : !sure && held.next > 0;
+}
+
 export default function drawSlideFrames(item, key) {
   const p = getP5();
   const path = resolveSketchPath(options.name ?? sketch.name, "p5");
@@ -86,11 +178,11 @@ export default function drawSlideFrames(item, key) {
   const now = play ? time.phase() : 0;
   const cells = cellsOf(item, now);
   const settings = ownSettings();
-  const signature = JSON.stringify([path, width, height, item, settings]);
+  const signature = signatureOf(path, width, height, item, settings);
   let held = sheets.get(key);
 
   // The canvas is the sheet's memory: a buffer made anew has to be filled again.
-  const buffer = sceneGraphics(`${key}:frames`, width, height);
+  const buffer = sceneGraphics(sheetKey(key), width, height, KEEP);
 
   if (!buffer) {
     return;
@@ -107,8 +199,44 @@ export default function drawSlideFrames(item, key) {
   }
 
   const ctx = buffer.drawingContext;
+  const size = `${width}x${height}`;
+  const live = !play && !time.isRecording;
+  const startedAt = performance.now();
+
+  held.cells = cellsThisFrame(held, startedAt);
+
+  // The contact sheet and the slide that brings one of its frames forward
+  // show the same sheet: copied in one go, not drawn again cell by cell.
+  if (held.next === 0 && !play) {
+    const twin = twinOf(signature, held);
+
+    if (twin) {
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(twin.elt ?? twin.canvas, 0, 0, width, height);
+      held.next = cells.length;
+      begun.set(buffer, size);
+      pictureChanged();
+    } else if (live && pageWasDrawn() && begun.get(buffer) !== size) {
+      // What the sheet is about to hide, held still under the cells to come:
+      // from here on the page is no longer drawn, and an empty canvas filling
+      // up cell by cell reads as a fault. Every cell wipes its place first, so
+      // nothing of this is left in the finished sheet. Only on a canvas that
+      // holds nothing yet: a sheet being drawn again keeps its old cells until
+      // the new ones come, which is steadier under a slider being dragged.
+      const page = sketch.getCanvasElement?.() ?? p.canvas;
+
+      if (page) {
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(page, 0, 0, width, height);
+        begun.set(buffer, size);
+      }
+    }
+  }
   const density = densityOf(cells, Math.max(width, height));
   const until = performance.now() + BUDGET;
+
+  let drawn = 0;
+  let last = null;
 
   while (held.next < cells.length) {
     const cell = cells[held.next];
@@ -135,12 +263,18 @@ export default function drawSlideFrames(item, key) {
 
     const source = frame.elt ?? frame.canvas;
 
+    last = source;
+
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     // Whole pixels, or a hairline of the sketch below shows between two cells.
     const left = Math.round(cell.x * width);
     const top = Math.round(cell.y * height);
 
+    const right = Math.round((cell.x + cell.w) * width);
+    const bottom = Math.round((cell.y + cell.h) * height);
+
+    ctx.clearRect(left, top, right - left, bottom - top);
     ctx.drawImage(
       source,
       cell.sx * source.width,
@@ -149,14 +283,22 @@ export default function drawSlideFrames(item, key) {
       cell.sh * source.height,
       left,
       top,
-      Math.round((cell.x + cell.w) * width) - left,
-      Math.round((cell.y + cell.h) * height) - top,
+      right - left,
+      bottom - top,
     );
     held.next++;
+    drawn++;
+    begun.set(buffer, size);
 
-    if (!play && !time.isRecording && performance.now() > until) {
+    if (live && (drawn >= held.cells || performance.now() > until)) {
       break;
     }
+  }
+
+  held.at = drawn > 0 ? startedAt : null;
+
+  if (live && drawn > 0 && last) {
+    waitForCells(last);
   }
 
   if (held.next < cells.length) {
@@ -167,10 +309,15 @@ export default function drawSlideFrames(item, key) {
   const inset = item.layout === "inset";
   const kept = item.layout === "grid" ? cells[(item.keep ?? 0) - 1] : null;
 
-  if ((kept || inset) && held.next >= cells.length) {
-    shown = sceneGraphics(`${key}:frames:kept`, width, height);
+  // What is laid over the sheet, and where: none of it asks for the sheet again.
+  const laid = JSON.stringify([item.keep, item.window, item.center]);
 
-    if (play || !held.done || held.shown !== shown) {
+  if ((kept || inset) && held.next >= cells.length) {
+    shown = sceneGraphics(`${key}:frames:kept`, width, height, KEEP);
+
+    if (play || !held.done || held.shown !== shown || held.laid !== laid) {
+      pictureChanged();
+
       const over = shown.drawingContext;
       const sheet = buffer.elt ?? buffer.canvas;
 
@@ -204,7 +351,16 @@ export default function drawSlideFrames(item, key) {
       }
 
       held.shown = shown;
+      held.laid = laid;
     }
+  }
+
+  if (held.next >= cells.length && !held.done && !opaque.has(signature)) {
+    if (opaque.size >= KNOWN) {
+      opaque.delete(opaque.keys().next().value);
+    }
+
+    opaque.set(signature, isOpaque(buffer.elt ?? buffer.canvas));
   }
 
   held.done = held.next >= cells.length;
