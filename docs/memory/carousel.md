@@ -55,6 +55,10 @@ Read before touching `src/lib/carousel/`, `CarouselDialog.tsx`, the `frames` con
 - **The document is parsed first** (`parseImportedOptions`): the builder leaves a layer's defaults to the schema, and a band without its height draws nothing. Every band was missing from the first preview.
 - About 2 s for seven slides of `iridescent-v6-peaks-knot`. Stop works between two slides, not inside one. **Not measured**: a heavy sketch, a phone, the dialog on a small screen.
 
+## Open: a contact sheet and its band (2026-12-27)
+
+**His words**: the band hides part of the sheet; an option to print under it or not, maybe a print zone on the frames layer set by itself on the band's height; « propose something with configurable artifacts ». Nothing is built. Three ways are on a page he can drive (https://claude.ai/artifact/HWMF1z5P8PTg3TBn9HRpyJ), drawn from two real sheets: under the band (today), beside it with cells cropped to fill, beside it with whole frames on the sheet's own soft copy. Proposed as two settings of the frames layer, `Sheet area` (whole picture / clear of the band, read from the slide's band, nothing typed) and `Frames` (fill / whole), with a soft copy of the sheet left under the band so the glass has something to blur. **His to choose**; whole frames is the one proposed as the default.
+
 ## The `frames` layer
 
 The page's own sketch, several times: a grid of moments, looks side by side, or one held frame seen closer. **One nested run draws every cell in turn** onto a 2D sheet: one run per cell would ask for 25 GL contexts and a page gets sixteen. Live, a sheet fills in at 12 ms a frame so a slide never freezes; a capture draws it whole. A sketch that draws asynchronously cannot be a layer, so it has no sheet, no panorama and no cover.
