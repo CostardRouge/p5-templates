@@ -14,6 +14,8 @@ He did not take v1's recap for his feed and chose three directions from new draw
 
 Sketches of the `recap` category are left out of every recap now, v1 included. How a recap becomes slides: `carousel.md`.
 
+**The wall moves, for the last slide of a carousel (2026-12-27)**: two more values of `motion`, both a pure function of the phase (`_wall.js`, tested) and both whole at phase 0, the frame a still takes. `scroll`: every row goes right to left round a ring of `columns + 1` tiles, once a loop — the fewest tiles that never show one twice at once, and so the SLOWEST speed at which the last frame is the first; a slower wall needs a longer loop, not another number. `fill`: tiles come in one at a time in a fixed shuffle (a small generator, never `random()`: a capture must draw what the preview drew), whole before 12 % and after 72 % of the loop. `wall.shift` off gives straight rows. A new view, `few`, draws up to three sketches named in `sketch` (commas between) over the upper part and leaves the rest bare, which as a layer means transparent.
+
 ## v3 to v6: the year in color as four shapes (2026-12-26)
 
 **His ask**: six directions for «l'année en couleur» were drawn live (https://claude.ai/artifact/FsvMByuZygWeqchfgdB8EG); he chose four — lines, tree rings, strata, braid — as **distinct sketches** with interesting, original parameters. Not asked for: the dial and the weave. v2's `year` view stays as it was (pixel-identical after its colour reading moved to `_thumbnails.js`).

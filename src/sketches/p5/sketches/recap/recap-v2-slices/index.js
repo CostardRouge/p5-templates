@@ -6,6 +6,7 @@ import probe from "@/p5/utils/probe.js";
 import { getMetadata } from "@/engines/metadata";
 import { recapSlices } from "@/lib/recap/recap";
 import { coloursOf, thumbnail } from "../_thumbnails.js";
+import { filled, fillOrder, travelling } from "../_wall.js";
 
 // The recap as one picture made of slices of the thumbnails, with no word of
 // its own: the words are the band's (docs/memory/band.md). A pure function of
@@ -17,6 +18,13 @@ const MOVE = 0.35;
 const LANDING = 0.4;
 // Where a band looks on the sketch: a little under the middle, where most sit.
 const EYE = 0.52;
+// "A few": how many at most, the space between and around them and their top
+// edge, as shares of the width.
+const FEW = {
+  most: 3,
+  gap: 0.052,
+  top: 0.08,
+};
 
 const sketchState = sketch.state(() => ({
   key: "",
@@ -137,10 +145,15 @@ function drawYear(ctx, size, cfg, list) {
   });
 }
 
-/** The latest sketches edge to edge, every other row moved by half a tile. */
+/**
+ * The latest sketches edge to edge, every other row moved by half a tile
+ * unless `wall.shift` is off. It can travel right to left, or fill tile by
+ * tile in a fixed disorder (`_wall.js`).
+ */
 function drawWall(ctx, size, cfg, list) {
   const columns = Math.round(cfg.wall?.columns ?? 5);
   const recent = list.slice(Math.round(cfg.wall?.skip ?? 0));
+  const shifted = cfg.wall?.shift !== false;
   const w = size.width / columns;
   const h = w / 0.8;
   const rows = Math.ceil(size.height / h);
@@ -149,30 +162,82 @@ function drawWall(ctx, size, cfg, list) {
     return;
   }
 
+  const tile = (entry, at, row) => {
+    const img = thumbnail(entry, w > 200);
+
+    if (img) {
+      const x = Math.round(at * w);
+      const y = Math.round(row * h);
+
+      ctx.drawImage(img.canvas, x, y, Math.round((at + 1) * w) - x, Math.round((row + 1) * h) - y);
+    }
+  };
+
+  if (cfg.motion === "scroll") {
+    for (let row = 0; row < rows; row++) {
+      travelling(columns, animation.progression, shifted ? row % 2 : 0).forEach((slot) => {
+        tile(recent[(row * (columns + 1) + slot.tile) % recent.length], slot.at, row);
+      });
+    }
+
+    return;
+  }
+
+  const total = rows * columns + (shifted ? Math.floor(rows / 2) : 0);
+  const order = cfg.motion === "fill" ? fillOrder(total) : null;
+  const there = order ? filled(animation.progression, total) : total;
   let index = 0;
 
   for (let row = 0; row < rows; row++) {
-    const moved = row % 2;
+    const moved = shifted ? row % 2 : 0;
 
     for (let column = 0; column < columns + moved; column++, index++) {
-      const img = thumbnail(recent[index % recent.length], w > 200);
-
-      if (img) {
-        const x = Math.round((column - moved / 2) * w);
-        const y = Math.round(row * h);
-
-        ctx.globalAlpha = presence(cfg, row, rows);
-        ctx.drawImage(img.canvas, x, y, Math.round((column + 1 - moved / 2) * w) - x, Math.round((row + 1) * h) - y);
+      if (order && order[index] >= there) {
+        continue;
       }
+
+      ctx.globalAlpha = presence(cfg, row, rows);
+      tile(recent[index % recent.length], column - moved / 2, row);
     }
   }
 
   ctx.globalAlpha = 1;
 }
 
+/** A few sketches by name, side by side over the upper part of the sheet, the rest left bare. */
+function drawFew(ctx, size, cfg) {
+  const names = String(cfg.sketch ?? "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .slice(0, FEW.most);
+  const catalogue = getMetadata();
+  const gap = size.width * FEW.gap;
+  const w = (size.width - gap * (names.length + 1)) / Math.max(1, names.length);
+  const h = w / 0.8;
+
+  names.forEach((name, index) => {
+    const entry = catalogue.find((sketch) => sketch.name === name);
+    const img = entry ? thumbnail(entry, true) : null;
+
+    if (img) {
+      ctx.drawImage(
+        img.canvas,
+        Math.round(gap + index * (w + gap)),
+        Math.round(size.width * FEW.top),
+        Math.round(w),
+        Math.round(h),
+      );
+    }
+  });
+}
+
 /** One sketch over the whole sheet, by name. */
 function drawOne(ctx, size, cfg) {
-  const entry = getMetadata().find(({ name }) => name === cfg.sketch);
+  const first = String(cfg.sketch ?? "")
+    .split(",")[0]
+    .trim();
+  const entry = getMetadata().find(({ name }) => name === first);
   const img = entry ? thumbnail(entry, true) : null;
 
   if (img) {
@@ -198,6 +263,7 @@ sketch.draw(() => {
     year: drawYear,
     wall: drawWall,
     one: drawOne,
+    few: drawFew,
   }[cfg.view];
 
   probe("sketches", list.length);

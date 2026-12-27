@@ -5,6 +5,9 @@
 // per cell: a contact sheet of 25 shader sketches would ask for 25 GL contexts
 // and a page gets sixteen.
 //
+// "inset" is the frame once, softened over the whole canvas, with the frame
+// itself small in a window: the piece on its own blur.
+//
 // A held sheet is drawn once and kept until something it shows changes. In the
 // live preview it fills in over several frames, so opening a slide never
 // freezes the page; a capture draws it whole.
@@ -18,7 +21,7 @@ import { renderNestedSketchLayer } from "../../nestedSketch.js";
 import { sceneGraphics } from "../../sequence/sceneCanvas.js";
 import { blur, saturate, unpack } from "../../band/glass.js";
 import { canvasOf } from "../../band/paint.js";
-import { cellsOf, densityOf, withLook } from "../../frames/cells.js";
+import { cellsOf, densityOf, windowOf, withLook } from "../../frames/cells.js";
 import { resolveSketchPath } from "@/engines/metadata";
 import { resolveEffectiveSketch } from "@/lib/effectiveSketch";
 import { notePendingLayer, pendingNotes } from "@/lib/assets/pendingLayers";
@@ -79,9 +82,10 @@ export default function drawSlideFrames(item, key) {
   }
 
   const { width, height } = p;
-  const cells = cellsOf(item);
-  const settings = ownSettings();
   const play = item.play === true;
+  const now = play ? time.phase() : 0;
+  const cells = cellsOf(item, now);
+  const settings = ownSettings();
   const signature = JSON.stringify([path, width, height, item, settings]);
   let held = sheets.get(key);
 
@@ -103,7 +107,6 @@ export default function drawSlideFrames(item, key) {
   }
 
   const ctx = buffer.drawingContext;
-  const now = play ? time.phase() : 0;
   const density = densityOf(cells, Math.max(width, height));
   const until = performance.now() + BUDGET;
 
@@ -161,18 +164,45 @@ export default function drawSlideFrames(item, key) {
   }
 
   let shown = buffer;
+  const inset = item.layout === "inset";
   const kept = item.layout === "grid" ? cells[(item.keep ?? 0) - 1] : null;
 
-  if (kept && held.next >= cells.length) {
+  if ((kept || inset) && held.next >= cells.length) {
     shown = sceneGraphics(`${key}:frames:kept`, width, height);
 
     if (play || !held.done || held.shown !== shown) {
       const over = shown.drawingContext;
       const sheet = buffer.elt ?? buffer.canvas;
-      const box = [kept.x * width, kept.y * height, kept.w * width, kept.h * height];
 
       drawAround(over, sheet, width, height);
-      over.drawImage(sheet, ...box, ...box);
+
+      if (kept) {
+        const box = [kept.x * width, kept.y * height, kept.w * width, kept.h * height];
+
+        over.drawImage(sheet, ...box, ...box);
+      } else {
+        const box = windowOf(item);
+
+        // The frame whole, in its window: whole pixels, as for a cell.
+        if (box) {
+          const left = Math.round(box.x * width);
+          const top = Math.round(box.y * height);
+
+          over.imageSmoothingQuality = "high";
+          over.drawImage(
+            sheet,
+            0,
+            0,
+            sheet.width,
+            sheet.height,
+            left,
+            top,
+            Math.round((box.x + box.w) * width) - left,
+            Math.round((box.y + box.h) * height) - top,
+          );
+        }
+      }
+
       held.shown = shown;
     }
   }
