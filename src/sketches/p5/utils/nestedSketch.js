@@ -463,6 +463,7 @@ function disposeInstance(instance) {
   instance.ready = false;
   instance.frozenItem = null;
   instance.opaque = null;
+  instance.sample = null;
 }
 
 function createBuffer(instance, host, width, height, pixelWidth, pixelHeight, type) {
@@ -848,6 +849,27 @@ export function renderNestedSketchLayer(key, item, width, height, resolution = 1
       return null;
     }
 
+    // A layer that plays and may hide the page (see `playingLayerIsOpaque`):
+    // looked at now and then, never on every frame, which would cost a
+    // readback where the point is to save a draw.
+    if (!frozen && instance.watched === item) {
+      const sample = instance.sample?.item === item ? instance.sample : { item, wait: 0, at: 0, opaque: null };
+      const now = performance.now();
+
+      // Found opaque, it is looked at again every so many redraws. Until then
+      // by the clock: a wall still loading its pictures over a heavy page gets
+      // a redraw every third of a second, and thirty of those is ten seconds
+      // of a page drawn for nothing.
+      if (sample.opaque === true ? sample.wait <= 0 : now - sample.at >= SAMPLE_UNTIL_OPAQUE) {
+        sample.opaque = isOpaque(buffer.elt ?? buffer.canvas);
+        sample.wait = SAMPLE_EVERY;
+        sample.at = now;
+      }
+
+      sample.wait -= 1;
+      instance.sample = sample;
+    }
+
     // Remembered only on a frame that actually completed, so a layer frozen
     // while its draw threw is retried rather than holding a half-frame forever.
     // The same for one that said a file of its own was missing.
@@ -876,6 +898,30 @@ export function heldLayerIsOpaque(key, item) {
   instance.opaque ??= isOpaque(instance.buffer.elt ?? instance.buffer.canvas);
 
   return instance.opaque;
+}
+
+/** How many redraws of a playing layer between two looks at its opacity. */
+const SAMPLE_EVERY = 30;
+/** And how many milliseconds between two looks while it is not opaque yet. */
+const SAMPLE_UNTIL_OPAQUE = 250;
+
+/**
+ * Whether a layer that plays has been showing a picture without a see-through
+ * pixel, for this very item: true, false, or null while it has not been looked
+ * at. Asking is what gets it looked at. It is a sample, half a second old at
+ * worst: good enough to stop drawing a page nobody sees in the live preview,
+ * never to decide what goes into a file.
+ */
+export function playingLayerIsOpaque(key, item) {
+  const instance = instances.get(key);
+
+  if (!instance) {
+    return null;
+  }
+
+  instance.watched = item;
+
+  return instance.sample?.item === item ? instance.sample.opaque : null;
 }
 
 /**

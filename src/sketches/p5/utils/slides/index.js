@@ -310,6 +310,10 @@ const slides = {
 
       if (SAYS_ITS_CHANGES.has(item?.type)) {
         noteLayer(`${scope}:${index}:${item.type}`);
+      } else if (item?.type === "qrcode" && item.showUrl === false) {
+        // A code without its caption is its settings and the page's address,
+        // drawn at once: the same settings, the same pixels.
+        noteLayer(`${scope}:${index}:qrcode:${JSON.stringify(item)}:${window.location?.href ?? ""}`);
       } else {
         noteMovingLayer(`${scope}:${index}:${item?.type}`);
       }

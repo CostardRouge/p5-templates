@@ -1,5 +1,5 @@
 import sketch, { getP5 } from "../../sketch.js";
-import { heldLayerIsOpaque, renderNestedSketchLayer } from "../../nestedSketch.js";
+import { heldLayerIsOpaque, playingLayerIsOpaque, renderNestedSketchLayer } from "../../nestedSketch.js";
 import { boxCoversCanvas, pictureChanged } from "../picture.js";
 import { reportItemBounds } from "./itemBoundsRegistry.js";
 
@@ -41,16 +41,15 @@ export function layerBox(p, item, scaleOverride) {
 }
 
 /**
- * Whether this layer hides the page's own sketch: held still, laid flat over
- * the whole canvas, and without a see-through pixel. A layer that plays is
- * never taken for one, since what it shows of the page can change at any frame.
- * Most layers are see-through on purpose (a layer does not paint its
+ * Whether this layer hides the page's own sketch: laid flat over the whole
+ * canvas, and without a see-through pixel. Most layers are see-through on
+ * purpose (a layer does not paint its
  * background unless asked), so nothing is assumed of one before it is seen.
  */
 export function sketchLayerCover(item, key, sure) {
   const p = getP5();
 
-  if (!p || !item?.sketch || item.play !== false) {
+  if (!p || !item?.sketch) {
     return false;
   }
 
@@ -58,6 +57,14 @@ export function sketchLayerCover(item, key, sure) {
 
   if (!boxCoversCanvas(item, p.width, p.height, width, height)) {
     return false;
+  }
+
+  // A layer that plays (a wall of thumbnails travelling across the last
+  // slide) is looked at now and then. That is enough for the live preview,
+  // where a page left undrawn for half a second too long is a blink; a capture
+  // draws the page under it, as it always did.
+  if (item.play !== false) {
+    return !sure && playingLayerIsOpaque(key, item) === true;
   }
 
   const held = heldLayerIsOpaque(key, item);
