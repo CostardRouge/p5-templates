@@ -6,7 +6,7 @@
 
 const clampByte = (value) => (value < 0 ? 0 : value > 255 ? 255 : value);
 
-/** RGBA bytes → packed RGB floats, from row `from` down. */
+/** RGBA bytes → packed RGB floats, from row `from` down to row `height`. */
 export function unpack(rgba, width, height, from = 0) {
   const rgb = new Float32Array(width * (height - from) * 3);
 
@@ -57,12 +57,14 @@ export function blur(rgb, width, height, radius) {
   return front;
 }
 
-/** The same picture in square cells, counted up from the bottom edge. */
-export function pixelate(rgb, width, height, cell) {
+/** The same picture in square cells, whole ones first from the side the band stands on. */
+export function pixelate(rgb, width, height, cell, atTop = false) {
   const out = new Float32Array(rgb.length);
 
-  for (let bottom = height; bottom > 0; bottom -= cell) {
-    const top = Math.max(0, bottom - cell);
+  for (let start = 0; start < height; start += cell) {
+    const end = Math.min(height, start + cell);
+    const top = atTop ? start : height - end;
+    const bottom = atTop ? end : height - start;
 
     for (let left = 0; left < width; left += cell) {
       const right = Math.min(width, left + cell);

@@ -31,21 +31,27 @@ export function canvasOf(existing, width, height, attributes) {
 
 /**
  * Blur and colour the part of the small copy the band can show. `picture` is
- * `{ pixels, width, height }`; the answer keeps where it starts (`from`), its
- * scale, and the mean ground behind the title then behind each part of it.
+ * `{ pixels, width, height }`; the answer keeps where it starts (`from`), the
+ * rows that can show (`first` to `last`), its scale, and the mean ground behind the title then behind each part of it.
  */
 export function makeGlass(picture, { width, item, layout }) {
   const ratio = picture.width / width;
   const radius = Math.max(1, Math.round(item.blur * layout.u * ratio));
-  const first = Math.max(0, Math.floor((layout.top - OVERHANG * layout.u) * ratio) - 1);
+  const over = OVERHANG * layout.u;
+  const { atTop } = layout;
+  const first = atTop ? 0 : Math.max(0, Math.floor((layout.top - over) * ratio) - 1);
+  const last = atTop ? Math.min(picture.height, Math.ceil((layout.bottom + over) * ratio) + 1) : picture.height;
   const pixelated = item.texture === "pixels";
-  // Three passes reach three radii up; rows above that cannot show.
+  // Three passes reach three radii away; rows past that cannot show.
   const from = pixelated ? 0 : Math.max(0, first - 3 * radius);
-  const rows = picture.height - from;
-  let rgb = unpack(picture.pixels, picture.width, picture.height, from);
+  const to = pixelated ? picture.height : Math.min(picture.height, last + 3 * radius);
+  const rows = to - from;
+  let rgb = unpack(picture.pixels, picture.width, to, from);
 
   if (item.fill !== "flat") {
-    rgb = pixelated ? pixelate(rgb, picture.width, rows, Math.max(2, radius)) : blur(rgb, picture.width, rows, radius);
+    rgb = pixelated
+      ? pixelate(rgb, picture.width, rows, Math.max(2, radius), atTop)
+      : blur(rgb, picture.width, rows, radius);
     saturate(rgb, item.vivid / 100);
   }
 
@@ -58,13 +64,14 @@ export function makeGlass(picture, { width, item, layout }) {
     rows,
     from,
     first,
+    last,
     ratio,
     areas: [under(layout.whole), ...layout.parts.map(under)],
   };
 }
 
 function paintGlass(ctx, glass, width, look, smooth) {
-  const { rgb, rows, from, first, ratio } = glass;
+  const { rgb, rows, from, first, last, ratio } = glass;
 
   pane = canvasOf(pane, glass.width, rows);
 
@@ -75,7 +82,7 @@ function paintGlass(ctx, glass, width, look, smooth) {
   const floor = groundOf([0, 0, 0], look);
   const gain = groundOf([255, 255, 255], look).map((value, c) => (value - floor[c]) / 255);
 
-  for (let i = Math.max(0, first - from) * glass.width; i < glass.width * rows; i++) {
+  for (let i = Math.max(0, first - from) * glass.width; i < glass.width * (last - from); i++) {
     image.data[i * 4] = floor[0] + gain[0] * rgb[i * 3];
     image.data[i * 4 + 1] = floor[1] + gain[1] * rgb[i * 3 + 1];
     image.data[i * 4 + 2] = floor[2] + gain[2] * rgb[i * 3 + 2];
@@ -125,7 +132,7 @@ export function paintBand(ctx, { width, height, item, layout, glass, five, color
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, layout.top, width, height - layout.top);
+  ctx.rect(0, layout.top, width, layout.bottom - layout.top);
 
   if (item.slider === "notch") {
     ctx.rect(slider.notch.x, slider.notch.y, slider.notch.w, slider.notch.h);

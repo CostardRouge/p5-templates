@@ -3399,6 +3399,21 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
   },
   band: {
     enabled: layerVisibleField,
+    place: {
+      label: "Position",
+      component: "select",
+      display: "buttons",
+      options: [
+        {
+          value: "bottom",
+          label: "Bottom",
+        },
+        {
+          value: "top",
+          label: "Top",
+        },
+      ],
+    },
     fill: {
       label: "Fill",
       section: "Glass",

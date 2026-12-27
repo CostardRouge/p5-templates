@@ -148,6 +148,30 @@ describe("AsyncLoopRecorder deterministic capture", () => {
     expect(calls[calls.length - 1]).toBe("pause");
   });
 
+  test("Stop pressed before the first frame is kept", async () => {
+    const calls: string[] = [];
+    const host = makeHost(4, 30, calls);
+    const addFrameCounter = {
+      count: 0,
+    };
+    const recorder: AsyncLoopRecorder = new AsyncLoopRecorder(
+      {
+        ...host,
+        // Getting there can take a round of the loop.
+        resetToStart: async () => recorder.cancel(),
+      },
+      "webm",
+      makeEncoderFactory(addFrameCounter, {
+        value: null,
+      }),
+    );
+
+    await recorder.start();
+    await expect(recorder.stop()).rejects.toThrow("cancelled");
+    expect(addFrameCounter.count).toBe(0);
+    expect(calls.at(-1)).toBe("resume");
+  });
+
   test("leaves deterministic mode + resumes the host when setup fails", async () => {
     const calls: string[] = [];
     const host = makeHost(4, 30, calls);

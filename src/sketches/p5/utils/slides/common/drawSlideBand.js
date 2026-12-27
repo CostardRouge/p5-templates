@@ -1,11 +1,11 @@
-// ── The band: a strip of glass over the foot of the picture, with its words ──
+// ── The band: a strip of glass over the foot or the head of the picture ──────
 //
-// It blurs whatever the frame holds below it in the layer order — the sketch
-// and the layers under it — read off the canvas the way the scene cut does.
-// Everything is laid out, coloured and painted by the pure modules in
-// ../../band; this file reads the frame, keeps what the loop has shown, and
-// puts the result back. The band is painted into a P2D buffer of its own, so a
-// WEBGL host gets one flat picture and both hosts the same one.
+// Its words are on it. It blurs whatever the frame holds below it in the layer
+// order — the sketch and the layers under it — read off the canvas the way the
+// scene cut does. Everything is laid out, coloured and painted by the pure
+// modules in ../../band; this file reads the frame, keeps what the loop has
+// shown, and puts the result back. The band is painted into a P2D buffer of its
+// own, so a WEBGL host gets one flat picture and both hosts the same one.
 
 import options from "../../options.js";
 import sketch, { getP5 } from "../../sketch.js";
@@ -14,7 +14,11 @@ import time from "../../time.js";
 import { isPaused } from "../../loopControl.js";
 import { getSketchOptions } from "../../../shared/syncSketchOptions.js";
 import { withHudTransform } from "../../hud/widgets/common.js";
+import { totalFramesFor } from "@/lib/animationConfig";
 import { notePendingLayer } from "@/lib/assets/pendingLayers";
+import { isScoutingLoop, requestLoopScout } from "@/lib/export/loopScout";
+import { isProbeSource } from "../../hud/keyPaths.js";
+import { probeSourceMeta } from "../../probe.js";
 import { resolveValue } from "../../hud/sources.js";
 import { sceneGraphics } from "../../sequence/sceneCanvas.js";
 import {
@@ -32,6 +36,7 @@ import { canvasOf, makeGlass, paintBand, readsPalette } from "../../band/paint.j
 import { histogramOf, readPalette } from "../../band/palette.js";
 import { chooseInk } from "../../band/readable.js";
 import { offerBandPicture, publishBandReadout } from "../../band/readout.js";
+import { createRange, isClock, placeBetween, stepFor } from "../../band/sliderEnds.js";
 import { bandWords, sliderControl } from "../../band/words.js";
 import getFormMeta from "../breakdown/formMeta.js";
 import { reportItemBounds } from "./itemBoundsRegistry.js";
@@ -85,7 +90,77 @@ function readSmall(source, width, height) {
   };
 }
 
-function sliderOf(item) {
+/** The ranges seen over a loop: while it plays, then once and for all by an export. */
+const played = new Map();
+const scouted = new Map();
+
+function keep(ranges, key) {
+  if (ranges.size >= MEMORIES) {
+    ranges.delete(ranges.keys().next().value);
+  }
+
+  const range = createRange();
+
+  ranges.set(key, range);
+
+  return range;
+}
+
+/**
+ * The ends of a value that has none of its own: the lowest and highest it
+ * reaches over the loop. An export goes round the loop before its first frame
+ * (loopScout.ts) and keeps to what that round found, so nothing moves inside
+ * the file and the same piece always gives the same one.
+ */
+function endsOverLoop(source, value, slide, slideIndex) {
+  const p = getP5();
+  const place = `${options.name}|${source}|${slideIndex ?? "-"}`;
+
+  if (!time.isRecording) {
+    const range = played.get(place) ?? keep(played, place);
+
+    // Held, or moved by hand: only a loop that runs says how far a value goes.
+    if (!isPaused(p) || !range.ends) {
+      range.note(time.phase(), value);
+    }
+
+    return range.ends;
+  }
+
+  const document = getSketchOptions();
+  const key = JSON.stringify([
+    place,
+    p.width,
+    p.height,
+    document?.sketch,
+    document?.interactive,
+    document?.animation,
+    slide?.sketch,
+    slide?.interactive,
+    slide?.animation,
+  ]);
+  let range = scouted.get(key);
+
+  if (!range) {
+    range = keep(scouted, key);
+    requestLoopScout({
+      totalFrames: totalFramesFor(sketch.sketchOptions?.animation),
+      onEnd: (whole) => {
+        if (!whole) {
+          scouted.delete(key);
+        }
+      },
+    });
+  }
+
+  if (isScoutingLoop() || !range.ends) {
+    range.note(time.phase(), value);
+  }
+
+  return range.ends;
+}
+
+function sliderOf(item, slide, slideIndex) {
   if (item.slider === "none") {
     return {
       control: null,
@@ -94,14 +169,40 @@ function sliderOf(item) {
     };
   }
 
-  const control = item.source ? sliderControl(item.source, getFormMeta().formConfiguration, options.sketch) : null;
-  const read = Number(item.source ? resolveValue(item.source) : item.value);
+  const { source } = item;
+  const read = Number(source ? resolveValue(source) : item.value);
   const value = Number.isFinite(read) ? read : 0;
 
+  if (!source) {
+    return {
+      control: null,
+      value,
+      position: sliderPosition(value, item.min, item.max),
+    };
+  }
+
+  const meta = isProbeSource(source) ? probeSourceMeta(source) : null;
+  const control = sliderControl(source, getFormMeta().formConfiguration, options.sketch, meta);
+
+  if (isClock(source)) {
+    return {
+      control,
+      value,
+      position: time.phase(),
+    };
+  }
+
+  const seen = control.min === null || control.max === null ? endsOverLoop(source, read, slide, slideIndex) : null;
+  const min = control.min ?? seen?.[0] ?? value;
+  const max = control.max ?? seen?.[1] ?? value;
+
   return {
-    control,
+    control: {
+      ...control,
+      step: control.step ?? stepFor(min, max),
+    },
     value,
-    position: sliderPosition(value, control?.min ?? item.min, control?.max ?? item.max),
+    position: placeBetween(value, min, max),
   };
 }
 
@@ -109,6 +210,7 @@ function sliderOf(item) {
 function signatureOf(item, title, slide) {
   return JSON.stringify([
     title,
+    item.place,
     item.height,
     item.blur,
     item.vivid,
@@ -163,7 +265,7 @@ export default function drawSlideBand(item, address) {
 
   const { width, height } = p;
   const { slide, index: slideIndex } = window.getCurrentSlide?.() ?? {};
-  const { control, value, position } = sliderOf(item);
+  const { control, value, position } = sliderOf(item, slide, slideIndex);
   const words = bandWords({
     item,
     slideName: slide?.name,
@@ -188,6 +290,7 @@ export default function drawSlideBand(item, address) {
     width,
     height,
     bandHeight: item.height,
+    place: item.place,
     titleWidth: (title?.width ?? 0) * TITLE_SIZE,
     labelWidth: (label?.width ?? 0) * (isNumber ? TITLE_SIZE : LABEL_SIZE),
     slider: item.slider,
@@ -240,9 +343,11 @@ export default function drawSlideBand(item, address) {
     memory.side = choice.side;
   }
 
-  // A resting band needs only the foot of the frame, plus its knob's room.
-  const top = moves ? 0 : Math.max(0, Math.floor(layout.rest - OVERHANG * layout.u));
-  const buffer = sceneGraphics(`${address}:band`, width, height - top);
+  // A resting band needs only its own end of the frame, plus its knob's room.
+  const over = OVERHANG * layout.u;
+  const top = moves || layout.atTop ? 0 : Math.max(0, Math.floor(layout.rest - over));
+  const bottom = moves || !layout.atTop ? height : Math.min(height, Math.ceil(layout.rest + over));
+  const buffer = sceneGraphics(`${address}:band`, width, bottom - top);
 
   if (!buffer) {
     return;
@@ -251,7 +356,7 @@ export default function drawSlideBand(item, address) {
   const ctx = buffer.drawingContext;
 
   ctx.save();
-  ctx.clearRect(0, 0, width, height - top);
+  ctx.clearRect(0, 0, width, bottom - top);
   ctx.translate(0, -top);
   paintBand(ctx, {
     width,
@@ -271,10 +376,10 @@ export default function drawSlideBand(item, address) {
     host.blendMode(host.BLEND);
     host.noTint();
     host.imageMode(host.CORNER);
-    host.image(buffer, 0, top, width, height - top);
+    host.image(buffer, 0, top, width, bottom - top);
   });
 
-  reportItemBounds(0, layout.top, width, height - layout.top);
+  reportItemBounds(0, layout.top, width, layout.bottom - layout.top);
   offerBandPicture(picture, big);
   publishBandReadout(address, {
     five: palette.five,

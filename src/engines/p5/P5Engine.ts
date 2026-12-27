@@ -2,7 +2,8 @@ import { BaseSketchEngine } from "@/engines/BaseSketchEngine";
 import { registerServerCaptureController, unregisterServerCaptureController } from "@/engines/recording/serverCapture";
 import type { SketchOption } from "@/types/sketch.types";
 import { resolveSketchPath } from "@/engines/metadata";
-import { settleLayers, takePendingLayers } from "@/lib/assets/pendingLayers";
+import { takePendingLayers } from "@/lib/assets/pendingLayers";
+import { settleFrame } from "@/lib/export/loopScout";
 import { getAnimationBridge } from "@/lib/animationBridge";
 import { pauseLoop, resumeLoop } from "@/p5/utils/loopControl.js";
 import { releaseInstanceContexts } from "@/p5/utils/glContext.js";
@@ -193,14 +194,14 @@ export class P5Engine extends BaseSketchEngine {
         // from the pinned index, so each redraw advances by exactly one frame
         // — and an out-of-order or repeated request still renders the right
         // frame rather than drifting.
-        const draw = () => {
-          window.setRecordingFrame?.(index);
+        const draw = (frame: number) => {
+          window.setRecordingFrame?.(frame);
           this.sketchRuntime?.getP5()?.redraw();
         };
 
         takePendingLayers();
-        draw();
-        await settleLayers(draw);
+        draw(index);
+        await settleFrame(draw, index);
       },
     });
 
