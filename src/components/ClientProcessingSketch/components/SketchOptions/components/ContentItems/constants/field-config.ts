@@ -3355,6 +3355,29 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
         in: ["grid"],
       },
     },
+    area: {
+      label: "With the band",
+      component: "select",
+      display: "buttons",
+      options: [
+        {
+          value: "under",
+          label: "Under it",
+        },
+        {
+          value: "fill",
+          label: "Full cells",
+        },
+        {
+          value: "whole",
+          label: "Whole frames",
+        },
+      ],
+      visibleWhen: {
+        field: "layout",
+        in: ["grid"],
+      },
+    },
     keep: {
       label: "Keep one sharp (0: none)",
       component: "slider",

@@ -8,6 +8,14 @@
 
 export const FRAMES_LAYOUTS = /** @type {const} */ (["grid", "strips", "single", "inset"]);
 
+/**
+ * How a grid stands with the slide's band: under it (the band hides its last
+ * row), beside it with cells cut to fill what the band leaves, or beside it
+ * with every frame whole.
+ */
+export const FRAMES_AREAS = /** @type {const} */ (["under", "fill", "whole"]);
+export const FRAMES_AREA = "fill";
+
 /** Every cell of a sheet is one more run of the sketch: this many at most. */
 export const MAX_CELLS = 100;
 
@@ -47,13 +55,59 @@ export function windowOf(item) {
   };
 }
 
+/** A band needs this much of the canvas left to it, or the sheet stays under. */
+const LEAST_ZONE = 0.2;
+
+/**
+ * What the slide's band leaves of the canvas to a grid that stands beside
+ * it, in shares of the canvas, or null when the sheet takes it all: another
+ * layout, a grid set under its band, no band. `band` is the strip the band
+ * rests on (`y`, `h`, shares of the height); it stands at the head when it
+ * starts there.
+ */
+export function zoneOf(item, band) {
+  if (item.layout !== "grid" || (item.area ?? FRAMES_AREA) === "under" || !band || !(band.h > 0)) {
+    return null;
+  }
+
+  const atTop = band.y <= 0;
+  const h = atTop ? 1 - band.h : band.y;
+
+  return h < LEAST_ZONE
+    ? null
+    : {
+        x: 0,
+        y: atTop ? band.h : 0,
+        w: 1,
+        h,
+      };
+}
+
+/** The part of the canvas the cells take together. */
+export function regionOf(cells) {
+  const x = Math.min(...cells.map((cell) => cell.x));
+  const y = Math.min(...cells.map((cell) => cell.y));
+
+  return {
+    x,
+    y,
+    w: Math.max(...cells.map((cell) => cell.x + cell.w)) - x,
+    h: Math.max(...cells.map((cell) => cell.y + cell.h)) - y,
+  };
+}
+
 /**
  * The cells of a layer, in reading order. Each has where it lands
  * (`x y w h`), what it shows of the frame (`sx sy sw sh`), the moment of the
  * loop (`phase`) and which look it wears (`look`, null for the slide's own).
  * `now` is where the page's loop is, for the one layout that changes with it.
+ * `zone` is what a band leaves to a grid (`zoneOf`), null for the whole canvas.
  */
-export function cellsOf(item, now = 0) {
+export function cellsOf(
+  item,
+  now = 0,
+  zone = /** @type {{ x: number, y: number, w: number, h: number } | null} */ (null),
+) {
   const looks = item.looks?.length ?? 0;
   const start = item.moment ?? 0;
 
@@ -118,16 +172,32 @@ export function cellsOf(item, now = 0) {
   const rows = clamp(item.rows ?? 5, 1, 10);
   const count = columns * rows;
 
+  const whole = (item.area ?? FRAMES_AREA) === "whole";
+  const place = zone ?? {
+    x: 0,
+    y: 0,
+    w: 1,
+    h: 1,
+  };
+  // Whole frames keep the canvas' shape: as large as they fit, the grid in the middle.
+  const side = Math.min(place.w / columns, place.h / rows);
+  const w = whole ? side : place.w / columns;
+  const h = whole ? side : place.h / rows;
+  const left = place.x + (place.w - side * columns) / 2;
+  const top = place.y + (place.h - side * rows) / 2;
+
   return Array.from({ length: count }, (_, i) => {
     const column = i % columns;
     const row = Math.floor(i / columns);
 
     return {
-      x: column / columns,
-      y: row / rows,
-      w: 1 / columns,
-      h: 1 / rows,
-      ...cover(1 / columns, 1 / rows),
+      // Written so that a sheet over the whole canvas lands on the very same
+      // pixels as before there was a zone: `column / columns`, to the last bit.
+      x: whole ? left + column * side : place.x + (column * place.w) / columns,
+      y: whole ? top + row * side : place.y + (row * place.h) / rows,
+      w,
+      h,
+      ...cover(w, h),
       phase: wrap(start + (looks ? 0 : i / count)),
       // Two apart from one row to the next, so a look never sits under itself.
       look: looks ? (column + row * (looks > 2 ? 2 : 1)) % looks : null,

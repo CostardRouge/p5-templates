@@ -31,6 +31,21 @@ export function isTall(width, height) {
 }
 
 /**
+ * The strip a resting band takes, as shares of the canvas' height: where it
+ * starts and how tall it is. What a layer that stands beside the band needs
+ * to know of it, without laying its words out.
+ */
+export function bandStrip({ width, height, bandHeight = 270, place = "bottom" }) {
+  const h = height / unitOf(width, height);
+  const band = Math.min(h, isTall(width, height) ? bandHeight * 2 : bandHeight) / h;
+
+  return {
+    y: place === "top" ? 0 : 1 - band,
+    h: band,
+  };
+}
+
+/**
  * How far the band's edge is from the far side of the picture, 0 (the glass
  * covers all) to 1 (gone), for a curtain `seconds` into a loop: a full plate, drawn back
  * to the band, held, out, the picture alone, and back over it as the loop closes. Constant

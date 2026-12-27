@@ -16,7 +16,7 @@
  */
 
 import { sketchTitle } from "@/p5/utils/band/words.js";
-import { withLook } from "@/p5/utils/frames/cells.js";
+import { FRAMES_AREA, FRAMES_AREAS, withLook } from "@/p5/utils/frames/cells.js";
 import { nameOf, nested, onStep, options, PALETTE_KEY, STRUCTURAL, walk, type Leaf } from "@/lib/variations/propose";
 import { buildRecap, monthName, recapSlices, seriesTitle, sketchLabel, type RecapSketch } from "@/lib/recap/recap";
 import { seriesOf } from "@/lib/timeline/timeline";
@@ -55,6 +55,9 @@ const RECAP = "recap/recap-v2-slices";
 export const ENDINGS = ["wall", "grid", "signature", "thumbnail", "replay", "next", "code"] as const;
 
 export type Ending = (typeof ENDINGS)[number];
+
+/** How a contact sheet stands with its band: under it, or beside it with full cells or whole frames. */
+export type SheetArea = (typeof FRAMES_AREAS)[number];
 
 /** Where a QR code to the sketch stands on the last slide, over whatever it shows. */
 export const QR_PLACES = ["none", "top", "center", "top-left", "top-right", "bottom-left", "bottom-right"] as const;
@@ -156,6 +159,8 @@ export type CarouselPicks = {
   columns: number;
   rows: number;
   keep: number;
+  /** Contact sheet: under its band, or beside it (`fill`, `whole`). */
+  area: SheetArea;
   /** Panorama: how many slides one frame runs over. */
   panels: number;
   /** Recaps: the family's key, the month (1 = January), the year. */
@@ -368,6 +373,7 @@ export function defaultPicks(kind: CarouselKind, choices: CarouselChoices, value
     columns: 5,
     rows: 5,
     keep: 14,
+    area: FRAMES_AREA,
     panels: 3,
     series: typeof values.series === "string" ? values.series : "",
     month: typeof values.month === "number" ? values.month : 1,
@@ -470,6 +476,12 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
   const frames = (seed: Values) => ({
     type: "frames",
     ...seed,
+  });
+  // Beside a sheet the glass has only the sheet's soft ground to blur, which
+  // reads as a fault: there the band is a flat colour, whatever his own is.
+  const flat = (own: Values) => ({
+    ...own,
+    fill: "flat",
   });
 
   let shared: Values = style;
@@ -631,6 +643,9 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
           rows: 4,
           looks: others.map(look),
         }),
+        // A grid stands beside its band unless told otherwise: its own, flat.
+        // No word typed: it says the slide's name, as the shared one would.
+        flat(style),
       ]);
     }
   } else {
@@ -644,19 +659,27 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
       const total = columns * rows;
       const keep = clampInt(picks.keep, 1, total);
       const moment = (keep - 1) / total;
+      const area = picks.area;
+
+      if (!FRAMES_AREAS.includes(area)) {
+        return refuse(`No way "${String(area)}" to set the sheet with its band: ${FRAMES_AREAS.join(", ")}.`);
+      }
+
       const grid = {
         layout: "grid",
         columns,
         rows,
+        area,
       };
+      const beside = (own: Values) => (area === "under" ? own : flat(own));
 
-      slide(cover || "One loop", undefined, [frames(grid), band(cover || "One loop", `${total} frames`)]);
+      slide(cover || "One loop", undefined, [frames(grid), beside(band(cover || "One loop", `${total} frames`))]);
       slide("This one", undefined, [
         frames({
           ...grid,
           keep,
         }),
-        band("This one", `frame ${keep}`),
+        beside(band("This one", `frame ${keep}`)),
       ]);
       slide(`Frame ${keep}`, undefined, [
         frames({

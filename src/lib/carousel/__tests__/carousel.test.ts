@@ -134,6 +134,50 @@ describe("carousels of a sketch", () => {
     expect(layer(slides[2], "band")).toMatchObject({ title: "Peaks knot", label: "frame 14" });
   });
 
+  it("sets a sheet beside a flat band unless asked under it, where the band keeps its look", () => {
+    const beside = build("sheet").slides;
+
+    expect(beside.slice(0, 2).map((slide) => layer(slide, "frames")?.area)).toEqual(["fill", "fill"]);
+    expect(beside.map((slide) => layer(slide, "band")?.fill)).toEqual([
+      "flat",
+      "flat",
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(build("sheet", { area: "whole" }).slides.map((slide) => layer(slide, "frames")?.area)).toEqual([
+      "whole",
+      "whole",
+      undefined,
+      undefined,
+      undefined,
+    ]);
+
+    const under = build("sheet", { area: "under" }).slides;
+
+    expect(layer(under[0], "frames")).toMatchObject({ area: "under" });
+    expect(under.map((slide) => layer(slide, "band")?.fill)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+
+    const from = input();
+    const picks = defaultPicks("sheet", carouselChoices(from.configuration, from.values), from.values);
+
+    expect(buildCarousel("sheet", { ...picks, area: "around" as never }, from).ok).toBe(false);
+  });
+
+  it("gives the grid that closes the palettes a flat band of its own, with the slide's name", () => {
+    const { slides } = build("palettes");
+    const last = slides.find((slide) => slide.name === "And so on");
+
+    expect(last && layer(last, "frames")).toMatchObject({ layout: "grid" });
+    expect(last && layer(last, "band")).toMatchObject({ fill: "flat", title: "" });
+  });
+
   it("speaks on the first panel of a panorama only", () => {
     const { slides } = build("panorama", { panels: 3 });
 

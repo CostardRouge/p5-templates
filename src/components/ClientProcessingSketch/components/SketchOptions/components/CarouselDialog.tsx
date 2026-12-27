@@ -21,6 +21,7 @@ import {
   type CarouselPicks,
   type Ending,
   type QrPlace,
+  type SheetArea,
 } from "@/lib/carousel/carousel";
 import { buildRecap, monthName, recapSeries, seriesTitle } from "@/lib/recap/recap";
 import LookSwatch from "./ContentItems/components/ControlledPalettePicker/LookSwatch";
@@ -60,6 +61,12 @@ const QR_NAMES: Record<QrPlace, string> = {
   "top-right": "Top right",
   "bottom-left": "Bottom left",
   "bottom-right": "Bottom right",
+};
+
+const AREA_NAMES: Record<SheetArea, string> = {
+  under: "Under it",
+  fill: "Beside it, full cells",
+  whole: "Beside it, whole frames",
 };
 
 const KINDS: Record<CarouselKind, { title: string; line: string }> = {
@@ -605,6 +612,23 @@ export default function CarouselDialog({ input, slideCount, onBuild, onPreview, 
                       })
                     }
                   />
+                </Row>
+                <Row label="Sheet and band">
+                  <select
+                    className={clsx(FIELD, "max-w-72")}
+                    value={picks.area}
+                    onChange={(event) =>
+                      patch({
+                        area: event.target.value as SheetArea,
+                      })
+                    }
+                  >
+                    {(Object.keys(AREA_NAMES) as SheetArea[]).map((area) => (
+                      <option key={area} value={area}>
+                        {AREA_NAMES[area]}
+                      </option>
+                    ))}
+                  </select>
                 </Row>
               </>
             )}
