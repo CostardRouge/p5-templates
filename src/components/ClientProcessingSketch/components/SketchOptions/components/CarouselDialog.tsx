@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, Eye, Square, X } from "lucide-react";
 import clsx from "clsx";
 
 import {
@@ -17,17 +17,29 @@ import {
   MAX_STEPS,
   type CarouselInput,
   type CarouselKind,
+  type CarouselLook,
   type CarouselPicks,
   type Ending,
   type QrPlace,
+  type SheetArea,
 } from "@/lib/carousel/carousel";
 import { buildRecap, monthName, recapSeries, seriesTitle } from "@/lib/recap/recap";
+import LookSwatch from "./ContentItems/components/ControlledPalettePicker/LookSwatch";
+
+/** Draws the slides of a carousel that is not made yet, and hands each over as a small picture. */
+export type CarouselPreviewer = (
+  document: Record<string, unknown>,
+  onSlide: (index: number, dataUrl: string | null) => void,
+  signal: AbortSignal,
+) => Promise<void>;
 
 type CarouselDialogProps = {
   /** What the sketch is now, read once: the page behind does not change while this is open. */
   input: CarouselInput;
   slideCount: number;
   onBuild: (document: Record<string, unknown>) => void;
+  /** Absent where the slides cannot be drawn ahead: the dialog then only names them. */
+  onPreview?: CarouselPreviewer;
   onClose: () => void;
 };
 
@@ -49,6 +61,12 @@ const QR_NAMES: Record<QrPlace, string> = {
   "top-right": "Top right",
   "bottom-left": "Bottom left",
   "bottom-right": "Bottom right",
+};
+
+const AREA_NAMES: Record<SheetArea, string> = {
+  under: "Under it",
+  fill: "Beside it, full cells",
+  whole: "Beside it, whole frames",
 };
 
 const KINDS: Record<CarouselKind, { title: string; line: string }> = {
@@ -172,42 +190,80 @@ function NumberField({
   );
 }
 
-/** Tick what goes on a slide; the numbers say in which order. */
+type Tick<T> = {
+  value: T;
+  label: string;
+  /** Ticks of one group stand together, under its name. */
+  group?: string;
+  /** A palette is shown by its colors, before its name. */
+  look?: CarouselLook;
+};
+
+/**
+ * Tick what goes on a slide; the numbers say in which order. Ticks that come
+ * from several groups of the form are set out group by group, each under the
+ * name the inspector gives it, so a control is found where it is known to be.
+ */
 function TickList<T>({
   items,
   picked,
   limit,
   onChange,
 }: {
-  items: { value: T; label: string }[];
+  items: Tick<T>[];
   picked: T[];
   limit: number;
   onChange: (picked: T[]) => void;
 }) {
-  return (
-    <div className="flex max-h-56 flex-wrap content-start gap-1.5 overflow-y-auto">
-      {items.map((item) => {
-        const rank = picked.indexOf(item.value);
-        const on = rank >= 0;
+  const groups = new Map<string, Tick<T>[]>();
 
-        return (
-          <button
-            key={String(item.value)}
-            type="button"
-            aria-pressed={on}
-            disabled={!on && picked.length >= limit}
-            onClick={() => onChange(on ? picked.filter((value) => value !== item.value) : [...picked, item.value])}
-            className={clsx(
-              "flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors",
-              "focus:outline-hidden focus:ring-1 focus:ring-focus disabled:opacity-40",
-              on ? "border-focus text-foreground" : "border-theme text-label hover:text-foreground",
-            )}
-          >
-            {on && <span className="tabular-nums text-label">{rank + 1}</span>}
-            {item.label}
-          </button>
-        );
-      })}
+  for (const item of items) {
+    const key = item.group ?? "";
+
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+
+  const grouped = groups.size > 1;
+  const tick = (item: Tick<T>) => {
+    const rank = picked.indexOf(item.value);
+    const on = rank >= 0;
+
+    return (
+      <button
+        key={String(item.value)}
+        type="button"
+        aria-pressed={on}
+        disabled={!on && picked.length >= limit}
+        onClick={() => onChange(on ? picked.filter((value) => value !== item.value) : [...picked, item.value])}
+        className={clsx(
+          "flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors",
+          "focus:outline-hidden focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-40",
+          on ? "border-focus text-foreground" : "border-theme text-label hover:text-foreground",
+        )}
+      >
+        {on && <span className="tabular-nums text-label">{rank + 1}</span>}
+        {item.look && <LookSwatch look={item.look} className="h-4 w-9 shrink-0 rounded-[5px] p-[1.5px]" />}
+        {item.label}
+      </button>
+    );
+  };
+
+  // The padding is the room a focus ring needs: a ring is drawn outside its
+  // button, and a box that scrolls cuts whatever passes its edge.
+  return (
+    <div className="-m-1 max-h-[42vh] overflow-y-auto p-1">
+      {grouped ? (
+        <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-[9.5rem_1fr]">
+          {[...groups].map(([group, list]) => (
+            <Fragment key={group}>
+              <span className="pt-1.5 text-xs leading-tight text-label sm:text-right">{group || "General"}</span>
+              <div className="flex flex-wrap content-start gap-1.5">{list.map(tick)}</div>
+            </Fragment>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap content-start gap-1.5">{items.map(tick)}</div>
+      )}
     </div>
   );
 }
@@ -217,12 +273,17 @@ function TickList<T>({
  * slides are written in the document. The slides it will make are named at the
  * foot before anything changes (`src/lib/carousel/carousel.ts` builds them).
  */
-export default function CarouselDialog({ input, slideCount, onBuild, onClose }: CarouselDialogProps) {
+export default function CarouselDialog({ input, slideCount, onBuild, onPreview, onClose }: CarouselDialogProps) {
   const choices = useMemo(() => carouselChoices(input.configuration, input.values), [input]);
   const kinds = kindsOf(input.document.name);
   const [kind, setKind] = useState<CarouselKind>(kinds[0]);
   const [picksOf, setPicksOf] = useState<Partial<Record<CarouselKind, CarouselPicks>>>({});
-  const picks = picksOf[kind] ?? defaultPicks(kind, choices, input.values);
+  // Held: the picks are what the carousel is built from, and a carousel built
+  // again at every render would be a new one each time to whatever keeps it.
+  const picks = useMemo(
+    () => picksOf[kind] ?? defaultPicks(kind, choices, input.values),
+    [picksOf, kind, choices, input],
+  );
   const result = useMemo(() => buildCarousel(kind, picks, input), [kind, picks, input]);
   const names = result.ok ? (result.document.slides as { name: string }[]).map((slide) => slide.name) : [];
   // The endings these slides cannot have, greyed out: asked of the builder, so
@@ -250,6 +311,60 @@ export default function CarouselDialog({ input, slideCount, onBuild, onClose }: 
         )
       : [];
   }, [kind, picks, input]);
+
+  // The slides drawn ahead, asked for with a button and never on their own:
+  // eight slides of a heavy sketch at every tick would freeze the window in
+  // which one is still choosing. They belong to the carousel they were drawn
+  // from: a pick changed, and they are gone.
+  const [shots, setShots] = useState<{ of: unknown; pictures: (string | null)[] } | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const run = useRef<AbortController | null>(null);
+  const pictures = shots?.of === result ? shots.pictures : null;
+  const size = input.document.size as { width?: number; height?: number } | undefined;
+  const shape = size?.width && size?.height ? size.width / size.height : 4 / 5;
+  // A new carousel stops the drawing of the old one.
+  useEffect(() => () => run.current?.abort(), [result]);
+
+  const preview = () => {
+    if (!onPreview || !result.ok) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const of = result;
+
+    run.current?.abort();
+    run.current = controller;
+    setShots({
+      of,
+      pictures: [],
+    });
+    setPreviewing(true);
+    onPreview(
+      result.document,
+      (index, dataUrl) =>
+        setShots((held) => {
+          if (held?.of !== of) {
+            return held;
+          }
+
+          const next = [...held.pictures];
+
+          next[index] = dataUrl;
+
+          return {
+            of,
+            pictures: next,
+          };
+        }),
+      controller.signal,
+    ).finally(() => {
+      if (run.current === controller) {
+        run.current = null;
+        setPreviewing(false);
+      }
+    });
+  };
 
   const patch = (change: Partial<CarouselPicks>) =>
     setPicksOf((held) => ({
@@ -345,6 +460,7 @@ export default function CarouselDialog({ input, slideCount, onBuild, onClose }: 
                 items={choices.steps.map((step) => ({
                   value: step.path,
                   label: step.name,
+                  group: step.group,
                 }))}
                 picked={picks.steps}
                 limit={MAX_STEPS}
@@ -497,6 +613,23 @@ export default function CarouselDialog({ input, slideCount, onBuild, onClose }: 
                     }
                   />
                 </Row>
+                <Row label="Sheet and band">
+                  <select
+                    className={clsx(FIELD, "max-w-72")}
+                    value={picks.area}
+                    onChange={(event) =>
+                      patch({
+                        area: event.target.value as SheetArea,
+                      })
+                    }
+                  >
+                    {(Object.keys(AREA_NAMES) as SheetArea[]).map((area) => (
+                      <option key={area} value={area}>
+                        {AREA_NAMES[area]}
+                      </option>
+                    ))}
+                  </select>
+                </Row>
               </>
             )}
 
@@ -636,18 +769,52 @@ export default function CarouselDialog({ input, slideCount, onBuild, onClose }: 
         </div>
 
         <div className="flex flex-col gap-3 border-t border-theme px-4 py-3">
-          <p className="text-xs text-label" aria-live="polite">
-            {result.ok ? names.join("  ·  ") : result.reason}
-          </p>
+          {pictures && result.ok ? (
+            <ol className="-m-1 flex gap-2 overflow-x-auto p-1" aria-label="The slides, drawn ahead">
+              {names.map((name, index) => (
+                <li key={index} className="flex w-24 shrink-0 flex-col gap-1">
+                  <span
+                    className={clsx(
+                      "block w-full overflow-hidden rounded-md border border-theme bg-hover/40",
+                      pictures[index] === undefined && previewing && "animate-pulse",
+                    )}
+                    style={{
+                      aspectRatio: shape,
+                    }}
+                  >
+                    {pictures[index] && <img src={pictures[index]} alt="" className="h-full w-full object-cover" />}
+                  </span>
+                  <span className="truncate text-[11px] text-label" title={name}>
+                    {index + 1}. {name}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-xs text-label" aria-live="polite">
+              {result.ok ? names.join("  ·  ") : result.reason}
+            </p>
+          )}
           <div className="flex items-center justify-between gap-3">
             <span className="text-[11px] text-label/70">
               {slideCount > 0
                 ? `Replaces your ${slideCount} ${slideCount === 1 ? "slide" : "slides"}. Undo brings them back.`
                 : ""}
             </span>
+            {onPreview && (
+              <button
+                type="button"
+                disabled={!result.ok}
+                onClick={previewing ? () => run.current?.abort() : preview}
+                className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg border border-theme px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-hover disabled:opacity-40"
+              >
+                {previewing ? <Square className="h-3 w-3" /> : <Eye className="h-3.5 w-3.5" />}
+                {previewing ? "Stop" : "Preview"}
+              </button>
+            )}
             <button
               type="button"
-              disabled={!result.ok}
+              disabled={!result.ok || previewing}
               onClick={() => {
                 if (result.ok) {
                   onBuild(result.document);

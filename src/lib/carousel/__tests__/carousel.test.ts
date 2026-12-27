@@ -91,6 +91,34 @@ describe("carousels of a sketch", () => {
     expect(shared).toEqual([expect.objectContaining({ type: "band", slider: "knob", source: "peaks.spikeLengthMax" })]);
   });
 
+  it("files every step under the group the inspector shows it in", () => {
+    const from = input();
+    const { steps } = carouselChoices(from.configuration, from.values);
+    const configuration = from.configuration as Record<string, { label?: string }>;
+
+    expect(steps.length).toBeGreaterThan(8);
+
+    for (const step of steps) {
+      const top = step.path.split(".")[0];
+
+      expect(step.group).toBe(step.path.includes(".") ? (configuration[top].label ?? top) : "");
+    }
+
+    expect(new Set(steps.map((step) => step.group)).size).toBeGreaterThan(3);
+  });
+
+  it("says what each palette is made of, the one set by hand included", () => {
+    const from = input();
+    const [palette] = carouselChoices(from.configuration, from.values).palettes;
+    const custom = palette.options.find((option) => option.value === "custom");
+    const preset = palette.options.find((option) => option.value !== "custom");
+
+    expect(preset?.look?.stops?.length).toBeGreaterThan(1);
+    // Its stops are the ones the form holds, not a preset's.
+    expect(custom?.look?.stops).toEqual((from.values as any).material.ramp.stops);
+    expect(palette.options.every((option) => option.look)).toBe(true);
+  });
+
   it("refuses more slides than the slider has steps", () => {
     const from = input();
     const picks = defaultPicks("slider", carouselChoices(from.configuration, from.values));
@@ -104,6 +132,50 @@ describe("carousels of a sketch", () => {
     expect(layer(slides[1], "frames")).toMatchObject({ keep: 14 });
     expect(layer(slides[2], "frames")).toMatchObject({ layout: "single", moment: 13 / 25 });
     expect(layer(slides[2], "band")).toMatchObject({ title: "Peaks knot", label: "frame 14" });
+  });
+
+  it("sets a sheet beside a flat band unless asked under it, where the band keeps its look", () => {
+    const beside = build("sheet").slides;
+
+    expect(beside.slice(0, 2).map((slide) => layer(slide, "frames")?.area)).toEqual(["fill", "fill"]);
+    expect(beside.map((slide) => layer(slide, "band")?.fill)).toEqual([
+      "flat",
+      "flat",
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(build("sheet", { area: "whole" }).slides.map((slide) => layer(slide, "frames")?.area)).toEqual([
+      "whole",
+      "whole",
+      undefined,
+      undefined,
+      undefined,
+    ]);
+
+    const under = build("sheet", { area: "under" }).slides;
+
+    expect(layer(under[0], "frames")).toMatchObject({ area: "under" });
+    expect(under.map((slide) => layer(slide, "band")?.fill)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+
+    const from = input();
+    const picks = defaultPicks("sheet", carouselChoices(from.configuration, from.values), from.values);
+
+    expect(buildCarousel("sheet", { ...picks, area: "around" as never }, from).ok).toBe(false);
+  });
+
+  it("gives the grid that closes the palettes a flat band of its own, with the slide's name", () => {
+    const { slides } = build("palettes");
+    const last = slides.find((slide) => slide.name === "And so on");
+
+    expect(last && layer(last, "frames")).toMatchObject({ layout: "grid" });
+    expect(last && layer(last, "band")).toMatchObject({ fill: "flat", title: "" });
   });
 
   it("speaks on the first panel of a panorama only", () => {

@@ -16,11 +16,12 @@
  */
 
 import { sketchTitle } from "@/p5/utils/band/words.js";
-import { withLook } from "@/p5/utils/frames/cells.js";
+import { FRAMES_AREA, FRAMES_AREAS, withLook } from "@/p5/utils/frames/cells.js";
 import { nameOf, nested, onStep, options, PALETTE_KEY, STRUCTURAL, walk, type Leaf } from "@/lib/variations/propose";
 import { buildRecap, monthName, recapSlices, seriesTitle, sketchLabel, type RecapSketch } from "@/lib/recap/recap";
 import { seriesOf } from "@/lib/timeline/timeline";
 import { SITE_AUTHOR, SITE_URL } from "@/config/site";
+import { resolveRelativePath } from "@/components/ClientProcessingSketch/components/SketchOptions/utils/resolveRelativePath";
 
 export const CAROUSEL_KINDS = ["steps", "slider", "palettes", "sheet", "panorama"] as const;
 
@@ -54,6 +55,9 @@ const RECAP = "recap/recap-v2-slices";
 export const ENDINGS = ["wall", "grid", "signature", "thumbnail", "replay", "next", "code"] as const;
 
 export type Ending = (typeof ENDINGS)[number];
+
+/** How a contact sheet stands with its band: under it, or beside it with full cells or whole frames. */
+export type SheetArea = (typeof FRAMES_AREAS)[number];
 
 /** Where a QR code to the sketch stands on the last slide, over whatever it shows. */
 export const QR_PLACES = ["none", "top", "center", "top-left", "top-right", "bottom-left", "bottom-right"] as const;
@@ -95,6 +99,8 @@ export function kindsOf(sketchName: unknown): readonly CarouselKind[] {
 export type CarouselStep = {
   path: string;
   name: string;
+  /** The group of the form it sits in, as the inspector names it; empty at the root. */
+  group: string;
   /** The value it starts from, before its slide. */
   rest: number | boolean;
 };
@@ -108,11 +114,19 @@ export type CarouselSlider = {
   step: number | undefined;
 };
 
+/** What a palette looks like, for a swatch: its ramp, how hard its bands are, its paper. */
+export type CarouselLook = {
+  stops?: number[][];
+  hardness?: number;
+  paper?: { top?: number[]; bottom?: number[] };
+};
+
 export type CarouselPalette = {
   path: string;
   name: string;
   value: unknown;
-  options: { value: unknown; label: string }[];
+  /** `look` is there when the form says what the palette is made of. */
+  options: { value: unknown; label: string; look?: CarouselLook }[];
 };
 
 /** What the sketch's form lets each kind work with. */
@@ -145,6 +159,8 @@ export type CarouselPicks = {
   columns: number;
   rows: number;
   keep: number;
+  /** Contact sheet: under its band, or beside it (`fill`, `whole`). */
+  area: SheetArea;
   /** Panorama: how many slides one frame runs over. */
   panels: number;
   /** Recaps: the family's key, the month (1 = January), the year. */
@@ -180,6 +196,75 @@ const isSlider = ({ field, value }: Leaf) =>
   typeof field.max === "number" &&
   field.max > field.min;
 
+/** The value at a dotted path, or undefined. */
+const at = (values: unknown, path: string | null): unknown =>
+  path === null
+    ? undefined
+    : path.split(".").reduce<unknown>((value, key) => (isRecord(value) ? value[key] : undefined), values);
+
+/** The form's own name for the group a control sits in: what the inspector prints over it. */
+function groupOf(configuration: unknown, path: string): string {
+  const [top, ...rest] = path.split(".");
+  const group = rest.length && isRecord(configuration) ? configuration[top] : undefined;
+
+  if (!rest.length) {
+    return "";
+  }
+
+  return isRecord(group) && typeof group.label === "string" && group.label ? group.label : top;
+}
+
+/**
+ * What each palette of a picker is made of. A preset carries it; the one made
+ * by hand is read from where the form keeps it, relative to the picker's
+ * parent as its `custom` paths say.
+ */
+function looksOf({ field, path }: Leaf, values: unknown): Map<unknown, CarouselLook> {
+  const looks = new Map<unknown, CarouselLook>();
+
+  if (field.component !== "palette-picker" || !Array.isArray(field.options)) {
+    return looks;
+  }
+
+  const custom = isRecord(field.custom) ? field.custom : {};
+  const held = (key: string) => {
+    const relative = custom[key];
+
+    return typeof relative === "string" ? at(values, resolveRelativePath(path, relative)) : undefined;
+  };
+  const stops = held("stops");
+  const hardness = held("hardness");
+  const paper = held("paper");
+  const own: CarouselLook = {
+    stops: Array.isArray(stops) ? (stops as number[][]) : undefined,
+    hardness: typeof hardness === "number" ? hardness : undefined,
+    paper: isRecord(paper) ? (paper as CarouselLook["paper"]) : undefined,
+  };
+
+  for (const option of field.options) {
+    if (!isRecord(option)) {
+      continue;
+    }
+
+    const made = Array.isArray(option.stops);
+
+    if (made || own.stops) {
+      looks.set(
+        option.value,
+        made
+          ? {
+              stops: option.stops as number[][],
+              hardness: typeof option.hardness === "number" ? option.hardness : undefined,
+              paper: isRecord(option.paper) ? (option.paper as CarouselLook["paper"]) : undefined,
+            }
+          : own,
+      );
+    }
+  }
+
+  return looks;
+}
+
 export function carouselChoices(configuration: unknown, values: unknown): CarouselChoices {
   const leaves = walk(configuration, values, "", []);
   const out: CarouselChoices = {
@@ -211,6 +296,7 @@ export function carouselChoices(configuration: unknown, values: unknown): Carous
         out.steps.push({
           path,
           name,
+          group: groupOf(configuration, path),
           rest,
         });
       }
@@ -218,17 +304,23 @@ export function carouselChoices(configuration: unknown, values: unknown): Carous
       out.steps.push({
         path,
         name,
+        group: groupOf(configuration, path),
         rest: false,
       });
     } else if (field.component === "palette-picker" || (field.component === "select" && PALETTE_KEY.test(key))) {
       const list = options(field);
 
       if (list.length > 1) {
+        const looks = looksOf(leaf, values);
+
         out.palettes.push({
           path,
           name,
           value,
-          options: list,
+          options: list.map((option) => ({
+            ...option,
+            look: looks.get(option.value),
+          })),
         });
       }
     }
@@ -281,6 +373,7 @@ export function defaultPicks(kind: CarouselKind, choices: CarouselChoices, value
     columns: 5,
     rows: 5,
     keep: 14,
+    area: FRAMES_AREA,
     panels: 3,
     series: typeof values.series === "string" ? values.series : "",
     month: typeof values.month === "number" ? values.month : 1,
@@ -383,6 +476,12 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
   const frames = (seed: Values) => ({
     type: "frames",
     ...seed,
+  });
+  // Beside a sheet the glass has only the sheet's soft ground to blur, which
+  // reads as a fault: there the band is a flat colour, whatever his own is.
+  const flat = (own: Values) => ({
+    ...own,
+    fill: "flat",
   });
 
   let shared: Values = style;
@@ -544,6 +643,9 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
           rows: 4,
           looks: others.map(look),
         }),
+        // A grid stands beside its band unless told otherwise: its own, flat.
+        // No word typed: it says the slide's name, as the shared one would.
+        flat(style),
       ]);
     }
   } else {
@@ -557,19 +659,27 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
       const total = columns * rows;
       const keep = clampInt(picks.keep, 1, total);
       const moment = (keep - 1) / total;
+      const area = picks.area;
+
+      if (!FRAMES_AREAS.includes(area)) {
+        return refuse(`No way "${String(area)}" to set the sheet with its band: ${FRAMES_AREAS.join(", ")}.`);
+      }
+
       const grid = {
         layout: "grid",
         columns,
         rows,
+        area,
       };
+      const beside = (own: Values) => (area === "under" ? own : flat(own));
 
-      slide(cover || "One loop", undefined, [frames(grid), band(cover || "One loop", `${total} frames`)]);
+      slide(cover || "One loop", undefined, [frames(grid), beside(band(cover || "One loop", `${total} frames`))]);
       slide("This one", undefined, [
         frames({
           ...grid,
           keep,
         }),
-        band("This one", `frame ${keep}`),
+        beside(band("This one", `frame ${keep}`)),
       ]);
       slide(`Frame ${keep}`, undefined, [
         frames({

@@ -8,6 +8,11 @@
 // "inset" is the frame once, softened over the whole canvas, with the frame
 // itself small in a window: the piece on its own blur.
 //
+// A grid may stand beside the slide's band and not under it (`area`): its
+// cells then take what the band leaves, and a soft copy of the sheet fills the
+// rest of the canvas, so the layer still hides the whole page and a band that
+// reads the picture has the sheet's colours to read.
+//
 // A held sheet is drawn once and kept until something it shows changes. In the
 // live preview it fills in over several frames, so opening a slide never
 // freezes the page; a capture draws it whole.
@@ -21,7 +26,16 @@ import { renderNestedSketchLayer } from "../../nestedSketch.js";
 import { peekSceneGraphics, sceneGraphics } from "../../sequence/sceneCanvas.js";
 import { blur, saturate, unpack } from "../../band/glass.js";
 import { canvasOf } from "../../band/paint.js";
-import { cellsOf, cellsThisFrame, densityOf, windowOf, withLook } from "../../frames/cells.js";
+import {
+  FRAMES_AREA,
+  cellsOf,
+  cellsThisFrame,
+  densityOf,
+  regionOf,
+  windowOf,
+  withLook,
+  zoneOf,
+} from "../../frames/cells.js";
 import { resolveSketchPath } from "@/engines/metadata";
 import { resolveEffectiveSketch } from "@/lib/effectiveSketch";
 import { notePendingLayer, pendingNotes } from "@/lib/assets/pendingLayers";
@@ -58,7 +72,8 @@ function ownSettings() {
   return resolveEffectiveSketch(getSketchOptions(), window.getCurrentSlide?.()?.index);
 }
 
-function drawAround(ctx, sheet, width, height) {
+/** The sheet gone soft, over the whole canvas; `part` is the piece of it to take (`x y w h`, pixels). */
+function drawAround(ctx, sheet, width, height, part = null) {
   const small = AROUND.width;
   const rows = Math.max(1, Math.round((small * height) / width));
 
@@ -66,7 +81,13 @@ function drawAround(ctx, sheet, width, height) {
     willReadFrequently: true,
   });
   soft.imageSmoothingQuality = "high";
-  soft.drawImage(sheet, 0, 0, small, rows);
+
+  if (part) {
+    soft.clearRect(0, 0, small, rows);
+    soft.drawImage(sheet, ...part, 0, 0, small, rows);
+  } else {
+    soft.drawImage(sheet, 0, 0, small, rows);
+  }
 
   const image = soft.getImageData(0, 0, small, rows);
   const rgb = blur(unpack(image.data, small, rows, 0), small, rows, Math.max(1, Math.round(AROUND.blur * small)));
@@ -89,7 +110,7 @@ function drawAround(ctx, sheet, width, height) {
  * What a sheet shows, and nothing else of its layer: two layers that show the
  * same thing have the same sheet, whichever cell one of them brings forward.
  */
-const signatureOf = (path, width, height, item, settings) =>
+const signatureOf = (path, width, height, item, settings, zone) =>
   JSON.stringify([
     path,
     width,
@@ -103,7 +124,13 @@ const signatureOf = (path, width, height, item, settings) =>
     item.looks,
     item.play === true,
     settings,
+    // Only a grid stands beside a band or keeps its frames whole.
+    item.layout === "grid" ? (item.area ?? FRAMES_AREA) : null,
+    zone,
   ]);
+
+/** Whether the cells leave some of the canvas to something else. */
+const leavesRoom = (region) => region.x > 1e-9 || region.y > 1e-9 || region.w < 1 - 1e-9 || region.h < 1 - 1e-9;
 
 const sheetKey = (key) => `${key}:frames`;
 
@@ -144,8 +171,9 @@ function twinOf(signature, own) {
  * opaque, known once it is whole. While it fills in, the live preview takes it
  * for opaque as soon as a first cell is there, so that a heavy sketch is not
  * drawn under its own contact sheet; a capture (`sure`) waits to know.
+ * `band` is the strip the slide's band rests on, null without one.
  */
-export function framesCover(item, key, sure) {
+export function framesCover(item, key, sure, band = null) {
   const p = getP5();
   const path = resolveSketchPath(options.name ?? sketch.name, "p5");
 
@@ -153,7 +181,7 @@ export function framesCover(item, key, sure) {
     return false;
   }
 
-  const signature = signatureOf(path, p.width, p.height, item, ownSettings());
+  const signature = signatureOf(path, p.width, p.height, item, ownSettings(), zoneOf(item, band));
   const known = opaque.get(signature);
   const held = sheets.get(key);
 
@@ -165,7 +193,7 @@ export function framesCover(item, key, sure) {
   return held.done ? known === true : !sure && held.next > 0;
 }
 
-export default function drawSlideFrames(item, key) {
+export default function drawSlideFrames(item, key, band = null) {
   const p = getP5();
   const path = resolveSketchPath(options.name ?? sketch.name, "p5");
 
@@ -176,9 +204,10 @@ export default function drawSlideFrames(item, key) {
   const { width, height } = p;
   const play = item.play === true;
   const now = play ? time.phase() : 0;
-  const cells = cellsOf(item, now);
+  const zone = zoneOf(item, band);
+  const cells = cellsOf(item, now, zone);
   const settings = ownSettings();
-  const signature = signatureOf(path, width, height, item, settings);
+  const signature = signatureOf(path, width, height, item, settings, zone);
   let held = sheets.get(key);
 
   // The canvas is the sheet's memory: a buffer made anew has to be filled again.
@@ -308,11 +337,14 @@ export default function drawSlideFrames(item, key) {
   let shown = buffer;
   const inset = item.layout === "inset";
   const kept = item.layout === "grid" ? cells[(item.keep ?? 0) - 1] : null;
+  const region = regionOf(cells);
+  // The sheet does not take the whole canvas: beside a band, or frames kept whole.
+  const beside = item.layout === "grid" && leavesRoom(region);
 
   // What is laid over the sheet, and where: none of it asks for the sheet again.
   const laid = JSON.stringify([item.keep, item.window, item.center]);
 
-  if ((kept || inset) && held.next >= cells.length) {
+  if ((kept || inset || beside) && held.next >= cells.length) {
     shown = sceneGraphics(`${key}:frames:kept`, width, height, KEEP);
 
     if (play || !held.done || held.shown !== shown || held.laid !== laid) {
@@ -321,13 +353,27 @@ export default function drawSlideFrames(item, key) {
       const over = shown.drawingContext;
       const sheet = buffer.elt ?? buffer.canvas;
 
-      drawAround(over, sheet, width, height);
+      // Whole pixels, the ones the cells were drawn on.
+      const part = [Math.round(region.x * width), Math.round(region.y * height)];
+
+      part.push(
+        Math.round((region.x + region.w) * width) - part[0],
+        Math.round((region.y + region.h) * height) - part[1],
+      );
+      drawAround(over, sheet, width, height, beside ? part : null);
+
+      if (beside && kept) {
+        // The other cells soft where they stand, not stretched with the ground.
+        over.drawImage(soft.canvas, ...part);
+      } else if (beside) {
+        over.drawImage(sheet, ...part, ...part);
+      }
 
       if (kept) {
         const box = [kept.x * width, kept.y * height, kept.w * width, kept.h * height];
 
         over.drawImage(sheet, ...box, ...box);
-      } else {
+      } else if (inset) {
         const box = windowOf(item);
 
         // The frame whole, in its window: whole pixels, as for a cell.
@@ -360,7 +406,8 @@ export default function drawSlideFrames(item, key) {
       opaque.delete(opaque.keys().next().value);
     }
 
-    opaque.set(signature, isOpaque(buffer.elt ?? buffer.canvas));
+    // Beside a band the soft ground fills the canvas, whatever the cells hold.
+    opaque.set(signature, beside || isOpaque(buffer.elt ?? buffer.canvas));
   }
 
   held.done = held.next >= cells.length;

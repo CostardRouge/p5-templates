@@ -22,6 +22,7 @@ import { SortableRow } from "@/components/ClientProcessingSketch/components/Sket
 import { indexToLetters } from "@/utils/slideNaming";
 import CollapsibleItem from "@/components/CollapsibleItem";
 import type { CarouselInput } from "@/lib/carousel/carousel";
+import type { CarouselPreviewer } from "./CarouselDialog";
 import SlideThumbnail from "./SlideThumbnail";
 
 // Opened now and then: its builder stays out of the page until it is.
@@ -42,6 +43,8 @@ export type SlideFilmstripProps = {
   /** What a carousel is made from, read when the dialog opens; null where slides cannot carry layers. */
   readCarouselInput: (() => CarouselInput) | null;
   onBuildCarousel: (document: Record<string, unknown>) => void;
+  /** Draws the slides a carousel would make, without making them. */
+  onPreviewCarousel?: CarouselPreviewer;
   /** Thumbnail height in px — the strip's own height derives from it. */
   thumbnailHeight?: number;
   className?: string;
@@ -158,6 +161,7 @@ export default function SlideFilmstrip({
   onRename,
   readCarouselInput,
   onBuildCarousel,
+  onPreviewCarousel,
   thumbnailHeight = 72,
   className,
 }: SlideFilmstripProps) {
@@ -319,6 +323,7 @@ export default function SlideFilmstrip({
         <CarouselDialog
           input={carouselInput}
           slideCount={slideFields.length}
+          onPreview={onPreviewCarousel}
           onBuild={(document) => {
             setCarouselInput(null);
             onBuildCarousel(document);

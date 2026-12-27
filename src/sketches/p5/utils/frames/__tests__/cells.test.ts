@@ -1,5 +1,5 @@
 import { ContentItemSchema } from "@/types/sketch.types";
-import { cellsOf, cellsThisFrame, densityOf, windowOf, withLook } from "../cells.js";
+import { cellsOf, cellsThisFrame, densityOf, regionOf, windowOf, withLook, zoneOf } from "../cells.js";
 
 const frames = (seed: Record<string, unknown> = {}) =>
   ContentItemSchema.parse({
@@ -30,6 +30,79 @@ describe("an inset: the frame small on its own blur", () => {
 
     expect(cellsOf(item(false), 0.9)[0].look).toBe(0);
     expect([0, 0.33, 0.34, 0.66, 0.67, 0.999, 1, 1.5].map(lookAt)).toEqual([0, 0, 1, 1, 2, 2, 0, 1]);
+  });
+});
+
+describe("a grid and its band", () => {
+  const foot = { y: 0.8, h: 0.2 };
+  const head = { y: 0, h: 0.2 };
+
+  it("stands beside its band with full cells unless told otherwise, and only a grid does", () => {
+    expect(frames()).toMatchObject({ area: "fill" });
+    expect(zoneOf(frames(), foot)).toEqual({ x: 0, y: 0, w: 1, h: 0.8 });
+    expect(zoneOf(frames(), head)).toEqual({ x: 0, y: 0.2, w: 1, h: 0.8 });
+    expect(zoneOf(frames({ area: "under" }), foot)).toBeNull();
+    expect(zoneOf(frames(), null)).toBeNull();
+    expect(zoneOf(frames({ layout: "strips" }), foot)).toBeNull();
+    expect(zoneOf(frames({ layout: "inset" }), foot)).toBeNull();
+    // A band that leaves next to nothing: the sheet stays under it.
+    expect(zoneOf(frames(), { y: 0.1, h: 0.9 })).toBeNull();
+  });
+
+  it("is the very same sheet as before without a band, to the last bit", () => {
+    const item = frames({ columns: 7, rows: 3 });
+    const cells = cellsOf(item, 0, zoneOf(item, null));
+
+    cells.forEach((cell, i) => {
+      expect(cell.x).toBe((i % 7) / 7);
+      expect(cell.y).toBe(Math.floor(i / 7) / 3);
+      expect(cell.w).toBe(1 / 7);
+      expect(cell.h).toBe(1 / 3);
+    });
+    expect(cellsOf(frames({ columns: 7, rows: 3, area: "under" }), 0, null)).toEqual(cells);
+  });
+
+  it("fills what the band leaves, each cell showing the middle of its frame", () => {
+    const item = frames({ columns: 5, rows: 5 });
+    const cells = cellsOf(item, 0, zoneOf(item, foot));
+
+    expect(regionOf(cells).h).toBeCloseTo(0.8);
+    expect(cells[24].y + cells[24].h).toBeCloseTo(0.8);
+    // Wider than the canvas' shape: the frame loses its head and its foot, evenly.
+    expect(cells[0]).toMatchObject({ sx: 0, sw: 1 });
+    expect(cells[0].sh).toBeCloseTo(0.8);
+    expect(cells[0].sy).toBeCloseTo(0.1);
+
+    const under = cellsOf(item, 0, zoneOf(item, head));
+
+    expect(under[0].y).toBeCloseTo(0.2);
+  });
+
+  it("keeps every frame whole, as large as they fit, the grid in the middle of what is left", () => {
+    const item = frames({ columns: 5, rows: 5, area: "whole" });
+    const cells = cellsOf(item, 0, zoneOf(item, foot));
+    const region = regionOf(cells);
+
+    expect(cells.every((cell) => cell.sx === 0 && cell.sy === 0 && cell.sw === 1 && cell.sh === 1)).toBe(true);
+    expect(cells[0].w).toBeCloseTo(cells[0].h);
+    expect(region.w).toBeCloseTo(0.8);
+    expect(region.x).toBeCloseTo(0.1);
+    expect(region.y).toBeCloseTo(0);
+    expect(region.h).toBeCloseTo(0.8);
+
+    // With no band, a sheet of three columns and five rows still shows whole frames.
+    const tall = regionOf(cellsOf(frames({ columns: 3, rows: 5, area: "whole" })));
+
+    expect(tall.w).toBeCloseTo(0.6);
+    expect(tall.x).toBeCloseTo(0.2);
+    expect(tall.h).toBeCloseTo(1);
+  });
+
+  it("spreads the loop and the looks the same way wherever the sheet stands", () => {
+    const item = frames({ columns: 4, rows: 4, looks: [{ a: 1 }, { a: 2 }, { a: 3 }] });
+    const pick = (cells: ReturnType<typeof cellsOf>) => cells.map((cell) => [cell.phase, cell.look]);
+
+    expect(pick(cellsOf(item, 0, zoneOf(item, foot)))).toEqual(pick(cellsOf(item)));
   });
 });
 

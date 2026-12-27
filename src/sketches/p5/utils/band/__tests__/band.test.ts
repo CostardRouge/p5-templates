@@ -1,6 +1,6 @@
 import { ContentItemSchema } from "@/types/sketch.types";
 import { blur, meanColor, pixelate, saturate } from "../glass.js";
-import { curtainTop, layoutBand, sliderPosition } from "../layout.js";
+import { bandStrip, curtainTop, layoutBand, sliderPosition } from "../layout.js";
 import { MOMENTS, createLoopMemory } from "../loopMemory.js";
 import { contrast, histogramOf, readPalette } from "../palette.js";
 import { FLOOR_PART, FLOOR_WHOLE, chooseInk } from "../readable.js";
@@ -296,6 +296,25 @@ describe("layout", () => {
       labelWidth: 0,
       ...extra,
     });
+
+  test("says the strip it rests on, for a layer that stands beside it", () => {
+    for (const [width, height] of [
+      [1080, 1350],
+      [1080, 1920],
+      [1920, 1080],
+    ]) {
+      for (const place of ["bottom", "top"] as const) {
+        const laid = at(width, height, { place });
+        const strip = bandStrip({ width, height, bandHeight: 270, place });
+
+        expect(strip.y * height).toBeCloseTo(laid.top);
+        expect((strip.y + strip.h) * height).toBeCloseTo(laid.bottom);
+      }
+    }
+
+    // A document without a height reads the schema's.
+    expect(bandStrip({ width: 1080, height: 1350 })).toEqual(bandStrip({ width: 1080, height: 1350, bandHeight: 270 }));
+  });
 
   test("a band rests at the foot of a post, twice as tall on a phone screen", () => {
     expect(at(1080, 1350).top).toBe(1080);

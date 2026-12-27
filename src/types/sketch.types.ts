@@ -11,7 +11,7 @@ import {
   BAND_STYLES,
   BAND_TEXTURES,
 } from "@/p5/utils/band/styles.js";
-import { FRAMES_LAYOUTS } from "@/p5/utils/frames/cells.js";
+import { FRAMES_AREA, FRAMES_AREAS, FRAMES_LAYOUTS } from "@/p5/utils/frames/cells.js";
 import { DURATION_DEFAULT, FRAMERATE_DEFAULT } from "@/lib/animationConfig";
 import makeSlideId from "@/utils/makeSlideId";
 
@@ -671,6 +671,9 @@ export const FramesItemSchema = z.object({
   layout: z.enum(FRAMES_LAYOUTS).default("grid"),
   columns: z.number().int().min(1).max(10).default(5),
   rows: z.number().int().min(1).max(10).default(5),
+  // A grid and the slide's band: under it, or beside it with cells cut to fill
+  // what it leaves, or beside it with every frame whole.
+  area: z.enum(FRAMES_AREAS).default(FRAMES_AREA),
   // The cell left as it is, counted from 1, the others a blur around it. 0: none.
   keep: z.number().int().min(0).max(100).default(0),
   // Where in the loop the first cell is.

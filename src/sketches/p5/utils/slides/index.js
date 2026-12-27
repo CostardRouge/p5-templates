@@ -39,6 +39,7 @@ import {
 import { beginItemBounds, endItemBounds, itemBoundsKey } from "./common/itemBoundsRegistry.js";
 
 import { coerceFramerate } from "../framerate.js";
+import { bandStrip as stripOf } from "../band/layout.js";
 
 import { mergeSlideOverride } from "@/lib/effectiveSlideSettings";
 
@@ -299,7 +300,7 @@ const slides = {
           break;
         // The page's own sketch, several times: its sheet is kept by its address.
         case "frames":
-          drawSlideFrames(item, itemBoundsKey(scope, index));
+          drawSlideFrames(item, itemBoundsKey(scope, index), this.bandStrip());
           break;
         case "qrcode":
           drawSlideQrCode(item, source);
@@ -317,6 +318,29 @@ const slides = {
       } else {
         noteMovingLayer(`${scope}:${index}:${item?.type}`);
       }
+    });
+  },
+
+  /**
+   * The strip the band of this slide rests on, in shares of the canvas'
+   * height, or null without one: the slide's own band, else the shared one,
+   * by the rule `render` draws them with. A layer that stands beside the band
+   * (a contact sheet) reads it here; nothing is typed twice.
+   */
+  bandStrip() {
+    const p = getP5();
+    const own = this.current?.content?.find((item) => item?.type === "band");
+    const band = own ?? options?.content?.find?.((item) => item?.type === "band");
+
+    if (!p || !(p.width > 0) || !(p.height > 0) || !band || band.enabled === false) {
+      return null;
+    }
+
+    return stripOf({
+      width: p.width,
+      height: p.height,
+      bandHeight: band.height,
+      place: band.place,
     });
   },
 
@@ -357,7 +381,7 @@ const slides = {
         }
 
         if (item?.type === "frames") {
-          hidden ||= framesCover(item, itemBoundsKey(scope, index), time.isRecording);
+          hidden ||= framesCover(item, itemBoundsKey(scope, index), time.isRecording, this.bandStrip());
         } else if (item?.type === "sketch") {
           hidden ||= sketchLayerCover(item, itemBoundsKey(scope, index), time.isRecording);
         }

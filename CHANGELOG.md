@@ -17,7 +17,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   (its lowest and highest are read over the loop), and open the loop like a curtain.
 - **Make a carousel** from any sketch, next to its slides: step by step, one slider moved, a palette switch, the loop as a
   contact sheet, or one frame running over several slides. Pick a few options and the slides are written for you, titles
-  included. Everything stays editable, and one undo brings your slides back.
+  included. Everything stays editable, and one undo brings your slides back. Controls are listed under the group
+  you know them by, palettes show their colors, and Preview draws the slides before you make them.
 - **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
   per sketch.
 - **Seven ways to end a carousel**: your latest sketches travelling right to left, or filling a grid tile by tile; your name
@@ -32,6 +33,9 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   silence, bring a family, a month or the favorites forward, send a lens through the year, or grow from January to
   December.
 - **A Frames layer**: the sketch shown several times on one picture, as a contact sheet, as strips or as a close-up.
+- **A contact sheet that stands beside its band**, not under it: the grid stops where the band starts, so no row of
+  frames is hidden. Choose full cells (the default), whole frames, or under the band as before, in *Make a carousel* or
+  on the Frames layer. The sheet follows the band if you move or resize it, and a new contact sheet gets a flat band.
 - The gallery remembers the formats a piece was exported in. A day's list shows them as pills beside each piece: the type, the size, the length and the file, under the network it was posted to, or a download arrow when it was only exported. A planned post is dashed with its date, a failed one is red. The sketch's panel shows them all. Pieces exported before this version show only what was posted.
 - A new sketch, Iridescent v8 — peaks fold: a forest of tall iridescent cones whose far rows lift off the horizon and curl overhead into a dome, then settle, while the camera sways through them. The amount of fold, its reach, the lens and the camera are all controls; with streets, a ground and a higher camera the same sketch is a town folding into a star.
 

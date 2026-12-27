@@ -42,6 +42,34 @@ Read before touching `src/lib/carousel/`, `CarouselDialog.tsx`, the `frames` con
 
 **Verified** 2026-12-27, headless Chrome on Metal, dev server, 1080 × 1350, each built through the dialog on `iridescent-v6-peaks-knot` and its last slide looked at: the seven endings, the code at the top and in the middle of the wall, in a corner beside the window, alone; the wall seen at two moments (it travels), the grid at three (full, full, filling), replay on steps and on palettes (it changes look, the blur follows); « replay » greyed out for a contact sheet. **Not done**: a phone, an export of a moving last slide as a video, whether Instagram through Postiz takes a video as a carousel's last slide, a recap carousel's ending, a band at the head looked at (tested only).
 
+## The dialog (2026-12-27)
+
+**His words**: in Step by step « everything is mixed up », a pill's outline is cut at the top, Palette switch should show the colours as the controls do, and a look at the slides before making them would help, on a click and never by itself.
+
+- **Ticks stand under the group the inspector shows them in** (`CarouselStep.group`, the top-level field's own label), group name on the left, in the form's order. The numbers still count across groups: they are the order of the slides.
+- **A palette is ticked by its swatch**: `CarouselPalette.options[].look` carries stops, hardness and paper, the hand-made one read from where the picker's `custom` paths point. Drawn by `LookSwatch`, moved out of the picker for that. A `select` of palette names has no look and stays a name.
+- **A list that scrolls needs room for a focus ring** (`-m-1 p-1`): the ring is drawn outside its button and the scrolling box cut it on the first row and the first column.
+- **`picks` is memoised.** `defaultPicks()` made a new object at every render, so the carousel was built again each time; anything keyed on the built document (the preview) saw a new one at every render.
+- **Preview draws the slides through the ENGINE alone** (`src/lib/carousel/preview.ts`), as an export pushes a size: React's sync is suspended, the parsed document goes to the store under the `export` origin, each slide is shown, drawn, settled (`settleLayers`) and read at 240 px, then the store is put back. Nothing reaches the form, the undo stack, the draft or the gallery. Checked: store identical after a run, after Stop, after closing mid-run, and after a real build undone.
+- **`settleLayers( draw )` only draws AGAIN**: the first draw is the caller's. Without it every other slide was read black, the canvas a slide switch had just emptied.
+- **The document is parsed first** (`parseImportedOptions`): the builder leaves a layer's defaults to the schema, and a band without its height draws nothing. Every band was missing from the first preview.
+- About 2 s for seven slides of `iridescent-v6-peaks-knot`. Stop works between two slides, not inside one. **Not measured**: a heavy sketch, a phone, the dialog on a small screen.
+
+## A contact sheet and its band (2026-12-27)
+
+**His words**: the band hides part of the sheet. He drove three ways on a page (https://claude.ai/artifact/HWMF1z5P8PTg3TBn9HRpyJ) and chose: ONE setting of three values, **full cells beside the band by default, and there a flat band** — glass over a sheet that stops at it has only a blur of a blur to show, which he found wrong; he tried tinted and flat, flat fits.
+
+- **`area` on the `frames` layer, a grid only** (`FRAMES_AREAS`: `under`, `fill`, `whole`; default `fill`). Strips, one frame and inset stay under: a band over them hides the foot of a picture, not a row of cells. A sheet saved before the setting existed now stands beside its band.
+- **Nothing is typed twice**: the zone is read from the band the slide really shows (`slides.bandStrip()`: the slide's own, else the shared one, by `render`'s rule; `bandStrip()` in `band/layout.js` gives the resting strip, phone-tall doubling included). Move the band, change its height, and the sheet follows. A band leaving under 20 % of the canvas: the sheet stays under.
+- **`fill`** cuts each cell to what is left and shows the middle of its frame. **`whole`** keeps the canvas' shape, cells as large as they fit, the grid centred — also without a band, for a grid of unequal columns and rows.
+- **What the cells leave is the sheet's own soft copy**, stretched over the canvas, then the cells over it. So the layer is still one opaque picture over the whole page (the page is not drawn under it — `picture.md`; `opaque` is true by construction, not looked at), and a band that reads the picture reads the sheet's colours. With `keep`, the other cells are soft where they stand, not stretched with the ground.
+- **A sheet over the whole canvas lands on the same pixels as before** (`column / columns`, to the last bit — tested): `x` is not written as `left + column * w`, whose rounding moves a cell edge by a pixel on some sizes.
+- **The band goes flat in the BUILDER, not at run time**: a style is what the band's values amount to (`band.md`), so a band that painted itself flat beside a sheet would make its panel lie. `buildCarousel` writes `fill: "flat"` on the bands of the slides whose grid stands beside (the sheet's two, and the grid that closes the palettes, which gets a band of its own for that). A grid added by hand keeps the band it has.
+- **Flat is the picture's main colour** (`color: -1`), read per slide: on `iridescent-v6-peaks-knot` the sheet's band is blue and the kept-frame slide's is grey-lavender, the picture being mostly blur there. The page he judged on showed near-white / near-black instead. Whether two slides of one carousel should share a colour is his to say.
+- The dialog's pick is « Sheet and band »; the layer's is « With the band ». `carousel.build` takes `area`, an unknown value is refused.
+
+**Verified** 2026-12-27, headless Chrome on Metal, dev server, 1080 × 1350, built through the dialog on `iridescent-v6-peaks-knot` and looked at: full cells 5 × 5, whole frames 5 × 5 and 3 × 5, under (the band stays clear), a band moved to the top with 4 × 6, the kept-frame slide in each. **Not done**: a phone-tall canvas looked at (tested only), a phone, an export, the layer's own setting clicked in the inspector.
+
 ## The `frames` layer
 
 The page's own sketch, several times: a grid of moments, looks side by side, or one held frame seen closer. **One nested run draws every cell in turn** onto a 2D sheet: one run per cell would ask for 25 GL contexts and a page gets sixteen. Live, a sheet fills in at 12 ms a frame so a slide never freezes; a capture draws it whole. A sketch that draws asynchronously cannot be a layer, so it has no sheet, no panorama and no cover.
