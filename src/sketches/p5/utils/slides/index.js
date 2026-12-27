@@ -11,17 +11,19 @@ import drawSlideImage from "./common/drawSlideImage.js";
 import drawSlideImages from "./common/drawSlideImages.js";
 import drawSlideBackground from "./common/drawSlideBackground.js";
 import drawSlideImagesStack from "./common/drawSlideImagesStack.js";
-import drawSlideSketch from "./common/drawSlideSketch.js";
+import drawSlideSketch, { sketchLayerCover } from "./common/drawSlideSketch.js";
 import drawSlideSequence from "./common/drawSlideSequence.js";
 import drawSceneCut from "./common/drawSceneCut.js";
 import drawSlideBand from "./common/drawSlideBand.js";
-import drawSlideFrames from "./common/drawSlideFrames.js";
+import drawSlideFrames, { framesCover } from "./common/drawSlideFrames.js";
 import drawSlideQrCode from "./common/drawSlideQrCode.js";
 import drawSlideBreakdown from "./common/drawSlideBreakdown.js";
 
 import getMontageSketch from "./morph/index.js";
 import getBreakdownSketch, { findActiveBreakdownItem } from "./breakdown/index.js";
 import animation from "../animation.js";
+import time from "../time.js";
+import { beginLayers, hasSounded, noteLayer, noteMovingLayer, resetPicture, setCoverTest } from "./picture.js";
 import drawMontageDip from "./morph/drawMontageDip.js";
 import drawMontageSound from "./morph/drawMontageSound.js";
 import drawMontageTitle from "./montageTitle/index.js";
@@ -47,6 +49,11 @@ const wrap = (i, n) => ((i % n) + n) % n;
 
 const hasOwnBand = (slide) => Boolean(slide?.content?.some((item) => item?.type === "band"));
 
+/** Layers that say themselves when what they draw has changed (picture.js). */
+const SAYS_ITS_CHANGES = new Set(["frames", "sketch", "band"]);
+
+const readsProbe = (item) => typeof item?.source === "string" && item.source.startsWith("probe:");
+
 const slides = {
   index: 0,
 
@@ -65,7 +72,11 @@ const slides = {
       }
     });
 
+    events.register("pre-setup", resetPicture);
+    setCoverTest(() => slides.pageIsHidden());
+
     events.register("post-draw", () => {
+      beginLayers();
       slides.renderCurrentSlide();
       slides.render(options);
       slides.renderMontageOverlay();
@@ -296,7 +307,60 @@ const slides = {
       }
 
       endItemBounds();
+
+      if (SAYS_ITS_CHANGES.has(item?.type)) {
+        noteLayer(`${scope}:${index}:${item.type}`);
+      } else {
+        noteMovingLayer(`${scope}:${index}:${item?.type}`);
+      }
     });
+  },
+
+  /**
+   * Whether a layer hides the page's own sketch, which is then not drawn
+   * (sketch.js). Never when its draw is more than its pixels: a sketch that
+   * has made a sound, or a value of it (a probe) that a layer shows.
+   */
+  pageIsHidden() {
+    if (hasSounded()) {
+      return false;
+    }
+
+    const lists = [
+      [this.current, slideContentScope(wrap(Number(this.index) || 0, this.count || 1))],
+      [options, GLOBAL_CONTENT_SCOPE],
+    ];
+    let hidden = false;
+
+    for (const [source, scope] of lists) {
+      const content = source?.content;
+
+      if (!Array.isArray(content)) {
+        continue;
+      }
+
+      for (let index = 0; index < content.length; index++) {
+        const rawItem = content[index];
+
+        if (rawItem?.enabled === false) {
+          continue;
+        }
+
+        const item = resolveDraggedItem(scope, index, rawItem);
+
+        if (readsProbe(item)) {
+          return false;
+        }
+
+        if (item?.type === "frames") {
+          hidden ||= framesCover(item, itemBoundsKey(scope, index), time.isRecording);
+        } else if (item?.type === "sketch") {
+          hidden ||= sketchLayerCover(item, itemBoundsKey(scope, index), time.isRecording);
+        }
+      }
+    }
+
+    return hidden;
   },
 
   renderCurrentSlide() {

@@ -25,9 +25,10 @@ function dispose(record) {
 
 /**
  * The P2D graphics for one generated scene, `pixelWidth` × `pixelHeight`,
- * created or resized as needed. Null without a host.
+ * created or resized as needed. Null without a host. `idleFrames` is how long
+ * it outlives its last use: a picture that is dear to draw again asks for more.
  */
-export function sceneGraphics(key, pixelWidth, pixelHeight) {
+export function sceneGraphics(key, pixelWidth, pixelHeight, idleFrames = IDLE_FRAMES_BEFORE_DISPOSE) {
   const host = getHostP5();
 
   if (!host || !(pixelWidth > 0) || !(pixelHeight > 0)) {
@@ -54,6 +55,7 @@ export function sceneGraphics(key, pixelWidth, pixelHeight) {
   }
 
   record.lastSeenFrame = frame;
+  record.idleFrames = idleFrames;
 
   if (!record.graphics) {
     record.graphics = host.createGraphics(pixelWidth, pixelHeight);
@@ -71,9 +73,14 @@ export function sceneGraphics(key, pixelWidth, pixelHeight) {
   return record.graphics;
 }
 
+/** The graphics kept under a key, if any: looked at, not counted as a use. */
+export function peekSceneGraphics(key) {
+  return buffers.get(key)?.graphics ?? null;
+}
+
 export function sweepSceneGraphics(frame = getHostP5()?.frameCount ?? 0) {
   buffers.forEach((record, key) => {
-    if (frame - (record.lastSeenFrame ?? 0) > IDLE_FRAMES_BEFORE_DISPOSE) {
+    if (frame - (record.lastSeenFrame ?? 0) > (record.idleFrames ?? IDLE_FRAMES_BEFORE_DISPOSE)) {
       dispose(record);
       buffers.delete(key);
     }

@@ -30,4 +30,4 @@ Read before touching `src/sketches/p5/utils/band/`, `slides/common/drawSlideBand
 
 ## Measured
 
-2026-12-26 — headless Chrome on the maintainer's Mac, 1080 × 1350, with a GPU readback after each frame: about 7 ms a frame for a resting band. The full-height curtain costs about twice that. Not measured on a phone.
+2026-12-26 — headless Chrome on the maintainer's Mac, 1080 × 1350, with a GPU readback after each frame: about 7 ms a frame for a resting band. The full-height curtain costs about twice that. Not measured on a phone. 2026-12-27: profiled at 9 ms (5 reading the canvas back, 4 blurring); the blur is now about 1.2 ms, and under a picture that does not change the band reads and blurs nothing (`picture.md`).

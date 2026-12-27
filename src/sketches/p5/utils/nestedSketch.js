@@ -72,6 +72,7 @@ import { getSketchFns, hasSketchFns, rememberSketchFns } from "./sketchFnCache.j
 import { removeGraphics } from "./glContext.js";
 import { notePendingLayer, pendingNotes } from "@/lib/assets/pendingLayers";
 import time, { pushPhaseOverride, popPhaseOverride } from "./time.js";
+import { isOpaque, pictureChanged } from "./slides/picture.js";
 
 // A buffer bigger than this in either axis is refused: an embedded sketch is a
 // layer, and a slider slip on "resolution" should not allocate a 16k texture.
@@ -461,6 +462,7 @@ function disposeInstance(instance) {
   instance.proxy = null;
   instance.ready = false;
   instance.frozenItem = null;
+  instance.opaque = null;
 }
 
 function createBuffer(instance, host, width, height, pixelWidth, pixelHeight, type) {
@@ -801,6 +803,9 @@ export function renderNestedSketchLayer(key, item, width, height, resolution = 1
   const buffer = instance.buffer;
   const notes = pendingNotes();
 
+  // New pixels: whatever read the picture under or over this layer reads again.
+  pictureChanged();
+  instance.opaque = null;
   instance.state.suppressBackground = item.drawBackground !== true;
 
   try {
@@ -854,6 +859,23 @@ export function renderNestedSketchLayer(key, item, width, height, resolution = 1
   }
 
   return buffer;
+}
+
+/**
+ * Whether the picture a frozen layer holds for this very item has no
+ * see-through pixel, looked at once per picture held. Null while it holds
+ * none: not loaded yet, or to be drawn again.
+ */
+export function heldLayerIsOpaque(key, item) {
+  const instance = instances.get(key);
+
+  if (!instance?.buffer || instance.frozenItem !== item) {
+    return null;
+  }
+
+  instance.opaque ??= isOpaque(instance.buffer.elt ?? instance.buffer.canvas);
+
+  return instance.opaque;
 }
 
 /**

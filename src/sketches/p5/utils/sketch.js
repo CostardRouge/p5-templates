@@ -1,6 +1,7 @@
 import time from "./time.js";
 import debug from "./debug.js";
 import events from "./events.js";
+import { notePage, pageIsCovered } from "./slides/picture.js";
 import slides from "./slides/index";
 import options, { registerEvents as registerOptionsEvents, disposeInteractionOnReset } from "./options";
 import { resetProbes } from "./probe.js";
@@ -394,13 +395,23 @@ const sketch = {
         // changing the duration rescales the live preview and the recording
         // identically. At the default duration it equals the old real-seconds
         // value, so existing sketches are unchanged there.
-        try {
-          await sketch._drawFn?.(time.drawSeconds(), sketch.getCanvasCenter(), sketch.favoriteColors.purple, p);
-        } catch (error) {
-          if (!sketch.fail(p, error)) {
-            throw error;
+        //
+        // Not called at all under a layer that hides the whole canvas (a
+        // contact sheet, a wall held still): the heaviest thing on the page
+        // was being drawn for nobody. The clock and the layers go on.
+        const hidden = pageIsCovered();
+
+        if (!hidden) {
+          try {
+            await sketch._drawFn?.(time.drawSeconds(), sketch.getCanvasCenter(), sketch.favoriteColors.purple, p);
+          } catch (error) {
+            if (!sketch.fail(p, error)) {
+              throw error;
+            }
           }
         }
+
+        notePage(!hidden);
 
         events.handle("post-draw");
 

@@ -115,6 +115,54 @@ describe("glass", () => {
     }
   });
 
+  // The pass was rewritten for speed: the glass must not move by one bit.
+  test("the blur is the running sum it always was, to the last bit", () => {
+    const pass = (
+      source: Float32Array,
+      lines: number,
+      length: number,
+      stride: number,
+      lineStride: number,
+      r: number,
+    ) => {
+      const target = new Float32Array(source.length);
+
+      for (let line = 0; line < lines; line++) {
+        for (let c = 0; c < 3; c++) {
+          const base = line * lineStride * 3 + c;
+          const at = (i: number) => source[base + Math.min(length - 1, Math.max(0, i)) * stride * 3];
+          let sum = 0;
+
+          for (let i = -r; i <= r; i++) {
+            sum += at(i);
+          }
+
+          for (let i = 0; i < length; i++) {
+            target[base + i * stride * 3] = sum / (2 * r + 1);
+            sum += at(i + r + 1) - at(i - r);
+          }
+        }
+      }
+
+      return target;
+    };
+
+    for (const [w, h, r] of [
+      [31, 17, 4],
+      [7, 5, 9],
+      [1, 1, 3],
+    ]) {
+      const source = Float32Array.from({ length: w * h * 3 }, (_, i) => (Math.imul(i + 7, 2654435761) >>> 8) & 255);
+      let expected = source;
+
+      for (let turn = 0; turn < 3; turn++) {
+        expected = pass(pass(expected, h, w, 1, w, r), w, h, w, 1, r);
+      }
+
+      expect(Array.from(blur(source, w, h, r))).toEqual(Array.from(expected));
+    }
+  });
+
   test("the source is left as it was", () => {
     const source = Float32Array.from(flat, (_, i) => i % 255);
     const copy = source.slice();
