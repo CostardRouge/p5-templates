@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext } from "react";
 import { get, useFormContext } from "react-hook-form";
-import useSketch from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketch";
+import SketchContext from "@/components/ClientProcessingSketch/components/SketchProvider/contexts/SketchContext";
 import type { ButtonConfig, FieldConfig } from "../components/ContentItems/constants/field-config";
 import { getSketchScope } from "../components/ContentItems/components/BindingAffordance/bindingUtils";
 import { useFormUndoRedo } from "../components/FormUndoRedo";
@@ -21,7 +21,8 @@ const EmbeddedSketchFormContext = createContext<SketchForm | null>(null);
 
 /**
  * Names the sketch whose controls are rendered below, when it is not the page's:
- * a sketch layer's own parameters. A button there acts on that sketch.
+ * a sketch layer's own parameters, or an embed, which has no page around it. A
+ * button there acts on that sketch.
  */
 export const EmbeddedSketchFormProvider = EmbeddedSketchFormContext.Provider;
 
@@ -36,13 +37,15 @@ export default function usePressButton(): (button: ButtonConfig, fieldPath: stri
   const { getValues, setValue } = useFormContext();
   const { capture } = useFormUndoRedo();
   const embedded = useContext(EmbeddedSketchFormContext);
-  const [{ sketchFormConfiguration, sketchFormValues }] = useSketch();
+  // Every field calls this hook, and `/embed` renders fields without the
+  // studio's provider: absent, the form is the one named by `embedded`.
+  const page = useContext(SketchContext)?.[0];
 
   return useCallback(
     (button, fieldPath) => {
       const basePath = embedded?.basePath ?? getSketchScope(fieldPath);
-      const configuration = embedded?.configuration ?? sketchFormConfiguration;
-      const defaults = embedded?.defaults ?? sketchFormValues;
+      const configuration = embedded?.configuration ?? page?.sketchFormConfiguration;
+      const defaults = embedded?.defaults ?? page?.sketchFormValues;
 
       if (!basePath) {
         return;
@@ -61,6 +64,6 @@ export default function usePressButton(): (button: ButtonConfig, fieldPath: stri
       );
       capture(button.label ?? effectLabel(button.effect));
     },
-    [capture, embedded, getValues, setValue, sketchFormConfiguration, sketchFormValues],
+    [capture, embedded, getValues, setValue, page?.sketchFormConfiguration, page?.sketchFormValues],
   );
 }
