@@ -1,3 +1,4 @@
+import parseImportedOptions from "@/utils/parseImportedOptions";
 import { keepPiece } from "../keep";
 import { memoryBackend } from "../memoryBackend";
 import { GalleryStore } from "../store";
@@ -18,6 +19,48 @@ const document = {
 };
 
 describe("keepPiece", () => {
+  it("keeps the modulations, the root's and each slide's, through to the reopened document", async () => {
+    const bindings = (target: string) => ({
+      bindings: [
+        {
+          id: target,
+          source: "oscillator",
+          target,
+          enabled: true,
+        },
+      ],
+    });
+    const { entry } = await keepPiece(new GalleryStore(memoryBackend()), {
+      engine: "p5",
+      name: "noise-grid-v1-basic",
+      options: {
+        sketch: {},
+        interactive: bindings("grid.rows"),
+        slides: [
+          {
+            sketch: {},
+            interactive: bindings("noise.falloff"),
+          },
+        ],
+      },
+      origin: "keep",
+      thumbnail: null,
+    });
+    const reopened = parseImportedOptions(entry.options);
+
+    expect(reopened).toMatchObject({
+      ok: true,
+      options: {
+        interactive: bindings("grid.rows"),
+        slides: [
+          {
+            interactive: bindings("noise.falloff"),
+          },
+        ],
+      },
+    });
+  });
+
   it("stores a cloned, named document with its size and asset flag", async () => {
     const store = new GalleryStore(memoryBackend());
     const thumbnail = new Blob(["jpg"]);

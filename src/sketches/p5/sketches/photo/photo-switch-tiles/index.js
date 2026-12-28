@@ -48,14 +48,9 @@ sketch.draw((time, center, favoriteColor) => {
 
   const { cells: gridCells } = grid.create(gridOptions);
 
-  const images = imageUtils.getImages();
-  const imageFingerprints = images.reduce((accumulator, image) => {
-    if (image.img) {
-      accumulator.push(`${image.path}-${image.filename}`);
-    }
-
-    return accumulator;
-  }, []);
+  // The photos share one buffer: one that failed to load would show the photo drawn before it.
+  const images = imageUtils.getImages().filter((image) => image.img);
+  const imageFingerprints = images.map((image) => `${image.path}-${image.filename}`);
 
   if (imageFingerprints.length === 0) {
     return;

@@ -507,7 +507,10 @@ function smoothVector(key, value, amount) {
 
 // ── Path writer ─────────────────────────────────────────────────────────────
 // Writes `value` at a dotted path (e.g. "ring.radius") into `obj`, creating
-// intermediate objects as needed.
+// intermediate objects as needed. A target can come from a shared link, so a
+// path that would climb onto a prototype is refused.
+
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 export function setPath(obj, path, value) {
   if (!obj || !path) {
@@ -515,6 +518,11 @@ export function setPath(obj, path, value) {
   }
 
   const keys = String(path).split(".");
+
+  if (keys.some((key) => UNSAFE_KEYS.has(key))) {
+    return;
+  }
+
   let node = obj;
 
   for (let i = 0; i < keys.length - 1; i++) {
