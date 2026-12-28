@@ -16,3 +16,8 @@ Read before proposing an idea that sounds new, or reopening an old one. One entr
 - **First try at p5.js 2** — no pull request, `253e3017`, May 2026. Only the version bump and the loader's import. Replaced by #218.
 - **Gyroscope, microphone and crosshair fixes** — #144, `11fbb526`, closed 2026-06-17. Two of the three are on `main` in another form: the gyroscope has its own permission step (`interaction-sources.md`) and `_closeAudio` stops the microphone's tracks. **Not taken**: a crosshair toggle independent from the overlays' master switch, which still hides it (`interaction/overlay.js`).
 - **Blog backlog scanner** — #84, closed 2026-10-22; a later local version, `20d9342e`, was never pushed. A CI job that read the merges on `main` and opened a pull request adding article ideas to `blog/BACKLOG.md`. The backlog itself is on `main`, last fed by hand.
+
+## Closed on 2026-12-28 (local branches cleaned up)
+
+- **Filled-hand brush for the hand cutout** — #178, `47c30c8a`, closed 2026-06-26. The two sketches of the branch are on `main` as `hand-tracking-v10-finger-echo` and `hand-tracking-v11-hand-cutout`; only its last commit never landed. **Not taken**: a `hand` value for v11's « Brush shape », which adds to the finger capsules a palm polygon (wrist, the four knuckles, thumb base) filled hard and feathered on its edge, so the cutout has no hole in the middle of the hand. It needs the Fingers tracker and falls back to capsules. **Reopen if** that hole bothers him: port the one commit by hand, the file has moved and been reformatted since.
+- **`@stylistic/eslint-plugin` 6** — #493, closed 2026-12-22; the local fixes on top, `37a55518`, were never pushed. Pointless since Biome replaced ESLint the same day (`tooling.md`).
