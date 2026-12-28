@@ -307,7 +307,12 @@ export default function EmbedSketchClient({
           <SketchFailureNotice error={failure} />
 
           {controls && controls.length > 0 && (
-            <EmbedControlPanel mountOptions={mountOptions} formConfiguration={formConfiguration} controls={controls} />
+            <EmbedControlPanel
+              mountOptions={mountOptions}
+              defaults={baseOptions.sketch}
+              formConfiguration={formConfiguration}
+              controls={controls}
+            />
           )}
 
           {ready && <EmbedPlaybackToggle playing={playing} onToggle={togglePlayback} />}
