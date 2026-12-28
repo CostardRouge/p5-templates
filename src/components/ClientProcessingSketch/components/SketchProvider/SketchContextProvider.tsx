@@ -5,6 +5,7 @@ import SketchContext from "./contexts/SketchContext";
 import type { SketchState, SketchAction, SketchContextProviderProps } from "./types/SketchContextType";
 import {
   extractOptionsSubset,
+  PREVIEW_ORIGIN,
   replaceSketchOptions,
   setSketchOptions,
   subscribeSketchOptions,
@@ -175,7 +176,7 @@ export default function SketchContextProvider({
   useEffect(
     () =>
       subscribeSketchOptions((opts: Record<string, any>, origin?: string) => {
-        if (origin !== "react") {
+        if (origin !== "react" && origin !== PREVIEW_ORIGIN) {
           dispatch({
             type: "SET_OPTIONS",
             payload: opts as SketchOption,

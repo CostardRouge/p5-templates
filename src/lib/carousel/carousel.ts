@@ -15,6 +15,7 @@
  * `docs/memory/carousel.md`.
  */
 
+import { BAND_PLACES } from "@/p5/utils/band/styles.js";
 import { sketchTitle } from "@/p5/utils/band/words.js";
 import { FRAMES_AREA, FRAMES_AREAS, withLook } from "@/p5/utils/frames/cells.js";
 import { nameOf, nested, onStep, options, PALETTE_KEY, STRUCTURAL, walk, type Leaf } from "@/lib/variations/propose";
@@ -55,6 +56,9 @@ const RECAP = "recap/recap-v2-slices";
 export const ENDINGS = ["wall", "grid", "signature", "thumbnail", "replay", "next", "code"] as const;
 
 export type Ending = (typeof ENDINGS)[number];
+
+/** Which edge of the picture the bands stand on. */
+export type BandPlace = (typeof BAND_PLACES)[number];
 
 /** How a contact sheet stands with its band: under it, or beside it with full cells or whole frames. */
 export type SheetArea = (typeof FRAMES_AREAS)[number];
@@ -139,6 +143,8 @@ export type CarouselChoices = {
 export type CarouselPicks = {
   /** The title of a cover slide. Empty: none, for the kinds that can do without. */
   cover: string;
+  /** The edge every band stands on. */
+  place: BandPlace;
   /** Close on a signed slide. */
   end: boolean;
   /** What that slide shows. */
@@ -335,8 +341,16 @@ const leading = <T>(list: readonly T[], first: (item: T) => boolean): T[] => [
   ...list.filter((item) => !first(item)),
 ];
 
+/** The document's own band, whose look the carousel keeps. */
+const bandOf = (document: Values): Values | undefined =>
+  (Array.isArray(document.content) ? (document.content as Values[]) : []).find((item) => item?.type === "band");
+
 /** A set of picks that makes a carousel at once, whatever the sketch. */
-export function defaultPicks(kind: CarouselKind, choices: CarouselChoices, values: Values = {}): CarouselPicks {
+export function defaultPicks(
+  kind: CarouselKind,
+  choices: CarouselChoices,
+  { values = {}, document = {} }: Partial<Pick<CarouselInput, "values" | "document">> = {},
+): CarouselPicks {
   // What can go down to nothing shows the most when it comes in.
   const shaping = choices.steps.filter((step) => step.rest === 0 && STRUCTURAL.test(step.path));
   const steps = (shaping.length > 1 ? shaping : choices.steps).slice(0, 4);
@@ -352,6 +366,7 @@ export function defaultPicks(kind: CarouselKind, choices: CarouselChoices, value
         sheet: "One loop",
         panorama: "Close-up",
       }[kind as string] ?? "",
+    place: bandOf(document)?.place === "top" ? "top" : "bottom",
     end: kind !== "panorama",
     ending: "wall",
     qr: "none",
@@ -440,11 +455,17 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
   const values = clone(input.values);
   const choices = carouselChoices(input.configuration, values);
   const content = (Array.isArray(base.content) ? base.content : []) as Values[];
-  // His own band keeps its look; what it says is the carousel's.
+
+  if (!BAND_PLACES.includes(picks.place)) {
+    return refuse(`No place "${String(picks.place)}" for the band: ${BAND_PLACES.join(", ")}.`);
+  }
+
+  // His own band keeps its look; what it says and the edge it is on are the carousel's.
   const style: Values = {
-    ...content.find((item) => item?.type === "band"),
+    ...bandOf(base),
     type: "band",
     enabled: true,
+    place: picks.place,
     title: "",
     label: "",
     slider: "none",
@@ -624,6 +645,8 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
         frames({
           layout: "strips",
           looks: chosen.map(look),
+          // Every palette on the same moment: the cover is a video by itself.
+          play: true,
         }),
       ]);
     }
@@ -731,7 +754,7 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
       return refuse(`No place "${String(qr)}" for the QR code: ${QR_PLACES.join(", ")}.`);
     }
 
-    const head = style.place === "top";
+    const head = picks.place === "top";
     const turned = ({ x, y }: { x: number; y: number }) => ({
       x,
       y: head ? 1 - y : y,

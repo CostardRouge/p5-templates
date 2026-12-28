@@ -12,6 +12,12 @@ type ControlLabelProps = {
   icon?: React.ReactNode;
   isModified?: boolean;
   onReset?: (event: React.MouseEvent) => void;
+  /**
+   * Keep the label's width whether the value is modified or not, the reset's
+   * place held and the name no bolder: for a control laid out in what the label
+   * leaves, whose options would move.
+   */
+  holdResetPlace?: boolean;
 };
 
 function ResetButton({ onReset, className }: { onReset: (event: React.MouseEvent) => void; className?: string }) {
@@ -33,7 +39,7 @@ function ResetButton({ onReset, className }: { onReset: (event: React.MouseEvent
  * easing…). The reset affordance is raised above any invisible native input
  * overlaying the bar.
  */
-export function BarLabelSegment({ label, icon, isModified = false, onReset }: ControlLabelProps) {
+export function BarLabelSegment({ label, icon, isModified = false, onReset, holdResetPlace }: ControlLabelProps) {
   if (!label) {
     return null;
   }
@@ -41,8 +47,18 @@ export function BarLabelSegment({ label, icon, isModified = false, onReset }: Co
   return (
     <span className={CONTROL_LABEL_SEGMENT_CLASS}>
       {icon}
-      <span className={clsx("truncate", isModified ? "font-medium text-foreground" : "text-label")}>{label}</span>
-      {isModified && onReset && <ResetButton onReset={onReset} className="relative z-10" />}
+      <span
+        className={clsx(
+          "truncate",
+          isModified ? "text-foreground" : "text-label",
+          isModified && !holdResetPlace && "font-medium",
+        )}
+      >
+        {label}
+      </span>
+      {onReset && (isModified || holdResetPlace) && (
+        <ResetButton onReset={onReset} className={clsx("relative z-10", !isModified && "invisible")} />
+      )}
     </span>
   );
 }
@@ -51,7 +67,7 @@ export function BarLabelSegment({ label, icon, isModified = false, onReset }: Co
  * Header strip of a multi-line control card (textarea, json, multi-select),
  * mirroring the bar label segment.
  */
-export function CardLabelHeader({ label, icon, isModified = false, onReset }: ControlLabelProps) {
+export function CardLabelHeader({ label, icon, isModified = false, onReset, holdResetPlace }: ControlLabelProps) {
   if (!label) {
     return null;
   }
@@ -62,7 +78,9 @@ export function CardLabelHeader({ label, icon, isModified = false, onReset }: Co
         {icon}
         <span className={clsx("truncate", isModified ? "font-medium text-foreground" : "text-label")}>{label}</span>
       </span>
-      {isModified && onReset && <ResetButton onReset={onReset} />}
+      {onReset && (isModified || holdResetPlace) && (
+        <ResetButton onReset={onReset} className={clsx(!isModified && "invisible")} />
+      )}
     </div>
   );
 }

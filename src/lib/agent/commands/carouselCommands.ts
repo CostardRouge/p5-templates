@@ -42,7 +42,7 @@ export function carouselCommands(h: StudioHandles): CommandSpec[] {
 
         return {
           kinds: Object.fromEntries(
-            kindsOf(from.document.name).map((kind) => [kind, defaultPicks(kind, choices, from.values)]),
+            kindsOf(from.document.name).map((kind) => [kind, defaultPicks(kind, choices, from)]),
           ),
           ...choices,
         };
@@ -52,7 +52,7 @@ export function carouselCommands(h: StudioHandles): CommandSpec[] {
       id: "carousel.build",
       title: "Make a carousel",
       description:
-        "Turn the open sketch into a carousel: steps (a control comes in on each slide), slider (one value moved), palettes, sheet (the loop as a contact sheet, then one frame), panorama (one frame over several slides); on recap-v2-slices: family, month or year. It closes on a signed slide unless end is false: ending says what it shows (wall: the latest sketches travelling right to left, grid: the same filling tile by tile, signature: the piece soft, thumbnail: the piece small on its own blur, replay: the slides again in that window, next: two other sketches, code: a QR code to the sketch) and qr puts a QR code to the sketch on it (none, top, center, top-left, top-right, bottom-left, bottom-right). It REPLACES the slides of this tab's document (one undo brings them back); pass discard: true when there are changes that are not saved. Nothing is exported or sent.",
+        "Turn the open sketch into a carousel: steps (a control comes in on each slide), slider (one value moved), palettes, sheet (the loop as a contact sheet, then one frame), panorama (one frame over several slides); on recap-v2-slices: family, month or year. place puts every band at the bottom or the top of the picture. It closes on a signed slide unless end is false: ending says what it shows (wall: the latest sketches travelling right to left, grid: the same filling tile by tile, signature: the piece soft, thumbnail: the piece small on its own blur, replay: the slides again in that window, next: two other sketches, code: a QR code to the sketch) and qr puts a QR code to the sketch on it (none, top, center, top-left, top-right, bottom-left, bottom-right). It REPLACES the slides of this tab's document (one undo brings them back); pass discard: true when there are changes that are not saved. Nothing is exported or sent.",
       params: {
         kind: {
           type: "string",
@@ -80,7 +80,7 @@ export function carouselCommands(h: StudioHandles): CommandSpec[] {
           throw new CommandError("invalid", `this sketch makes: ${kinds.join(", ")}`);
         }
 
-        const picks = defaultPicks(kind, carouselChoices(from.configuration, from.values), from.values);
+        const picks = defaultPicks(kind, carouselChoices(from.configuration, from.values), from);
         const asked = isRecord(params.picks) ? params.picks : {};
 
         for (const [key, value] of Object.entries(asked)) {

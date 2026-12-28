@@ -31,6 +31,7 @@ import {
 import { PALETTE_PRESET_OPTIONS } from "@/p5/utils/palettes.js";
 
 import type { InactiveUnless } from "../../../utils/resolveRelativePath";
+import type { TilePictureName } from "../components/TileRow/TilePicture";
 
 // Step 1: Define a common base for all config types
 interface BaseConfig {
@@ -184,6 +185,9 @@ export type SelectOption = {
   label: string;
   value: string | number;
   group?: string;
+  /** What a tile draws (`display: "tiles"`), and its name there if `label` is too long for one. */
+  picture?: TilePictureName;
+  short?: string;
 };
 
 export interface SelectConfig extends BaseConfig {
@@ -198,9 +202,11 @@ export interface SelectConfig extends BaseConfig {
    * performer switches between, where seeing all of them beats a menu. A row
    * declaring `binding: { control: "pad.1" }` is driven by consecutive pads,
    * option i on pad 1+i, and the ordinary (continuous) enum binding is not
-   * created for it.
+   * created for it. `"tiles"` draws each option (`picture`) with its `short`
+   * name under it, four across: for a few options that are shapes. A tile shows
+   * no live binding, so it is for a content item's field, which has none.
    */
-  display?: "dropdown" | "buttons";
+  display?: "dropdown" | "buttons" | "tiles";
 }
 
 // For 'multi-select' inputs: a checkbox list bound to a string[] value, letting
@@ -3313,23 +3319,30 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
     layout: {
       label: "Layout",
       component: "select",
-      display: "buttons",
+      display: "tiles",
       options: [
         {
           value: "grid",
           label: "Grid",
+          picture: "grid",
         },
         {
           value: "strips",
           label: "Side by side",
+          short: "Strips",
+          picture: "strips",
         },
         {
           value: "single",
           label: "One frame",
+          short: "Frame",
+          picture: "single",
         },
         {
           value: "inset",
           label: "Small, on its blur",
+          short: "Blur",
+          picture: "inset",
         },
       ],
     },
