@@ -54,6 +54,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - A sketch you had resized, left and opened again in the same tab came back at the old size while its settings showed the default one. It opens at the size its settings show.
 - With the panels docked, *Add a slide* and *Make a carousel* left a thin gap under them when you pointed at them. They fill their bar now.
 - A link shared with *Controls in the embed* showed an error page instead of the sketch. It shows the sketch and its controls again.
+- **Shared links keep your modulations.** A parameter you had set moving on its own, or following the mouse, the sound or a controller, went still in the link and in the iframe. It now moves there as it does in the studio. With slides, the link shows the slide that is open, not the settings from before the first slide. Links already shared are not changed: share again to bring the modulations along.
 
 ## [1.6.0] - 2026-12-22 — Strophoid
 

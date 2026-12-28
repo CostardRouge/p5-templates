@@ -175,6 +175,13 @@ describe("mapVector", () => {
 });
 
 describe("setPath", () => {
+  it("never climbs onto a prototype: a target can come from a shared link", () => {
+    setPath({}, "__proto__.polluted", 1);
+    setPath({}, "constructor.prototype.polluted", 1);
+
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
   it("writes a top-level key", () => {
     const obj: any = {};
 

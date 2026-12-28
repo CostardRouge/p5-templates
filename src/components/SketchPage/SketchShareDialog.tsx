@@ -9,6 +9,10 @@ import useGlobalHotkey from "@/hooks/useGlobalHotkey";
 import { buildEmbedHash, diffSketchOptions, EMBED_SIZE_FILL, parseEmbedSize } from "@/lib/embedOptions";
 import type { AutoplayPolicy, EmbedSize } from "@/lib/embedOptions";
 import { EMBED_CONTROLS_ALL } from "@/lib/embedControls";
+import { packEmbedInteractive } from "@/lib/embedInteractive";
+import { resolveEffectiveSketch } from "@/lib/effectiveSketch";
+import { getEffectiveSlideSettings } from "@/lib/effectiveSlideSettings";
+import { effectiveSlideInteractive } from "@/utils/migrateInteractiveOptions";
 import { formatOptions } from "@/components/ClientProcessingSketch/components/SketchOptions/components/RootSettings/constants/root-field-config";
 
 type ControlsMode = "none" | "all" | "custom";
@@ -18,12 +22,14 @@ const SIZE_CHOICE_EDITOR = "";
 
 /**
  * Share / embed affordance for the preview page. Serialises the CURRENT sketch
- * params as a delta over the template defaults into an `/embed` URL fragment,
+ * params (the open slide's, when there are slides) as a delta over the template
+ * defaults, with the modulations that drive them, into an `/embed` URL fragment,
  * lets the author choose which fields to expose as live controls, and offers a
  * copyable link + `<iframe>` snippet. Fully client-side — no persistence.
  */
 export default function SketchShareDialog() {
-  const [{ name, engineId, category, options, sketchFormValues, sketchFormConfiguration }] = useSketch();
+  const [{ name, engineId, category, options, activeSlideIndex, sketchFormValues, sketchFormConfiguration }] =
+    useSketch();
 
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<ControlsMode>("none");
@@ -73,7 +79,18 @@ export default function SketchShareDialog() {
 
   const controlKeys = useMemo(() => Object.keys(sketchFormConfiguration ?? {}), [sketchFormConfiguration]);
 
-  const delta = useMemo(() => diffSketchOptions(options.sketch, sketchFormValues), [options.sketch, sketchFormValues]);
+  // What is on screen is what is shared: once there are slides, the editor
+  // writes to the open slide — parameters and modulations — never to the root.
+  const sharedSketch = useMemo(() => resolveEffectiveSketch(options, activeSlideIndex), [options, activeSlideIndex]);
+  const delta = useMemo(() => diffSketchOptions(sharedSketch, sketchFormValues), [sharedSketch, sketchFormValues]);
+  const interactive = useMemo(() => {
+    const slide = activeSlideIndex === undefined ? undefined : options.slides?.[activeSlideIndex];
+
+    return packEmbedInteractive(
+      effectiveSlideInteractive(options.interactive, slide?.interactive),
+      sketchFormValues?.bindings,
+    );
+  }, [options, activeSlideIndex, sketchFormValues]);
 
   const controls = useMemo(() => {
     if (mode === "all") {
@@ -113,8 +130,7 @@ export default function SketchShareDialog() {
     return [...groups.entries()];
   }, []);
 
-  const canvasWidth = options.size?.width ?? 1080;
-  const canvasHeight = options.size?.height ?? 1350;
+  const { width: canvasWidth, height: canvasHeight } = getEffectiveSlideSettings(options, activeSlideIndex).size;
   const canvasSize = useMemo(
     () => ({
       width: canvasWidth,
@@ -131,6 +147,7 @@ export default function SketchShareDialog() {
 
   const embedPath = `/embed/${engineId}/${category ? `${category}/` : ""}${name}`;
   const hash = buildEmbedHash(delta, controls, {
+    interactive,
     autoplay,
     size: embedSize,
     margin,
@@ -146,9 +163,14 @@ export default function SketchShareDialog() {
   const iframeSnippet = `<iframe\n  src="${link.replace(
     /&/g,
     "&amp;",
-  )}"\n  style="width:100%; aspect-ratio:${frame.width}/${frame.height}; border:0"\n  allow="camera; microphone; gyroscope; accelerometer"\n  loading="lazy"\n></iframe>`;
+  )}"\n  style="width:100%; aspect-ratio:${frame.width}/${frame.height}; border:0"\n  allow="camera; microphone; gyroscope; accelerometer; gamepad; midi"\n  loading="lazy"\n></iframe>`;
 
   const changedCount = Object.keys(delta).length;
+  const modulationCount = interactive?.bindings?.length ?? 0;
+  const baked = [
+    changedCount > 0 && `${changedCount} setting${changedCount === 1 ? "" : "s"} changed from the defaults`,
+    modulationCount > 0 && `${modulationCount} modulation${modulationCount === 1 ? "" : "s"}`,
+  ].filter(Boolean);
 
   const copy = async (value: string, key: string) => {
     try {
@@ -218,9 +240,9 @@ export default function SketchShareDialog() {
 
             <div className="flex flex-col gap-4 overflow-y-auto p-4">
               <p className="text-xs text-foreground/60">
-                {changedCount === 0
+                {baked.length === 0
                   ? "Sharing the default look. Tweak the sketch first to bake your settings into the link."
-                  : `${changedCount} setting${changedCount === 1 ? "" : "s"} changed from the defaults will be baked into the link.`}
+                  : `${baked.join(" and ")} will be baked into the link.`}
               </p>
 
               {/* Frame — resolution + margin */}
@@ -391,10 +413,10 @@ export default function SketchShareDialog() {
 
               <p className="text-xs text-foreground/50">
                 <code className="rounded-sm bg-hover/50 px-1">
-                  allow=&quot;camera; microphone; gyroscope; accelerometer&quot;
+                  allow=&quot;camera; microphone; gyroscope; accelerometer; gamepad; midi&quot;
                 </code>{" "}
-                lets interactive (camera/mic/motion) sketches work inside the frame — keep it for those, drop it
-                otherwise.
+                lets interactive (camera, mic, motion, controller) sketches work inside the frame — keep it for those,
+                drop it otherwise.
               </p>
             </div>
           </div>

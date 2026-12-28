@@ -15,6 +15,7 @@ import EmbedPlaybackToggle from "@/components/EmbedSketch/EmbedPlaybackToggle";
 import { deepMerge, structuredClone } from "@/p5/shared/utils.js";
 import { EMBED_SIZE_FILL, parseEmbedHash, resolveAutoplay } from "@/lib/embedOptions";
 import type { AutoplayPolicy, EmbedSize } from "@/lib/embedOptions";
+import { unpackEmbedInteractive } from "@/lib/embedInteractive";
 import { applyEmbedSize, isSameSize, resolveFillSize } from "@/lib/embedSizing";
 import type { EmbedFrameSize } from "@/lib/embedSizing";
 import { FIT_MARGIN_FACTOR } from "@/components/ScalableViewport/utils/zoomCalculations";
@@ -76,7 +77,7 @@ export default function EmbedSketchClient({
   const [playing, setPlaying] = useState(false);
 
   // Parse the URL fragment once: `#o=` is merged over the template defaults for
-  // the initial mount, `#c=` selects which fields to expose as live controls,
+  // the initial mount, `#b=` brings the modulations that play on it, `#c=` selects which fields to expose as live controls,
   // `#a=` is the autoplay policy, `#s=` / `#m=` shape the frame (resolution and
   // whether the sketch is inset from its edges).
   const { mountOptions, controls, autoplay, size, margin } = useMemo(() => {
@@ -91,6 +92,10 @@ export default function EmbedSketchClient({
 
       if (parsed.options) {
         merged.sketch = deepMerge(merged.sketch ?? {}, parsed.options);
+      }
+
+      if (parsed.interactive) {
+        merged.interactive = unpackEmbedInteractive(parsed.interactive, baseOptions.interactive);
       }
 
       // A fixed resolution can be applied up front; `fill` needs the frame
@@ -262,17 +267,18 @@ export default function EmbedSketchClient({
   // Live updates: a parent frame can swap the `#o=` fragment (Keystatic preview,
   // a "reset" link) and the sketch re-parameterises without a reload. Recompute
   // the full sketch params from defaults + the new delta so removing an override
-  // heals back to its default. Only params are live: `#s=` / `#m=` shape the
+  // heals back to its default, modulations included. Only those are live: `#s=` / `#m=` shape the
   // canvas and the layout it boots with, so they are read once, at mount.
   useEffect(() => {
     const onHashChange = async () => {
-      const { options } = parseEmbedHash(window.location.hash);
+      const { options, interactive } = parseEmbedHash(window.location.hash);
 
       const { setSketchOptions } = await import("@/lib/syncSketchOptions");
 
       setSketchOptions(
         {
           sketch: deepMerge(structuredClone(baseOptions.sketch ?? {}), options ?? {}),
+          interactive: unpackEmbedInteractive(interactive, baseOptions.interactive),
         },
         "embed",
       );

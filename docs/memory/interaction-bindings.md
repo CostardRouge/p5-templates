@@ -41,6 +41,10 @@ Consequences worth knowing before extending it:
 
 Verified headless (`noise-grid-v1-basic`, `INTERACTION_BINDINGS=true` build): bind two params at the root → add the first slide → duplicate → back → add a third, then remove one in the mixer, counting `button[title='Edit modulation']` and diffing `--bind-*` on `:root` 2.5 s apart. A filmstrip tile does not switch on Playwright's `click()` (the dnd sensor), only on `dispatchEvent( "click" )`, and SwiftShader can stall a few seconds after a slide switch — sample twice before calling a meter frozen.
 
+## A share link carries the modulations in its own key, `#b=` (2026-12-28)
+
+`/embed`'s `#o=` is a delta of the sketch's parameters, and bindings live beside them, so a shared link froze every modulated value (the gallery, the draft and the JSON export keep the whole document and never lost them). **Decision**: a second key, `b`, packed and unpacked in `src/lib/embedInteractive.ts`, rather than bindings inside `o`: `o` is written by steevepommier.com's own panel (`sketches.md`), which diffs it against the form's defaults and would have dropped them; its `withDelta` keeps the other keys, so `b` survives its writes. What travels is what plays: muted layers left out, ids replaced by ranks, the interaction block as a delta over the inert defaults, no `deviceId`. **How to apply**: `b` is live like `o`, and its absence heals to what the sketch ships, so `unpackEmbedInteractive` always answers both keys (the store merges, it never deletes). The dialog shares the OPEN slide, parameters, modulations and size together: with slides, the root is what nobody edits any more. A target now arrives from a URL, hence `setPath`'s refusal of prototype keys. Not carried: the loop's duration, so an oscillator turns at the sketch's own tempo in the embed.
+
 ## A driven field shows its live value on its own control — no pulse
 
 2026-10-02 — Chosen by the maintainer from a canvas of four built options (session artifact "Binding — pistes de design"): the pulsing pastille said "something moves" without saying what, and could not tell bound from unbound at a glance. Now:

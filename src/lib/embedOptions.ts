@@ -15,6 +15,9 @@
  *      `formValues` defaults at mount. Only the changed values need to be
  *      encoded, which keeps typical share URLs short; a full `sketch` object is
  *      equally valid (it just merges over defaults that already match).
+ *   b  optional base64url( JSON( { bindings, interaction } ) ) — the parameter
+ *      modulations playing on the shared view and the input settings they
+ *      read (see `embedInteractive.ts`). Absent → whatever the template ships.
  *   c  optional comma-separated whitelist of field paths to expose as live
  *      controls in the embed.
  *   a  optional autoplay policy: absent → "on" (default), "off" → never
@@ -26,7 +29,7 @@
  *   m  optional margin: `1` insets the sketch from the frame edges (the studio
  *      viewport's padded fit). Absent → edge-to-edge, no gutter.
  *
- * `o` is live — swapping it re-parameterises the running sketch. `s` and `m`
+ * `o` and `b` are live — swapping them re-parameterises the running sketch. `s` and `m`
  * shape the canvas itself and are read once, at load.
  *
  * base64url (RFC 4648 §5) is used instead of raw `encodeURIComponent(JSON)` so
@@ -35,6 +38,7 @@
  */
 
 export const EMBED_OPTIONS_HASH_KEY = "o";
+export const EMBED_INTERACTIVE_HASH_KEY = "b";
 export const EMBED_CONTROLS_HASH_KEY = "c";
 export const EMBED_AUTOPLAY_HASH_KEY = "a";
 export const EMBED_SIZE_HASH_KEY = "s";
@@ -72,6 +76,8 @@ export type EmbedSize =
 export type EmbedHash = {
   /** Decoded sketch-params delta, or null when absent/undecodable. */
   options: Record<string, unknown> | null;
+  /** Decoded modulations (packed form, unchecked), or null when absent/undecodable. */
+  interactive: Record<string, unknown> | null;
   /** Field paths to expose as controls, or null when unspecified. */
   controls: string[] | null;
   /** Autoplay policy; defaults to "on" when absent or unrecognised. */
@@ -230,11 +236,13 @@ export function formatEmbedSize(size: EmbedSize): string {
 export function parseEmbedHash(hash: string): EmbedHash {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   const rawOptions = params.get(EMBED_OPTIONS_HASH_KEY);
+  const rawInteractive = params.get(EMBED_INTERACTIVE_HASH_KEY);
   const rawControls = params.get(EMBED_CONTROLS_HASH_KEY);
   const rawAutoplay = params.get(EMBED_AUTOPLAY_HASH_KEY);
 
   return {
     options: rawOptions ? decodeEmbedOptions(rawOptions) : null,
+    interactive: rawInteractive ? decodeEmbedOptions(rawInteractive) : null,
     controls: rawControls
       ? rawControls
           .split(",")
@@ -249,7 +257,7 @@ export function parseEmbedHash(hash: string): EmbedHash {
 
 /**
  * Build the embed URL fragment from a sketch-params delta, an optional control
- * whitelist, and optional extras (autoplay policy, resolution, margin). Inverse
+ * whitelist, and optional extras (modulations, autoplay policy, resolution, margin). Inverse
  * of `parseEmbedHash`. Returns "" when there is nothing to encode (so a default
  * share produces a clean, hashless URL). Default-valued extras
  * (`autoplay: "on"`, `margin: false`) are omitted.
@@ -258,6 +266,7 @@ export function buildEmbedHash(
   delta: Record<string, unknown>,
   controls?: string[],
   extra?: {
+    interactive?: Record<string, unknown> | null;
     autoplay?: AutoplayPolicy;
     size?: EmbedSize | null;
     margin?: boolean;
@@ -268,6 +277,10 @@ export function buildEmbedHash(
 
   if (hasDelta) {
     params.set(EMBED_OPTIONS_HASH_KEY, encodeEmbedOptions(delta));
+  }
+
+  if (extra?.interactive && Object.keys(extra.interactive).length > 0) {
+    params.set(EMBED_INTERACTIVE_HASH_KEY, encodeEmbedOptions(extra.interactive));
   }
 
   if (controls && controls.length > 0) {

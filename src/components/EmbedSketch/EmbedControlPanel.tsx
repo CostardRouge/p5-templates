@@ -71,11 +71,16 @@ export default function EmbedControlPanel({
           rafRef.current = null;
 
           const sketch = latestRef.current?.sketch;
+          const interactive = latestRef.current?.interactive;
 
           if (sketch) {
             setSketchOptions(
               {
                 sketch,
+                // A shared modulation is edited from its field like in the studio.
+                ...(interactive && {
+                  interactive,
+                }),
               },
               "embed",
             );

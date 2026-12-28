@@ -72,6 +72,7 @@ describe("embedOptions codec", () => {
   it("tolerates a leading # and missing keys", () => {
     expect(parseEmbedHash("")).toEqual({
       options: null,
+      interactive: null,
       controls: null,
       autoplay: "on",
       size: null,
@@ -79,6 +80,7 @@ describe("embedOptions codec", () => {
     });
     expect(parseEmbedHash("#")).toEqual({
       options: null,
+      interactive: null,
       controls: null,
       autoplay: "on",
       size: null,
@@ -89,6 +91,29 @@ describe("embedOptions codec", () => {
 
     expect(controlsOnly.options).toBeNull();
     expect(controlsOnly.controls).toEqual(["a.b", "c.d"]);
+  });
+
+  it("carries the modulations beside the options, and omits them when there are none", () => {
+    const interactive = {
+      bindings: [
+        {
+          source: "oscillator",
+          target: "noise.seed",
+        },
+      ],
+    };
+    const hash = buildEmbedHash({}, [], {
+      interactive,
+    });
+
+    expect(hash).toMatch(/^#b=/);
+    expect(parseEmbedHash(hash).interactive).toEqual(interactive);
+    expect(parseEmbedHash("#b=not-valid!!!").interactive).toBeNull();
+    expect(
+      buildEmbedHash({}, [], {
+        interactive: null,
+      }),
+    ).toBe("");
   });
 
   it("builds an empty hash when there is nothing to encode", () => {
