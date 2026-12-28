@@ -7,15 +7,17 @@ export const formValues = {
     margin: 0.1,
     backgroundColor: [246, 235, 225],
   },
-  topLeft: "",
-  topRight: "",
-  bottomLeft: "",
-  bottomRight: "",
   font: {
     face: "martian",
     size: 20,
     color: [0, 0, 0],
     stroke: [255, 255, 255],
+  },
+  textOverrides: {
+    topLeft: "",
+    topRight: "",
+    bottomLeft: "",
+    bottomRight: "",
   },
 };
 

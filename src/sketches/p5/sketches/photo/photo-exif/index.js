@@ -29,7 +29,8 @@ sketch.draw((_time, center) => {
 
   const photo = common.getAsset(options.sketch?.photo?.image);
 
-  if (!photo) {
+  // A photo that failed to load keeps its entry with a null `img`.
+  if (!photo?.img) {
     string.write("photo-exif:\n\nadd a photo :)", 0, 0, {
       size: 72,
       stroke: p.color(255),
@@ -40,13 +41,20 @@ sketch.draw((_time, center) => {
     });
   }
 
-  if (photo) {
+  if (photo?.img) {
+    // An empty override means "read it from the file", and so does an absent
+    // one: a document saved before the overrides had defaults carries none.
+    const overrides = options.sketch?.textOverrides ?? {};
+
     imageUtils.marginImage({
       img: photo.img,
       margin: p.width * options.sketch?.photo?.margin,
       center: true,
       position: center,
-      callback: (x, y, w, h) => {
+      callback: (centerX, centerY, w, h) => {
+        // `center: true` hands back the photo's center, the texts hang on its corners.
+        const x = centerX - w / 2;
+        const y = centerY - h / 2;
         const fontSize = options.sketch?.font?.size || 20;
         const yTopPosition = y - fontSize / 2;
         const yBottomPosition = y + h + fontSize / 2;
@@ -58,20 +66,11 @@ sketch.draw((_time, center) => {
         };
 
         // p.TOP p.LEFT
-        string.write(
-          options.sketch.textOverrides?.topLeft !== ""
-            ? options.sketch?.textOverrides?.topLeft
-            : exif.formatPhotoDate(photo.exif?.date),
-          x,
-          yTopPosition,
-          textStyle,
-        );
+        string.write(overrides.topLeft || exif.formatPhotoDate(photo.exif?.date), x, yTopPosition, textStyle);
 
         // p.TOP p.RIGHT
         string.write(
-          options.sketch.textOverrides?.topRight !== ""
-            ? options.sketch.textOverrides?.topRight
-            : exif.formatGPSCoordinates(photo.exif?.gps?.latitude, photo.exif?.gps?.longitude),
+          overrides.topRight || exif.formatGPSCoordinates(photo.exif?.gps?.latitude, photo.exif?.gps?.longitude),
           x,
           yTopPosition,
           {
@@ -82,7 +81,7 @@ sketch.draw((_time, center) => {
         );
 
         // p.BOTTOM p.LEFT
-        string.write(options.sketch.textOverrides?.bottomLeft, x, yBottomPosition, {
+        string.write(overrides.bottomLeft, x, yBottomPosition, {
           ...textStyle,
           textWidth: w,
           textAlign: [p.LEFT, p.TOP],
@@ -102,18 +101,11 @@ sketch.draw((_time, center) => {
         );
 
         // p.BOTTOM p.RIGHT
-        string.write(
-          options.sketch.textOverrides?.bottomRight !== ""
-            ? options.sketch.textOverrides?.bottomRight
-            : bottomRightText,
-          x,
-          yBottomPosition,
-          {
-            ...textStyle,
-            textWidth: w,
-            textAlign: [p.RIGHT, p.TOP],
-          },
-        );
+        string.write(overrides.bottomRight || bottomRightText, x, yBottomPosition, {
+          ...textStyle,
+          textWidth: w,
+          textAlign: [p.RIGHT, p.TOP],
+        });
       },
     });
   }
