@@ -36,6 +36,7 @@ import { bindingKindFor } from "./ContentItems/components/BindingAffordance/bind
 import { BandColorPicker, BandReadableSwitch } from "./ContentItems/components/BandControls/BandControls";
 import EffectButton from "./ContentItems/components/EffectButton";
 import ButtonRow from "./ContentItems/components/ButtonRow";
+import TileRow from "./ContentItems/components/TileRow/TileRow";
 import usePressButton from "../hooks/usePressButton";
 import { isValueless } from "../utils/liveFields";
 import { isButtonRow } from "../utils/padFields";
@@ -348,6 +349,19 @@ export default function FieldRenderer({
         );
 
       case "select": {
+        if (config.display === "tiles") {
+          return (
+            <TileRow
+              config={config}
+              label={inlineLabel}
+              value={currentValue}
+              isModified={isModified}
+              onReset={handleReset}
+              onPick={(option) => pickOption(setValue, registeredName, config, option)}
+            />
+          );
+        }
+
         if (isButtonRow(config)) {
           return (
             <ButtonRow

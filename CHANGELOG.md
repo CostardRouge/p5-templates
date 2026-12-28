@@ -26,6 +26,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   QR code that opens the sketch. The code can also sit on any of the others: top, middle or a corner.
 - The *frames* layer can show the sketch **small, on its own blur**, and *Recap slices* gained a wall that travels, a wall
   that fills, and a view of a few chosen sketches side by side.
+- The *frames* layer's **Layout is chosen by its picture**: four small drawings in place of four names.
 - **The year in color, four ways**: four new sketches where every sketch of the year is one line of its own colors. *Lines*
   fans and folds them in a wave, and can turn them inside a word or the digits of the year. *Tree rings* cuts the year like a
   trunk, with knots, cracks and up to four hearts. *Strata* stacks it as hills you can fly over. *Braid* twists it into a
@@ -53,6 +54,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - 27 sketches, the ribbons, the letter traces and the empty sketch among them, ignored the length you gave their loop and always ran on 12 seconds, exports included. Shared or embedded at another size, they also opened at 1080 × 1350. They follow both now.
 - A sketch you had resized, left and opened again in the same tab came back at the old size while its settings showed the default one. It opens at the size its settings show.
 - With the panels docked, *Add a slide* and *Make a carousel* left a thin gap under them when you pointed at them. They fill their bar now.
+- Rows of buttons in the panels, such as *With the band* or *Fill*, no longer move when you pick one.
 
 ## [1.6.0] - 2026-12-22 — Strophoid
 

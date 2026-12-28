@@ -19,7 +19,10 @@ type ButtonRowProps = {
 
 /**
  * A select as a row of buttons: every option in sight, the current one pressed.
- * The bar gives up its fixed height so the row can wrap on a phone.
+ * The bar gives up its fixed height so the row can wrap. Where a button stands
+ * depends on the width alone, never on which one is pressed: they share the row
+ * equally while their names fit, the pressed one is not bolder, and the reset
+ * keeps its place.
  */
 export default function ButtonRow({ config, name, label, value, isModified, onReset, onPick, live }: ButtonRowProps) {
   const held = String(value ?? "");
@@ -36,7 +39,7 @@ export default function ButtonRow({ config, name, label, value, isModified, onRe
       role="group"
       aria-label={config.label ?? name}
     >
-      <BarLabelSegment label={label} isModified={isModified} onReset={onReset} />
+      <BarLabelSegment label={label} isModified={isModified} onReset={onReset} holdResetPlace />
       <div className="flex min-w-0 flex-1 flex-wrap">
         {config.options.map((option) => {
           const pressed = String(option.value) === held;
@@ -49,10 +52,8 @@ export default function ButtonRow({ config, name, label, value, isModified, onRe
               aria-pressed={pressed}
               onClick={() => onPick(option)}
               className={clsx(
-                "relative h-10 md:h-7 max-w-full shrink-0 grow truncate px-2 text-base md:text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus",
-                pressed
-                  ? "bg-foreground/10 font-medium text-foreground"
-                  : "text-label hover:bg-hover hover:text-foreground",
+                "relative h-10 md:h-7 min-w-max flex-1 whitespace-nowrap px-2 text-base md:text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus",
+                pressed ? "bg-foreground/10 text-foreground" : "text-label hover:bg-hover hover:text-foreground",
               )}
             >
               {option.label}
