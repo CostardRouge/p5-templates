@@ -14,6 +14,8 @@ export type SketchState = {
   backendRecording: boolean;
   activeSlideIndex?: number;
   sketchFormValues?: Record<string, any>;
+  /** Loop duration the sketch ships with, in seconds: what a share link leaves out. */
+  shippedDuration?: number;
   sketchFormConfiguration?: Record<string, FieldConfig>;
   sketchLoaded: boolean;
   /**
@@ -87,5 +89,7 @@ export type SketchContextProviderProps = {
   backendRecording: boolean;
   activeSlideIndex?: number;
   sketchFormValues?: Record<string, any>;
+  /** Loop duration the sketch ships with, in seconds: what a share link leaves out. */
+  shippedDuration?: number;
   sketchFormConfiguration?: Record<string, FieldConfig>;
 };

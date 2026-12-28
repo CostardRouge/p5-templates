@@ -1,7 +1,10 @@
+import { DURATION_DEFAULT } from "@/lib/animationConfig";
 import {
   buildEmbedHash,
   decodeEmbedOptions,
   diffSketchOptions,
+  EMBED_DURATION_MAX,
+  EMBED_DURATION_MIN,
   EMBED_SIZE_FILL,
   encodeEmbedOptions,
   formatEmbedSize,
@@ -9,6 +12,7 @@ import {
   parseEmbedSize,
   resolveAutoplay,
 } from "@/lib/embedOptions";
+import { SketchAnimationSchema } from "@/types/sketch.types";
 
 describe("embedOptions codec", () => {
   it("round-trips a nested delta through encode/decode", () => {
@@ -72,16 +76,20 @@ describe("embedOptions codec", () => {
   it("tolerates a leading # and missing keys", () => {
     expect(parseEmbedHash("")).toEqual({
       options: null,
+      interactive: null,
       controls: null,
       autoplay: "on",
       size: null,
+      duration: null,
       margin: false,
     });
     expect(parseEmbedHash("#")).toEqual({
       options: null,
+      interactive: null,
       controls: null,
       autoplay: "on",
       size: null,
+      duration: null,
       margin: false,
     });
 
@@ -89,6 +97,29 @@ describe("embedOptions codec", () => {
 
     expect(controlsOnly.options).toBeNull();
     expect(controlsOnly.controls).toEqual(["a.b", "c.d"]);
+  });
+
+  it("carries the modulations beside the options, and omits them when there are none", () => {
+    const interactive = {
+      bindings: [
+        {
+          source: "oscillator",
+          target: "noise.seed",
+        },
+      ],
+    };
+    const hash = buildEmbedHash({}, [], {
+      interactive,
+    });
+
+    expect(hash).toMatch(/^#b=/);
+    expect(parseEmbedHash(hash).interactive).toEqual(interactive);
+    expect(parseEmbedHash("#b=not-valid!!!").interactive).toBeNull();
+    expect(
+      buildEmbedHash({}, [], {
+        interactive: null,
+      }),
+    ).toBe("");
   });
 
   it("builds an empty hash when there is nothing to encode", () => {
@@ -147,6 +178,35 @@ describe("embedOptions codec", () => {
 
     expect(hash).toBe("#s=fill");
     expect(parseEmbedHash(hash).size).toBe(EMBED_SIZE_FILL);
+  });
+
+  it("carries the loop duration beside the other keys, and nothing when it is the sketch's own", () => {
+    expect(buildEmbedHash({}, [], { duration: null })).toBe("");
+    expect(parseEmbedHash("#s=fill").duration).toBeNull();
+
+    const hash = buildEmbedHash({}, [], { size: EMBED_SIZE_FILL, duration: 2.5 });
+
+    expect(hash).toBe("#s=fill&d=2.5");
+    expect(parseEmbedHash(hash)).toMatchObject({ size: EMBED_SIZE_FILL, duration: 2.5 });
+  });
+
+  it("ignores a duration the studio does not allow", () => {
+    for (const value of ["", "0", "0.5", "61", "-4", "1e1", "4s", "NaN", "Infinity"]) {
+      expect(parseEmbedHash(`#d=${value}`).duration).toBeNull();
+    }
+  });
+
+  it("holds the duration to the schema's own bounds", () => {
+    for (const duration of [EMBED_DURATION_MIN, EMBED_DURATION_MAX]) {
+      expect(parseEmbedHash(`#d=${duration}`).duration).toBe(duration);
+      expect(SketchAnimationSchema.parse({ duration }).duration).toBe(duration);
+    }
+
+    // One step past each bound, the schema falls back to its default.
+    for (const duration of [EMBED_DURATION_MIN - 0.1, EMBED_DURATION_MAX + 0.1]) {
+      expect(parseEmbedHash(`#d=${duration}`).duration).toBeNull();
+      expect(SketchAnimationSchema.parse({ duration }).duration).toBe(DURATION_DEFAULT);
+    }
   });
 
   it("carries the margin flag, omitting the default (no margin)", () => {

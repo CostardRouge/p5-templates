@@ -17,6 +17,7 @@ import {
   getBaseUrl,
   SITE_NAME,
 } from "@/lib/seo";
+import { resolveAnimation } from "@/lib/animationConfig";
 import type { JobModel } from "@/types/recording.types";
 import { OptionsSchema, type SketchOption } from "@/types/sketch.types";
 import migrateLegacyHudItems from "@/utils/migrateLegacyHudItems";
@@ -160,6 +161,8 @@ export async function renderStudio({
     });
   }
 
+  const shippedDuration = resolveAnimation(sketchOptions.animation).duration;
+
   /* ---- persisted job? -------------------------------------------- */
   const resolvedSearchParams = searchParams;
   const jobIdSearchParams = resolvedSearchParams.id;
@@ -256,6 +259,7 @@ export async function renderStudio({
         options={migratedSketchOptions}
         persistedJob={persistedJob}
         sketchFormValues={formValues}
+        shippedDuration={shippedDuration}
         sketchFormConfiguration={formConfiguration}
         capturing={resolvedSearchParams.capturing === ""}
         backendRecording={backendRecording}

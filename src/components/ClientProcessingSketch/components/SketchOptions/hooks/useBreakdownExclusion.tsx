@@ -6,6 +6,7 @@ import { ListMinus, ListPlus } from "lucide-react";
 import { animatablePathsOf, leaveOut, leftOut, putBack } from "@/p5/utils/slides/breakdown/exclusions";
 import { collectAnimatableKeyPaths } from "@/p5/utils/slides/breakdown/deriveSteps";
 import { plainLabel } from "@/p5/utils/slides/breakdown/names";
+import SketchContext from "@/components/ClientProcessingSketch/components/SketchProvider/contexts/SketchContext";
 import useSketch from "@/components/ClientProcessingSketch/components/SketchProvider/hooks/useSketch";
 import type { FieldContextMenuAction } from "../components/FieldContextMenu";
 
@@ -84,7 +85,8 @@ export default function useBreakdownExclusion(
 ): Exclusion | null {
   const playing = usePlayingBreakdown();
   const { getValues, setValue } = useFormContext();
-  const [{ sketchFormConfiguration }] = useSketch();
+  // Every field calls this hook, and `/embed` renders fields without a studio.
+  const page = useContext(SketchContext)?.[0];
   const match = /^((?:slides\.\d+\.)?sketch)\.(.+)$/.exec(fieldPath);
   const scope = match?.[1];
   const key = match?.[2];
@@ -143,7 +145,7 @@ export default function useBreakdownExclusion(
       const groupKey = key.split(".")[0];
 
       if (groupKey !== key) {
-        const group = quoted(sketchFormConfiguration?.[groupKey]?.label, groupKey);
+        const group = quoted(page?.sketchFormConfiguration?.[groupKey]?.label, groupKey);
 
         items.push(
           entryFor(

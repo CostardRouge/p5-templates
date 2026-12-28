@@ -15,6 +15,9 @@
  *      `formValues` defaults at mount. Only the changed values need to be
  *      encoded, which keeps typical share URLs short; a full `sketch` object is
  *      equally valid (it just merges over defaults that already match).
+ *   b  optional base64url( JSON( { bindings, interaction } ) ) — the parameter
+ *      modulations playing on the shared view and the input settings they
+ *      read (see `embedInteractive.ts`). Absent → whatever the template ships.
  *   c  optional comma-separated whitelist of field paths to expose as live
  *      controls in the embed.
  *   a  optional autoplay policy: absent → "on" (default), "off" → never
@@ -23,10 +26,12 @@
  *   s  optional canvas resolution: `<width>x<height>` pins the sketch to that
  *      size, `fill` sizes the canvas to the iframe itself (and re-sizes it as
  *      the frame resizes). Absent → the sketch's own stored size.
+ *   d  optional loop duration in seconds (`4`, `2.5`). Absent → the sketch's own.
+ *      The whole animation runs on it, not only the modulations.
  *   m  optional margin: `1` insets the sketch from the frame edges (the studio
  *      viewport's padded fit). Absent → edge-to-edge, no gutter.
  *
- * `o` is live — swapping it re-parameterises the running sketch. `s` and `m`
+ * `o`, `b` and `d` are live — swapping them re-parameterises the running sketch. `s` and `m`
  * shape the canvas itself and are read once, at load.
  *
  * base64url (RFC 4648 §5) is used instead of raw `encodeURIComponent(JSON)` so
@@ -35,9 +40,11 @@
  */
 
 export const EMBED_OPTIONS_HASH_KEY = "o";
+export const EMBED_INTERACTIVE_HASH_KEY = "b";
 export const EMBED_CONTROLS_HASH_KEY = "c";
 export const EMBED_AUTOPLAY_HASH_KEY = "a";
 export const EMBED_SIZE_HASH_KEY = "s";
+export const EMBED_DURATION_HASH_KEY = "d";
 export const EMBED_MARGIN_HASH_KEY = "m";
 
 /** Token used by the `s=` key to mean "match the frame". */
@@ -47,6 +54,10 @@ export const EMBED_SIZE_FILL = "fill";
 // push the canvas outside what the studio itself allows.
 export const EMBED_SIZE_MIN = 50;
 export const EMBED_SIZE_MAX = 8192;
+
+// Mirrors SketchAnimationSchema's bounds on `duration`, in seconds.
+export const EMBED_DURATION_MIN = 1;
+export const EMBED_DURATION_MAX = 60;
 
 /**
  * Autoplay policy baked into a share URL.
@@ -72,12 +83,16 @@ export type EmbedSize =
 export type EmbedHash = {
   /** Decoded sketch-params delta, or null when absent/undecodable. */
   options: Record<string, unknown> | null;
+  /** Decoded modulations (packed form, unchecked), or null when absent/undecodable. */
+  interactive: Record<string, unknown> | null;
   /** Field paths to expose as controls, or null when unspecified. */
   controls: string[] | null;
   /** Autoplay policy; defaults to "on" when absent or unrecognised. */
   autoplay: AutoplayPolicy;
   /** Canvas resolution override, or null when the sketch's own size stands. */
   size: EmbedSize | null;
+  /** Loop duration in seconds, or null when the sketch's own stands. */
+  duration: number | null;
   /** Whether the sketch is inset from the frame edges. Defaults to false. */
   margin: boolean;
 };
@@ -221,6 +236,23 @@ export function formatEmbedSize(size: EmbedSize): string {
   return size === EMBED_SIZE_FILL ? EMBED_SIZE_FILL : `${size.width}x${size.height}`;
 }
 
+/* ---- duration ------------------------------------------------------ */
+
+/**
+ * Parse a `d=` token into seconds. Returns null for anything but a plain
+ * decimal the studio itself allows, so a mangled URL plays the sketch at its
+ * own tempo instead of a frozen or frantic one.
+ */
+export function parseEmbedDuration(value: string | null | undefined): number | null {
+  if (!value || !/^\d+(\.\d+)?$/.test(value)) {
+    return null;
+  }
+
+  const duration = Number(value);
+
+  return duration >= EMBED_DURATION_MIN && duration <= EMBED_DURATION_MAX ? duration : null;
+}
+
 /* ---- hash parsing ------------------------------------------------- */
 
 /**
@@ -230,11 +262,13 @@ export function formatEmbedSize(size: EmbedSize): string {
 export function parseEmbedHash(hash: string): EmbedHash {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   const rawOptions = params.get(EMBED_OPTIONS_HASH_KEY);
+  const rawInteractive = params.get(EMBED_INTERACTIVE_HASH_KEY);
   const rawControls = params.get(EMBED_CONTROLS_HASH_KEY);
   const rawAutoplay = params.get(EMBED_AUTOPLAY_HASH_KEY);
 
   return {
     options: rawOptions ? decodeEmbedOptions(rawOptions) : null,
+    interactive: rawInteractive ? decodeEmbedOptions(rawInteractive) : null,
     controls: rawControls
       ? rawControls
           .split(",")
@@ -243,13 +277,14 @@ export function parseEmbedHash(hash: string): EmbedHash {
       : null,
     autoplay: rawAutoplay === "off" || rawAutoplay === "desktop" ? rawAutoplay : "on",
     size: parseEmbedSize(params.get(EMBED_SIZE_HASH_KEY)),
+    duration: parseEmbedDuration(params.get(EMBED_DURATION_HASH_KEY)),
     margin: params.get(EMBED_MARGIN_HASH_KEY) === "1",
   };
 }
 
 /**
  * Build the embed URL fragment from a sketch-params delta, an optional control
- * whitelist, and optional extras (autoplay policy, resolution, margin). Inverse
+ * whitelist, and optional extras (modulations, autoplay policy, resolution, loop duration, margin). Inverse
  * of `parseEmbedHash`. Returns "" when there is nothing to encode (so a default
  * share produces a clean, hashless URL). Default-valued extras
  * (`autoplay: "on"`, `margin: false`) are omitted.
@@ -258,8 +293,10 @@ export function buildEmbedHash(
   delta: Record<string, unknown>,
   controls?: string[],
   extra?: {
+    interactive?: Record<string, unknown> | null;
     autoplay?: AutoplayPolicy;
     size?: EmbedSize | null;
+    duration?: number | null;
     margin?: boolean;
   },
 ): string {
@@ -268,6 +305,10 @@ export function buildEmbedHash(
 
   if (hasDelta) {
     params.set(EMBED_OPTIONS_HASH_KEY, encodeEmbedOptions(delta));
+  }
+
+  if (extra?.interactive && Object.keys(extra.interactive).length > 0) {
+    params.set(EMBED_INTERACTIVE_HASH_KEY, encodeEmbedOptions(extra.interactive));
   }
 
   if (controls && controls.length > 0) {
@@ -280,6 +321,10 @@ export function buildEmbedHash(
 
   if (extra?.size) {
     params.set(EMBED_SIZE_HASH_KEY, formatEmbedSize(extra.size));
+  }
+
+  if (extra?.duration) {
+    params.set(EMBED_DURATION_HASH_KEY, String(extra.duration));
   }
 
   if (extra?.margin) {
