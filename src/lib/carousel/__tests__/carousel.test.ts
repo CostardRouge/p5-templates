@@ -332,8 +332,10 @@ describe("the last slide", () => {
     tags: [],
   })) as unknown as NonNullable<CarouselInput["catalogue"]>;
   const from = (more: Partial<CarouselInput> = {}) => input({ catalogue, ...more });
+  // Each ending is looked at alone: the default one is tested by name below.
+  const plain: Partial<CarouselPicks> = { ending: "wall", qr: "none" };
   const end = (picks: Partial<CarouselPicks> = {}, kind: CarouselKind = "steps", source = from()) => {
-    const { slides, document } = build(kind, picks, source);
+    const { slides, document } = build(kind, { ...plain, ...picks }, source);
 
     expect(() => OptionsSchema.parse(document)).not.toThrow();
 
@@ -341,10 +343,28 @@ describe("the last slide", () => {
   };
   const refusal = (picks: Partial<CarouselPicks>, kind: CarouselKind = "steps", source = from()) => {
     const choices = carouselChoices(source.configuration, source.values);
-    const result = buildCarousel(kind, { ...defaultPicks(kind, choices, source), ...picks }, source);
+    const result = buildCarousel(kind, { ...defaultPicks(kind, choices, source), ...plain, ...picks }, source);
 
     return result.ok ? "" : result.reason;
   };
+
+  it("is by default the piece small on its blur, a code in the opposite corner", () => {
+    const choices = carouselChoices(from().configuration, from().values);
+    const picks = defaultPicks("steps", choices, from());
+    const { slides } = build("steps", {}, from());
+    const slide = slides[slides.length - 1];
+    const window = layer(slide, "frames") as Record<string, any>;
+    const code = layer(slide, "qrcode") as Record<string, any>;
+
+    expect(picks).toMatchObject({ ending: "thumbnail", qr: "bottom-right" });
+    expect(window.layout).toBe("inset");
+    expect(window.center.x).toBeLessThan(0.5);
+    expect(code.position.x).toBeGreaterThan(0.5);
+    expect(code.position.y).toBeGreaterThan(window.center.y);
+    // A sketch drawn once, and a recap, close on the latest sketches.
+    expect(defaultPicks("steps", choices, from({ canRepeat: false }))).toMatchObject({ ending: "wall", qr: "none" });
+    expect(defaultPicks("month", choices, from())).toMatchObject({ ending: "wall", qr: "none" });
+  });
 
   it.each(ENDINGS)("%s: one signed slide the studio accepts, the band last", (ending) => {
     const slide = end({ ending });
@@ -354,7 +374,7 @@ describe("the last slide", () => {
     expect(slide.content.filter((item) => item.type === "band")).toHaveLength(1);
   });
 
-  it("is the latest sketches travelling by default, with no code", () => {
+  it("shows the latest sketches travelling, with no code", () => {
     const slide = end();
 
     expect(layer(slide, "sketch")).toMatchObject({

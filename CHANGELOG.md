@@ -25,6 +25,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   out, drag them into another order, add others from the catalogue, and give the list back to the view with one click.
   Its view is chosen by its drawing, the family and the month from a list, and the settings a view does not use are
   hidden. A recap carousel keeps the list you made.
+- **The last slide of a carousel is chosen by its drawing**, and so is the place of its QR code. A carousel now closes
+  by default on the piece shown small over its own blur, with a QR code to it in the opposite corner.
 - **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
   per sketch.
 - **Seven ways to end a carousel**: your latest sketches travelling right to left, or filling a grid tile by tile; your name

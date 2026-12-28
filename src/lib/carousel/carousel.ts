@@ -357,8 +357,12 @@ const bandOf = (document: Values): Values | undefined =>
 export function defaultPicks(
   kind: CarouselKind,
   choices: CarouselChoices,
-  { values = {}, document = {} }: Partial<Pick<CarouselInput, "values" | "document">> = {},
+  { values = {}, document = {}, canRepeat }: Partial<Pick<CarouselInput, "values" | "document" | "canRepeat">> = {},
 ): CarouselPicks {
+  // His pick for a carousel of one sketch: the piece small on its own blur,
+  // a code to it in the opposite corner. A recap closes on the latest
+  // sketches, and so does a sketch that cannot be drawn twice.
+  const small = canRepeat !== false && !(RECAP_KINDS as readonly string[]).includes(kind);
   // What can go down to nothing shows the most when it comes in.
   const shaping = choices.steps.filter((step) => step.rest === 0 && STRUCTURAL.test(step.path));
   const steps = (shaping.length > 1 ? shaping : choices.steps).slice(0, 4);
@@ -376,8 +380,8 @@ export function defaultPicks(
       }[kind as string] ?? "",
     place: bandOf(document)?.place === "top" ? "top" : "bottom",
     end: kind !== "panorama",
-    ending: "wall",
-    qr: "none",
+    ending: small ? "thumbnail" : "wall",
+    qr: small ? "bottom-right" : "none",
     steps: steps.map((step) => step.path),
     slider: slider?.path ?? "",
     from: slider?.min ?? 0,
