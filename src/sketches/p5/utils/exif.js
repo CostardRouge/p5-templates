@@ -17,6 +17,18 @@ export const friendlyLensModelNames = {
   "iPhone 15 Pro Max back triple camera 6.765mm f/1.78": "iPhone 15 Pro Max 24mm equiv.",
 };
 
+// ExifReader hands back an unsigned coordinate, the hemisphere in a tag of its
+// own. -1 stands for "no position", as `formatGPSCoordinates` reads it.
+function signedCoordinate(coordinate, reference, negativeReference) {
+  const degrees = Number(coordinate?.description);
+
+  if (!degrees) {
+    return -1;
+  }
+
+  return reference?.value?.[0] === negativeReference ? -degrees : degrees;
+}
+
 const exif = {
   loadedScripts: false,
   loadScripts: async () => {
@@ -56,8 +68,8 @@ const exif = {
       type: tags?.FileType?.description,
       date: tags?.DateCreated ? new Date(tags?.DateCreated?.description) : null,
       gps: {
-        latitude: Number(tags?.GPSLatitude?.description) || -1,
-        longitude: Number(tags?.GPSLongitude?.description) || -1,
+        latitude: signedCoordinate(tags?.GPSLatitude, tags?.GPSLatitudeRef, "S"),
+        longitude: signedCoordinate(tags?.GPSLongitude, tags?.GPSLongitudeRef, "W"),
       },
     };
   },
