@@ -71,6 +71,14 @@ describe("carousels of a sketch", () => {
     expect(places({ place: "bottom" }, headed)).toEqual(["bottom"]);
   });
 
+  it("plays the palettes side by side on the cover, and holds the grid that closes them", () => {
+    const { slides } = build("palettes");
+
+    expect(layer(slides[0], "frames")).toMatchObject({ layout: "strips", play: true });
+    expect(layer(slides.find((slide) => slide.name === "And so on") as Slide, "frames")?.play).toBeUndefined();
+    expect(layer(build("slider", { cover: "Moved" }).slides[0], "frames")?.play).toBeUndefined();
+  });
+
   it("refuses a place the band does not have", () => {
     const from = input();
     const picks = defaultPicks("steps", carouselChoices(from.configuration, from.values), from);

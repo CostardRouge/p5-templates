@@ -18,6 +18,7 @@ Read before touching `src/lib/carousel/`, `CarouselDialog.tsx`, the `frames` con
 - **« One slider » takes no typed word**: the shared band has the control as its `source`, so title, value and knob come from each slide.
 - **A slide with a `band` of its own does without the shared one, even switched off.** That is how the panels of a panorama stay bare.
 - Each slide carries `size` and `animation`: without them the inspector shows « -- » and a 1 s clock.
+- **The palettes' cover plays** (2026-12-28, his ask), so it goes out as a video by itself; the covers of steps and slider and the grid that closes the palettes are held. Five looks a frame: 46 fps on the M1 Max on the knot, not measured on a phone.
 - « Custom » is left out of the palettes unless it is the one on: it holds stops set by hand, not a look.
 - A recap plays a sketch live on its slide only when its tags say it is drawn whole on each frame (`raymarched`, `mesh`, `shader`) and needs nobody. The others show their thumbnail (720 × 900, so softer): a sketch that builds itself up is black on frame 0, the frame a still takes. Seen on three slides of the year's recap.
 - 18 sketches at most after a recap's cover (Instagram takes 20 slides): the starred, then the newest. The cover still counts them all.

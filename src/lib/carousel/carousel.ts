@@ -645,6 +645,8 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
         frames({
           layout: "strips",
           looks: chosen.map(look),
+          // Every palette on the same moment: the cover is a video by itself.
+          play: true,
         }),
       ]);
     }
