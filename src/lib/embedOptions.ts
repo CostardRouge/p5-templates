@@ -26,10 +26,12 @@
  *   s  optional canvas resolution: `<width>x<height>` pins the sketch to that
  *      size, `fill` sizes the canvas to the iframe itself (and re-sizes it as
  *      the frame resizes). Absent → the sketch's own stored size.
+ *   d  optional loop duration in seconds (`4`, `2.5`). Absent → the sketch's own.
+ *      The whole animation runs on it, not only the modulations.
  *   m  optional margin: `1` insets the sketch from the frame edges (the studio
  *      viewport's padded fit). Absent → edge-to-edge, no gutter.
  *
- * `o` and `b` are live — swapping them re-parameterises the running sketch. `s` and `m`
+ * `o`, `b` and `d` are live — swapping them re-parameterises the running sketch. `s` and `m`
  * shape the canvas itself and are read once, at load.
  *
  * base64url (RFC 4648 §5) is used instead of raw `encodeURIComponent(JSON)` so
@@ -42,6 +44,7 @@ export const EMBED_INTERACTIVE_HASH_KEY = "b";
 export const EMBED_CONTROLS_HASH_KEY = "c";
 export const EMBED_AUTOPLAY_HASH_KEY = "a";
 export const EMBED_SIZE_HASH_KEY = "s";
+export const EMBED_DURATION_HASH_KEY = "d";
 export const EMBED_MARGIN_HASH_KEY = "m";
 
 /** Token used by the `s=` key to mean "match the frame". */
@@ -51,6 +54,10 @@ export const EMBED_SIZE_FILL = "fill";
 // push the canvas outside what the studio itself allows.
 export const EMBED_SIZE_MIN = 50;
 export const EMBED_SIZE_MAX = 8192;
+
+// Mirrors SketchAnimationSchema's bounds on `duration`, in seconds.
+export const EMBED_DURATION_MIN = 1;
+export const EMBED_DURATION_MAX = 60;
 
 /**
  * Autoplay policy baked into a share URL.
@@ -84,6 +91,8 @@ export type EmbedHash = {
   autoplay: AutoplayPolicy;
   /** Canvas resolution override, or null when the sketch's own size stands. */
   size: EmbedSize | null;
+  /** Loop duration in seconds, or null when the sketch's own stands. */
+  duration: number | null;
   /** Whether the sketch is inset from the frame edges. Defaults to false. */
   margin: boolean;
 };
@@ -227,6 +236,23 @@ export function formatEmbedSize(size: EmbedSize): string {
   return size === EMBED_SIZE_FILL ? EMBED_SIZE_FILL : `${size.width}x${size.height}`;
 }
 
+/* ---- duration ------------------------------------------------------ */
+
+/**
+ * Parse a `d=` token into seconds. Returns null for anything but a plain
+ * decimal the studio itself allows, so a mangled URL plays the sketch at its
+ * own tempo instead of a frozen or frantic one.
+ */
+export function parseEmbedDuration(value: string | null | undefined): number | null {
+  if (!value || !/^\d+(\.\d+)?$/.test(value)) {
+    return null;
+  }
+
+  const duration = Number(value);
+
+  return duration >= EMBED_DURATION_MIN && duration <= EMBED_DURATION_MAX ? duration : null;
+}
+
 /* ---- hash parsing ------------------------------------------------- */
 
 /**
@@ -251,13 +277,14 @@ export function parseEmbedHash(hash: string): EmbedHash {
       : null,
     autoplay: rawAutoplay === "off" || rawAutoplay === "desktop" ? rawAutoplay : "on",
     size: parseEmbedSize(params.get(EMBED_SIZE_HASH_KEY)),
+    duration: parseEmbedDuration(params.get(EMBED_DURATION_HASH_KEY)),
     margin: params.get(EMBED_MARGIN_HASH_KEY) === "1",
   };
 }
 
 /**
  * Build the embed URL fragment from a sketch-params delta, an optional control
- * whitelist, and optional extras (modulations, autoplay policy, resolution, margin). Inverse
+ * whitelist, and optional extras (modulations, autoplay policy, resolution, loop duration, margin). Inverse
  * of `parseEmbedHash`. Returns "" when there is nothing to encode (so a default
  * share produces a clean, hashless URL). Default-valued extras
  * (`autoplay: "on"`, `margin: false`) are omitted.
@@ -269,6 +296,7 @@ export function buildEmbedHash(
     interactive?: Record<string, unknown> | null;
     autoplay?: AutoplayPolicy;
     size?: EmbedSize | null;
+    duration?: number | null;
     margin?: boolean;
   },
 ): string {
@@ -293,6 +321,10 @@ export function buildEmbedHash(
 
   if (extra?.size) {
     params.set(EMBED_SIZE_HASH_KEY, formatEmbedSize(extra.size));
+  }
+
+  if (extra?.duration) {
+    params.set(EMBED_DURATION_HASH_KEY, String(extra.duration));
   }
 
   if (extra?.margin) {

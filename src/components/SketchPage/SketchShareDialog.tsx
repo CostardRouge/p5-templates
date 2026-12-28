@@ -9,6 +9,7 @@ import useGlobalHotkey from "@/hooks/useGlobalHotkey";
 import { buildEmbedHash, diffSketchOptions, EMBED_SIZE_FILL, parseEmbedSize } from "@/lib/embedOptions";
 import type { AutoplayPolicy, EmbedSize } from "@/lib/embedOptions";
 import { EMBED_CONTROLS_ALL } from "@/lib/embedControls";
+import { resolveAnimation } from "@/lib/animationConfig";
 import { packEmbedInteractive } from "@/lib/embedInteractive";
 import { resolveEffectiveSketch } from "@/lib/effectiveSketch";
 import { getEffectiveSlideSettings } from "@/lib/effectiveSlideSettings";
@@ -28,8 +29,9 @@ const SIZE_CHOICE_EDITOR = "";
  * copyable link + `<iframe>` snippet. Fully client-side — no persistence.
  */
 export default function SketchShareDialog() {
-  const [{ name, engineId, category, options, activeSlideIndex, sketchFormValues, sketchFormConfiguration }] =
-    useSketch();
+  const [
+    { name, engineId, category, options, activeSlideIndex, sketchFormValues, sketchFormConfiguration, shippedDuration },
+  ] = useSketch();
 
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<ControlsMode>("none");
@@ -130,7 +132,11 @@ export default function SketchShareDialog() {
     return [...groups.entries()];
   }, []);
 
-  const { width: canvasWidth, height: canvasHeight } = getEffectiveSlideSettings(options, activeSlideIndex).size;
+  const settings = getEffectiveSlideSettings(options, activeSlideIndex);
+  const { width: canvasWidth, height: canvasHeight } = settings.size;
+  // Only a changed duration travels: the embed already has the sketch's own.
+  const { duration } = resolveAnimation(settings.animation);
+  const sharedDuration = duration === shippedDuration ? null : duration;
   const canvasSize = useMemo(
     () => ({
       width: canvasWidth,
@@ -150,6 +156,7 @@ export default function SketchShareDialog() {
     interactive,
     autoplay,
     size: embedSize,
+    duration: sharedDuration,
     margin,
   });
   const link = `${origin}${embedPath}${hash}`;
@@ -170,7 +177,8 @@ export default function SketchShareDialog() {
   const baked = [
     changedCount > 0 && `${changedCount} setting${changedCount === 1 ? "" : "s"} changed from the defaults`,
     modulationCount > 0 && `${modulationCount} modulation${modulationCount === 1 ? "" : "s"}`,
-  ].filter(Boolean);
+    sharedDuration !== null && `${sharedDuration} s per loop`,
+  ].filter((part) => part !== false);
 
   const copy = async (value: string, key: string) => {
     try {
@@ -242,7 +250,7 @@ export default function SketchShareDialog() {
               <p className="text-xs text-foreground/60">
                 {baked.length === 0
                   ? "Sharing the default look. Tweak the sketch first to bake your settings into the link."
-                  : `${baked.join(" and ")} will be baked into the link.`}
+                  : `${new Intl.ListFormat("en").format(baked)} will be baked into the link.`}
               </p>
 
               {/* Frame — resolution + margin */}
