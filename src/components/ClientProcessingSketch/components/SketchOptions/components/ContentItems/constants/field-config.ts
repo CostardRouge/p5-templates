@@ -97,7 +97,8 @@ interface BaseConfig {
    * Show the field only while a sibling field of the same content item holds
    * one of these values — the Vector 3D element's spin, which means something
    * only in the two views that have a camera. Hiding never clears the value,
-   * so switching back finds it where it was. Read by GenericItemForm.
+   * so switching back finds it where it was. Read by GenericItemForm and, in
+   * a sketch's own form, by GenericObjectForm.
    */
   visibleWhen?: VisibleWhen | readonly VisibleWhen[];
   /**
@@ -355,6 +356,22 @@ interface SketchSettingsConfig extends BaseConfig {
   component: "sketch-settings";
 }
 
+// Sketches picked by their thumbnails, as a list of names: each can be taken
+// out or dragged to another place, and more are added from the catalogue
+// picker. Typing names was the first build; a name is not a look, and a typo
+// showed one sketch fewer without a word.
+export interface SketchListConfig extends BaseConfig {
+  component: "sketch-list";
+  /**
+   * What stands in for an EMPTY list: the sketches the recap sketch's own rule
+   * shows for the sibling `view`, `year`, `month` and `series`. They are shown
+   * as the list, and the first change keeps them as his own.
+   */
+  rule?: "recap";
+  /** How many thumbnails at most are shown, and kept when the rule's list becomes his. */
+  limit?: number;
+}
+
 interface EasingConfig extends BaseConfig {
   component: "easing";
 }
@@ -583,6 +600,7 @@ export type FieldConfig =
   | ItemListConfig
   | HiddenFieldConfig
   | SketchPickerConfig
+  | SketchListConfig
   | SketchSettingsConfig
   | EasingConfig
   | Vector2DConfig

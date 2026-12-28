@@ -400,9 +400,12 @@ export function parseCovers(text: string | undefined): Record<string, string> {
 /*  Slices: a family, a month or a year side by side                   */
 /* ------------------------------------------------------------------ */
 
-export const RECAP_SLICES = ["family", "month", "year", "wall"] as const;
+export const RECAP_SLICES = ["family", "month", "year", "wall", "one", "few"] as const;
 
 export type RecapSlicesView = (typeof RECAP_SLICES)[number];
+
+/** How many sketches "a few" shows at most. */
+export const RECAP_FEW = 3;
 
 export type RecapSlicesInput = {
   view: RecapSlicesView;
@@ -411,14 +414,22 @@ export type RecapSlicesInput = {
   month?: number;
   /** The family's key, as `seriesOf` names it. */
   series?: string;
+  /**
+   * Sketches chosen by hand (`recapKey`), in the order to show them. Not
+   * empty: they are the sheet, whatever the view's own rule would have
+   * picked. One the catalogue does not show is skipped.
+   */
+  picks?: readonly string[];
 };
 
 export type RecapSlices = {
-  /** Oldest first, a family by version, the wall newest first. */
+  /** Oldest first, a family by version, the wall newest first; the picks in their own order. */
   sketches: RecapSketch[];
   /** What a slide says of them. */
   title: string;
   label: string;
+  /** Whether the sketches are the picks, not the view's rule. */
+  own: boolean;
 };
 
 /** 0 = January. */
@@ -430,17 +441,48 @@ export function monthName(month: number): string {
 }
 
 /**
+ * How a pick names a sketch: its name, with its engine in front when it is not
+ * p5 (`threejs:dragon-corridor-v1`). Two engines hold a sketch of the same
+ * name, and a list of picks must tell them apart.
+ */
+export function recapKey(sketch: Pick<RecapSketch, "name" | "engine">): string {
+  return sketch.engine === "p5" ? sketch.name : `${sketch.engine}:${sketch.name}`;
+}
+
+/** The engine and the name a pick stands for. */
+export function parseRecapKey(key: string): Pick<RecapSketch, "name" | "engine"> {
+  const at = key.indexOf(":");
+
+  return at < 0
+    ? {
+        engine: "p5",
+        name: key,
+      }
+    : {
+        engine: key.slice(0, at),
+        name: key.slice(at + 1),
+      };
+}
+
+/**
  * The sketches a sheet of slices shows, and its words. A family is shown
- * whole, whatever the year; a month and a year hold what was MADE in them.
+ * whole, whatever the year; a month and a year hold what was MADE in them;
+ * one and a few are the latest. `picks` replaces any of them: the list is
+ * then his, in his order.
  */
 export function recapSlices(catalogue: readonly RecapSketch[], input: RecapSlicesInput): RecapSlices {
   const { year } = input;
   const made = () => buildRecap(catalogue, { year }).sketches;
-  const all = () =>
-    buildRecap(catalogue, {
+  let whole: Recap | undefined;
+  const all = () => {
+    whole ??= buildRecap(catalogue, {
       year: 9999,
       scope: "all",
     });
+
+    return whole;
+  };
+  const latest = () => [...all().sketches].reverse();
   let sketches: RecapSketch[];
   let title = String(year);
 
@@ -457,15 +499,41 @@ export function recapSlices(catalogue: readonly RecapSketch[], input: RecapSlice
     sketches = made().filter((sketch) => Number(sketch.createdAt.slice(5, 7)) === month);
     title = monthName(month - 1);
   } else if (input.view === "wall") {
-    sketches = all().sketches.reverse();
+    sketches = latest();
+    title = "Latest";
+  } else if (input.view === "one" || input.view === "few") {
+    sketches = latest().slice(0, input.view === "one" ? 1 : RECAP_FEW);
     title = "Latest";
   } else {
     sketches = made();
+  }
+
+  const picks = (input.picks ?? []).map((name) => String(name).trim()).filter(Boolean);
+  const own = picks.length > 0;
+
+  if (own) {
+    const known = new Map(all().sketches.map((sketch) => [recapKey(sketch), sketch]));
+    const seen = new Set<RecapSketch>();
+
+    sketches = picks.flatMap((pick) => {
+      // A bare name with no p5 sketch behind it is another engine's, as the
+      // text field older documents hold named it.
+      const sketch = known.get(pick) ?? all().sketches.find((entry) => entry.name === pick);
+
+      if (!sketch || seen.has(sketch)) {
+        return [];
+      }
+
+      seen.add(sketch);
+
+      return [sketch];
+    });
   }
 
   return {
     sketches,
     title,
     label: `${sketches.length} ${sketches.length === 1 ? "sketch" : "sketches"}`,
+    own,
   };
 }

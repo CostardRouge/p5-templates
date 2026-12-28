@@ -267,8 +267,8 @@ describe("carousels of the catalogue", () => {
 
     expect(layer(slides[0], "band")).toMatchObject({ title: "March", label: "25 sketches" });
     expect(slides).toHaveLength(MAX_RECAP + 1);
-    expect(slides[1].sketch).toMatchObject({ view: "one", sketch: "waves-v1-swell" });
-    expect(slides[MAX_RECAP].sketch.sketch).toBe("waves-v25-swell");
+    expect(slides[1].sketch).toMatchObject({ view: "one", picks: ["waves-v1-swell"] });
+    expect(slides[MAX_RECAP].sketch.picks).toEqual(["waves-v25-swell"]);
     // The first one plays, the others are their thumbnail.
     expect(slides.filter((slide) => layer(slide, "sketch"))).toHaveLength(1);
   });
@@ -277,6 +277,24 @@ describe("carousels of the catalogue", () => {
     const { slides } = build("year", { end: false }, from);
 
     expect(slides.map((slide) => layer(slide, "band")?.label)).toEqual(["30 sketches", "March", "April"]);
+  });
+
+  it("shows his own list, on the view he made it for", () => {
+    const own = input({
+      document: { name: "recap-v2-slices", sketch: {} },
+      configuration: {},
+      values: { view: "family", series: "waves", picks: ["waves-v3-swell", "waves-v1-swell"] },
+      catalogue,
+    });
+    const family = build("family", { end: false, series: "waves" }, own).slides;
+
+    expect(layer(family[0], "band")).toMatchObject({ label: "2 sketches" });
+    expect(family[0].sketch.picks).toEqual(["waves-v3-swell", "waves-v1-swell"]);
+    expect(family.slice(1).map((slide) => slide.sketch.picks)).toEqual([["waves-v3-swell"], ["waves-v1-swell"]]);
+    // A month asked for from there follows the month, not the family's list.
+    expect(layer(build("month", { end: false, month: 3 }, own).slides[0], "band")).toMatchObject({
+      label: "25 sketches",
+    });
   });
 
   it("refuses a family and a month that hold nothing", () => {
@@ -379,7 +397,7 @@ describe("the last slide", () => {
 
     expect(layer(slide, "sketch")).toMatchObject({
       play: false,
-      settings: { view: "few", sketch: "braid-v3-chainmail, materials-v6-lava" },
+      settings: { view: "few", picks: ["braid-v3-chainmail", "materials-v6-lava"] },
     });
     expect(layer(slide, "band")).toMatchObject({ title: "Chainmail · Lava", label: "" });
     expect(refusal({ ending: "next" }, "steps", input({ catalogue: catalogue.slice(0, 3) }))).toMatch(/two other/);

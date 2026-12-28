@@ -7,7 +7,10 @@ import {
   buildRecap,
   parseCovers,
   parseList,
+  parseRecapKey,
+  recapKey,
   recapSeries,
+  recapSlices,
   seriesLineage,
   seriesTitle,
   sketchLabel,
@@ -284,5 +287,104 @@ describe("recapSeries", () => {
       rings: "rings-v5-constellation",
       flip: "flip-v2-grid-cascade",
     });
+  });
+});
+
+describe("recapSlices", () => {
+  const names = (input: Parameters<typeof recapSlices>[1]) =>
+    recapSlices(catalogue, input).sketches.map((entry) => entry.name);
+
+  it("follows the view's rule while nothing is picked", () => {
+    expect(
+      names({
+        view: "family",
+        year: 2026,
+        series: "rings",
+      }),
+    ).toEqual(["rings-v1-flythrough", "rings-v2-letters"]);
+    expect(
+      names({
+        view: "month",
+        year: 2026,
+        month: 11,
+      }),
+    ).toEqual(["flame", "smoke"]);
+    expect(
+      recapSlices(catalogue, {
+        view: "wall",
+        year: 2026,
+      }).own,
+    ).toBe(false);
+  });
+
+  it("shows the latest for one sketch and for a few", () => {
+    expect(
+      names({
+        view: "one",
+        year: 2026,
+      }),
+    ).toEqual(["smoke"]);
+    expect(
+      names({
+        view: "few",
+        year: 2026,
+      }),
+    ).toEqual(["smoke", "flame", "rings-v2-letters"]);
+  });
+
+  it("shows the picks alone, in their order, whatever the view", () => {
+    const picks = ["flame", " rings-v2-letters ", "flame", "nobody", "hidden", ""];
+
+    for (const view of ["family", "month", "year", "wall", "one", "few"] as const) {
+      const sheet = recapSlices(catalogue, {
+        view,
+        year: 2026,
+        series: "rings",
+        picks,
+      });
+
+      expect(sheet.sketches.map((entry) => entry.name)).toEqual(["flame", "rings-v2-letters"]);
+      expect(sheet.own).toBe(true);
+      expect(sheet.label).toBe("2 sketches");
+    }
+  });
+
+  it("tells two engines' sketches of one name apart", () => {
+    const twins = [
+      ...catalogue,
+      sketch("smoke", "2026-11-12", {
+        engine: "threejs",
+      }),
+    ];
+    const shown = (picks: string[]) =>
+      recapSlices(twins, {
+        view: "few",
+        year: 2026,
+        picks,
+      }).sketches.map((entry) => `${entry.engine}/${entry.name}`);
+
+    expect(recapKey(twins[twins.length - 1])).toBe("threejs:smoke");
+    expect(parseRecapKey("threejs:smoke")).toEqual({
+      engine: "threejs",
+      name: "smoke",
+    });
+    expect(parseRecapKey("smoke").engine).toBe("p5");
+    expect(shown(["threejs:smoke", "smoke"])).toEqual(["threejs/smoke", "p5/smoke"]);
+    expect(
+      recapSlices(twins, {
+        view: "few",
+        year: 2026,
+      }).sketches.map(recapKey),
+    ).toEqual(["threejs:smoke", "smoke", "flame"]);
+  });
+
+  it("leaves the catalogue as it was", () => {
+    const before = catalogue.map((entry) => entry.name);
+
+    names({
+      view: "wall",
+      year: 2026,
+    });
+    expect(catalogue.map((entry) => entry.name)).toEqual(before);
   });
 });

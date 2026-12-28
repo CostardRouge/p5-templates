@@ -33,6 +33,7 @@ Read before touching `src/lib/carousel/`, `CarouselDialog.tsx`, the `frames` con
 
 - **Wall and grid are the recap sketch moving** (`recap.md`), so a still export takes their first frame, which is whole.
 - **Replay goes through the looks the slides wore**, each once, cut from one to the next (the charter allows cut and wipe, no push). A carousel whose slides wear no look (contact sheet, panorama) has nothing to replay and is refused.
+- **« Two other sketches » can be changed after the fact**: the layer's Sketches list holds them (`picks`, `recap.md`). A code placed at the top or in the middle lies over them: not solved.
 - **« Two other sketches » are of two other families** than the piece's, the starred first, then the newest. The band NAMES them and drops the author and the address: a title and a long label overlap, the band shrinks its title only.
 - **The code says nothing under itself** (`showUrl: false`): the band carries the host, and the code's path is the live page's, so it opens the sketch being shown. Alone it is half the short side and stands lower so it clears the edge; over something it is 36 %, 28 % in a corner.
 - **A code in a corner sends the window to the opposite one**: that is the diagonal he asked for (piece and code stacked).

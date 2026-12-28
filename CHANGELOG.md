@@ -21,6 +21,10 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   you know them by, palettes show their colors, and Preview draws the slides before you make them. Choose there whether the band
   stands at the bottom or the top of every slide. The slides you previewed stay while you look at another kind.
   The cover of a palette switch plays, its palettes side by side.
+- **Pick a recap's sketches by looking at them**: *Recap slices* shows the sketches of its sheet as thumbnails. Take one
+  out, drag them into another order, add others from the catalogue, and give the list back to the view with one click.
+  Its view is chosen by its drawing, the family and the month from a list, and the settings a view does not use are
+  hidden. A recap carousel keeps the list you made.
 - **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
   per sketch.
 - **Seven ways to end a carousel**: your latest sketches travelling right to left, or filling a grid tile by tile; your name

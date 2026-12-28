@@ -19,7 +19,15 @@ import { BAND_PLACES } from "@/p5/utils/band/styles.js";
 import { sketchTitle } from "@/p5/utils/band/words.js";
 import { FRAMES_AREA, FRAMES_AREAS, withLook } from "@/p5/utils/frames/cells.js";
 import { nameOf, nested, onStep, options, PALETTE_KEY, STRUCTURAL, walk, type Leaf } from "@/lib/variations/propose";
-import { buildRecap, monthName, recapSlices, seriesTitle, sketchLabel, type RecapSketch } from "@/lib/recap/recap";
+import {
+  buildRecap,
+  monthName,
+  recapKey,
+  recapSlices,
+  seriesTitle,
+  sketchLabel,
+  type RecapSketch,
+} from "@/lib/recap/recap";
 import { seriesOf } from "@/lib/timeline/timeline";
 import { SITE_AUTHOR, SITE_URL } from "@/config/site";
 import { resolveRelativePath } from "@/components/ClientProcessingSketch/components/SketchOptions/utils/resolveRelativePath";
@@ -509,11 +517,18 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
 
   if (kind === "family" || kind === "month" || kind === "year") {
     const catalogue = input.catalogue ?? [];
+    // The list he made by hand on this view is the recap: sketches taken out
+    // of it are in no slide. Another view asked for here starts from its rule.
+    const own =
+      values.view === kind && Array.isArray(values.picks)
+        ? values.picks.filter((name): name is string => typeof name === "string")
+        : [];
     const look = {
       view: kind,
       series: picks.series,
       month: picks.month,
       year: picks.year,
+      picks: own,
     };
     const sheet = recapSlices(catalogue, look);
 
@@ -538,7 +553,7 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
         sketchTitle(entry.name),
         {
           view: "one",
-          sketch: entry.name,
+          picks: [recapKey(entry)],
         },
         [
           // Its thumbnail lies under it, for the time it takes to start.
@@ -858,7 +873,7 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
         ...soft,
         catalogueLayer({
           view: "few",
-          sketch: others.map((entry) => entry.name).join(", "),
+          picks: others.map(recapKey),
         }),
       ];
       // Two names leave no room for a third thing: here the band names them.
