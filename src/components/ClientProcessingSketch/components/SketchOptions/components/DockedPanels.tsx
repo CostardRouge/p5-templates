@@ -35,8 +35,15 @@ const SlideFilmstrip = dynamic(() => import("./SlideFilmstrip"));
 
 type SlideFilmstripProps = Parameters<typeof SlideFilmstripComponent>[0];
 
-/** The empty deck's invite: a 32px slot plus the strip's 16px of padding. */
+/** The docked band's height while the deck is empty. */
 const EMPTY_FILMSTRIP_HEIGHT = "3rem";
+
+/**
+ * The empty invite's own height in that band: all of it but the band's 1px top
+ * rule. Left to its content the row was 3px shorter, and its hover stopped
+ * above the band's bottom edge.
+ */
+const EMPTY_ROW_HEIGHT = `calc(${EMPTY_FILMSTRIP_HEIGHT} - 1px)`;
 
 /**
  * Publishes the docked layout's sizes as root CSS variables — the two rail
@@ -82,10 +89,12 @@ export function DockedPanelSizesPublisher({ docked, hasSlides }: { docked: boole
 }
 
 /** The docked filmstrip, its tiles as tall as the band the person set. */
-export function DockedFilmstrip(props: Omit<SlideFilmstripProps, "thumbnailHeight">) {
+export function DockedFilmstrip(props: Omit<SlideFilmstripProps, "thumbnailHeight" | "emptyHeight">) {
   const { filmstrip } = useFittedDockedPanelSizes();
 
-  return <SlideFilmstrip {...props} thumbnailHeight={filmstripThumbnailHeight(filmstrip)} />;
+  return (
+    <SlideFilmstrip {...props} thumbnailHeight={filmstripThumbnailHeight(filmstrip)} emptyHeight={EMPTY_ROW_HEIGHT} />
+  );
 }
 
 const LABELS: Record<DockedPanel, string> = {

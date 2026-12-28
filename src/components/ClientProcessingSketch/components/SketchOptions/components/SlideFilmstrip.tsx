@@ -47,6 +47,8 @@ export type SlideFilmstripProps = {
   onPreviewCarousel?: CarouselPreviewer;
   /** Thumbnail height in px — the strip's own height derives from it. */
   thumbnailHeight?: number;
+  /** The empty invite's height, where its container has a fixed one to fill; its content's otherwise. */
+  emptyHeight?: string;
   className?: string;
 };
 
@@ -101,13 +103,15 @@ function EmptyDeckRow({
   onAdd,
   onCarousel,
   disabled,
+  height,
 }: {
   onAdd: () => void;
   onCarousel: (() => void) | null;
   disabled: boolean;
+  height?: string;
 }) {
   return (
-    <div className="flex items-stretch">
+    <div className="flex items-stretch" style={{ height }}>
       <button
         type="button"
         onClick={onAdd}
@@ -163,6 +167,7 @@ export default function SlideFilmstrip({
   onBuildCarousel,
   onPreviewCarousel,
   thumbnailHeight = 72,
+  emptyHeight,
   className,
 }: SlideFilmstripProps) {
   const { control } = useFormContext();
@@ -232,7 +237,7 @@ export default function SlideFilmstrip({
   return (
     <div className={clsx("flex flex-col", className)}>
       <CollapsibleItem expanded={!hasSlides} header={() => <></>}>
-        <EmptyDeckRow onAdd={onAdd} onCarousel={openCarousel} disabled={isAdding} />
+        <EmptyDeckRow onAdd={onAdd} onCarousel={openCarousel} disabled={isAdding} height={emptyHeight} />
       </CollapsibleItem>
 
       <CollapsibleItem expanded={hasSlides} header={() => <></>}>
