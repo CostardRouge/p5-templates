@@ -57,6 +57,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - A sketch you had resized, left and opened again in the same tab came back at the old size while its settings showed the default one. It opens at the size its settings show.
 - With the panels docked, *Add a slide* and *Make a carousel* left a thin gap under them when you pointed at them. They fill their bar now.
 - Rows of buttons in the panels, such as *With the band* or *Fill*, no longer move when you pick one.
+- One photo that could not be loaded stopped a whole photo sketch, often on its loading screen. The sketch leaves that photo
+  out and draws the others now, and so does an image or a stack of images added as a layer.
 
 ## [1.6.0] - 2026-12-22 — Strophoid
 
