@@ -9,6 +9,13 @@ import { mergeChangedInPlace } from "@/p5/shared/utils.js";
 
 export const EVENT = "sketch-options";
 
+/**
+ * Written for the engine alone: slides drawn ahead, that the document does not
+ * have. The studio does not take these over, or its form would hold them for
+ * the time they are drawn, and switch slides in the middle of it.
+ */
+export const PREVIEW_ORIGIN = "preview";
+
 const globalStore = globalThis as typeof globalThis & {
   sketchOptions?: Record<string, any>;
 };
