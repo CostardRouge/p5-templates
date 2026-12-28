@@ -1,6 +1,8 @@
 import { registerAudioBridge } from "@/lib/audioBridge";
 import { scheduleClick } from "@/lib/clickSynth";
 import { reportAssetLoading } from "@/lib/assets/loadingProgress";
+import { isScoutingLoop } from "@/lib/export/loopScout";
+import { noteSound } from "./slides/picture.js";
 import time from "./time.js";
 import { isAudioPath } from "./audioPaths.js";
 
@@ -565,6 +567,13 @@ const audio = {
    * after the frame loop.
    */
   trigger: (name, params) => {
+    // Frames drawn only to be looked at are not part of the clip.
+    if (isScoutingLoop()) {
+      return;
+    }
+
+    noteSound();
+
     if (_captureMode) {
       _capturedEvents.push({
         t: time.seconds(),

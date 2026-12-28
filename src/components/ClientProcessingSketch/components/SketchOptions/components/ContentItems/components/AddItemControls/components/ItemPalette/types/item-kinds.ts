@@ -19,7 +19,9 @@ export type ItemKind =
   | "image"
   | "images-stack"
   | "background"
-  | "qrcode";
+  | "qrcode"
+  | "band"
+  | "frames";
 
 /**
  * Adding a layer, optionally pre-filled.

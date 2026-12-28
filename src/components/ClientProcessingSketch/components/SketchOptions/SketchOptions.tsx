@@ -43,6 +43,9 @@ import { useThumbnails } from "./hooks/useThumbnails";
 import { useGalleryPiece } from "./hooks/useGalleryPiece";
 import { useSketchDraft } from "./hooks/useSketchDraft";
 import { settleSlideFrame, usePendingSlide } from "@/lib/slideFrame";
+import { readCarouselInput } from "@/lib/carousel/readInput";
+import { previewCarousel } from "@/lib/carousel/preview";
+import type { CarouselPreviewer } from "./components/CarouselDialog";
 import { documentHasAssets } from "@/lib/gallery/canonical";
 import { sketchPath } from "@/lib/gallery/keep";
 import { useCollapsibleStates, CollapsibleProvider } from "./hooks/useCollapsibleStates";
@@ -699,6 +702,39 @@ export default function SketchOptions({
     storageKey: panelStorageKey,
   };
 
+  const handleBuildCarousel = (document: Record<string, unknown>) => {
+    const refused = applyDocument(document);
+
+    if (!refused) {
+      handleSlideSelect(0);
+    }
+    setImportBanner(
+      refused
+        ? {
+            tone: "error",
+            message: `The carousel could not be made — ${refused}`,
+          }
+        : {
+            tone: "success",
+            message: `Carousel ready: ${(document.slides as unknown[]).length} slides`,
+          },
+    );
+  };
+
+  // The slides a carousel would make, drawn by the engine without the form knowing.
+  const handlePreviewCarousel = useCallback<CarouselPreviewer>(
+    async (document, onSlide, signal) => {
+      // Read the way the form reads it: the builder leaves to the schema what a
+      // layer is by default, and a band without its height draws nothing.
+      const parsed = parseImportedOptions(document);
+
+      if (parsed.ok) {
+        await previewCarousel(engine, parsed.options as unknown as Record<string, unknown>, onSlide, signal);
+      }
+    },
+    [engine],
+  );
+
   const filmstripProps = {
     slideFields,
     slides,
@@ -711,6 +747,19 @@ export default function SketchOptions({
     onDuplicate: handleDuplicateSlide,
     onDelete: handleDeleteSlide,
     onRename: handleRenameSlide,
+    readCarouselInput:
+      engineId === "p5"
+        ? () =>
+            readCarouselInput(
+              engineId,
+              name,
+              getValues() as unknown as Record<string, unknown>,
+              sketchFormConfiguration,
+              activeSlideIndex,
+            )
+        : null,
+    onBuildCarousel: handleBuildCarousel,
+    onPreviewCarousel: handlePreviewCarousel,
   };
 
   const studioSlideHandlers = useMemo(

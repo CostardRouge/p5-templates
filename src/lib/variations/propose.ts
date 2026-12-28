@@ -49,10 +49,11 @@ const RESERVED = new Set(["bindings", "interaction", "interactive"]);
 const NOT_THE_PICTURE = /sound|audio|midi|debug|webcam|microphone|device/i;
 /** Controls that trade speed for sharpness: the same picture, slower or coarser. */
 const PERFORMANCE = /^(quality|performance|rendering)$|renderscale|supersample|antialias|pixeldensity/i;
-const PALETTE_KEY = /palette|colou?rs?$|scheme|theme/i;
+/** A select named like this holds palettes. */
+export const PALETTE_KEY = /palette|colou?rs?$|scheme|theme/i;
 const SEED_KEY = /seed/i;
 /** Sliders that shape the piece, as their keys say it. */
-const STRUCTURAL =
+export const STRUCTURAL =
   /count|amount|number|density|rows?$|col(umn)?s?$|lines?$|points?$|segments?|steps?$|layers?$|rings?$|turns?$|twist|cycles?$|freq|scale|size|radius|thickness|weight|spacing|gap|amplitude|noise|detail|subdiv|depth|spread|length|handles|fusion/i;
 /** Sliders that only shift or fade it. */
 const MINOR = /phase|offset|opacity|alpha|smooth|timescale|duration|framerate|fps|^x$|^y$|^z$/i;
@@ -65,7 +66,8 @@ function num(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
-interface Leaf {
+/** One control of the form, with the value it holds. */
+export interface Leaf {
   path: string;
   key: string;
   field: Field;
@@ -73,7 +75,8 @@ interface Leaf {
   order: number;
 }
 
-function walk(fields: unknown, values: unknown, prefix: string, out: Leaf[]): Leaf[] {
+/** The controls that shape the picture, in the order of the form. */
+export function walk(fields: unknown, values: unknown, prefix: string, out: Leaf[]): Leaf[] {
   if (!isRecord(fields)) {
     return out;
   }
@@ -120,7 +123,7 @@ function ownName(leaf: Leaf): string {
 }
 
 /** A leaf's name for a person: its label, with its group when the label alone is ambiguous. */
-function nameOf(leaf: Leaf, all: readonly Leaf[]): string {
+export function nameOf(leaf: Leaf, all: readonly Leaf[]): string {
   const own = ownName(leaf);
   const parent = leaf.path.split(".").slice(-2, -1)[0];
   const twin = all.some((other) => other !== leaf && ownName(other) === own);
@@ -128,7 +131,7 @@ function nameOf(leaf: Leaf, all: readonly Leaf[]): string {
   return twin && parent ? `${humanize(parent)} › ${own}` : own;
 }
 
-function options(field: Field): { value: unknown; label: string }[] {
+export function options(field: Field): { value: unknown; label: string }[] {
   return Array.isArray(field.options)
     ? field.options.map((option) =>
         isRecord(option) && "value" in option
@@ -144,7 +147,7 @@ function options(field: Field): { value: unknown; label: string }[] {
     : [];
 }
 
-function nested(path: string, value: unknown): Record<string, unknown> {
+export function nested(path: string, value: unknown): Record<string, unknown> {
   return path.split(".").reduceRight<unknown>(
     (inner, key) => ({
       [key]: inner,

@@ -1,3 +1,4 @@
+import { stopLoopScout } from "./loopScout";
 import {
   createEngineHost,
   createRecorder,
@@ -276,6 +277,10 @@ export async function runExportBatch({
 
   const startedSlideIndex = activeSlideIndex;
 
+  // The run asks between two frames; a round of the loop before the first one
+  // has to be told.
+  signal?.addEventListener("abort", stopLoopScout);
+
   try {
     for (let index = 0; index < variants.length; index++) {
       const variant = variants[index];
@@ -386,6 +391,8 @@ export async function runExportBatch({
       }
     }
   } finally {
+    signal?.removeEventListener("abort", stopLoopScout);
+
     if (startedSlideIndex !== undefined && slideCount > 0) {
       try {
         await selectSlide(startedSlideIndex);

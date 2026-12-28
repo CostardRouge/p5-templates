@@ -33,6 +33,7 @@ import { addHudElementForControl, hudQuickAddKinds } from "../utils/hudQuickAdd"
 import { ITEM_META } from "./ContentItems/components/AddItemControls/components/ItemPalette/constants/item-kinds";
 import BindingAffordance from "./ContentItems/components/BindingAffordance/BindingAffordance";
 import { bindingKindFor } from "./ContentItems/components/BindingAffordance/bindingUtils";
+import { BandColorPicker, BandReadableSwitch } from "./ContentItems/components/BandControls/BandControls";
 import EffectButton from "./ContentItems/components/EffectButton";
 import ButtonRow from "./ContentItems/components/ButtonRow";
 import usePressButton from "../hooks/usePressButton";
@@ -807,6 +808,20 @@ export default function FieldRenderer({
             onReset={handleReset}
           />
         );
+
+      case "band-color":
+        return (
+          <BandColorPicker
+            name={registeredName}
+            itemPath={fieldBasePath}
+            label={inlineLabel}
+            isModified={isModified}
+            onReset={handleReset}
+          />
+        );
+
+      case "band-readable":
+        return <BandReadableSwitch name={registeredName} itemPath={fieldBasePath} label={inlineLabel} />;
 
       case "breakdown-steps":
         return <BreakdownStepsList name={registeredName} label={inlineLabel} />;

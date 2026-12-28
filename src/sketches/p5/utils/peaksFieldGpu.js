@@ -500,12 +500,15 @@ function multiplyMat4(a, b) {
   return out;
 }
 
-// p5 Camera.perspective() for the default camera, column-major.
-function perspectiveMat4(width, height) {
+// p5 Camera.perspective() for the default camera, column-major. A sketch
+// that places its own camera may pass a `lens` — { fov, near, far }, the
+// vertical field of view in radians and the clip planes in its own units;
+// without one this is p5's default lens, to the bit.
+function perspectiveMat4(width, height, lens = null) {
   const aspect = width / height;
-  const fov = 2 * Math.atan(height / 2 / EYE_Z);
-  const near = EYE_Z * 0.1;
-  const far = EYE_Z * 10;
+  const fov = lens?.fov ?? 2 * Math.atan(height / 2 / EYE_Z);
+  const near = lens?.near ?? EYE_Z * 0.1;
+  const far = lens?.far ?? EYE_Z * 10;
   const f = 1 / Math.tan(fov / 2);
   const nf = 1 / (near - far);
 

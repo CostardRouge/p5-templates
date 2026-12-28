@@ -1,4 +1,5 @@
 import { artifactToFile, shareFiles, type ShareOutcome } from "@/lib/export/share";
+import { settleLayers } from "@/lib/assets/pendingLayers";
 import { ensureSlideFrame } from "@/lib/slideFrame";
 import type { SketchEngine } from "@/engines/types";
 
@@ -17,6 +18,8 @@ async function readSurface(engine: SketchEngine | null | undefined): Promise<HTM
 
   // A paused slide just switched to has a blank canvas until it is drawn.
   await ensureSlideFrame(engine);
+  // Nor is a layer that was still loading when the last frame was drawn.
+  await settleLayers(() => engine.redraw());
 
   try {
     const frame = await engine.getCaptureSource().readFrame();

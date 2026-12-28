@@ -42,6 +42,11 @@ import {
 //   - normals come from finite differences of that same surface function, so a
 //     sketch supplies a POSITION and gets lighting for free — the body does
 //     the same with `bodyPoint(t, angle)`, a parametric surface drawn once;
+//   - a sketch may define `viewWarp` to bend the world AFTER the camera has
+//     placed it (a fold that rises with the distance, a twist along the view
+//     axis): the position and the normal are warped together, so the material
+//     reads the bent surface; with its own `view` matrix and `lens`, a sketch
+//     can stand inside its scene instead of facing it;
 //   - the fragment shader is the sketch's material (`shadeBody`), given the
 //     view-space normal and position, and a per-vertex `extra` channel the
 //     placement hands it (terrain height, ring depth…).
@@ -74,6 +79,7 @@ const VERT_HEADER = `
   uniform int   uRadiusEaseId;
   uniform int   uLengthEaseId;
   uniform vec2  uCellCount;   // (cols, rows) of the spike grid
+  uniform float uWarpStep;    // tangent step for a warped normal, view units
 
   varying vec3  vNormal;   // view space, unnormalised
   varying vec3  vViewPos;
@@ -219,9 +225,10 @@ const VERT_MAIN = `
     }
 
     vec4 viewPos = uMV * vec4(pos, 1.0);
-
+    vec3 viewNormal = mat3(uMV) * normalize(n);
+/*VIEW_WARP*/
     vViewPos    = viewPos.xyz;
-    vNormal     = mat3(uMV) * normalize(n);
+    vNormal     = viewNormal;
     vPos        = pos;
     vCell       = cell;
     vExtra      = extra;
@@ -246,6 +253,28 @@ const DEFAULT_SHAPE_GLSL = `
     side = normalize(cross(dir, helper));
     form = vec4(1.0, 0.0, 0.0, 0.0);
   }
+`;
+
+// Spliced into main() only when the sketch defines `viewWarp`, so a sketch
+// without one compiles the shader it always did. The warped normal is the
+// cross product of the warp's image of two tangents of the surface, taken a
+// step either side of the point: a bend shears as well as it turns, and the
+// plain rotation of the normal would light a folded sheet as if it were flat.
+const VIEW_WARP_GLSL = `
+    {
+      vec3 q  = viewPos.xyz;
+      vec3 nv = normalize(viewNormal);
+      vec3 helper = abs(nv.x) < 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+      vec3 t1 = normalize(cross(helper, nv)) * uWarpStep;
+      vec3 t2 = cross(nv, t1);
+      vec3 warped = cross(viewWarp(q + t1) - viewWarp(q - t1), viewWarp(q + t2) - viewWarp(q - t2));
+
+      if (dot(warped, warped) > 1e-12) {
+        viewNormal = warped;
+      }
+
+      viewPos = vec4(viewWarp(q), 1.0);
+    }
 `;
 
 // The fragment gets the easing dispatch (applyEasing) so a material can take
@@ -350,6 +379,9 @@ function clampInt(value, min, max) {
  *   the spike's length in radians (towards `cross( dir, side )` when positive),
  *   how much the foot narrows (0..1), and how far the section's edges lift
  *   towards `cross( dir, side )`, × its radius. Default: round and straight.
+ *   And `vec3 viewWarp( vec3 viewPos )`: where a point of VIEW space (x right,
+ *   y down, z toward the eye, the camera at the origin) ends up — a bend, a
+ *   twist. Position and normal are warped together. Default: none.
  * @param {string} [sources.bodyBody] GLSL defining
  *   `vec4 bodyPoint( float t, float a )` — a parametric surface (xyz) and the
  *   `extra` channel (w) for the material, drawn once beneath the spikes. It
@@ -389,6 +421,7 @@ export default function createSpikeMeshRenderer({ spikeBody, bodyBody = null, sh
   // block rather than as a separate `bodyBody`; either way counts as a body.
   const hasBody = Boolean(bodyBody) || /vec4\s+bodyPoint\s*\(/.test(spikeBody);
   const hasShape = /void\s+spikeShape\s*\(/.test(spikeBody);
+  const hasWarp = /vec3\s+viewWarp\s*\(/.test(spikeBody);
 
   let state = null;
 
@@ -435,7 +468,7 @@ export default function createSpikeMeshRenderer({ spikeBody, bodyBody = null, sh
       spikeBody +
       (bodyBody ?? (hasBody ? "" : DEFAULT_BODY_GLSL)) +
       (hasShape ? "" : DEFAULT_SHAPE_GLSL) +
-      VERT_MAIN;
+      VERT_MAIN.replace("/*VIEW_WARP*/", hasWarp ? VIEW_WARP_GLSL : "");
     const fragSrc = FRAG_HEADER + (shade?.glsl ?? shadeBody) + FRAG_MAIN;
 
     state.program = buildProgram(gl, vertSrc, fragSrc);
@@ -581,6 +614,11 @@ export default function createSpikeMeshRenderer({ spikeBody, bodyBody = null, sh
    * @param {object} params
    * @param {{x:number,y:number,z:number}} [params.rotation] rotateX/Y/Z (radians), p5 order
    * @param {number[]} [params.translate] model translation applied before the rotations
+   * @param {number[]} [params.view] a ready model-view matrix (16 numbers, column-major) for a sketch that
+   *   places its own camera: it replaces the default camera, `rotation` and `translate`
+   * @param {{fov?:number,near?:number,far?:number}} [params.lens] vertical field of view (radians) and clip
+   *   planes, in the sketch's units; p5's default lens without it
+   * @param {number} [params.warpStep=1] how far apart, in view units, `viewWarp` is sampled for the normal
    * @param {{cols:number,rows:number}} params.grid one spike instance per cell
    * @param {{rings:number,segments:number}} [params.spikeMesh] spike tessellation
    * @param {{rings:number,segments:number}} [params.bodyMesh] body tessellation (needs bodyBody)
@@ -605,6 +643,9 @@ export default function createSpikeMeshRenderer({ spikeBody, bodyBody = null, sh
       z: 0,
     },
     translate = null,
+    view = null,
+    lens = null,
+    warpStep = 1,
     grid,
     spikeMesh = {
       rings: 48,
@@ -652,8 +693,8 @@ export default function createSpikeMeshRenderer({ spikeBody, bodyBody = null, sh
 
     // The projection is p5's default camera for the LAYOUT size — pixel units
     // stay those of the disc originals whatever the buffer's supersampling.
-    const mvMat = modelViewMat4(rotation, translate);
-    const pMat = perspectiveMat4(layoutWidth, layoutHeight);
+    const mvMat = view ?? modelViewMat4(rotation, translate);
+    const pMat = perspectiveMat4(layoutWidth, layoutHeight, lens);
 
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.enable(gl.DEPTH_TEST);
@@ -671,6 +712,11 @@ export default function createSpikeMeshRenderer({ spikeBody, bodyBody = null, sh
     gl.uniformMatrix4fv(getLocation("uP"), false, pMat);
     setUniformValue(gl, getLocation("uCapFrac"), CAP_FRACTION);
     setUniformValue(gl, getLocation("uCellCount"), [cols, rows]);
+
+    if (hasWarp) {
+      setUniformValue(gl, getLocation("uWarpStep"), warpStep);
+    }
+
     setUniformValue(gl, getLocation("uOctaves"), {
       int: Math.min(octaves, 8),
     });

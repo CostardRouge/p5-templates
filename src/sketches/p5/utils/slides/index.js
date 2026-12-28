@@ -11,15 +11,19 @@ import drawSlideImage from "./common/drawSlideImage.js";
 import drawSlideImages from "./common/drawSlideImages.js";
 import drawSlideBackground from "./common/drawSlideBackground.js";
 import drawSlideImagesStack from "./common/drawSlideImagesStack.js";
-import drawSlideSketch from "./common/drawSlideSketch.js";
+import drawSlideSketch, { sketchLayerCover } from "./common/drawSlideSketch.js";
 import drawSlideSequence from "./common/drawSlideSequence.js";
 import drawSceneCut from "./common/drawSceneCut.js";
+import drawSlideBand from "./common/drawSlideBand.js";
+import drawSlideFrames, { framesCover } from "./common/drawSlideFrames.js";
 import drawSlideQrCode from "./common/drawSlideQrCode.js";
 import drawSlideBreakdown from "./common/drawSlideBreakdown.js";
 
 import getMontageSketch from "./morph/index.js";
 import getBreakdownSketch, { findActiveBreakdownItem } from "./breakdown/index.js";
 import animation from "../animation.js";
+import time from "../time.js";
+import { beginLayers, hasSounded, noteLayer, noteMovingLayer, resetPicture, setCoverTest } from "./picture.js";
 import drawMontageDip from "./morph/drawMontageDip.js";
 import drawMontageSound from "./morph/drawMontageSound.js";
 import drawMontageTitle from "./montageTitle/index.js";
@@ -35,6 +39,7 @@ import {
 import { beginItemBounds, endItemBounds, itemBoundsKey } from "./common/itemBoundsRegistry.js";
 
 import { coerceFramerate } from "../framerate.js";
+import { bandStrip as stripOf } from "../band/layout.js";
 
 import { mergeSlideOverride } from "@/lib/effectiveSlideSettings";
 
@@ -42,6 +47,13 @@ import { resolveEffectiveSketch } from "@/lib/effectiveSketch";
 
 // Safe modulo that wraps negatives too
 const wrap = (i, n) => ((i % n) + n) % n;
+
+const hasOwnBand = (slide) => Boolean(slide?.content?.some((item) => item?.type === "band"));
+
+/** Layers that say themselves when what they draw has changed (picture.js). */
+const SAYS_ITS_CHANGES = new Set(["frames", "sketch", "band"]);
+
+const readsProbe = (item) => typeof item?.source === "string" && item.source.startsWith("probe:");
 
 const slides = {
   index: 0,
@@ -61,7 +73,11 @@ const slides = {
       }
     });
 
+    events.register("pre-setup", resetPicture);
+    setCoverTest(() => slides.pageIsHidden());
+
     events.register("post-draw", () => {
+      beginLayers();
       slides.renderCurrentSlide();
       slides.render(options);
       slides.renderMontageOverlay();
@@ -212,6 +228,12 @@ const slides = {
         return;
       }
 
+      // A slide with a band of its own, even one switched off, does without the
+      // shared one: two bands would lie on the same strip.
+      if (rawItem?.type === "band" && scope === GLOBAL_CONTENT_SCOPE && hasOwnBand(this.current)) {
+        return;
+      }
+
       const item = resolveDraggedItem(scope, index, rawItem);
 
       beginItemBounds(scope, index);
@@ -271,13 +293,102 @@ const slides = {
         case "sequence":
           drawSlideSequence(item, source, itemBoundsKey(scope, index));
           break;
+        // Reads the frame under it off the canvas, so its place in the list is
+        // what it blurs; what it saw of the loop is kept by its address.
+        case "band":
+          drawSlideBand(item, itemBoundsKey(scope, index));
+          break;
+        // The page's own sketch, several times: its sheet is kept by its address.
+        case "frames":
+          drawSlideFrames(item, itemBoundsKey(scope, index), this.bandStrip());
+          break;
         case "qrcode":
           drawSlideQrCode(item, source);
           break;
       }
 
       endItemBounds();
+
+      if (SAYS_ITS_CHANGES.has(item?.type)) {
+        noteLayer(`${scope}:${index}:${item.type}`);
+      } else if (item?.type === "qrcode" && item.showUrl === false) {
+        // A code without its caption is its settings and the page's address,
+        // drawn at once: the same settings, the same pixels.
+        noteLayer(`${scope}:${index}:qrcode:${JSON.stringify(item)}:${window.location?.href ?? ""}`);
+      } else {
+        noteMovingLayer(`${scope}:${index}:${item?.type}`);
+      }
     });
+  },
+
+  /**
+   * The strip the band of this slide rests on, in shares of the canvas'
+   * height, or null without one: the slide's own band, else the shared one,
+   * by the rule `render` draws them with. A layer that stands beside the band
+   * (a contact sheet) reads it here; nothing is typed twice.
+   */
+  bandStrip() {
+    const p = getP5();
+    const own = this.current?.content?.find((item) => item?.type === "band");
+    const band = own ?? options?.content?.find?.((item) => item?.type === "band");
+
+    if (!p || !(p.width > 0) || !(p.height > 0) || !band || band.enabled === false) {
+      return null;
+    }
+
+    return stripOf({
+      width: p.width,
+      height: p.height,
+      bandHeight: band.height,
+      place: band.place,
+    });
+  },
+
+  /**
+   * Whether a layer hides the page's own sketch, which is then not drawn
+   * (sketch.js). Never when its draw is more than its pixels: a sketch that
+   * has made a sound, or a value of it (a probe) that a layer shows.
+   */
+  pageIsHidden() {
+    if (hasSounded()) {
+      return false;
+    }
+
+    const lists = [
+      [this.current, slideContentScope(wrap(Number(this.index) || 0, this.count || 1))],
+      [options, GLOBAL_CONTENT_SCOPE],
+    ];
+    let hidden = false;
+
+    for (const [source, scope] of lists) {
+      const content = source?.content;
+
+      if (!Array.isArray(content)) {
+        continue;
+      }
+
+      for (let index = 0; index < content.length; index++) {
+        const rawItem = content[index];
+
+        if (rawItem?.enabled === false) {
+          continue;
+        }
+
+        const item = resolveDraggedItem(scope, index, rawItem);
+
+        if (readsProbe(item)) {
+          return false;
+        }
+
+        if (item?.type === "frames") {
+          hidden ||= framesCover(item, itemBoundsKey(scope, index), time.isRecording, this.bandStrip());
+        } else if (item?.type === "sketch") {
+          hidden ||= sketchLayerCover(item, itemBoundsKey(scope, index), time.isRecording);
+        }
+      }
+    }
+
+    return hidden;
   },
 
   renderCurrentSlide() {

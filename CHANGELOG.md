@@ -11,7 +11,33 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Added
 
+- **A band for your words**: a new layer that blurs the foot of the picture, or the top of it, and sets a title there, in one
+  click among four styles (Clear, Clear + line, Tinted, Flat). It keeps the text readable over the whole loop and says what it had
+  to add. It can show a slider that follows one of the sketch's settings, or a value the sketch works out live
+  (its lowest and highest are read over the loop), and open the loop like a curtain.
+- **Make a carousel** from any sketch, next to its slides: step by step, one slider moved, a palette switch, the loop as a
+  contact sheet, or one frame running over several slides. Pick a few options and the slides are written for you, titles
+  included. Everything stays editable, and one undo brings your slides back. Controls are listed under the group
+  you know them by, palettes show their colors, and Preview draws the slides before you make them.
+- **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
+  per sketch.
+- **Seven ways to end a carousel**: your latest sketches travelling right to left, or filling a grid tile by tile; your name
+  on the piece gone soft; the piece small on its own blur; the slides again in that window; two other sketches, named; or a
+  QR code that opens the sketch. The code can also sit on any of the others: top, middle or a corner.
+- The *frames* layer can show the sketch **small, on its own blur**, and *Recap slices* gained a wall that travels, a wall
+  that fills, and a view of a few chosen sketches side by side.
+- **The year in color, four ways**: four new sketches where every sketch of the year is one line of its own colors. *Lines*
+  fans and folds them in a wave, and can turn them inside a word or the digits of the year. *Tree rings* cuts the year like a
+  trunk, with knots, cracks and up to four hearts. *Strata* stacks it as hills you can fly over. *Braid* twists it into a
+  rope or a wreath. All four can order the sketches by date, hue, light or family, widen the ones that came after a long
+  silence, bring a family, a month or the favorites forward, send a lens through the year, or grow from January to
+  December.
+- **A Frames layer**: the sketch shown several times on one picture, as a contact sheet, as strips or as a close-up.
+- **A contact sheet that stands beside its band**, not under it: the grid stops where the band starts, so no row of
+  frames is hidden. Choose full cells (the default), whole frames, or under the band as before, in *Make a carousel* or
+  on the Frames layer. The sheet follows the band if you move or resize it, and a new contact sheet gets a flat band.
 - The gallery remembers the formats a piece was exported in. A day's list shows them as pills beside each piece: the type, the size, the length and the file, under the network it was posted to, or a download arrow when it was only exported. A planned post is dashed with its date, a failed one is red. The sketch's panel shows them all. Pieces exported before this version show only what was posted.
+- A new sketch, Iridescent v8 — peaks fold: a forest of tall iridescent cones whose far rows lift off the horizon and curl overhead into a dome, then settle, while the camera sways through them. The amount of fold, its reach, the lens and the camera are all controls; with streets, a ground and a higher camera the same sketch is a town folding into a star.
 
 ### Changed
 
@@ -21,7 +47,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A sketch used as a layer could be missing from the first frame of an export, or from a picture. Exports wait for it now.
+- Carousels no longer slow the studio down. A slide covered by a contact sheet or a wall of thumbnails does not draw the sketch hidden under it, the band stops re-reading a picture that has not changed, and a sheet of a heavy sketch fills in cell by cell instead of freezing the page. Exports of such slides are faster too, and give the same pictures.
 - In the gallery's sketch panel, a long list of sends was squashed until its accounts and buttons were cut off. It scrolls now.
+- 27 sketches, the ribbons, the letter traces and the empty sketch among them, ignored the length you gave their loop and always ran on 12 seconds, exports included. Shared or embedded at another size, they also opened at 1080 × 1350. They follow both now.
+- A sketch you had resized, left and opened again in the same tab came back at the old size while its settings showed the default one. It opens at the size its settings show.
+- With the panels docked, *Add a slide* and *Make a carousel* left a thin gap under them when you pointed at them. They fill their bar now.
 
 ## [1.6.0] - 2026-12-22 — Strophoid
 

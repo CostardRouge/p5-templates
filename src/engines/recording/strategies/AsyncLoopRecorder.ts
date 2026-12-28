@@ -1,5 +1,6 @@
 import { BaseRecorder } from "../BaseRecorder";
 import { getAudioBridge } from "@/lib/audioBridge";
+import { stopLoopScout } from "@/lib/export/loopScout";
 import type {
   CaptureSource,
   FrameEncoder,
@@ -47,6 +48,10 @@ export class AsyncLoopRecorder extends BaseRecorder {
     if (this._isRecording) {
       return;
     }
+
+    // Here and not once it runs: getting to the first frame can take a round
+    // of the loop, and Stop pressed meanwhile still counts.
+    this.cancelled = false;
 
     const source = this.host.getCaptureSource();
 
@@ -105,7 +110,6 @@ export class AsyncLoopRecorder extends BaseRecorder {
       this.audioCaptureActive = true;
     }
 
-    this.cancelled = false;
     this._isRecording = true;
     this.emit("start", undefined as never);
 
@@ -262,11 +266,8 @@ export class AsyncLoopRecorder extends BaseRecorder {
   }
 
   cancel(): void {
-    if (!this._isRecording) {
-      return;
-    }
-
     this.cancelled = true;
+    stopLoopScout();
   }
 
   private resumeHost(): void {

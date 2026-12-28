@@ -46,8 +46,9 @@ import { getItemBounds, clearItemBounds } from "./common/itemBoundsRegistry.js";
 // Content item types that carry a normalized `position` and render anchored to
 // it — i.e. every item in ContentItemSchema except those with no single
 // position of their own: "background" (fills the canvas), "meta" (four corner
-// labels, each pinned to its corner) and the HUD elements (anchored by their
-// own `offset` — see OFFSET_DRAGGABLE_TYPES below).
+// labels, each pinned to its corner), "band" (pinned to the foot of the
+// canvas) and the HUD elements (anchored by their own `offset` — see
+// OFFSET_DRAGGABLE_TYPES below).
 const DRAGGABLE_TYPES = new Set([
   "text",
   "title",
