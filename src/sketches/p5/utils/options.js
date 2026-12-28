@@ -192,20 +192,16 @@ async function _refreshAssets() {
   await Promise.all([...newMap.values()].map((o) => o.ready));
 }
 
+// `exif` stays `undefined` while it is being read; `null` says there is none to
+// show. A photo without metadata is not a failure: only an unreadable file is.
 async function readExifInfo(object, url) {
   try {
-    let tags;
+    // ExifReader cannot open a `blob:` address, so an upload goes in as bytes.
+    const source = url.startsWith("blob:") ? await (await fetch(url)).arrayBuffer() : url;
 
-    try {
-      tags = url.startsWith("blob:") ? await exif.load(await (await fetch(url)).arrayBuffer()) : await exif.load(url);
-    } catch (error) {
-      console.error("readExifInfo error", error);
-      tags = null;
-    }
-
-    object.exif = tags;
-  } catch (e) {
-    console.warn("[EXIF] fail", object.path, e);
+    object.exif = await exif.load(source);
+  } catch (error) {
+    console.warn(`[assets] failed to read EXIF: ${object.path}`, error);
     object.exif = null;
   }
 }
