@@ -15,6 +15,7 @@ import {
   MAX_PALETTES,
   MAX_PANELS,
   MAX_STEPS,
+  type BandPlace,
   type CarouselInput,
   type CarouselKind,
   type CarouselLook,
@@ -61,6 +62,11 @@ const QR_NAMES: Record<QrPlace, string> = {
   "top-right": "Top right",
   "bottom-left": "Bottom left",
   "bottom-right": "Bottom right",
+};
+
+const PLACE_NAMES: Record<BandPlace, string> = {
+  bottom: "Bottom",
+  top: "Top",
 };
 
 const AREA_NAMES: Record<SheetArea, string> = {
@@ -278,12 +284,20 @@ export default function CarouselDialog({ input, slideCount, onBuild, onPreview, 
   const kinds = kindsOf(input.document.name);
   const [kind, setKind] = useState<CarouselKind>(kinds[0]);
   const [picksOf, setPicksOf] = useState<Partial<Record<CarouselKind, CarouselPicks>>>({});
+  // One for every kind: where the band stands is his taste, not the kind's.
+  const [place, setPlace] = useState<BandPlace | null>(null);
   // Held: the picks are what the carousel is built from, and a carousel built
   // again at every render would be a new one each time to whatever keeps it.
-  const picks = useMemo(
-    () => picksOf[kind] ?? defaultPicks(kind, choices, input.values),
-    [picksOf, kind, choices, input],
-  );
+  const picks = useMemo(() => {
+    const own = picksOf[kind] ?? defaultPicks(kind, choices, input);
+
+    return place
+      ? {
+          ...own,
+          place,
+        }
+      : own;
+  }, [picksOf, kind, choices, input, place]);
   const result = useMemo(() => buildCarousel(kind, picks, input), [kind, picks, input]);
   const names = result.ok ? (result.document.slides as { name: string }[]).map((slide) => slide.name) : [];
   // The endings these slides cannot have, greyed out: asked of the builder, so
@@ -315,15 +329,18 @@ export default function CarouselDialog({ input, slideCount, onBuild, onPreview, 
   // The slides drawn ahead, asked for with a button and never on their own:
   // eight slides of a heavy sketch at every tick would freeze the window in
   // which one is still choosing. They belong to the carousel they were drawn
-  // from: a pick changed, and they are gone.
-  const [shots, setShots] = useState<{ of: unknown; pictures: (string | null)[] } | null>(null);
+  // from, and each carousel keeps its own for as long as the dialog is open:
+  // another kind or another pick hides them, coming back shows them again.
+  // Keyed by what was built, so picks that change no slide lose nothing.
+  const [shots, setShots] = useState<Record<string, (string | null)[]>>({});
+  const drawn = useMemo(() => (result.ok ? JSON.stringify(result.document) : ""), [result]);
   const [previewing, setPreviewing] = useState(false);
   const run = useRef<AbortController | null>(null);
-  const pictures = shots?.of === result ? shots.pictures : null;
+  const pictures = shots[drawn];
   const size = input.document.size as { width?: number; height?: number } | undefined;
   const shape = size?.width && size?.height ? size.width / size.height : 4 / 5;
-  // A new carousel stops the drawing of the old one.
-  useEffect(() => () => run.current?.abort(), [result]);
+  // A new carousel stops the drawing of the old one, which keeps the slides it has.
+  useEffect(() => () => run.current?.abort(), [drawn]);
 
   const preview = () => {
     if (!onPreview || !result.ok) {
@@ -331,30 +348,25 @@ export default function CarouselDialog({ input, slideCount, onBuild, onPreview, 
     }
 
     const controller = new AbortController();
-    const of = result;
 
     run.current?.abort();
     run.current = controller;
-    setShots({
-      of,
-      pictures: [],
-    });
+    setShots((held) => ({
+      ...held,
+      [drawn]: held[drawn] ?? [],
+    }));
     setPreviewing(true);
     onPreview(
       result.document,
       (index, dataUrl) =>
         setShots((held) => {
-          if (held?.of !== of) {
-            return held;
-          }
-
-          const next = [...held.pictures];
+          const next = [...(held[drawn] ?? [])];
 
           next[index] = dataUrl;
 
           return {
-            of,
-            pictures: next,
+            ...held,
+            [drawn]: next,
           };
         }),
       controller.signal,
@@ -708,6 +720,19 @@ export default function CarouselDialog({ input, slideCount, onBuild, onPreview, 
               </Row>
             )}
 
+            <Row label="Band">
+              <select
+                className={clsx(FIELD, "max-w-72")}
+                value={picks.place}
+                onChange={(event) => setPlace(event.target.value as BandPlace)}
+              >
+                {(Object.keys(PLACE_NAMES) as BandPlace[]).map((entry) => (
+                  <option key={entry} value={entry}>
+                    {PLACE_NAMES[entry]}
+                  </option>
+                ))}
+              </select>
+            </Row>
             <Row label={coverless ? "Cover title" : "Title"}>
               <input
                 type="text"

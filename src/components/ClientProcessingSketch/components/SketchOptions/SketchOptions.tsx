@@ -53,7 +53,7 @@ import { BreakdownExclusionProvider } from "./hooks/useBreakdownExclusion";
 import { ContentSelectionProvider, ContentSelectionListener } from "./hooks/useContentItemSelection";
 import { usePanelDock } from "@/hooks/usePanelDock";
 import usePresentationMode from "@/hooks/usePresentationMode";
-import { subscribeSketchOptions } from "@/lib/syncSketchOptions";
+import { PREVIEW_ORIGIN, subscribeSketchOptions } from "@/lib/syncSketchOptions";
 import {
   LEFT_RAIL_WIDTH,
   RIGHT_RAIL_WIDTH,
@@ -202,7 +202,7 @@ export default function SketchOptions({
     }
 
     return subscribeSketchOptions((opts, origin) => {
-      if (origin === "react") {
+      if (origin === "react" || origin === PREVIEW_ORIGIN) {
         return;
       }
       // Programmatic sync — the sketch pushed these values, not the user.

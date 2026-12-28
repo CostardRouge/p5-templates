@@ -37,7 +37,7 @@ const input = (more: Partial<CarouselInput> = {}): CarouselInput => ({
 
 function build(kind: CarouselKind, picks: Partial<CarouselPicks> = {}, from = input()) {
   const choices = carouselChoices(from.configuration, from.values);
-  const result = buildCarousel(kind, { ...defaultPicks(kind, choices, from.values), ...picks }, from);
+  const result = buildCarousel(kind, { ...defaultPicks(kind, choices, from), ...picks }, from);
 
   if (!result.ok) {
     throw new Error(result.reason);
@@ -53,6 +53,39 @@ function build(kind: CarouselKind, picks: Partial<CarouselPicks> = {}, from = in
 const layer = (slide: Slide, type: string) => slide.content.find((item) => item.type === type);
 
 describe("carousels of a sketch", () => {
+  it.each(CAROUSEL_KINDS)("%s: every band stands where it is asked to, from the one on the page by default", (kind) => {
+    const places = (picks: Partial<CarouselPicks>, from = input()) => {
+      const { slides, shared } = build(kind, picks, from);
+
+      return [
+        ...new Set(
+          [...shared, ...slides.flatMap((slide) => slide.content)].filter((i) => i.type === "band").map((i) => i.place),
+        ),
+      ];
+    };
+    const headed = input({ document: { ...input().document, content: [{ type: "band", place: "top" }] } });
+
+    expect(places({})).toEqual(["bottom"]);
+    expect(places({ place: "top" })).toEqual(["top"]);
+    expect(places({}, headed)).toEqual(["top"]);
+    expect(places({ place: "bottom" }, headed)).toEqual(["bottom"]);
+  });
+
+  it("plays the palettes side by side on the cover, and holds the grid that closes them", () => {
+    const { slides } = build("palettes");
+
+    expect(layer(slides[0], "frames")).toMatchObject({ layout: "strips", play: true });
+    expect(layer(slides.find((slide) => slide.name === "And so on") as Slide, "frames")?.play).toBeUndefined();
+    expect(layer(build("slider", { cover: "Moved" }).slides[0], "frames")?.play).toBeUndefined();
+  });
+
+  it("refuses a place the band does not have", () => {
+    const from = input();
+    const picks = defaultPicks("steps", carouselChoices(from.configuration, from.values), from);
+
+    expect(buildCarousel("steps", { ...picks, place: "left" as never }, from)).toMatchObject({ ok: false });
+  });
+
   it.each(CAROUSEL_KINDS)("%s: a document the studio accepts, replacing the slides", (kind) => {
     const { document, slides } = build(kind);
 
@@ -165,7 +198,7 @@ describe("carousels of a sketch", () => {
     ]);
 
     const from = input();
-    const picks = defaultPicks("sheet", carouselChoices(from.configuration, from.values), from.values);
+    const picks = defaultPicks("sheet", carouselChoices(from.configuration, from.values), from);
 
     expect(buildCarousel("sheet", { ...picks, area: "around" as never }, from).ok).toBe(false);
   });
@@ -247,7 +280,7 @@ describe("carousels of the catalogue", () => {
   });
 
   it("refuses a family and a month that hold nothing", () => {
-    const picks = defaultPicks("family", carouselChoices({}, {}), from.values);
+    const picks = defaultPicks("family", carouselChoices({}, {}), from);
 
     expect(buildCarousel("family", { ...picks, series: "nope" }, from).ok).toBe(false);
     expect(buildCarousel("month", { ...picks, month: 7 }, from).ok).toBe(false);
@@ -290,7 +323,7 @@ describe("the last slide", () => {
   };
   const refusal = (picks: Partial<CarouselPicks>, kind: CarouselKind = "steps", source = from()) => {
     const choices = carouselChoices(source.configuration, source.values);
-    const result = buildCarousel(kind, { ...defaultPicks(kind, choices, source.values), ...picks }, source);
+    const result = buildCarousel(kind, { ...defaultPicks(kind, choices, source), ...picks }, source);
 
     return result.ok ? "" : result.reason;
   };

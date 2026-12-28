@@ -4,25 +4,23 @@
 // drawing eight slides of a heavy sketch each time a tick changes would freeze
 // the very window in which one is still choosing.
 //
-// The slides are handed to the ENGINE alone, the way an export hands it a size
-// (`overrideScope.ts`): the form is told nothing, so nothing is written, kept
-// or undone, and whatever the form pushes meanwhile waits for the end. Each
-// slide is shown, drawn until its layers are there, read small, and the
-// document on screen is put back.
+// The slides are handed to the ENGINE alone, under an origin the studio does
+// not listen to (`PREVIEW_ORIGIN`): the form is told nothing, so nothing is
+// written, kept or undone, and whatever the form pushes meanwhile waits for
+// the end. Each slide is shown, drawn until its layers are there, read small,
+// and the document on screen is put back.
 
 import type { SketchEngine } from "@/engines/types";
 import { settleLayers } from "@/lib/assets/pendingLayers";
 import {
   getSketchOptions,
+  PREVIEW_ORIGIN,
   resumeReactSketchOptionsSync,
   setSketchOptions,
   suspendReactSketchOptionsSync,
 } from "@/lib/syncSketchOptions";
 import deepClone from "@/utils/deepClone";
 import { captureThumbnailFromCanvas } from "@/components/ClientProcessingSketch/components/SketchOptions/utils/thumbnailUtils";
-
-/** The same origin an export writes under: the engine listens, the form does not. */
-const ORIGIN = "export";
 
 /** What a carousel changes in the store, and so what is put back. */
 const KEYS = ["sketch", "content", "slides"] as const;
@@ -64,7 +62,7 @@ export async function previewCarousel(
   suspendReactSketchOptionsSync();
 
   try {
-    setSketchOptions(deepClone(Object.fromEntries(KEYS.map((key) => [key, document[key]]))), ORIGIN);
+    setSketchOptions(deepClone(Object.fromEntries(KEYS.map((key) => [key, document[key]]))), PREVIEW_ORIGIN);
 
     for (let index = 0; index < slides.length && !signal?.aborted; index++) {
       // Showing a slide empties the canvas; `settleLayers` only draws AGAIN,
@@ -86,7 +84,7 @@ export async function previewCarousel(
     // A slide that cannot be drawn is a hole in the preview, not a failure of the page.
   } finally {
     try {
-      setSketchOptions(baseline, ORIGIN);
+      setSketchOptions(baseline, PREVIEW_ORIGIN);
       window.setSlide(shown);
     } finally {
       resumeReactSketchOptionsSync();
