@@ -50,9 +50,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
-- A mouse wheel zooms the canvas on every notch. On a Mac, a notch could scroll the sketch instead of zooming it,
-  most often right after the first one; a trackpad still pans with two fingers and zooms with a pinch. Shift + wheel
-  pans sideways.
+- A mouse wheel zooms the canvas on every notch, with Shift held too. On a Mac, a notch could move the sketch instead
+  of zooming it; a trackpad still pans with two fingers and zooms with a pinch.
 - A sketch used as a layer could be missing from the first frame of an export, or from a picture. Exports wait for it now.
 - Carousels no longer slow the studio down. A slide covered by a contact sheet or a wall of thumbnails does not draw the sketch hidden under it, the band stops re-reading a picture that has not changed, and a sheet of a heavy sketch fills in cell by cell instead of freezing the page. Exports of such slides are faster too, and give the same pictures.
 - In the gallery's sketch panel, a long list of sends was squashed until its accounts and buttons were cut off. It scrolls now.

@@ -3,20 +3,25 @@ import {
   readWheelEvidence,
   sampleWheelEvent,
   wheelPixels,
+  wheelTravel,
   WHEEL_DEVICE_HOLD_MS,
+  WHEEL_TRACE_SIZE,
   type WheelSample,
 } from "../wheelInput";
 
-// The shapes below are what each browser hands the page, read from their
-// sources (Chromium's and WebKit's macOS event builders, Blink's and
-// WebCore's WheelEvent) — see docs/memory/canvas-interaction.md.
+// The shapes below are what each device handed Chromium on macOS, read from
+// `window.__wheelTrace()` on 2026-12-29 (a USB mouse, an MX Master, the
+// trackpad), and what the browsers' sources say of the others — see
+// docs/memory/canvas-interaction.md.
 
 function sample(deltaY: number, legacyDeltaY: number | null = null, rest: Partial<WheelSample> = {}): WheelSample {
   return {
     deltaMode: 0,
     deltaX: 0,
     deltaY,
+    legacyDeltaX: null,
     legacyDeltaY,
+    shiftKey: false,
     ...rest,
   };
 }
@@ -41,21 +46,77 @@ describe("readWheelEvidence", () => {
     expect(readWheelEvidence(sample(100, -120)).reason).toBe("notch");
     // Chromium on macOS: a tenth of a line, still one whole notch.
     expect(readWheelEvidence(sample(-4.000244140625, 120)).reason).toBe("notch");
-    // Accelerated to 1.3 lines, still counted as one.
-    expect(readWheelEvidence(sample(52.000793, -120))).toMatchObject({
+    // Accelerated: any fraction of a line, a whole count of notches.
+    expect(readWheelEvidence(sample(34.7467041015625, -120)).reason).toBe("notch");
+    expect(readWheelEvidence(sample(-208.18115234375, 600))).toMatchObject({
       device: "mouse",
       strong: true,
     });
   });
 
-  it("takes a tenth of a line in fixed point for a mouse wheel, as Safari reports it", () => {
+  it("takes macOS's slow notch for a mouse wheel, as Safari reports it", () => {
     // WebKit's legacy delta follows the pixels, so only the residue tells.
     expect(readWheelEvidence(sample(4.000244140625, -12))).toEqual({
       device: "mouse",
       strong: true,
       reason: "fixed-point",
     });
-    expect(readWheelEvidence(sample(-12.0001220703125, 36)).reason).toBe("fixed-point");
+    expect(readWheelEvidence(sample(-4.000244140625)).reason).toBe("fixed-point");
+  });
+
+  it("reads a wheel that shift turned sideways on its X axis", () => {
+    // The MX Master's notches while its driver reports shift.
+    expect(
+      readWheelEvidence(
+        sample(0, null, {
+          deltaX: 4.000244140625,
+          legacyDeltaX: -120,
+          shiftKey: true,
+        }),
+      ),
+    ).toEqual({
+      device: "mouse",
+      strong: true,
+      reason: "notch",
+    });
+    expect(
+      readWheelEvidence(
+        sample(0, null, {
+          deltaX: -145.076904296875,
+          legacyDeltaX: 360,
+          shiftKey: true,
+        }),
+      ).device,
+    ).toBe("mouse");
+    // Chromium on Windows: shift + wheel, 100 px sideways.
+    expect(
+      readWheelEvidence(
+        sample(0, null, {
+          deltaX: 100,
+          legacyDeltaX: -120,
+          shiftKey: true,
+        }),
+      ).reason,
+    ).toBe("notch");
+    // A trackpad's sideways swipe with shift down stays a swipe…
+    expect(
+      readWheelEvidence(
+        sample(0, null, {
+          deltaX: 12,
+          legacyDeltaX: -36,
+          shiftKey: true,
+        }),
+      ).reason,
+    ).toBe("sideways");
+    // …and without shift a sideways wheel is a tilt or thumb wheel.
+    expect(
+      readWheelEvidence(
+        sample(0, null, {
+          deltaX: 4.000244140625,
+          legacyDeltaX: -120,
+        }),
+      ).reason,
+    ).toBe("sideways");
   });
 
   it("takes two axes for a trackpad, and one sideways axis for nobody in particular", () => {
@@ -82,43 +143,28 @@ describe("readWheelEvidence", () => {
     });
   });
 
-  it("leans toward a wheel on whole lines and toward a trackpad on anything else", () => {
-    expect(readWheelEvidence(sample(40, -120))).toEqual({
-      device: "mouse",
-      strong: false,
-      reason: "whole-lines",
-    });
-    expect(readWheelEvidence(sample(-80, 240)).reason).toBe("whole-lines");
+  it("leans toward a trackpad on pixels that fit either device", () => {
     expect(readWheelEvidence(sample(7, -21))).toEqual({
       device: "trackpad",
       strong: false,
       reason: "pixels",
     });
     expect(readWheelEvidence(sample(4, -12)).reason).toBe("pixels");
+    expect(readWheelEvidence(sample(40, -120)).reason).toBe("pixels");
     // No legacy delta at all.
     expect(readWheelEvidence(sample(30)).reason).toBe("pixels");
     // A page zoom leaves the pixels fractional and the legacy delta rounded.
     expect(readWheelEvidence(sample(1.3333, -4)).reason).toBe("pixels");
-  });
-
-  it("finds a whole line again under a page zoom, through the pixel ratio", () => {
-    // 110 % on a 1× screen: one line is 40 / 1.1 px.
-    expect(readWheelEvidence(sample(40 / 1.1, -109), 1.1).reason).toBe("whole-lines");
-    expect(readWheelEvidence(sample(40 / 1.1, -109), 1).reason).toBe("pixels");
+    expect(readWheelEvidence(sample(1.25, -4)).reason).toBe("pixels");
   });
 });
 
 describe("createWheelClassifier", () => {
-  it("decides by the lean when nothing was scrolling", () => {
+  it("takes weak pixels for a trackpad when nothing was scrolling", () => {
     expect(createWheelClassifier().classify(sample(40, -120), 0)).toEqual({
-      device: "mouse",
-      mode: "zoom",
-      reason: "whole-lines",
-      from: "lean",
-    });
-    expect(createWheelClassifier().classify(sample(5, -15), 0)).toMatchObject({
       device: "trackpad",
       mode: "pan",
+      reason: "pixels",
       from: "lean",
     });
   });
@@ -126,18 +172,19 @@ describe("createWheelClassifier", () => {
   it("holds the device over weak readings, then lets it go", () => {
     const wheel = createWheelClassifier();
 
-    expect(wheel.classify(sample(5, -15), 0).device).toBe("trackpad");
-    // Whole lines mid-fling: still the trackpad.
-    expect(wheel.classify(sample(40, -120), 16)).toMatchObject({
-      device: "trackpad",
-      mode: "pan",
+    expect(wheel.classify(sample(-4.000244140625, 120), 0).device).toBe("mouse");
+    // Pixels that fit either device: still the wheel.
+    expect(wheel.classify(sample(-40, 120), 100)).toEqual({
+      device: "mouse",
+      mode: "zoom",
+      reason: "pixels",
       from: "held",
     });
     // Each event renews the hold.
-    expect(wheel.classify(sample(40, -120), 16 + WHEEL_DEVICE_HOLD_MS).device).toBe("trackpad");
-    // Past it, the same event is a wheel's.
-    expect(wheel.classify(sample(40, -120), 16 + 2 * WHEEL_DEVICE_HOLD_MS + 1)).toMatchObject({
-      device: "mouse",
+    expect(wheel.classify(sample(-40, 120), 100 + WHEEL_DEVICE_HOLD_MS).device).toBe("mouse");
+    // Past it, the same event is a trackpad's.
+    expect(wheel.classify(sample(-40, 120), 101 + 2 * WHEEL_DEVICE_HOLD_MS)).toMatchObject({
+      device: "trackpad",
       from: "lean",
     });
   });
@@ -180,16 +227,17 @@ describe("createWheelClassifier", () => {
   it("keeps a trace of what each event was taken for", () => {
     const wheel = createWheelClassifier();
 
-    wheel.classify(sample(100, -120), 12, 2);
+    wheel.classify(sample(100, -120), 12);
 
     expect(wheel.trace()).toEqual([
       {
         time: 12,
-        pixelRatio: 2,
         deltaMode: 0,
         deltaX: 0,
         deltaY: 100,
+        legacyDeltaX: null,
         legacyDeltaY: -120,
+        shiftKey: false,
         device: "mouse",
         mode: "zoom",
         reason: "notch",
@@ -197,11 +245,11 @@ describe("createWheelClassifier", () => {
       },
     ]);
 
-    for (let i = 0; i < 200; i += 1) {
+    for (let i = 0; i < WHEEL_TRACE_SIZE + 10; i += 1) {
       wheel.classify(sample(1, -3), 20 + i);
     }
 
-    expect(wheel.trace()).toHaveLength(64);
+    expect(wheel.trace()).toHaveLength(WHEEL_TRACE_SIZE);
   });
 });
 
@@ -227,7 +275,9 @@ describe("sampleWheelEvent, wheelPixels", () => {
       deltaMode: 1,
       deltaX: 0,
       deltaY: 3,
+      legacyDeltaX: null,
       legacyDeltaY: null,
+      shiftKey: false,
     });
     expect(read[0]).toBe("deltaMode");
   });
@@ -249,5 +299,25 @@ describe("sampleWheelEvent, wheelPixels", () => {
       ),
     ).toEqual([800, 800]);
     expect(wheelPixels(sample(7))).toEqual([0, 7]);
+  });
+
+  it("follows the wheel's own travel for a zoom, shifted or not", () => {
+    expect(wheelTravel(sample(-34.5, 120))).toBe(-34.5);
+    expect(
+      wheelTravel(
+        sample(0, null, {
+          deltaX: -34.5,
+          legacyDeltaX: 120,
+          shiftKey: true,
+        }),
+      ),
+    ).toBe(-34.5);
+    expect(
+      wheelTravel(
+        sample(3, null, {
+          deltaMode: 1,
+        }),
+      ),
+    ).toBe(120);
   });
 });

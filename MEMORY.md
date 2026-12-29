@@ -162,6 +162,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 
 ## Open items (dated; remove when done)
 
+- 2026-12-29 — **The MX Master's wheel still scrolls the sketch after "a pan"** (his report; a USB mouse and the trackpad are right). The notches that scroll are NOT in `window.__wheelTrace()`: they never reach the wheel listener, or come as ctrl + wheel. Next step is a raw window-level event log, not a heuristic → `canvas-interaction.md`, « OPEN, the MX Master ».
 - 2026-09-23 — **Probes, phase 1 + inspector shipped** on one sketch (`dragon-corridor-v3-grid`). Open, in order (`docs/probe-system.md` §7): a layer's probes are recorded but not addressable (`probe:<layerId>.<name>` needs a stable layer identity — see how the `sketch` content item identifies itself); probes as binding channels (phase 2: merge into `sampleChannels`, per-binding input range with a "learn", the one-frame delay noted in the popover); `probe.each` for a per-element stagger (phase 3, waits for a sketch). Every sketch touched from now on gets its probes (`sketches.md`).
 - 2026-12-22 — **Pads, buttons and LEDs were never driven by the real Launchkey** since the port got one owner: fake MIDI access only, in Jest and in a browser. His to do: the pass on the hardware (both ports, unplug and replug, close the tab in DAW mode), and whether pads light on the MIDI Port, which is unmeasured and therefore off → `interaction-midi.md`.
 - 2026-12-22 — p5 2 was never run on a phone, Safari or a real camera (`docs/p5-2-migration.md`).

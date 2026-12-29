@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { TransformState } from "./useTransformState";
 import { calculateZoomTarget } from "../utils/zoomCalculations";
-import { createWheelClassifier, sampleWheelEvent, wheelPixels, type WheelClassifier } from "../utils/wheelInput";
+import {
+  createWheelClassifier,
+  sampleWheelEvent,
+  wheelPixels,
+  wheelTravel,
+  type WheelClassifier,
+} from "../utils/wheelInput";
 
 // A trackpad pinch reaches the page as a wheel event with `ctrlKey` set (every
 // browser synthesises it that way, and a mouse's ctrl + wheel is the same
@@ -83,7 +89,7 @@ export function useWheelNavigation(props: UseWheelNavigationProps) {
       classifier.current ??= createWheelClassifier();
 
       const sample = sampleWheelEvent(event);
-      const { mode } = classifier.current.classify(sample, event.timeStamp, window.devicePixelRatio || 1);
+      const { mode } = classifier.current.classify(sample, event.timeStamp);
 
       // The first event opens the interaction; a later one changes its mode
       // only on strong evidence (the classifier holds the device otherwise).
@@ -101,12 +107,10 @@ export function useWheelNavigation(props: UseWheelNavigationProps) {
         timer: window.setTimeout(endScroll, WHEEL_SETTLE_MS),
       };
 
-      const [deltaX, deltaY] = wheelPixels(sample);
-
       if (mode === "zoom") {
         setTransform(
           calculateZoomTarget(
-            transform.current.scale * Math.exp(-deltaY * WHEEL_ZOOM_PER_PIXEL),
+            transform.current.scale * Math.exp(-wheelTravel(sample) * WHEEL_ZOOM_PER_PIXEL),
             event.clientX,
             event.clientY,
             container.getBoundingClientRect(),
@@ -117,6 +121,8 @@ export function useWheelNavigation(props: UseWheelNavigationProps) {
 
         return;
       }
+
+      const [deltaX, deltaY] = wheelPixels(sample);
 
       // Natural scrolling: the content follows the fingers, so a positive
       // delta (scroll down / right) moves it up / left.

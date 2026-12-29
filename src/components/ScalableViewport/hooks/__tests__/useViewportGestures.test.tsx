@@ -12,10 +12,10 @@ import { useViewportGestures } from "../useViewportGestures";
 // recogniser, so the wheel handler must not touch the transform for it.
 
 // `time` is the event's `timeStamp`, which is what the device memory reads.
-type WheelInit = WheelEventInit & { wheelDeltaY?: number; time?: number };
+type WheelInit = WheelEventInit & { wheelDeltaX?: number; wheelDeltaY?: number; time?: number };
 
 // jsdom's WheelEvent has no legacy `wheelDeltaY`; Chromium and WebKit do.
-function wheelEvent({ wheelDeltaY, time, ...init }: WheelInit): WheelEvent {
+function wheelEvent({ wheelDeltaX, wheelDeltaY, time, ...init }: WheelInit): WheelEvent {
   const event = new WheelEvent("wheel", {
     bubbles: true,
     cancelable: true,
@@ -25,6 +25,12 @@ function wheelEvent({ wheelDeltaY, time, ...init }: WheelInit): WheelEvent {
   if (wheelDeltaY !== undefined) {
     Object.defineProperty(event, "wheelDeltaY", {
       value: wheelDeltaY,
+    });
+  }
+
+  if (wheelDeltaX !== undefined) {
+    Object.defineProperty(event, "wheelDeltaX", {
+      value: wheelDeltaX,
     });
   }
 
@@ -227,43 +233,78 @@ describe("useViewportGestures — wheel", () => {
     g.unmount();
   });
 
-  it("keeps zooming on the notches a macOS wheel reports as whole lines", () => {
+  it("zooms on every notch of a macOS wheel, slow or accelerated", () => {
     const g = mountGestures();
 
-    // A slow notch: a tenth of a line, one legacy notch.
+    // As an MX Master handed them to Chromium: 0.1 line, then faster.
     g.wheel({
       deltaY: -4.000244140625,
       wheelDeltaY: 120,
       time: 1000,
     });
+    g.wheel({
+      deltaY: -36.85791015625,
+      wheelDeltaY: 120,
+      time: 1024,
+    });
 
     act(() => {
       jest.runOnlyPendingTimers();
     });
 
-    // The next one, accelerated to exactly one line: 40 px and −3 × that,
-    // which is also what 40 px of trackpad looks like.
+    // A later notch whose pixels fit a trackpad's too keeps the wheel.
     g.wheel({
       deltaY: -40,
       wheelDeltaY: 120,
+      time: 1400,
+    });
+
+    expect(g.transform.scale).toBeCloseTo(Math.exp(0.04000244140625 + 0.3685791015625 + 0.4));
+    expect(g.onInteractionStart.mock.calls).toEqual([["zooming"], ["zooming"]]);
+    expect(g.onInteractionEnd).toHaveBeenCalledTimes(1);
+
+    g.unmount();
+  });
+
+  it("zooms on a wheel that shift turned sideways", () => {
+    const g = mountGestures();
+    const { x, y } = g.transform;
+
+    // Wheel away from the user, then toward: an MX Master's notches as
+    // macOS hands them over under shift, on the X axis.
+    g.wheel({
+      deltaX: -4.000244140625,
+      wheelDeltaX: 120,
+      shiftKey: true,
+      clientX: x,
+      clientY: y,
+      time: 1000,
+    });
+    g.wheel({
+      deltaX: -36.81396484375,
+      wheelDeltaX: 120,
+      shiftKey: true,
+      clientX: x,
+      clientY: y,
+      time: 1024,
+    });
+
+    expect(g.transform.scale).toBeCloseTo(Math.exp(0.04000244140625 + 0.3681396484375));
+    // Zoomed about the cursor, which sat on the content's origin: no pan.
+    expect(g.transform.x).toBeCloseTo(x);
+    expect(g.transform.y).toBeCloseTo(y);
+    expect(g.onInteractionStart.mock.calls).toEqual([["zooming"]]);
+
+    g.wheel({
+      deltaX: 145.076904296875,
+      wheelDeltaX: -360,
+      shiftKey: true,
+      clientX: x,
+      clientY: y,
       time: 1300,
     });
 
-    act(() => {
-      jest.runOnlyPendingTimers();
-    });
-
-    // And once more after a long pause, with nothing to remember.
-    g.wheel({
-      deltaY: -40,
-      wheelDeltaY: 120,
-      time: 9000,
-    });
-
-    expect(g.transform.y).not.toBe(90);
-    expect(g.transform.scale).toBeCloseTo(Math.exp(0.84000244140625));
-    expect(g.onInteractionStart.mock.calls).toEqual([["zooming"], ["zooming"], ["zooming"]]);
-    expect(g.onInteractionEnd).toHaveBeenCalledTimes(2);
+    expect(g.transform.scale).toBeLessThan(1);
 
     g.unmount();
   });
@@ -305,9 +346,9 @@ describe("useViewportGestures — wheel", () => {
   it("changes mode inside one scroll only on strong evidence", () => {
     const g = mountGestures();
 
-    // Nothing scrolling, a whole line: taken for a wheel.
+    // A wheel's notch.
     g.wheel({
-      deltaY: 40,
+      deltaY: 34.7467041015625,
       wheelDeltaY: -120,
       time: 1000,
     });
@@ -344,7 +385,7 @@ describe("useViewportGestures — wheel", () => {
     g.unmount();
   });
 
-  it("pans sideways on shift + wheel, whoever is scrolling", () => {
+  it("pans sideways on a sideways-only event, whoever is scrolling", () => {
     const g = mountGestures();
 
     g.wheel({
