@@ -58,6 +58,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A slide's thumbnail reached with the keyboard showed a square, colored frame around its rounded corners. Its focus now
+  follows the thumbnail's shape.
 - Choosing several slides in quick succession could leave the studio on one of the earlier ones. It now lands on the last
   slide you asked for.
 - A sketch used as a layer could be missing from the first frame of an export, or from a picture. Exports wait for it now.
