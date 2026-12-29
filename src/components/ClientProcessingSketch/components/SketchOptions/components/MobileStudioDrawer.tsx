@@ -36,6 +36,8 @@ type MobileStudioDrawerProps = {
   /** Expand state of the sketch's own "N options" section. */
   sketchSectionExpanded?: boolean;
   onSketchSectionToggle?: (expanded: boolean) => void;
+  /** The document's own actions (JSON export/import), beside the sound icon. */
+  documentActions?: React.ReactNode;
   /** Only for the recording-lock banner: the drawer no longer hosts capture. */
   lifecycle: RecordingLifecycle;
   bannerCloning: boolean;
@@ -69,6 +71,7 @@ export default function MobileStudioDrawer({
   onRootSettingsToggle,
   sketchSectionExpanded,
   onSketchSectionToggle,
+  documentActions,
   lifecycle,
   bannerCloning,
   onBannerClone,
@@ -243,7 +246,13 @@ export default function MobileStudioDrawer({
                 expanded={sketchSectionExpanded}
                 onToggle={onSketchSectionToggle}
                 bodyPaddingClassName="px-0 pt-0.5"
-                actions={<SketchSettingsActions config={sketchConfig} basePath={effectiveBasePath} />}
+                actions={
+                  <SketchSettingsActions
+                    config={sketchConfig}
+                    basePath={effectiveBasePath}
+                    documentActions={documentActions}
+                  />
+                }
                 last
               >
                 <SketchAssetsProvider scope="global" assetsName="assets" jobId={jobId}>

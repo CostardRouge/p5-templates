@@ -20,7 +20,7 @@ import CanvasItemMenu from "./components/CanvasItemMenu";
 import { FormUndoRedo } from "./components/FormUndoRedo";
 import RecordingLockBanner from "./components/RecordingLockBanner";
 import ImportSuccessBanner, { type ImportBannerState } from "./components/ImportSuccessBanner";
-import SketchSettings from "./components/SketchSettings/SketchSettings";
+import SketchSettings, { HEADER_ACTION_CLASS } from "./components/SketchSettings/SketchSettings";
 import CaptureDialog from "./components/CaptureDialog";
 import { patchDraft, setWhen, getDraft } from "@/lib/postiz/publishStore";
 import { takePlanned, takeSendAgain } from "@/lib/postiz/reopen";
@@ -794,6 +794,19 @@ export default function SketchOptions({
     subscribeToRecordingStatus,
   };
 
+  // The document's JSON, out and in: two icons of the Controls panel's action
+  // bar, the same in the three layouts.
+  const documentActions = (
+    <OptionsImportExport
+      options={captureProps.options}
+      name={name}
+      persistedJobId={persistedJob?.id}
+      jobStatus={lifecycle.currentStatus}
+      onImportInMemory={(importedOptions) => handleImportOptions(importedOptions as SketchOption)}
+      buttonClassName={HEADER_ACTION_CLASS}
+    />
+  );
+
   const recordingSupported = Boolean(backendRecording || browserRecordingSupported);
 
   // The sketch-settings scope the Interactive mixer manages — the active slide's
@@ -887,15 +900,7 @@ export default function SketchOptions({
                           </div>
                         )}
 
-                        <OptionsPanel
-                          methods={methods}
-                          name={name}
-                          persistedJob={persistedJob}
-                          jobStatus={lifecycle.currentStatus}
-                          onImportOptions={handleImportOptions}
-                          docked={dockedDesktop}
-                          {...bodyProps}
-                        />
+                        <OptionsPanel docked={dockedDesktop} {...bodyProps} />
 
                         {/* Floating: the deck is a panel of the right column, under
                       the content card and the same width — it belongs with the
@@ -931,6 +936,7 @@ export default function SketchOptions({
                             onRootSettingsToggle={(expanded) => setSection("rootSettings", expanded)}
                             sketchSectionExpanded={collapsibleStates.sketchSection}
                             onSketchSectionToggle={(expanded) => setSection("sketchSection", expanded)}
+                            documentActions={documentActions}
                           />
                         </SketchAssetsProvider>
                       ) : (
@@ -954,6 +960,7 @@ export default function SketchOptions({
                               onRootSettingsToggle={(expanded) => setSection("rootSettings", expanded)}
                               sketchSectionExpanded={collapsibleStates.sketchSection}
                               onSketchSectionToggle={(expanded) => setSection("sketchSection", expanded)}
+                              documentActions={documentActions}
                             />
                           </SketchAssetsProvider>
                         </div>
@@ -1015,26 +1022,15 @@ export default function SketchOptions({
                       )}
 
                       {/* Docked top bar actions — rendered through a portal because
-                    the bar belongs to SketchPage while these need this form
-                    context: undo/redo and the document's JSON, the same group
-                    that heads the floating content card. The picture and video
-                    export stays in the transport bar only. */}
+                    the bar belongs to SketchPage while undo/redo needs this
+                    form context. Export lives in the transport bar only, so
+                    the top bar doesn't duplicate that trigger. */}
                       {dockedDesktop &&
                         topBarActionsContainer &&
                         createPortal(
                           <div className="flex h-full items-stretch">
-                            <div className="flex items-center gap-1 px-2">
+                            <div className="flex items-center px-2">
                               <UndoRedo />
-
-                              <OptionsImportExport
-                                options={captureProps.options}
-                                name={name}
-                                persistedJobId={persistedJob?.id}
-                                jobStatus={lifecycle.currentStatus}
-                                onImportInMemory={(importedOptions) =>
-                                  handleImportOptions(importedOptions as SketchOption)
-                                }
-                              />
                             </div>
                           </div>,
                           topBarActionsContainer,
@@ -1052,6 +1048,7 @@ export default function SketchOptions({
                       onRootSettingsToggle={(expanded) => setSection("rootSettings", expanded)}
                       sketchSectionExpanded={collapsibleStates.sketchSection}
                       onSketchSectionToggle={(expanded) => setSection("sketchSection", expanded)}
+                      documentActions={documentActions}
                       deck={
                         <div className="glass border border-theme rounded-2xl shadow-lg overflow-hidden">
                           <SlideFilmstrip {...filmstripProps} thumbnailHeight={88} />

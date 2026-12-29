@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { SlidersHorizontal } from "lucide-react";
 
 import RandomizeSettingsButton from "@/components/RandomizeSettingsButton";
@@ -35,6 +35,8 @@ type SketchSettingsProps = {
   /** Expand state of the sketch's own "N options" section. */
   sketchSectionExpanded?: boolean;
   onSketchSectionToggle?: (expanded: boolean) => void;
+  /** The document's own actions (JSON export/import), beside the sound icon. */
+  documentActions?: ReactNode;
 };
 
 // The docked rail reaches the bottom edge (the transport bar runs between the
@@ -47,7 +49,7 @@ const DOCKED_RAIL = {
   width: LEFT_RAIL_WIDTH,
 };
 
-const HEADER_ACTION_CLASS = "p-2 md:p-1.5 text-foreground hover:bg-hover rounded-lg transition-colors";
+export const HEADER_ACTION_CLASS = "p-2 md:p-1.5 text-foreground hover:bg-hover rounded-lg transition-colors";
 
 /**
  * Resolves the sketch's form configuration (with schemas injected) and the
@@ -87,10 +89,20 @@ export function useSketchSettings(
 /**
  * Action bar of the inspector: edit actions (reset / randomize / apply to all
  * slides), the dev production actions (save defaults / thumbnail / preview),
- * and the ui-sound toggle pushed to the far edge. Shared by the desktop
- * panel's sticky footer and the mobile drawer.
+ * and, pushed to the far edge, the document's JSON export/import and the
+ * ui-sound toggle. Shared by the desktop panel's sticky footer and the mobile
+ * drawer. Without a `config` the sketch has nothing to edit, and only the far
+ * edge is left.
  */
-export function SketchSettingsActions({ config, basePath }: { config: Record<string, FieldConfig>; basePath: string }) {
+export function SketchSettingsActions({
+  config,
+  basePath,
+  documentActions,
+}: {
+  config?: Record<string, FieldConfig>;
+  basePath: string;
+  documentActions?: ReactNode;
+}) {
   // Hidden by default: this bar is the most-photographed strip in the studio,
   // and the dev trio doubled the number of affordances a screenshot showed.
   const { devActionsVisible } = useDevActions();
@@ -105,13 +117,17 @@ export function SketchSettingsActions({ config, basePath }: { config: Record<str
         }}
         onClickCapture={() => playAction()}
       >
-        <ResetSettingsButton basePath={basePath} className={HEADER_ACTION_CLASS} />
+        {config && (
+          <>
+            <ResetSettingsButton basePath={basePath} className={HEADER_ACTION_CLASS} />
 
-        <RandomizeSettingsButton config={config} basePath={basePath} className={HEADER_ACTION_CLASS} />
+            <RandomizeSettingsButton config={config} basePath={basePath} className={HEADER_ACTION_CLASS} />
 
-        <ApplyToAllSlidesButton basePath={basePath} className={HEADER_ACTION_CLASS} />
+            <ApplyToAllSlidesButton basePath={basePath} className={HEADER_ACTION_CLASS} />
+          </>
+        )}
 
-        {devActionsVisible && (
+        {config && devActionsVisible && (
           <>
             <span className="mx-1 h-4 w-px shrink-0 bg-border" />
 
@@ -126,7 +142,9 @@ export function SketchSettingsActions({ config, basePath }: { config: Record<str
 
       {/* Outside the capture wrapper so tweaking sound settings doesn't
           itself fire action clicks. */}
-      <span className="ml-auto">
+      <span className="ml-auto flex items-center gap-0.5">
+        {documentActions}
+
         <UiSoundSettingsButton className={HEADER_ACTION_CLASS} />
       </span>
     </>
@@ -151,6 +169,7 @@ export default function SketchSettings({
   onRootSettingsToggle,
   sketchSectionExpanded,
   onSketchSectionToggle,
+  documentActions,
 }: SketchSettingsProps) {
   const [{ sketchFormValues }] = useSketch();
 
@@ -194,10 +213,12 @@ export default function SketchSettings({
 
   // Action bar pinned to the foot of the panel. A full-strength top rule and
   // slightly larger targets are what make it read as a bar instead of stray
-  // icons on the form's surface.
-  const actionBar = config && (
-    <div className="flex items-center gap-0.5 px-2 py-1" onClick={(e) => e.stopPropagation()}>
-      <SketchSettingsActions config={config} basePath={effectiveBasePath} />
+  // icons on the form's surface. Always there: the document's own actions do
+  // not depend on the sketch having parameters. It wraps: the narrowest rail
+  // cannot hold the dev actions and a deck's on one line.
+  const actionBar = (
+    <div className="flex flex-wrap items-center gap-0.5 px-2 py-1" onClick={(e) => e.stopPropagation()}>
+      <SketchSettingsActions config={config} basePath={effectiveBasePath} documentActions={documentActions} />
     </div>
   );
 
@@ -214,7 +235,7 @@ export default function SketchSettings({
 
         <div className="flex-1 min-h-0 overflow-y-auto">{body}</div>
 
-        {actionBar && <div className="glass border-t border-theme">{actionBar}</div>}
+        <div className="glass border-t border-theme">{actionBar}</div>
       </div>
     );
   }
@@ -238,7 +259,7 @@ export default function SketchSettings({
 
       <div className="flex-1 min-h-0 overflow-y-auto">{body}</div>
 
-      {actionBar && <div className="glass border-t border-theme">{actionBar}</div>}
+      <div className="glass border-t border-theme">{actionBar}</div>
     </div>
   );
 }

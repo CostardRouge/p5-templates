@@ -10,11 +10,11 @@ import SketchPerformanceLabel from "@/components/SketchPage/SketchPerformanceLab
  * The docked workspace's top rail. A full-width, squared bar flush to the top
  * edge that frames the viewport together with the left/right rails. It hosts
  * the global menu (relocated here through {@link MenuBarSlot}), the engine +
- * category + sketch name, the engine playback controls, an fps readout, and
- * — via `zoomSlotRef` — the viewport's zoom controls, each rendered flat and
+ * category + sketch name, the engine playback controls, an fps readout,
+ * undo/redo and — via `zoomSlotRef` — the viewport's zoom controls, each rendered flat and
  * separated by full-height dividers instead of as floating islands. The fps
  * readout has no divider on its left (it trails the flexible spacer, not
- * another cell) but keeps the one on its right, ahead of the zoom controls.
+ * another cell) but keeps the one on its right, ahead of undo/redo.
  *
  * Desktop-only; rendered by {@link SketchPage} only in the docked
  * layout. `items-stretch` + `h-full` cells make every divider span the whole
@@ -28,8 +28,7 @@ export default function DockedTopBar({
 }: {
   /** Portal target for the ScalableViewport's zoom controls. */
   zoomSlotRef: (el: HTMLDivElement | null) => void;
-  /** Portal target for the options form's bar actions (undo/redo, the document's
-   *  JSON import/export). Filled by
+  /** Portal target for the options form's bar actions (undo/redo). Filled by
    *  SketchOptions, which owns the form context they need. */
   actionsSlotRef?: (el: HTMLDivElement | null) => void;
   /** Sketch's target framerate, for the fps readout beside the zoom controls. */
@@ -73,9 +72,12 @@ export default function DockedTopBar({
 
       <Divider />
 
-      <div ref={zoomSlotRef} className="flex items-stretch" />
-
       <div ref={actionsSlotRef} className="flex items-stretch" />
+
+      <Divider />
+
+      {/* Last: the size button closes the bar, in the corner. */}
+      <div ref={zoomSlotRef} className="flex items-stretch" />
     </div>
   );
 }
