@@ -76,7 +76,7 @@ export default function SlideThumbnail({
       // rounded-lg + outline-hidden: the browser's own focus ring is drawn on
       // this box, which had square corners, so a keyboard focus showed a square
       // halo and an accent-colored line around a rounded tile. The focus is
-      // drawn below instead, on the box that has the tile's shape.
+      // shown below instead, by the outline of the box that has the tile's shape.
       className={clsx("group relative cursor-pointer rounded-lg focus:outline-hidden", {
         "opacity-50": dragBinder?.isDragging,
       })}
@@ -84,22 +84,20 @@ export default function SlideThumbnail({
     >
       {/* Thumbnail Container */}
       <div
-        className={clsx(
-          "relative w-full overflow-hidden rounded-lg transition-all",
-          // Keyboard focus: a soft halo of the focus color past the outline,
-          // with the tile's own radius. It reaches 5px, inside the strip's 8px
-          // padding, so the strip's overflow does not cut it.
-          "group-focus-visible:ring-[5px] group-focus-visible:ring-focus/25",
-          {
-            // "primary" was never a defined Tailwind color (no --primary token
-            // in globals.css or its @theme) — the active ring silently
-            // rendered as nothing. "focus" is the token globals.css itself
-            // documents as the ring/outline color.
-            "outline-solid outline-2 outline-offset-1 outline-focus": isActive,
-            "outline-solid outline-2 outline-offset-1 outline-transparent hover:outline-theme group-focus-visible:outline-theme":
-              !isActive,
-          },
-        )}
+        className={clsx("relative w-full overflow-hidden rounded-lg transition-all", {
+          // "primary" was never a defined Tailwind color (no --primary token
+          // in globals.css or its @theme) — the active ring silently
+          // rendered as nothing. "focus" is the token globals.css itself
+          // documents as the ring/outline color.
+          // The selected tile looks the same whether a click or a key got
+          // there: the selection outline is its focus mark too, nothing is
+          // added around it.
+          "outline-solid outline-2 outline-offset-1 outline-focus": isActive,
+          // Keyboard focus on a tile that is not the selected one (Tab) is the
+          // hover outline: the same mark for the pointer and the keyboard.
+          "outline-solid outline-2 outline-offset-1 outline-transparent hover:outline-theme group-focus-visible:outline-theme":
+            !isActive,
+        })}
         style={{
           aspectRatio,
         }}
