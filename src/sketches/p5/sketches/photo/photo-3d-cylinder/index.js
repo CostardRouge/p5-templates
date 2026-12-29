@@ -19,7 +19,10 @@ const getImages = () => {
 
   const fromCache = cache.get("images");
 
-  return imagesFromOptions ? imagesFromOptions.map((p) => common.getAsset(p)).filter(Boolean) : fromCache || [];
+  const images = imagesFromOptions ? imagesFromOptions.map((p) => common.getAsset(p)) : fromCache || [];
+
+  // The photos share one buffer: one that failed to load would show the photo drawn before it.
+  return images.filter((image) => image?.img);
 };
 
 sketch.setup(undefined, {

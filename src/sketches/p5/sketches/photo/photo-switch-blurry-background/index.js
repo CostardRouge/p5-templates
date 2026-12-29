@@ -63,7 +63,10 @@ sketch.draw((time, center, favoriteColor) => {
     center: true,
     position: p.createVector(p.width / 2, p.height / 2),
     // scale: .5,
-    callback: (x, y, w, h) => {
+    callback: (centerX, centerY, w, h) => {
+      // `center: true` hands back the photo's center, the texts hang on its corners.
+      const x = centerX - w / 2;
+      const y = centerY - h / 2;
       const fontSize = 20;
       const yTopPosition = y - fontSize / 2;
       const yBottomPosition = y + h + fontSize / 2;
@@ -79,8 +82,10 @@ sketch.draw((time, center, favoriteColor) => {
 
       string.write(exif.formatFocalLength(imageObjectAtIndex?.exif?.focalLength), x, yTopPosition, textStyle);
 
-      string.write(exif.formatISO(imageObjectAtIndex?.exif?.iso), x + w, yTopPosition, {
+      // Right and center are taken inside a box as wide as the photo, starting at its left edge.
+      string.write(exif.formatISO(imageObjectAtIndex?.exif?.iso), x, yTopPosition, {
         ...textStyle,
+        textWidth: w,
         textAlign: [p.RIGHT],
       });
 
@@ -104,8 +109,9 @@ sketch.draw((time, center, favoriteColor) => {
         },
       );
 
-      string.write(exif.formatLensModel(imageObjectAtIndex?.exif?.lens), x + w / 2, yBottomPosition, {
+      string.write(exif.formatLensModel(imageObjectAtIndex?.exif?.lens), x, yBottomPosition, {
         ...textStyle,
+        textWidth: w,
         textAlign: [p.CENTER, p.TOP],
       });
     },

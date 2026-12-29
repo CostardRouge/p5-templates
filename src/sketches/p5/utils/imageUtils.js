@@ -18,6 +18,13 @@ const imageUtils = {
     fill = false,
     position = null,
   }) => {
+    // A photo that failed to load keeps its asset, with a null `img`: nothing to
+    // draw, and no rectangle to hand the callback. Read on the width because some
+    // callers pass the asset itself when it has no image.
+    if (!img?.width) {
+      return;
+    }
+
     const p = getP5();
 
     if (position === null) {
