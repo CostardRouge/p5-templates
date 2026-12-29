@@ -11,6 +11,9 @@ export const BAND_INKS = /** @type {const} */ (["plain", "image"]);
 export const BAND_SLIDERS = /** @type {const} */ (["none", "knob", "notch", "fill", "line", "number"]);
 export const BAND_MOTIONS = /** @type {const} */ (["none", "curtain"]);
 
+/** Whose words: typed once, or those of the step on screen. */
+export const BAND_WORDS = /** @type {const} */ (["fixed", "steps"]);
+
 /** `color` left to the picture: its own main colour, read live. */
 export const BAND_COLOR_AUTO = -1;
 

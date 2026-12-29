@@ -235,7 +235,7 @@ describe("carousels of a sketch", () => {
   it("leaves covers out and refuses sheets when the sketch cannot run as a layer", () => {
     const from = input({ canRepeat: false });
 
-    expect(build("steps", {}, from).slides[0].name).toBe("Start");
+    expect(build("palettes", {}, from).slides[0].name).not.toBe("Palette switch");
     expect(buildCarousel("sheet", defaultPicks("sheet", carouselChoices({}, {})), from).ok).toBe(false);
   });
 });

@@ -31,6 +31,14 @@ describe("an inset: the frame small on its own blur", () => {
     expect(cellsOf(item(false), 0.9)[0].look).toBe(0);
     expect([0, 0.33, 0.34, 0.66, 0.67, 0.999, 1, 1.5].map(lookAt)).toEqual([0, 0, 1, 1, 2, 2, 0, 1]);
   });
+
+  it("opens the loop on the look asked for, and goes round from there", () => {
+    const at = (opensOn: number, now: number) =>
+      cellsOf(frames({ layout: "inset", play: true, opensOn, looks: [{ a: 1 }, { a: 2 }, { a: 3 }] }), now)[0].look;
+
+    expect([0, 0.34, 0.67].map((now) => at(2, now))).toEqual([1, 2, 0]);
+    expect([0, 1].map((opensOn) => at(opensOn, 0))).toEqual([0, 0]);
+  });
 });
 
 describe("a grid and its band", () => {

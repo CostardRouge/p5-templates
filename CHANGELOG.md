@@ -21,6 +21,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   you know them by, palettes show their colors, and Preview draws the slides before you make them. Choose there whether the band
   stands at the bottom or the top of every slide. The slides you previewed stay while you look at another kind.
   The cover of a palette switch plays, its palettes side by side.
+- **A cover that shows the result first** for a step by step: pick how it goes through the steps in one loop, among seventeen
+  ways (faster and faster, cut, swipe, fade, scan, iris, ripple, flash and more, in a window, side by side, on a grid, small
+  beside the result, wiped over the start, growing into the result, or the result alone). It opens on the result, its band
+  names the step on screen, and it lasts 6 seconds; *Make a carousel* lets you change all of it.
+- The same choices stay in the slide afterwards: *First image* and *Every transition* on a sequence layer, a title and a
+  label for each scene, *Words* (fixed, or follow the steps) on a band, and the slide's own duration.
 - **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
   per sketch.
 - **Seven ways to end a carousel**: your latest sketches travelling right to left, or filling a grid tile by tile; your name

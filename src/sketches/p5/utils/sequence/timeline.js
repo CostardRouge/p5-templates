@@ -179,6 +179,26 @@ export function scenePhase(scene, local, length) {
   return wrapUnit((local / length) * loops + offset);
 }
 
+/**
+ * How far into the reel the loop opens, in seconds: `opensOn` is a scene,
+ * counted from 1, and the loop starts once that scene is whole, its entrance
+ * done. The whole reel is turned, so its order, its cuts and its loop stay the
+ * same. 0, or a scene there is none of: the reel as it is laid out.
+ *
+ * A hair past the edge: on it, a rounding puts the first frame of a file, the
+ * one a feed shows, in the scene before.
+ */
+export function openingOffset(timeline, opensOn) {
+  const slot = opensOn > 0 ? timeline?.scenes?.[opensOn - 1] : null;
+
+  return slot ? slot.start + slot.transitionIn + timeline.total * 1e-9 : 0;
+}
+
+/** The scene one sees at a cue: through a transition, the one left until halfway. */
+export function sceneOnScreen(cue) {
+  return cue.from && cue.mix < 0.5 ? cue.from.index : cue.index;
+}
+
 const SHAKE_FREQUENCIES = [13.7, 17.3, 23.1];
 
 /**

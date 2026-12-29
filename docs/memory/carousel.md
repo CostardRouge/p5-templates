@@ -23,6 +23,19 @@ Read before touching `src/lib/carousel/`, `CarouselDialog.tsx`, the `frames` con
 - A recap plays a sketch live on its slide only when its tags say it is drawn whole on each frame (`raymarched`, `mesh`, `shader`) and needs nobody. The others show their thumbnail (720 × 900, so softer): a sketch that builds itself up is black on frame 0, the frame a still takes. Seen on three slides of the year's recap.
 - 18 sketches at most after a recap's cover (Instagram takes 20 slides): the starred, then the newest. The cover still counts them all.
 
+## The first slide of a step by step (2026-12-29)
+
+**His ask**: a first slide that shows the result and makes one want to swipe. He voted on a page where every opening played (https://claude.ai/artifact/CLaykKQhDcsURdKNofUtLR, private): curtain and boxes got no vote and are not built. **His defaults are only defaults** — the result first, a band that follows the steps, 6 s — « everything must stay changeable after the fact », with existing settings wherever there is one.
+
+- **`src/lib/carousel/openings.ts`** writes the cover's layers: a `sequence` (rush and nine transitions), a `frames` layer (window, strips, grid), sketch layers (thumbs, split), the slide's own montage (grow), or nothing (result). Only the steps kind, and only when the cover has a title. `rush` is the default; `grow` when the sketch cannot be a layer of itself.
+- **« Words that follow » was voted as an opening and is a band setting** (`band.md`), so it goes with every opening that plays the steps.
+- **The reel is `[ result, start, step 1 … ]`, cyclic, with `opensOn`**: the last step IS the result, so there is no scene twice. `opensOn` turns the whole loop (`transitions.md`). The scene that opens the loop has no words, which is how the band says the cover's title there; changing « First image » later does not move those empty words.
+- **Changed afterwards where the thing lives**: the duration is the slide's own, the first image and the transition are on the sequence, the words on the band. Nothing remembers which opening was picked; another opening means making the carousel again.
+- **A cover's scenes carry a COPY of the settings**: a later edit of a step's slide does not reach the cover, except with `grow`, which reads the slides. Layers carry no interaction binding either.
+- The page's sketch still draws under a sequence, so such a cover costs one more run a frame.
+
+**Verified** 2026-12-29, headless Chrome on Metal, dev server, `iridescent-v6-peaks-knot`: the seventeen openings built through the dialog and looked at over six moments, four of them opening on the start; then on a built cover, transition, first image, band words and duration changed in the inspector. **Not done**: a phone, an export through the Export dialog, whether Instagram takes the first frame as the grid's picture.
+
 ## The last slide (2026-12-27)
 
 **His ask**: a first build closed every carousel on one still wall of thumbnails, where he had chosen, on a page of seven endings (https://claude.ai/artifact/WR4pDLcvkncrv6wwaMAXCC, then the charter https://claude.ai/artifact/Xm6yEUAKwPf2zFaCEPQoag), all seven as settings, the travelling wall by default and a QR code he can put over any of them. « It is not at all what I wanted »: build the maximum, and let him compose.

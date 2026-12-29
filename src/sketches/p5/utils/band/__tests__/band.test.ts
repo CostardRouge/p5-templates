@@ -572,6 +572,38 @@ describe("words", () => {
     });
   });
 
+  test("follows the step on screen when asked, and keeps its own words for what the step leaves out", () => {
+    const own = {
+      ...item,
+      title: "Line or monster?",
+      label: "six steps",
+    };
+    const words = (follow: string, step: { title: string; label: string } | null) =>
+      bandWords({
+        item: {
+          ...own,
+          words: follow,
+        },
+        slideName: "Cover",
+        sketchName: "x",
+        step,
+      });
+    const body = {
+      title: "Body",
+      label: "",
+    };
+
+    expect(words("fixed", body)).toEqual({
+      title: "Line or monster?",
+      label: "six steps",
+    });
+    expect(words("steps", body)).toEqual({
+      title: "Body",
+      label: "six steps",
+    });
+    expect(words("steps", null).title).toBe("Line or monster?");
+  });
+
   test("names and numbers", () => {
     expect(sketchTitle("sculpt-v4-sphere")).toBe("Sphere");
     expect(sketchTitle("text-dice")).toBe("Text dice");

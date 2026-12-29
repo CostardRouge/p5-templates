@@ -114,6 +114,8 @@ export function cellsOf(
   // The whole frame, once: the renderer softens it and sets it in its window.
   // Playing, its looks take the loop in turn, each for an equal share of it.
   if (item.layout === "inset") {
+    const turn = looks && item.play ? Math.min(looks - 1, Math.floor(wrap(now) * looks)) : 0;
+
     return [
       {
         x: 0,
@@ -125,7 +127,8 @@ export function cellsOf(
         sw: 1,
         sh: 1,
         phase: wrap(start),
-        look: looks ? (item.play ? Math.min(looks - 1, Math.floor(wrap(now) * looks)) : 0) : null,
+        // The turns start at the look that opens the loop.
+        look: looks ? (turn + Math.max(0, (item.opensOn ?? 0) - 1)) % looks : null,
       },
     ];
   }

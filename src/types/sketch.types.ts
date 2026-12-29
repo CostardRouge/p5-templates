@@ -10,6 +10,7 @@ import {
   BAND_SLIDERS,
   BAND_STYLES,
   BAND_TEXTURES,
+  BAND_WORDS,
 } from "@/p5/utils/band/styles.js";
 import { FRAMES_AREA, FRAMES_AREAS, FRAMES_LAYOUTS } from "@/p5/utils/frames/cells.js";
 import { DURATION_DEFAULT, FRAMERATE_DEFAULT } from "@/lib/animationConfig";
@@ -686,6 +687,18 @@ export const FramesItemSchema = z.object({
   play: z.boolean().default(false),
   // Parts of the sketch's parameters, one per cell, laid over the slide's own.
   looks: z.array(z.any()).max(20).default([]),
+  // Inset, playing: the look that opens the loop, counted from 1. 0: the first.
+  opensOn: z.number().int().min(0).max(20).default(0),
+  // The words of each look, for a band that follows the steps.
+  steps: z
+    .array(
+      z.object({
+        title: z.string().default(""),
+        label: z.string().default(""),
+      }),
+    )
+    .max(20)
+    .default([]),
 });
 
 /* ---------------- the band ---------------------------------------- */
@@ -710,6 +723,9 @@ export const BandItemSchema = z.object({
   height: z.number().min(190).max(400).default(270),
   edge: z.enum(BAND_EDGES).default("none"),
   edgeSize: z.number().min(2).max(40).default(bandDefaults.edgeSize),
+  // Its own words, or those of the step on screen (slides/step.js), its own
+  // then filling what a step leaves empty.
+  words: z.enum(BAND_WORDS).default("fixed"),
   // Empty: the slider's control, else the slide's name, else the sketch's.
   title: z.string().default(""),
   label: z.string().default(""),
@@ -1472,6 +1488,9 @@ export const SequenceSketchSceneSchema = z.object({
   sketch: z.string().default(""),
   // That sketch's own parameters, rendered from its formConfiguration.
   settings: z.any().default({}),
+  // What a band that follows the steps says while this scene is on.
+  title: z.string().default(""),
+  label: z.string().default(""),
   // Loops of the sketch's own animation played over the scene's time on
   // screen; 0 follows the host's clock instead.
   loops: z.number().min(0).max(8).default(1),
@@ -1560,6 +1579,9 @@ export const SequenceItemSchema = z.object({
   enabled: z.boolean().default(true),
   scenes: z.array(SequenceSceneSchema).default([]),
   loop: z.enum(SEQUENCE_LOOP_MODES).default("cyclic"),
+  // The scene the loop opens on, whole, counted from 1: what a still, a
+  // thumbnail or a feed shows. 0: the reel as it is laid out.
+  opensOn: z.number().int().min(0).default(0),
   // Placed and sized like a sketch layer, so a sequence can be the whole
   // picture (the default) or a picture-in-picture.
   position: Vec2.default({
