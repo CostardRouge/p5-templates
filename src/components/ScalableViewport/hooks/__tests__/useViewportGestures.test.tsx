@@ -4,17 +4,18 @@
 import { act, renderHook } from "@testing-library/react";
 import { useRef } from "react";
 import type { TransformState } from "../useTransformState";
-import { isMouseWheelEvent, useViewportGestures } from "../useViewportGestures";
+import { useViewportGestures } from "../useViewportGestures";
 
 // Wheel events on the viewport container: a mouse wheel zooms about the
 // cursor, a two-finger trackpad scroll pans, and a ctrl-modified one is what
 // browsers synthesise for a trackpad pinch and belongs to the pinch
 // recogniser, so the wheel handler must not touch the transform for it.
 
-type WheelInit = WheelEventInit & { wheelDeltaY?: number };
+// `time` is the event's `timeStamp`, which is what the device memory reads.
+type WheelInit = WheelEventInit & { wheelDeltaX?: number; wheelDeltaY?: number; time?: number };
 
 // jsdom's WheelEvent has no legacy `wheelDeltaY`; Chromium and WebKit do.
-function wheelEvent({ wheelDeltaY, ...init }: WheelInit): WheelEvent {
+function wheelEvent({ wheelDeltaX, wheelDeltaY, time, ...init }: WheelInit): WheelEvent {
   const event = new WheelEvent("wheel", {
     bubbles: true,
     cancelable: true,
@@ -24,6 +25,18 @@ function wheelEvent({ wheelDeltaY, ...init }: WheelInit): WheelEvent {
   if (wheelDeltaY !== undefined) {
     Object.defineProperty(event, "wheelDeltaY", {
       value: wheelDeltaY,
+    });
+  }
+
+  if (wheelDeltaX !== undefined) {
+    Object.defineProperty(event, "wheelDeltaX", {
+      value: wheelDeltaX,
+    });
+  }
+
+  if (time !== undefined) {
+    Object.defineProperty(event, "timeStamp", {
+      value: time,
     });
   }
 
@@ -209,111 +222,255 @@ describe("useViewportGestures — wheel", () => {
     const g = mountGestures();
 
     g.wheel({
-      deltaY: 40,
-      wheelDeltaY: -120,
+      deltaY: 7,
+      wheelDeltaY: -21,
     });
 
     expect(g.transform.scale).toBe(1);
-    expect(g.transform.y).toBe(10);
+    expect(g.transform.y).toBe(43);
     expect(g.onInteractionStart).toHaveBeenCalledWith("panning");
 
     g.unmount();
   });
 
-  it("keeps one mode for a whole burst, and decides again for the next", () => {
+  it("zooms on every notch of a macOS wheel, slow or accelerated", () => {
     const g = mountGestures();
 
-    // A trackpad scroll, then an event that alone would read as a wheel.
+    // As an MX Master handed them to Chromium: 0.1 line, then faster.
     g.wheel({
-      deltaY: 4,
-      wheelDeltaY: -12,
+      deltaY: -4.000244140625,
+      wheelDeltaY: 120,
+      time: 1000,
     });
     g.wheel({
-      deltaY: 100,
+      deltaY: -36.85791015625,
+      wheelDeltaY: 120,
+      time: 1024,
+    });
+
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
+
+    // A later notch whose pixels fit a trackpad's too keeps the wheel.
+    g.wheel({
+      deltaY: -40,
+      wheelDeltaY: 120,
+      time: 1400,
+    });
+
+    expect(g.transform.scale).toBeCloseTo(Math.exp(0.04000244140625 + 0.3685791015625 + 0.4));
+    expect(g.onInteractionStart.mock.calls).toEqual([["zooming"], ["zooming"]]);
+    expect(g.onInteractionEnd).toHaveBeenCalledTimes(1);
+
+    g.unmount();
+  });
+
+  it("zooms on a wheel that shift turned sideways", () => {
+    const g = mountGestures();
+    const { x, y } = g.transform;
+
+    // Wheel away from the user, then toward: an MX Master's notches as
+    // macOS hands them over under shift, on the X axis.
+    g.wheel({
+      deltaX: -4.000244140625,
+      wheelDeltaX: 120,
+      shiftKey: true,
+      clientX: x,
+      clientY: y,
+      time: 1000,
+    });
+    g.wheel({
+      deltaX: -36.81396484375,
+      wheelDeltaX: 120,
+      shiftKey: true,
+      clientX: x,
+      clientY: y,
+      time: 1024,
+    });
+
+    expect(g.transform.scale).toBeCloseTo(Math.exp(0.04000244140625 + 0.3681396484375));
+    // Zoomed about the cursor, which sat on the content's origin: no pan.
+    expect(g.transform.x).toBeCloseTo(x);
+    expect(g.transform.y).toBeCloseTo(y);
+    expect(g.onInteractionStart.mock.calls).toEqual([["zooming"]]);
+
+    g.wheel({
+      deltaX: 145.076904296875,
+      wheelDeltaX: -360,
+      shiftKey: true,
+      clientX: x,
+      clientY: y,
+      time: 1300,
+    });
+
+    expect(g.transform.scale).toBeLessThan(1);
+
+    g.unmount();
+  });
+
+  it("never turns a trackpad fling into a zoom, even across a stalled frame", () => {
+    const g = mountGestures();
+
+    g.wheel({
+      deltaY: 3,
+      wheelDeltaY: -9,
+      time: 1000,
+    });
+    // Mid-fling, 40 px in one event: alone it would lean toward a wheel.
+    g.wheel({
+      deltaY: 40,
       wheelDeltaY: -120,
+      time: 1016,
+    });
+
+    // The page stalls long enough for the scroll to settle, then the fling
+    // goes on.
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
+
+    g.wheel({
+      deltaY: 80,
+      wheelDeltaY: -240,
+      time: 1300,
     });
 
     expect(g.transform.scale).toBe(1);
+    expect(g.transform.y).toBe(50 - 123);
+    expect(g.onInteractionStart.mock.calls).toEqual([["panning"], ["panning"]]);
+
+    g.unmount();
+  });
+
+  it("changes mode inside one scroll only on strong evidence", () => {
+    const g = mountGestures();
+
+    // A wheel's notch.
+    g.wheel({
+      deltaY: 34.7467041015625,
+      wheelDeltaY: -120,
+      time: 1000,
+    });
+    expect(g.onInteractionStart).toHaveBeenLastCalledWith("zooming");
+
+    // Pixels that fit either device keep the zoom…
+    g.wheel({
+      deltaY: 12,
+      wheelDeltaY: -36,
+      time: 1016,
+    });
     expect(g.onInteractionStart).toHaveBeenCalledTimes(1);
+
+    // …two axes are a trackpad, and pan from there on.
+    const { scale, x } = g.transform;
+
+    g.wheel({
+      deltaX: 2,
+      deltaY: 12,
+      wheelDeltaY: -36,
+      time: 1032,
+    });
+
+    expect(g.onInteractionStart.mock.calls).toEqual([["zooming"], ["panning"]]);
+    expect(g.cancelAnimation).toHaveBeenCalledTimes(1);
+    expect(g.transform.scale).toBe(scale);
+    expect(g.transform.x).toBe(x - 2);
 
     act(() => {
       jest.runOnlyPendingTimers();
     });
     expect(g.onInteractionEnd).toHaveBeenCalledTimes(1);
 
+    g.unmount();
+  });
+
+  it("pans sideways on a sideways-only event, whoever is scrolling", () => {
+    const g = mountGestures();
+
     g.wheel({
-      deltaY: 100,
-      wheelDeltaY: -120,
+      deltaY: -100,
+      wheelDeltaY: 120,
+      time: 1000,
     });
 
-    expect(g.transform.scale).toBeLessThan(1);
-    expect(g.onInteractionStart).toHaveBeenLastCalledWith("zooming");
+    const { scale, x, y } = g.transform;
+
+    g.wheel({
+      deltaX: 100,
+      time: 1100,
+    });
+
+    expect(g.transform).toEqual({
+      scale,
+      x: x - 100,
+      y,
+    });
 
     g.unmount();
   });
-});
 
-describe("isMouseWheelEvent", () => {
-  it("reads a line-mode event, or a ±120 legacy notch on one axis, as a mouse wheel", () => {
-    expect(
-      isMouseWheelEvent(
-        wheelEvent({
-          deltaY: 3,
-          deltaMode: 1,
-        }),
-      ),
-    ).toBe(true);
-    expect(
-      isMouseWheelEvent(
-        wheelEvent({
-          deltaY: 100,
-          wheelDeltaY: -120,
-        }),
-      ),
-    ).toBe(true);
-    // WebKit on macOS: a small pixel delta, still a ±120 notch.
-    expect(
-      isMouseWheelEvent(
-        wheelEvent({
-          deltaY: -4,
-          wheelDeltaY: 120,
-        }),
-      ),
-    ).toBe(true);
-  });
+  it("stops listening while interactions are locked, and closes the scroll in progress", () => {
+    const container = document.createElement("div");
 
-  it("reads two axes, a −3× legacy delta, or no legacy delta at all as a trackpad", () => {
-    expect(
-      isMouseWheelEvent(
+    document.body.appendChild(container);
+
+    const transform: TransformState = {
+      x: 0,
+      y: 0,
+      scale: 1,
+    };
+    const setTransform = jest.fn();
+    const onInteractionEnd = jest.fn();
+
+    const hook = renderHook(
+      ({ locked }: { locked: boolean }) => {
+        const containerRef = useRef<HTMLDivElement | null>(container);
+        const contentRef = useRef<HTMLDivElement | null>(null);
+        const transformRef = useRef(transform);
+
+        useViewportGestures({
+          containerRef,
+          contentRef,
+          transform: transformRef,
+          setTransform,
+          cancelAnimation: () => {},
+          lockInteractions: locked,
+          onInteractionEnd,
+        });
+      },
+      {
+        initialProps: {
+          locked: false,
+        },
+      },
+    );
+
+    act(() => {
+      container.dispatchEvent(
         wheelEvent({
-          deltaX: 2,
-          deltaY: 30,
+          deltaY: 5,
         }),
-      ),
-    ).toBe(false);
-    expect(
-      isMouseWheelEvent(
-        wheelEvent({
-          deltaY: 40,
-          wheelDeltaY: -120,
-        }),
-      ),
-    ).toBe(false);
-    // Page zoom leaves the pixel delta fractional and the legacy one rounded.
-    expect(
-      isMouseWheelEvent(
-        wheelEvent({
-          deltaY: 1.3333,
-          wheelDeltaY: -4,
-        }),
-      ),
-    ).toBe(false);
-    expect(
-      isMouseWheelEvent(
-        wheelEvent({
-          deltaY: 30,
-        }),
-      ),
-    ).toBe(false);
+      );
+    });
+    expect(setTransform).toHaveBeenCalledTimes(1);
+
+    hook.rerender({
+      locked: true,
+    });
+    expect(onInteractionEnd).toHaveBeenCalledTimes(1);
+
+    const locked = wheelEvent({
+      deltaY: 5,
+    });
+
+    act(() => {
+      container.dispatchEvent(locked);
+    });
+    expect(setTransform).toHaveBeenCalledTimes(1);
+    expect(locked.defaultPrevented).toBe(false);
+
+    hook.unmount();
+    container.remove();
   });
 });
