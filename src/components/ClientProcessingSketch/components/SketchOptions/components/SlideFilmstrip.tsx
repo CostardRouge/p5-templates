@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { GalleryHorizontalEnd, Plus } from "lucide-react";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
@@ -23,6 +23,7 @@ import { indexToLetters } from "@/utils/slideNaming";
 import CollapsibleItem from "@/components/CollapsibleItem";
 import type { CarouselInput } from "@/lib/carousel/carousel";
 import type { CarouselPreviewer } from "./CarouselDialog";
+import { arrowStep, slideAfterStep } from "./filmstripKeys";
 import SlideThumbnail from "./SlideThumbnail";
 
 // Opened now and then: its builder stays out of the page until it is.
@@ -199,7 +200,58 @@ export default function SlideFilmstrip({
     useSensor(KeyboardSensor),
   );
 
+  const stripRef = useRef<HTMLDivElement>(null);
+  // A keyboard drag moves its tile with the same arrows: while one runs, they are its own.
+  const draggingRef = useRef(false);
+
+  // On a thumbnail, Left and Right go to the neighbouring slide. The strip
+  // scrolls sideways, so the browser would otherwise spend the key on that
+  // scroll. Focus follows the slide, which is what makes a second press go on.
+  const handleStripKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = arrowStep(event);
+
+    if (!step || draggingRef.current) {
+      return;
+    }
+
+    const target = event.target as HTMLElement;
+
+    // In the name being typed, an arrow moves the caret.
+    if (target.closest("input, textarea, [contenteditable='true']")) {
+      return;
+    }
+
+    const tile = target.closest<HTMLElement>("[data-slide-index]");
+
+    if (!tile) {
+      return;
+    }
+
+    // Also at either end: the key is the slides', it never scrolls the strip.
+    event.preventDefault();
+
+    const next = slideAfterStep(Number(tile.dataset.slideIndex), step, slideFields.length);
+
+    if (next === null) {
+      return;
+    }
+
+    onSelect(next);
+
+    const nextTile = stripRef.current?.querySelector<HTMLElement>(`[data-slide-index="${next}"] [data-slide-tile]`);
+
+    nextTile?.focus({
+      preventScroll: true,
+    });
+    nextTile?.scrollIntoView?.({
+      block: "nearest",
+      inline: "nearest",
+    });
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
+    draggingRef.current = false;
+
     const { active, over } = event;
 
     if (!over || active.id === over.id) {
@@ -243,11 +295,19 @@ export default function SlideFilmstrip({
       <CollapsibleItem expanded={hasSlides} header={() => <></>}>
         <DndContext
           collisionDetection={closestCenter}
+          onDragStart={() => {
+            draggingRef.current = true;
+          }}
+          onDragCancel={() => {
+            draggingRef.current = false;
+          }}
           onDragEnd={handleDragEnd}
           sensors={sensors}
           modifiers={[restrictToParentElement]}
         >
           <div
+            ref={stripRef}
+            onKeyDown={handleStripKeyDown}
             // items-center now that a slide is a bare thumbnail: the name
             // moved inside the tile, so every item in the row — add slot
             // included — is one rectangle of the same height and they
@@ -260,7 +320,9 @@ export default function SlideFilmstrip({
             // touch-pan-x: a vertical drag started on a thumbnail must fall
             // through to the drawer's own scroll instead of being eaten
             // here.
-            className="flex w-full items-center gap-2 overflow-x-auto overflow-y-hidden touch-pan-x p-2"
+            // scroll-px-2: a slide an arrow key brings into view keeps the
+            // strip's own padding beside it instead of sitting on the edge.
+            className="flex w-full items-center gap-2 overflow-x-auto overflow-y-hidden touch-pan-x scroll-px-2 p-2"
           >
             <SortableContext items={slideIds} strategy={horizontalListSortingStrategy}>
               {slideFields.map((field, index) => {
@@ -275,6 +337,7 @@ export default function SlideFilmstrip({
                     {(dragBinder) => (
                       <div
                         className="shrink-0"
+                        data-slide-index={index}
                         style={{
                           width: Math.round(thumbnailHeight * aspectRatio),
                         }}

@@ -1,7 +1,11 @@
 import clsx from "clsx";
 import dynamic from "next/dynamic";
 import { useWatch } from "react-hook-form";
-import { FieldConfig } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
+import type { ReactNode } from "react";
+import type {
+  FieldConfig,
+  VisibleWhen,
+} from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/constants/field-config";
 import { interactiveScopeFor } from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/BindingAffordance/bindingUtils";
 
 // FieldRenderer is the heavy hub of the option form: it statically pulls in all
@@ -73,6 +77,30 @@ function ManagedInteractionField({
   return <FieldRenderer fieldBasePath={interactiveScope} fieldName={fieldName} config={config} />;
 }
 
+// `visibleWhen` in a sketch's own form: a field that only means something for
+// some values of a sibling (the recap's month, for the month view) is not
+// drawn otherwise. Hiding never clears the value, and a sibling a document
+// does not hold hides nothing.
+function WhenVisible({
+  basePath,
+  conditions,
+  children,
+}: {
+  basePath: string;
+  conditions: readonly VisibleWhen[];
+  children: ReactNode;
+}) {
+  const values = useWatch({
+    name: conditions.map((condition) => (basePath ? `${basePath}.${condition.field}` : condition.field)),
+  });
+
+  if (conditions.some((condition, index) => values[index] !== undefined && !condition.in.includes(values[index]))) {
+    return null;
+  }
+
+  return children;
+}
+
 export default function GenericObjectForm({
   basePath = "",
   config,
@@ -122,7 +150,7 @@ export default function GenericObjectForm({
         // cannot come from a container `gap`: that would also push the bands
         // apart, leaving every separator floating in dead space instead of
         // reading as the top edge of the group it introduces.
-        return (
+        const field = (
           <div key={fieldName} className={clsx(showRule && "border-t border-theme")}>
             <div className={isBand ? undefined : clsx(leafPaddingClassName, "py-1")}>
               <FieldRenderer
@@ -134,6 +162,20 @@ export default function GenericObjectForm({
               />
             </div>
           </div>
+        );
+
+        if (!fieldConfig.visibleWhen) {
+          return field;
+        }
+
+        return (
+          <WhenVisible
+            key={fieldName}
+            basePath={basePath}
+            conditions={([] as VisibleWhen[]).concat(fieldConfig.visibleWhen)}
+          >
+            {field}
+          </WhenVisible>
         );
       })}
     </div>

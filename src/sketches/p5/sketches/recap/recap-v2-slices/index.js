@@ -4,7 +4,7 @@ import animation from "@/p5/utils/animation.js";
 import easing from "@/p5/utils/easing.js";
 import probe from "@/p5/utils/probe.js";
 import { getMetadata } from "@/engines/metadata";
-import { recapSlices } from "@/lib/recap/recap";
+import { RECAP_FEW, recapSlices } from "@/lib/recap/recap";
 import { coloursOf, thumbnail } from "../_thumbnails.js";
 import { filled, fillOrder, travelling } from "../_wall.js";
 
@@ -18,10 +18,9 @@ const MOVE = 0.35;
 const LANDING = 0.4;
 // Where a band looks on the sketch: a little under the middle, where most sit.
 const EYE = 0.52;
-// "A few": how many at most, the space between and around them and their top
-// edge, as shares of the width.
+// "A few": the space between and around them and their top edge, as shares of
+// the width.
 const FEW = {
-  most: 3,
   gap: 0.052,
   top: 0.08,
 };
@@ -33,6 +32,13 @@ const sketchState = sketch.state(() => ({
 
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
+/** The names picked by hand: the list, or the comma-separated text older documents hold. */
+function picksOf(cfg) {
+  const picks = Array.isArray(cfg.picks) ? cfg.picks : [];
+
+  return picks.length ? picks : String(cfg.sketch ?? "").split(",");
+}
+
 function slicesOf(cfg) {
   const input = {
     view: cfg.view,
@@ -41,6 +47,7 @@ function slicesOf(cfg) {
     series: String(cfg.series ?? "")
       .trim()
       .toLowerCase(),
+    picks: picksOf(cfg),
   };
   const key = JSON.stringify(input);
 
@@ -152,7 +159,8 @@ function drawYear(ctx, size, cfg, list) {
  */
 function drawWall(ctx, size, cfg, list) {
   const columns = Math.round(cfg.wall?.columns ?? 5);
-  const recent = list.slice(Math.round(cfg.wall?.skip ?? 0));
+  // His own list is shown from its first sketch: "skip" is the rule's.
+  const recent = sketchState.slices.own ? list : list.slice(Math.round(cfg.wall?.skip ?? 0));
   const shifted = cfg.wall?.shift !== false;
   const w = size.width / columns;
   const h = w / 0.8;
@@ -204,21 +212,15 @@ function drawWall(ctx, size, cfg, list) {
   ctx.globalAlpha = 1;
 }
 
-/** A few sketches by name, side by side over the upper part of the sheet, the rest left bare. */
-function drawFew(ctx, size, cfg) {
-  const names = String(cfg.sketch ?? "")
-    .split(",")
-    .map((name) => name.trim())
-    .filter(Boolean)
-    .slice(0, FEW.most);
-  const catalogue = getMetadata();
+/** A few sketches side by side over the upper part of the sheet, the rest left bare. */
+function drawFew(ctx, size, cfg, list) {
+  const few = list.slice(0, RECAP_FEW);
   const gap = size.width * FEW.gap;
-  const w = (size.width - gap * (names.length + 1)) / Math.max(1, names.length);
+  const w = (size.width - gap * (few.length + 1)) / Math.max(1, few.length);
   const h = w / 0.8;
 
-  names.forEach((name, index) => {
-    const entry = catalogue.find((sketch) => sketch.name === name);
-    const img = entry ? thumbnail(entry, true) : null;
+  few.forEach((entry, index) => {
+    const img = thumbnail(entry, true);
 
     if (img) {
       ctx.drawImage(
@@ -232,13 +234,9 @@ function drawFew(ctx, size, cfg) {
   });
 }
 
-/** One sketch over the whole sheet, by name. */
-function drawOne(ctx, size, cfg) {
-  const first = String(cfg.sketch ?? "")
-    .split(",")[0]
-    .trim();
-  const entry = getMetadata().find(({ name }) => name === first);
-  const img = entry ? thumbnail(entry, true) : null;
+/** One sketch over the whole sheet. */
+function drawOne(ctx, size, cfg, list) {
+  const img = list.length ? thumbnail(list[0], true) : null;
 
   if (img) {
     drawPart(ctx, img, size, {

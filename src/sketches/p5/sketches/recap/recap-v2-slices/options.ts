@@ -1,9 +1,12 @@
+import metadata from "@/sketches/metadata.json";
+import { buildRecap, monthName, recapSeries, seriesTitle, type RecapSketch } from "@/lib/recap/recap";
+
 export const formValues = {
   view: "family",
-  year: 2026,
-  month: 11,
+  picks: [] as string[],
   series: "iridescent",
-  sketch: "",
+  month: 11,
+  year: 2026,
   motion: "still",
   wall: {
     columns: 5,
@@ -12,47 +15,107 @@ export const formValues = {
   },
 };
 
+// The families a sheet can show: every one of two sketches or more, by name.
+const families = recapSeries(
+  buildRecap(metadata as RecapSketch[], {
+    year: 9999,
+    scope: "all",
+  }),
+  {
+    min: 2,
+  },
+)
+  .map((family) => ({
+    value: family.name,
+    label: `${seriesTitle(family.name)} · ${family.sketches.length}`,
+  }))
+  .sort((a, b) => a.label.localeCompare(b.label));
+
+// What his own list switches off: the rule it replaces.
+const followsTheView = (field: string) => ({
+  field,
+  equals: "",
+  note: "Your own list of sketches is shown. Give it back to the view to use this again.",
+});
+
 export const formConfiguration: Record<string, any> = {
   view: {
     component: "select",
+    display: "tiles",
     label: "View",
     options: [
       {
         value: "family",
         label: "A family, side by side",
+        short: "Family",
+        picture: "strips",
       },
       {
         value: "month",
         label: "A month, one band each",
+        short: "Month",
+        picture: "bands",
       },
       {
         value: "year",
         label: "A year in colors",
+        short: "Year",
+        picture: "lines",
       },
       {
         value: "wall",
         label: "The latest, on a wall",
+        short: "Wall",
+        picture: "wall",
       },
       {
         value: "one",
         label: "One sketch",
+        short: "One",
+        picture: "cover",
       },
       {
         value: "few",
         label: "A few sketches, side by side",
+        short: "A few",
+        picture: "few",
       },
     ],
   },
+  picks: {
+    component: "sketch-list",
+    label: "Sketches",
+    rule: "recap",
+    limit: 120,
+  },
   series: {
-    component: "text",
+    component: "select",
     label: "Family",
+    options: families,
+    visibleWhen: {
+      field: "view",
+      in: ["family"],
+    },
+    inactiveUnless: followsTheView("picks"),
   },
   month: {
-    component: "slider",
+    component: "select",
     label: "Month",
-    min: 1,
-    max: 12,
-    step: 1,
+    asNumber: true,
+    options: Array.from(
+      {
+        length: 12,
+      },
+      (_, index) => ({
+        value: index + 1,
+        label: monthName(index),
+      }),
+    ),
+    visibleWhen: {
+      field: "view",
+      in: ["month"],
+    },
+    inactiveUnless: followsTheView("picks"),
   },
   year: {
     component: "slider",
@@ -60,10 +123,11 @@ export const formConfiguration: Record<string, any> = {
     min: 2025,
     max: 2035,
     step: 1,
-  },
-  sketch: {
-    component: "text",
-    label: "Sketch, or a few with commas between",
+    visibleWhen: {
+      field: "view",
+      in: ["month", "year"],
+    },
+    inactiveUnless: followsTheView("picks"),
   },
   motion: {
     component: "select",
@@ -90,6 +154,10 @@ export const formConfiguration: Record<string, any> = {
   wall: {
     component: "nested-object",
     label: "Wall",
+    visibleWhen: {
+      field: "view",
+      in: ["wall"],
+    },
     fields: {
       columns: {
         component: "slider",
@@ -104,6 +172,7 @@ export const formConfiguration: Record<string, any> = {
         min: 0,
         max: 40,
         step: 1,
+        inactiveUnless: followsTheView("../picks"),
       },
       shift: {
         component: "checkbox",

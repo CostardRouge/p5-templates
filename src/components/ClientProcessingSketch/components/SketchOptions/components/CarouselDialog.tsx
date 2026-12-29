@@ -26,6 +26,7 @@ import {
 } from "@/lib/carousel/carousel";
 import { buildRecap, monthName, recapSeries, seriesTitle } from "@/lib/recap/recap";
 import LookSwatch from "./ContentItems/components/ControlledPalettePicker/LookSwatch";
+import { EndingTiles, QrPlaceTiles } from "./CarouselEndingPicker";
 
 /** Draws the slides of a carousel that is not made yet, and hands each over as a small picture. */
 export type CarouselPreviewer = (
@@ -746,49 +747,38 @@ export default function CarouselDialog({ input, slideCount, onBuild, onPreview, 
                 }
               />
             </Row>
-            <Row label="Last slide">
-              <select
-                className={clsx(FIELD, "max-w-72")}
-                value={picks.end ? picks.ending : "none"}
-                onChange={(event) =>
-                  patch(
-                    event.target.value === "none"
-                      ? {
-                          end: false,
-                        }
-                      : {
-                          end: true,
-                          ending: event.target.value as Ending,
-                        },
-                  )
-                }
-              >
-                <option value="none">None</option>
-                {ENDINGS.map((ending) => (
-                  <option key={ending} value={ending} disabled={shut.includes(ending)}>
-                    {ENDING_NAMES[ending]}
-                  </option>
-                ))}
-              </select>
-            </Row>
+            <EndingTiles
+              options={["none", ...ENDINGS]}
+              value={picks.end ? picks.ending : "none"}
+              names={{
+                none: "No last slide",
+                ...ENDING_NAMES,
+              }}
+              shut={shut}
+              onPick={(ending) =>
+                patch(
+                  ending === "none"
+                    ? {
+                        end: false,
+                      }
+                    : {
+                        end: true,
+                        ending,
+                      },
+                )
+              }
+            />
             {picks.end && (
-              <Row label="QR code to the sketch">
-                <select
-                  className={clsx(FIELD, "max-w-72")}
-                  value={picks.ending === "code" && picks.qr === "none" ? "top" : picks.qr}
-                  onChange={(event) =>
-                    patch({
-                      qr: event.target.value as QrPlace,
-                    })
-                  }
-                >
-                  {QR_PLACES.filter((place) => place !== "none" || picks.ending !== "code").map((place) => (
-                    <option key={place} value={place}>
-                      {QR_NAMES[place]}
-                    </option>
-                  ))}
-                </select>
-              </Row>
+              <QrPlaceTiles
+                options={QR_PLACES.filter((place) => place !== "none" || picks.ending !== "code")}
+                value={picks.ending === "code" && picks.qr === "none" ? "top" : picks.qr}
+                names={QR_NAMES}
+                onPick={(qr) =>
+                  patch({
+                    qr,
+                  })
+                }
+              />
             )}
           </div>
         </div>
