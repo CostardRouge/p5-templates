@@ -71,6 +71,8 @@ export default function SlideThumbnail({
     <div
       ref={dragBinder?.setHandleRef}
       {...(dragBinder?.handleProps ?? {})}
+      // What the filmstrip focuses when an arrow key moves to this slide.
+      data-slide-tile=""
       className={clsx("group relative cursor-pointer", {
         "opacity-50": dragBinder?.isDragging,
       })}

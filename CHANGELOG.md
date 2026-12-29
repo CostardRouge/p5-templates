@@ -27,6 +27,14 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   names the step on screen, and it lasts 6 seconds; *Make a carousel* lets you change all of it.
 - The same choices stay in the slide afterwards: *First image* and *Every transition* on a sequence layer, a title and a
   label for each scene, *Words* (fixed, or follow the steps) on a band, and the slide's own duration.
+- **Pick a recap's sketches by looking at them**: *Recap slices* shows the sketches of its sheet as thumbnails. Take one
+  out, drag them into another order, add others from the catalogue, and give the list back to the view with one click.
+  Its view is chosen by its drawing, the family and the month from a list, and the settings a view does not use are
+  hidden. A recap carousel keeps the list you made.
+- **The last slide of a carousel is chosen by its drawing**, and so is the place of its QR code. A carousel now closes
+  by default on the piece shown small over its own blur, with a QR code to it in the opposite corner.
+- **Arrow keys on the slides**: with a slide's thumbnail selected, the Left and Right keys go to the previous and the
+  next slide, and the strip follows. They used to scroll the strip.
 - **Recap carousels**: open *Recap slices* to turn a family of sketches, a month or a whole year into a cover and a slide
   per sketch.
 - **Seven ways to end a carousel**: your latest sketches travelling right to left, or filling a grid tile by tile; your name
@@ -57,6 +65,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- Choosing several slides in quick succession could leave the studio on one of the earlier ones. It now lands on the last
+  slide you asked for.
 - A sketch used as a layer could be missing from the first frame of an export, or from a picture. Exports wait for it now.
 - Carousels no longer slow the studio down. A slide covered by a contact sheet or a wall of thumbnails does not draw the sketch hidden under it, the band stops re-reading a picture that has not changed, and a sheet of a heavy sketch fills in cell by cell instead of freezing the page. Exports of such slides are faster too, and give the same pictures.
 - In the gallery's sketch panel, a long list of sends was squashed until its accounts and buttons were cut off. It scrolls now.
