@@ -24,12 +24,15 @@ import string from "../../string.js";
 import { resolveAnimation } from "@/lib/animationConfig";
 import { bufferPixels, renderNestedSketchLayer } from "../../nestedSketch.js";
 import { layerBox } from "./drawSlideSketch.js";
+import { noteStep } from "../step.js";
 import { reportItemBounds } from "./itemBoundsRegistry.js";
 import {
   IDENTITY_CAMERA,
   buildTimeline,
   cameraTransform,
+  openingOffset,
   resolveSequence,
+  sceneOnScreen,
   scenePhase,
   wrapUnit,
 } from "../../sequence/timeline.js";
@@ -213,12 +216,17 @@ export default function drawSlideSequence(item, _slideOptions, key) {
 
   const { duration: loopSeconds } = resolveAnimation(sketch.sketchOptions?.animation);
   const timeline = timelineFor(scenes, loopSeconds, item.loop ?? "cyclic");
-  const seconds = wrapUnit(time.phase()) * loopSeconds;
+  const seconds = wrapUnit(time.phase() + openingOffset(timeline, item.opensOn ?? 0) / timeline.total) * timeline.total;
   const cue = resolveSequence(timeline, seconds, scenes);
 
   if (!cue) {
     return;
   }
+
+  const seen = scenes[sceneOnScreen(cue)];
+
+  // A card writes its own words in the picture; a sketch has none but these.
+  noteStep(seen.kind === "sketch" ? seen : null);
 
   const toScene = scenes[cue.index];
   let toBuffer = sceneBuffer(

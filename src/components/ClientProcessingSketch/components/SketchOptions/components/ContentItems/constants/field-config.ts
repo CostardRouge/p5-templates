@@ -288,6 +288,8 @@ export interface ConditionalGroupConfig extends BaseConfig {
   // Name the selected variant in the collapsed header ("Scene · Splash"), for
   // a group that sits in a list where every row would otherwise read alike.
   headerShowsValue?: boolean;
+  // The field whose text, once typed, stands there instead ("Scene · Body").
+  headerField?: string;
 }
 
 type Scope =
@@ -522,6 +524,12 @@ interface BandControlConfig extends BaseConfig {
   component: "band-color" | "band-readable";
 }
 
+// What the loop of a reel or of a playing window opens on, listed from its own
+// scenes or looks. See ReelControls.
+interface OpensOnConfig extends BaseConfig {
+  component: "opens-on";
+}
+
 // Parameter-key picker for key lists (the breakdown's snap keys): the sketch's
 // key-paths plus their groups, derived at render time (see ControlledKeySelect).
 interface KeySelectConfig extends BaseConfig {
@@ -608,6 +616,7 @@ export type FieldConfig =
   | SourceSelectConfig
   | Vector3DViewConfig
   | BandControlConfig
+  | OpensOnConfig
   | KeySelectConfig
   | BreakdownStepsConfig
   | AssetInputConfig
@@ -729,6 +738,18 @@ const bandSliderByHand: readonly VisibleWhen[] = [
   {
     field: "source",
     in: [""],
+  },
+];
+
+/** A window that plays goes through its looks one after the other. */
+const framesTakeTurns: readonly VisibleWhen[] = [
+  {
+    field: "layout",
+    in: ["inset"],
+  },
+  {
+    field: "play",
+    in: [true],
   },
 ];
 
@@ -1642,6 +1663,18 @@ const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
     settings: {
       component: "sketch-settings",
       default: {},
+    },
+    title: {
+      label: "Band title",
+      component: "text",
+      placeholder: "Empty: the band's own",
+      default: "",
+    },
+    label: {
+      label: "Band label",
+      component: "text",
+      placeholder: "Empty: the band's own",
+      default: "",
     },
     ...sequenceSceneBaseConfig,
     loops: {
@@ -3139,6 +3172,7 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
         conditionalOn: "kind",
         hideNone: true,
         headerShowsValue: true,
+        headerField: "title",
         schema: SequenceSceneSchema,
         typeSelector: {
           label: "Kind",
@@ -3159,6 +3193,10 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
         cyclic: "Cyclic (last cuts back to first)",
         once: "Once (hold the last scene)",
       }),
+    },
+    opensOn: {
+      label: "First image",
+      component: "opens-on",
     },
     position: {
       label: "Position",
@@ -3465,6 +3503,33 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
       label: "Play",
       component: "checkbox",
     },
+    opensOn: {
+      label: "First image",
+      component: "opens-on",
+      visibleWhen: framesTakeTurns,
+    },
+    steps: {
+      label: "Words of each look",
+      component: "item-list",
+      visibleWhen: framesTakeTurns,
+      maxItems: 20,
+      itemConfig: {
+        label: "Look",
+        component: "nested-object",
+        fields: {
+          title: {
+            label: "Band title",
+            component: "text",
+            placeholder: "Empty: the band's own",
+          },
+          label: {
+            label: "Band label",
+            component: "text",
+            placeholder: "Empty: the band's own",
+          },
+        },
+      },
+    },
   },
   band: {
     enabled: layerVisibleField,
@@ -3594,9 +3659,24 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
         in: ["line", "gradient", "blocks"],
       },
     },
+    words: {
+      label: "Words",
+      section: "Text",
+      component: "select",
+      display: "buttons",
+      options: [
+        {
+          value: "fixed",
+          label: "Fixed",
+        },
+        {
+          value: "steps",
+          label: "Follow steps",
+        },
+      ],
+    },
     title: {
       label: "Title",
-      section: "Text",
       component: "text",
       placeholder: "Empty: the slide's name, else the sketch's",
     },

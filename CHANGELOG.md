@@ -21,6 +21,12 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   you know them by, palettes show their colors, and Preview draws the slides before you make them. Choose there whether the band
   stands at the bottom or the top of every slide. The slides you previewed stay while you look at another kind.
   The cover of a palette switch plays, its palettes side by side.
+- **A cover that shows the result first** for a step by step: pick how it goes through the steps in one loop, among seventeen
+  ways (faster and faster, cut, swipe, fade, scan, iris, ripple, flash and more, in a window, side by side, on a grid, small
+  beside the result, wiped over the start, growing into the result, or the result alone). It opens on the result, its band
+  names the step on screen, and it lasts 6 seconds; *Make a carousel* lets you change all of it.
+- The same choices stay in the slide afterwards: *First image* and *Every transition* on a sequence layer, a title and a
+  label for each scene, *Words* (fixed, or follow the steps) on a band, and the slide's own duration.
 - **Pick a recap's sketches by looking at them**: *Recap slices* shows the sketches of its sheet as thumbnails. Take one
   out, drag them into another order, add others from the catalogue, and give the list back to the view with one click.
   Its view is chosen by its drawing, the family and the month from a list, and the settings a view does not use are
@@ -52,6 +58,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Changed
 
+- With the panels docked, the size button is the last one of the top bar, in the corner: undo and redo stand before the zoom.
 - The gallery's day panel is wider on a computer, with the pills in a column of their own.
 - The site says what it is: a studio for generative art and creative coding, on the home page, in search results and on
   the cards shown when a link is shared.
@@ -67,6 +74,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - In the gallery's sketch panel, a long list of sends was squashed until its accounts and buttons were cut off. It scrolls now.
 - 27 sketches, the ribbons, the letter traces and the empty sketch among them, ignored the length you gave their loop and always ran on 12 seconds, exports included. Shared or embedded at another size, they also opened at 1080 × 1350. They follow both now.
 - A sketch you had resized, left and opened again in the same tab came back at the old size while its settings showed the default one. It opens at the size its settings show.
+- With the panels docked, there was no way to export a sketch's settings to a JSON file or to import one, nor on a phone. Both are
+  now two icons in the *Controls* panel, next to the sound icon, in every layout.
 - With the panels docked, *Add a slide* and *Make a carousel* left a thin gap under them when you pointed at them. They fill their bar now.
 - A link shared with *Controls in the embed* showed an error page instead of the sketch. It shows the sketch and its controls again.
 - **Shared links keep your modulations.** A parameter you had set moving on its own, or following the mouse, the sound or a controller, went still in the link and in the iframe. It now moves there as it does in the studio. With slides, the link shows the slide that is open, not the settings from before the first slide. The length you gave the loop travels too, so the sketch turns at the speed you set. Links already shared are not changed: share again to bring all this along.

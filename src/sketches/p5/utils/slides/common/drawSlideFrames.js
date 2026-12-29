@@ -40,6 +40,7 @@ import { resolveSketchPath } from "@/engines/metadata";
 import { resolveEffectiveSketch } from "@/lib/effectiveSketch";
 import { notePendingLayer, pendingNotes } from "@/lib/assets/pendingLayers";
 import { isOpaque, pageWasDrawn, pictureChanged } from "../picture.js";
+import { noteStep } from "../step.js";
 import { reportItemBounds } from "./itemBoundsRegistry.js";
 
 /** What a live frame may spend filling a sheet, in milliseconds. */
@@ -122,6 +123,7 @@ const signatureOf = (path, width, height, item, settings, zone) =>
     item.zoom,
     item.center,
     item.looks,
+    item.opensOn ?? 0,
     item.play === true,
     settings,
     // Only a grid stands beside a band or keeps its frames whole.
@@ -208,6 +210,12 @@ export default function drawSlideFrames(item, key, band = null) {
   const cells = cellsOf(item, now, zone);
   const settings = ownSettings();
   const signature = signatureOf(path, width, height, item, settings, zone);
+
+  // One look at a time is a step; several side by side are not.
+  if (item.layout === "inset" && item.steps?.length) {
+    noteStep(item.steps[cells[0].look]);
+  }
+
   let held = sheets.get(key);
 
   // The canvas is the sheet's memory: a buffer made anew has to be filled again.

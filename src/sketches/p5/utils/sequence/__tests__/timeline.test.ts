@@ -1,4 +1,13 @@
-import { IDENTITY_CAMERA, buildTimeline, cameraTransform, resolveSequence, scenePhase, wrapUnit } from "../timeline.js";
+import {
+  IDENTITY_CAMERA,
+  buildTimeline,
+  cameraTransform,
+  openingOffset,
+  resolveSequence,
+  sceneOnScreen,
+  scenePhase,
+  wrapUnit,
+} from "../timeline.js";
 import { loaderProgress } from "../loader.js";
 
 const scene = (weight: number, duration = 1, easing = "linear") => ({
@@ -46,6 +55,29 @@ describe("sequence timeline", () => {
       index: 1,
     });
     expect(cue?.from?.local).toBeCloseTo(5.5, 6);
+  });
+
+  it("opens on the scene asked for, once its entrance is done", () => {
+    const scenes = [scene(1, 1), scene(1, 2), scene(2, 1)];
+    const timeline = buildTimeline(scenes, 12, "cyclic");
+
+    // As laid out, unless a scene that exists is asked for.
+    expect(openingOffset(timeline, 0)).toBe(0);
+    expect(openingOffset(timeline, 4)).toBe(0);
+    expect(openingOffset(timeline, 2)).toBeCloseTo(5, 6);
+    expect(openingOffset(timeline, 2)).toBeGreaterThan(5);
+    expect(resolveSequence(timeline, openingOffset(timeline, 2), scenes)).toMatchObject({
+      index: 1,
+      from: null,
+    });
+  });
+
+  it("shows the scene being left until halfway through the cut", () => {
+    const scenes = [scene(1, 2), scene(1, 2)];
+    const timeline = buildTimeline(scenes, 10, "cyclic");
+    const at = (seconds: number) => sceneOnScreen(resolveSequence(timeline, seconds, scenes) as any);
+
+    expect([at(4.9), at(5.9), at(6.1), at(9)]).toEqual([0, 0, 1, 1]);
   });
 
   it("once: the first scene simply starts and the last one holds", () => {

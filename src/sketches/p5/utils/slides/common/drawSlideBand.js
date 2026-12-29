@@ -40,6 +40,7 @@ import { createRange, isClock, placeBetween, stepFor } from "../../band/sliderEn
 import { bandWords, sliderControl } from "../../band/words.js";
 import getFormMeta from "../breakdown/formMeta.js";
 import { layersBelow, noteLayer, pictureVersion } from "../picture.js";
+import { stepOnScreen } from "../step.js";
 import { reportItemBounds } from "./itemBoundsRegistry.js";
 
 /** Width of the small copy the glass is worked out on. */
@@ -277,6 +278,7 @@ export default function drawSlideBand(item, address) {
     sketchName: options.name,
     control,
     value,
+    step: stepOnScreen(),
   });
   const big = string.fonts.archivoExtraBold;
   const isNumber = item.slider === "number";
@@ -340,7 +342,8 @@ export default function drawSlideBand(item, address) {
   const { seen, palette: read } = lookBack({
     memory,
     item,
-    title: words.title,
+    // Words that change with the steps are part of the loop, not another loop to see.
+    title: item.words === "steps" ? "" : words.title,
     slide,
     areas: glass.areas,
     picture,

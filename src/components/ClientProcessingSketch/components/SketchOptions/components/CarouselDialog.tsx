@@ -15,7 +15,9 @@ import {
   MAX_PALETTES,
   MAX_PANELS,
   MAX_STEPS,
+  COVER_SECONDS,
   type BandPlace,
+  type BandWords,
   type CarouselInput,
   type CarouselKind,
   type CarouselLook,
@@ -24,6 +26,7 @@ import {
   type QrPlace,
   type SheetArea,
 } from "@/lib/carousel/carousel";
+import { needsLayers, playsSteps, REEL_TRANSITION_NAMES, type Opening, type OpensOn } from "@/lib/carousel/openings";
 import { buildRecap, monthName, recapSeries, seriesTitle } from "@/lib/recap/recap";
 import LookSwatch from "./ContentItems/components/ControlledPalettePicker/LookSwatch";
 import { EndingTiles, QrPlaceTiles } from "./CarouselEndingPicker";
@@ -74,6 +77,44 @@ const AREA_NAMES: Record<SheetArea, string> = {
   under: "Under it",
   fill: "Beside it, full cells",
   whole: "Beside it, whole frames",
+};
+
+/** The covers of a step by step, set out by what they show. */
+const OPENING_GROUPS: { name: string; openings: Partial<Record<Opening, string>> }[] = [
+  {
+    name: "The steps, one after the other",
+    openings: {
+      rush: "Faster and faster",
+      ...REEL_TRANSITION_NAMES,
+      window: "In a window, on their blur",
+    },
+  },
+  {
+    name: "The steps, all at once",
+    openings: {
+      strips: "Side by side",
+      grid: "On a grid",
+      thumbs: "Small, beside the result",
+    },
+  },
+  {
+    name: "Before and after",
+    openings: {
+      split: "One wiped over the other",
+      grow: "Growing from one to the other",
+      result: "The result alone",
+    },
+  },
+];
+
+const OPENS_ON_NAMES: Record<OpensOn, string> = {
+  result: "The result",
+  start: "The start",
+};
+
+const WORDS_NAMES: Record<BandWords, string> = {
+  steps: "Follow the steps",
+  fixed: "The cover title",
 };
 
 const KINDS: Record<CarouselKind, { title: string; line: string }> = {
@@ -747,6 +788,82 @@ export default function CarouselDialog({ input, slideCount, onBuild, onPreview, 
                 }
               />
             </Row>
+            {kind === "steps" && picks.cover.trim() && (
+              <>
+                <Row label="Cover">
+                  <select
+                    className={clsx(FIELD, "max-w-72")}
+                    value={picks.opening}
+                    onChange={(event) =>
+                      patch({
+                        opening: event.target.value as Opening,
+                      })
+                    }
+                  >
+                    {OPENING_GROUPS.map((group) => (
+                      <optgroup key={group.name} label={group.name}>
+                        {(Object.keys(group.openings) as Opening[]).map((opening) => (
+                          <option key={opening} value={opening} disabled={!input.canRepeat && needsLayers(opening)}>
+                            {group.openings[opening]}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </Row>
+                {playsSteps(picks.opening) && (
+                  <>
+                    <Row label="First image">
+                      <select
+                        className={clsx(FIELD, "max-w-72")}
+                        value={picks.opensOn}
+                        onChange={(event) =>
+                          patch({
+                            opensOn: event.target.value as OpensOn,
+                          })
+                        }
+                      >
+                        {(Object.keys(OPENS_ON_NAMES) as OpensOn[]).map((entry) => (
+                          <option key={entry} value={entry}>
+                            {OPENS_ON_NAMES[entry]}
+                          </option>
+                        ))}
+                      </select>
+                    </Row>
+                    <Row label="Cover words">
+                      <select
+                        className={clsx(FIELD, "max-w-72")}
+                        value={picks.words}
+                        onChange={(event) =>
+                          patch({
+                            words: event.target.value as BandWords,
+                          })
+                        }
+                      >
+                        {(Object.keys(WORDS_NAMES) as BandWords[]).map((entry) => (
+                          <option key={entry} value={entry}>
+                            {WORDS_NAMES[entry]}
+                          </option>
+                        ))}
+                      </select>
+                    </Row>
+                  </>
+                )}
+                <Row label="Cover duration (s)">
+                  <NumberField
+                    value={picks.seconds}
+                    min={COVER_SECONDS.min}
+                    max={COVER_SECONDS.max}
+                    step={0.5}
+                    onChange={(seconds) =>
+                      patch({
+                        seconds,
+                      })
+                    }
+                  />
+                </Row>
+              </>
+            )}
             <EndingTiles
               options={["none", ...ENDINGS]}
               value={picks.end ? picks.ending : "none"}

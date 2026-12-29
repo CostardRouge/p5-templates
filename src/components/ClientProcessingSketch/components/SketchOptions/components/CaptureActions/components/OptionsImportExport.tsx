@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Download, FileUp } from "lucide-react";
 import { triggerDownload } from "@/lib/export/download";
 import { SketchOptionInput } from "@/types/sketch.types";
@@ -14,6 +15,8 @@ type OptionsMenuProps = {
   persistedJobId?: string;
   jobStatus?: string;
   onImportInMemory?: (options: SketchOptionInput) => void;
+  /** The bar's own icon-button class: these are two more of its icons. */
+  buttonClassName?: string;
 };
 
 export default function OptionsImportExport({
@@ -22,6 +25,7 @@ export default function OptionsImportExport({
   persistedJobId,
   jobStatus,
   onImportInMemory,
+  buttonClassName,
 }: OptionsMenuProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
@@ -121,25 +125,31 @@ export default function OptionsImportExport({
         className={HIDDEN_FILE_INPUT_CLASS}
       />
 
-      <div className="flex gap-1">
-        <button onClick={handleDownload} className="text-xs flex items-center">
-          <Download className="h-3.5" />
-          <span>Export</span>
-        </button>
+      <button
+        type="button"
+        onClick={handleDownload}
+        title="Export settings to a JSON file"
+        aria-label="Export settings to a JSON file"
+        className={buttonClassName}
+      >
+        <Download className="h-3.5 w-3.5" />
+      </button>
 
-        <button
-          onClick={handleImportClick}
-          disabled={importing}
-          className={clsx("disabled:opacity-50 text-xs flex items-center", {
-            "animate-pulse": importing,
-          })}
-        >
-          <FileUp className="h-3.5" />
-          <span>{importing ? "Importing..." : "Import"}</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={handleImportClick}
+        disabled={importing}
+        title="Import settings from a JSON file"
+        aria-label="Import settings from a JSON file"
+        className={clsx("disabled:opacity-50", buttonClassName, importing && "animate-pulse")}
+      >
+        <FileUp className="h-3.5 w-3.5" />
+      </button>
 
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      {/* On the body: the hosts are `glass`, and a backdrop filter makes a
+          fixed child sit against the host instead of the window. */}
+      {toast &&
+        createPortal(<Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />, document.body)}
     </>
   );
 }

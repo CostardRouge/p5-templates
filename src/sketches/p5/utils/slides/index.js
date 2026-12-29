@@ -24,8 +24,10 @@ import getBreakdownSketch, { findActiveBreakdownItem } from "./breakdown/index.j
 import animation from "../animation.js";
 import time from "../time.js";
 import { beginLayers, hasSounded, noteLayer, noteMovingLayer, resetPicture, setCoverTest } from "./picture.js";
+import { forgetStep, noteStep } from "./step.js";
 import drawMontageDip from "./morph/drawMontageDip.js";
 import drawMontageSound from "./morph/drawMontageSound.js";
+import montageStep from "./morph/montageStep.js";
 import drawMontageTitle from "./montageTitle/index.js";
 
 import {
@@ -78,6 +80,7 @@ const slides = {
 
     events.register("post-draw", () => {
       beginLayers();
+      slides.beginSteps();
       slides.renderCurrentSlide();
       slides.render(options);
       slides.renderMontageOverlay();
@@ -400,6 +403,18 @@ const slides = {
 
     // Wrapped like getSlide() so the scope matches what contentDrag targets.
     this.render(slide, slideContentScope(wrap(Number(this.index) || 0, this.count)));
+  },
+
+  // Which step is on screen, for a band that follows them. A montage is the
+  // slide itself, so it speaks first; a layer drawn over it may speak after.
+  beginSteps() {
+    forgetStep();
+
+    const step = montageStep(this.current, options?.slides || [], animation.progression);
+
+    if (step) {
+      noteStep(step);
+    }
   },
 
   // Draw the montage "dip" fade on top of everything when the current slide is

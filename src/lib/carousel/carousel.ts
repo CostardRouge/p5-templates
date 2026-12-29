@@ -8,14 +8,15 @@
  * `frames`, `sketch`), so everything stays editable once built and nothing at
  * run time knows a carousel exists.
  *
- * It can close on a signed slide: seven endings, with or without a QR code to
+ * The steps open on a cover that goes through them in one loop
+ * (`openings.ts`). It can close on a signed slide: seven endings, with or without a QR code to
  * the sketch (`ENDINGS`, `QR_PLACES`).
  *
  * Pure: a form, its values and a few picks in, a document out.
  * `docs/memory/carousel.md`.
  */
 
-import { BAND_PLACES } from "@/p5/utils/band/styles.js";
+import { BAND_PLACES, BAND_WORDS } from "@/p5/utils/band/styles.js";
 import { sketchTitle } from "@/p5/utils/band/words.js";
 import { FRAMES_AREA, FRAMES_AREAS, withLook } from "@/p5/utils/frames/cells.js";
 import { nameOf, nested, onStep, options, PALETTE_KEY, STRUCTURAL, walk, type Leaf } from "@/lib/variations/propose";
@@ -30,6 +31,15 @@ import {
 } from "@/lib/recap/recap";
 import { seriesOf } from "@/lib/timeline/timeline";
 import { SITE_AUTHOR, SITE_URL } from "@/config/site";
+import {
+  buildOpening,
+  needsLayers,
+  OPENINGS,
+  OPENS_ON,
+  type Opening,
+  type OpensOn,
+  type Step,
+} from "@/lib/carousel/openings";
 import { resolveRelativePath } from "@/components/ClientProcessingSketch/components/SketchOptions/utils/resolveRelativePath";
 
 export const CAROUSEL_KINDS = ["steps", "slider", "palettes", "sheet", "panorama"] as const;
@@ -67,6 +77,12 @@ export type Ending = (typeof ENDINGS)[number];
 
 /** Which edge of the picture the bands stand on. */
 export type BandPlace = (typeof BAND_PLACES)[number];
+
+/** Whose words a cover's band says: its title, or each step's as it comes. */
+export type BandWords = (typeof BAND_WORDS)[number];
+
+/** A cover's loop, in seconds: what a phone sees whole, and what a video may last. */
+export const COVER_SECONDS = { min: 1, max: 60, default: 6 };
 
 /** How a contact sheet stands with its band: under it, or beside it with full cells or whole frames. */
 export type SheetArea = (typeof FRAMES_AREAS)[number];
@@ -161,6 +177,12 @@ export type CarouselPicks = {
   qr: QrPlace;
   /** Steps: the controls, in the order they come. */
   steps: string[];
+  /** Steps: how the cover goes through them, and what its loop opens on. */
+  opening: Opening;
+  opensOn: OpensOn;
+  /** Steps: whose words the cover's band says, and how long its loop is. */
+  words: BandWords;
+  seconds: number;
   /** One slider: the control, its two ends and how many slides. */
   slider: string;
   from: number;
@@ -357,12 +379,16 @@ const bandOf = (document: Values): Values | undefined =>
 export function defaultPicks(
   kind: CarouselKind,
   choices: CarouselChoices,
-  { values = {}, document = {}, canRepeat }: Partial<Pick<CarouselInput, "values" | "document" | "canRepeat">> = {},
+  {
+    values = {},
+    document = {},
+    canRepeat = true,
+  }: Partial<Pick<CarouselInput, "values" | "document" | "canRepeat">> = {},
 ): CarouselPicks {
   // His pick for a carousel of one sketch: the piece small on its own blur,
   // a code to it in the opposite corner. A recap closes on the latest
   // sketches, and so does a sketch that cannot be drawn twice.
-  const small = canRepeat !== false && !(RECAP_KINDS as readonly string[]).includes(kind);
+  const small = canRepeat && !(RECAP_KINDS as readonly string[]).includes(kind);
   // What can go down to nothing shows the most when it comes in.
   const shaping = choices.steps.filter((step) => step.rest === 0 && STRUCTURAL.test(step.path));
   const steps = (shaping.length > 1 ? shaping : choices.steps).slice(0, 4);
@@ -383,6 +409,11 @@ export function defaultPicks(
     ending: small ? "thumbnail" : "wall",
     qr: small ? "bottom-right" : "none",
     steps: steps.map((step) => step.path),
+    // A sketch that cannot be a layer still changes shape by itself.
+    opening: canRepeat ? "rush" : "grow",
+    opensOn: "result",
+    words: "steps",
+    seconds: COVER_SECONDS.default,
     slider: slider?.path ?? "",
     from: slider?.min ?? 0,
     to: slider?.max ?? 1,
@@ -450,6 +481,17 @@ function nextOf(catalogue: readonly RecapSketch[], name: unknown): RecapSketch[]
   return out;
 }
 
+/** A sketch as a layer names it, "<category>/<name>"; its name alone when the catalogue has none. */
+function pathOf(catalogue: readonly RecapSketch[], name: unknown): string {
+  const bare =
+    String(name ?? "")
+      .split("/")
+      .pop() ?? "";
+  const category = catalogue.find((sketch) => sketch.name === bare)?.category;
+
+  return category ? `${category}/${bare}` : String(name ?? "");
+}
+
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const clampInt = (value: number, min: number, max: number) =>
@@ -480,6 +522,7 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
     place: picks.place,
     title: "",
     label: "",
+    words: "fixed",
     slider: "none",
     source: "",
   };
@@ -488,7 +531,7 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
   const worn = new Map<string, Values>();
   const cover = picks.cover.trim();
 
-  const slide = (name: string, look?: Values, layers: Values[] = []) => {
+  const slide = (name: string, look?: Values, layers: Values[] = [], own: Values = {}) => {
     if (look) {
       worn.set(JSON.stringify(look), look);
     }
@@ -499,6 +542,7 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
       size: base.size,
       animation: base.animation,
       content: layers,
+      ...own,
     });
   };
   const band = (title: string, label = "") => ({
@@ -590,17 +634,61 @@ export function buildCarousel(kind: CarouselKind, picks: CarouselPicks, input: C
     const restOf = (steps: CarouselStep[]) =>
       steps.reduce<Values>((look, step) => withLook(look, nested(step.path, step.rest)), {});
 
-    if (cover && canRepeat) {
-      slide(cover, undefined, [
-        frames({
-          layout: "strips",
-          looks: [restOf(chosen), {}, restOf(chosen), {}, restOf(chosen)],
-        }),
-      ]);
+    const { opening, opensOn, words } = picks;
+
+    if (!OPENINGS.includes(opening)) {
+      return refuse(`No opening "${String(opening)}": ${OPENINGS.join(", ")}.`);
     }
-    slide("Start", restOf(chosen));
-    chosen.forEach((step, index) => {
-      slide(step.name, restOf(chosen.slice(index + 1)));
+    if (!OPENS_ON.includes(opensOn)) {
+      return refuse(`The cover cannot open on "${String(opensOn)}": ${OPENS_ON.join(", ")}.`);
+    }
+    if (!BAND_WORDS.includes(words)) {
+      return refuse(`No words "${String(words)}" for the cover's band: ${BAND_WORDS.join(", ")}.`);
+    }
+
+    const steps: Step[] = [
+      {
+        name: "Start",
+        look: restOf(chosen),
+      },
+      ...chosen.map((step, index) => ({
+        name: step.name,
+        look: restOf(chosen.slice(index + 1)),
+      })),
+    ];
+    const grown = Boolean(cover) && opening === "grow";
+    // A montage names the slides it goes through, so those need an id.
+    const slideIds = steps.map((_, index) => `carousel-step-${index + 1}`);
+
+    if (cover && (canRepeat || !needsLayers(opening))) {
+      const seconds = Number.isFinite(picks.seconds)
+        ? Math.min(COVER_SECONDS.max, Math.max(COVER_SECONDS.min, picks.seconds))
+        : COVER_SECONDS.default;
+      const { layers, transition } = buildOpening({
+        opening,
+        opensOn,
+        seconds,
+        steps,
+        sketch: pathOf(input.catalogue ?? [], base.name),
+        settingsOf: (look) => withLook(values, look) as Values,
+        head: picks.place === "top",
+        slideIds,
+      });
+      const own = {
+        ...band(cover),
+        words,
+      };
+
+      slide(cover, undefined, [...layers, opening === "grid" ? flat(own) : own], {
+        animation: {
+          ...(isRecord(base.animation) ? base.animation : {}),
+          duration: seconds,
+        },
+        ...(transition ? { transition } : {}),
+      });
+    }
+    steps.forEach((step, index) => {
+      slide(step.name, step.look, [], grown ? { id: slideIds[index] } : {});
     });
   } else if (kind === "slider") {
     const control = choices.sliders.find((entry) => entry.path === picks.slider);
