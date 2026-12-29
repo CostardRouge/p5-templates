@@ -97,7 +97,8 @@ interface BaseConfig {
    * Show the field only while a sibling field of the same content item holds
    * one of these values — the Vector 3D element's spin, which means something
    * only in the two views that have a camera. Hiding never clears the value,
-   * so switching back finds it where it was. Read by GenericItemForm.
+   * so switching back finds it where it was. Read by GenericItemForm and, in
+   * a sketch's own form, by GenericObjectForm.
    */
   visibleWhen?: VisibleWhen | readonly VisibleWhen[];
   /**
@@ -287,6 +288,8 @@ export interface ConditionalGroupConfig extends BaseConfig {
   // Name the selected variant in the collapsed header ("Scene · Splash"), for
   // a group that sits in a list where every row would otherwise read alike.
   headerShowsValue?: boolean;
+  // The field whose text, once typed, stands there instead ("Scene · Body").
+  headerField?: string;
 }
 
 type Scope =
@@ -353,6 +356,22 @@ interface SketchPickerConfig extends BaseConfig {
 // controls the layer's does.
 interface SketchSettingsConfig extends BaseConfig {
   component: "sketch-settings";
+}
+
+// Sketches picked by their thumbnails, as a list of names: each can be taken
+// out or dragged to another place, and more are added from the catalogue
+// picker. Typing names was the first build; a name is not a look, and a typo
+// showed one sketch fewer without a word.
+export interface SketchListConfig extends BaseConfig {
+  component: "sketch-list";
+  /**
+   * What stands in for an EMPTY list: the sketches the recap sketch's own rule
+   * shows for the sibling `view`, `year`, `month` and `series`. They are shown
+   * as the list, and the first change keeps them as his own.
+   */
+  rule?: "recap";
+  /** How many thumbnails at most are shown, and kept when the rule's list becomes his. */
+  limit?: number;
 }
 
 interface EasingConfig extends BaseConfig {
@@ -505,6 +524,12 @@ interface BandControlConfig extends BaseConfig {
   component: "band-color" | "band-readable";
 }
 
+// What the loop of a reel or of a playing window opens on, listed from its own
+// scenes or looks. See ReelControls.
+interface OpensOnConfig extends BaseConfig {
+  component: "opens-on";
+}
+
 // Parameter-key picker for key lists (the breakdown's snap keys): the sketch's
 // key-paths plus their groups, derived at render time (see ControlledKeySelect).
 interface KeySelectConfig extends BaseConfig {
@@ -583,6 +608,7 @@ export type FieldConfig =
   | ItemListConfig
   | HiddenFieldConfig
   | SketchPickerConfig
+  | SketchListConfig
   | SketchSettingsConfig
   | EasingConfig
   | Vector2DConfig
@@ -590,6 +616,7 @@ export type FieldConfig =
   | SourceSelectConfig
   | Vector3DViewConfig
   | BandControlConfig
+  | OpensOnConfig
   | KeySelectConfig
   | BreakdownStepsConfig
   | AssetInputConfig
@@ -711,6 +738,18 @@ const bandSliderByHand: readonly VisibleWhen[] = [
   {
     field: "source",
     in: [""],
+  },
+];
+
+/** A window that plays goes through its looks one after the other. */
+const framesTakeTurns: readonly VisibleWhen[] = [
+  {
+    field: "layout",
+    in: ["inset"],
+  },
+  {
+    field: "play",
+    in: [true],
   },
 ];
 
@@ -1624,6 +1663,18 @@ const sequenceSceneConfigs: Record<string, Record<string, FieldConfig>> = {
     settings: {
       component: "sketch-settings",
       default: {},
+    },
+    title: {
+      label: "Band title",
+      component: "text",
+      placeholder: "Empty: the band's own",
+      default: "",
+    },
+    label: {
+      label: "Band label",
+      component: "text",
+      placeholder: "Empty: the band's own",
+      default: "",
     },
     ...sequenceSceneBaseConfig,
     loops: {
@@ -3121,6 +3172,7 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
         conditionalOn: "kind",
         hideNone: true,
         headerShowsValue: true,
+        headerField: "title",
         schema: SequenceSceneSchema,
         typeSelector: {
           label: "Kind",
@@ -3141,6 +3193,10 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
         cyclic: "Cyclic (last cuts back to first)",
         once: "Once (hold the last scene)",
       }),
+    },
+    opensOn: {
+      label: "First image",
+      component: "opens-on",
     },
     position: {
       label: "Position",
@@ -3447,6 +3503,33 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
       label: "Play",
       component: "checkbox",
     },
+    opensOn: {
+      label: "First image",
+      component: "opens-on",
+      visibleWhen: framesTakeTurns,
+    },
+    steps: {
+      label: "Words of each look",
+      component: "item-list",
+      visibleWhen: framesTakeTurns,
+      maxItems: 20,
+      itemConfig: {
+        label: "Look",
+        component: "nested-object",
+        fields: {
+          title: {
+            label: "Band title",
+            component: "text",
+            placeholder: "Empty: the band's own",
+          },
+          label: {
+            label: "Band label",
+            component: "text",
+            placeholder: "Empty: the band's own",
+          },
+        },
+      },
+    },
   },
   band: {
     enabled: layerVisibleField,
@@ -3576,9 +3659,24 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
         in: ["line", "gradient", "blocks"],
       },
     },
+    words: {
+      label: "Words",
+      section: "Text",
+      component: "select",
+      display: "buttons",
+      options: [
+        {
+          value: "fixed",
+          label: "Fixed",
+        },
+        {
+          value: "steps",
+          label: "Follow steps",
+        },
+      ],
+    },
     title: {
       label: "Title",
-      section: "Text",
       component: "text",
       placeholder: "Empty: the slide's name, else the sketch's",
     },

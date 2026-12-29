@@ -71,7 +71,13 @@ export default function SlideThumbnail({
     <div
       ref={dragBinder?.setHandleRef}
       {...(dragBinder?.handleProps ?? {})}
-      className={clsx("group relative cursor-pointer", {
+      // What the filmstrip focuses when an arrow key moves to this slide.
+      data-slide-tile=""
+      // rounded-lg + outline-hidden: the browser's own focus ring is drawn on
+      // this box, which had square corners, so a keyboard focus showed a square
+      // halo and an accent-colored line around a rounded tile. The focus is
+      // shown below instead, by the outline of the box that has the tile's shape.
+      className={clsx("group relative cursor-pointer rounded-lg focus:outline-hidden", {
         "opacity-50": dragBinder?.isDragging,
       })}
       onClick={onSelect}
@@ -83,8 +89,14 @@ export default function SlideThumbnail({
           // in globals.css or its @theme) — the active ring silently
           // rendered as nothing. "focus" is the token globals.css itself
           // documents as the ring/outline color.
+          // The selected tile looks the same whether a click or a key got
+          // there: the selection outline is its focus mark too, nothing is
+          // added around it.
           "outline-solid outline-2 outline-offset-1 outline-focus": isActive,
-          "outline-solid outline-2 outline-offset-1 outline-transparent hover:outline-theme": !isActive,
+          // Keyboard focus on a tile that is not the selected one (Tab) is the
+          // hover outline: the same mark for the pointer and the keyboard.
+          "outline-solid outline-2 outline-offset-1 outline-transparent hover:outline-theme group-focus-visible:outline-theme":
+            !isActive,
         })}
         style={{
           aspectRatio,

@@ -21,6 +21,7 @@ import ControlledAudioInputDeviceSelect from "@/components/ClientProcessingSketc
 import ControlledMidiInputDeviceSelect from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledMidiInputDeviceSelect";
 import ControlledJoypadDeviceSelect from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/ControlledJoypadDeviceSelect";
 import ControlledSketchPicker from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/SketchLayerPicker/ControlledSketchPicker";
+import ControlledSketchList from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/SketchLayerPicker/ControlledSketchList";
 import EmbeddedSketchFields from "@/components/ClientProcessingSketch/components/SketchOptions/components/ContentItems/components/SketchLayerPicker/EmbeddedSketchFields";
 import CollapsibleItem from "@/components/CollapsibleItem";
 import RandomizeSettingsButton from "@/components/RandomizeSettingsButton";
@@ -33,6 +34,7 @@ import { addHudElementForControl, hudQuickAddKinds } from "../utils/hudQuickAdd"
 import { ITEM_META } from "./ContentItems/components/AddItemControls/components/ItemPalette/constants/item-kinds";
 import BindingAffordance from "./ContentItems/components/BindingAffordance/BindingAffordance";
 import { bindingKindFor } from "./ContentItems/components/BindingAffordance/bindingUtils";
+import { OpensOnPicker } from "./ContentItems/components/ReelControls/ReelControls";
 import { BandColorPicker, BandReadableSwitch } from "./ContentItems/components/BandControls/BandControls";
 import EffectButton from "./ContentItems/components/EffectButton";
 import ButtonRow from "./ContentItems/components/ButtonRow";
@@ -246,6 +248,8 @@ export default function FieldRenderer({
   };
 
   const { getExpanded, setExpanded } = useCollapsibleContext();
+
+  const isTileRow = config.component === "select" && config.display === "tiles";
 
   const renderInput = () => {
     // Inline label shared by all one-line bar controls (label inside the bar
@@ -712,6 +716,9 @@ export default function FieldRenderer({
       case "sketch-picker":
         return <ControlledSketchPicker name={registeredName} itemPath={fieldBasePath} label={inlineLabel} />;
 
+      case "sketch-list":
+        return <ControlledSketchList name={registeredName} config={config} label={inlineLabel} />;
+
       // The embedded sketch's own form, for the `settings` beside a
       // `sketch-picker` (a sequence's sketch scene declares it; the sketch
       // layer renders it by name in GenericItemForm).
@@ -836,6 +843,17 @@ export default function FieldRenderer({
 
       case "band-readable":
         return <BandReadableSwitch name={registeredName} itemPath={fieldBasePath} label={inlineLabel} />;
+
+      case "opens-on":
+        return (
+          <OpensOnPicker
+            name={registeredName}
+            itemPath={fieldBasePath}
+            label={inlineLabel}
+            isModified={isModified}
+            onReset={handleReset}
+          />
+        );
 
       case "breakdown-steps":
         return <BreakdownStepsList name={registeredName} label={inlineLabel} />;
@@ -1113,7 +1131,7 @@ export default function FieldRenderer({
           </div>
         )}
 
-        {inlineBinding && (config.component === "palette-picker" || isButtonRow(config)) ? (
+        {inlineBinding && (config.component === "palette-picker" || isButtonRow(config) || isTileRow) ? (
           // The picker unfolds a grid under its bar, a button row wraps: the
           // pastille is pinned to the top, level with the bar, not centred on it.
           <div className="flex items-start gap-1.5">

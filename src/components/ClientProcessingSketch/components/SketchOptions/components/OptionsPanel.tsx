@@ -1,9 +1,7 @@
 import React from "react";
 import dynamic from "next/dynamic";
-import { UseFormReturn, useFormContext, useWatch } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import clsx from "clsx";
-import { SketchOption, SketchOptionInput } from "@/types/sketch.types";
-import { JobModel } from "@/types/recording.types";
 import PanelSection from "./PanelSection";
 import AddLayerPopover from "./ContentItems/components/AddItemControls/components/ItemPalette/AddLayerPopover";
 import makeDefaultItem from "./ContentItems/components/AddItemControls/utils/makeDefaultItem";
@@ -25,7 +23,6 @@ import {
   useSelectContentPath,
 } from "@/components/ClientProcessingSketch/components/SketchOptions/hooks/useContentItemSelection";
 import { readSketchPanelState, saveOpenLayer } from "@/hooks/usePanelState";
-import OptionsImportExport from "./CaptureActions/components/OptionsImportExport";
 import UndoRedo from "./UndoRedo";
 import type {
   CollapsibleSection,
@@ -43,11 +40,6 @@ export type OptionsPanelBodyProps = {
 };
 
 type OptionsPanelProps = OptionsPanelBodyProps & {
-  methods: UseFormReturn<SketchOptionInput>;
-  name: string;
-  persistedJob?: JobModel;
-  jobStatus?: string;
-  onImportOptions: (options: SketchOption) => void;
   /** Flat variant for the docked rail: drop the panel's own glass card and let
    *  the rail scroll instead of the body. */
   docked?: boolean;
@@ -205,22 +197,9 @@ export function OptionsPanelBody({
   );
 }
 
-export default function OptionsPanel({
-  methods,
-  name,
-  persistedJob,
-  jobStatus,
-  onImportOptions,
-  docked,
-  ...bodyProps
-}: OptionsPanelProps) {
-  const { watch } = methods;
-
-  const options = watch();
-
-  // Docked: the rail supplies chrome and scrolling, and undo/redo +
-  // import/export live in the top bar / export panel — render the sections
-  // bare.
+export default function OptionsPanel({ docked, ...bodyProps }: OptionsPanelProps) {
+  // Docked: the rail supplies chrome and scrolling, and undo/redo lives in the
+  // top bar (SketchOptions portals it there) — render the sections bare.
   if (docked) {
     return <OptionsPanelBody scrollable={false} {...bodyProps} />;
   }
@@ -233,14 +212,6 @@ export default function OptionsPanel({
     <div className="flex flex-col w-full glass border border-theme rounded-2xl shadow-lg overflow-hidden">
       <div className="flex gap-1 px-2 py-1.5 border-b border-theme">
         <UndoRedo />
-
-        <OptionsImportExport
-          options={options}
-          name={name}
-          persistedJobId={persistedJob?.id}
-          jobStatus={jobStatus}
-          onImportInMemory={(importedOptions) => onImportOptions(importedOptions as SketchOption)}
-        />
       </div>
 
       <OptionsPanelBody {...bodyProps} />

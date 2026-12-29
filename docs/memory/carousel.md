@@ -23,6 +23,19 @@ Read before touching `src/lib/carousel/`, `CarouselDialog.tsx`, the `frames` con
 - A recap plays a sketch live on its slide only when its tags say it is drawn whole on each frame (`raymarched`, `mesh`, `shader`) and needs nobody. The others show their thumbnail (720 × 900, so softer): a sketch that builds itself up is black on frame 0, the frame a still takes. Seen on three slides of the year's recap.
 - 18 sketches at most after a recap's cover (Instagram takes 20 slides): the starred, then the newest. The cover still counts them all.
 
+## The first slide of a step by step (2026-12-29)
+
+**His ask**: a first slide that shows the result and makes one want to swipe. He voted on a page where every opening played (https://claude.ai/artifact/CLaykKQhDcsURdKNofUtLR, private): curtain and boxes got no vote and are not built. **His defaults are only defaults** — the result first, a band that follows the steps, 6 s — « everything must stay changeable after the fact », with existing settings wherever there is one.
+
+- **`src/lib/carousel/openings.ts`** writes the cover's layers: a `sequence` (rush and nine transitions), a `frames` layer (window, strips, grid), sketch layers (thumbs, split), the slide's own montage (grow), or nothing (result). Only the steps kind, and only when the cover has a title. `rush` is the default; `grow` when the sketch cannot be a layer of itself.
+- **« Words that follow » was voted as an opening and is a band setting** (`band.md`), so it goes with every opening that plays the steps.
+- **The reel is `[ result, start, step 1 … ]`, cyclic, with `opensOn`**: the last step IS the result, so there is no scene twice. `opensOn` turns the whole loop (`transitions.md`). The scene that opens the loop has no words, which is how the band says the cover's title there; changing « First image » later does not move those empty words.
+- **Changed afterwards where the thing lives**: the duration is the slide's own, the first image and the transition are on the sequence, the words on the band. Nothing remembers which opening was picked; another opening means making the carousel again.
+- **A cover's scenes carry a COPY of the settings**: a later edit of a step's slide does not reach the cover, except with `grow`, which reads the slides. Layers carry no interaction binding either.
+- The page's sketch still draws under a sequence, so such a cover costs one more run a frame.
+
+**Verified** 2026-12-29, headless Chrome on Metal, dev server, `iridescent-v6-peaks-knot`: the seventeen openings built through the dialog and looked at over six moments, four of them opening on the start; then on a built cover, transition, first image, band words and duration changed in the inspector. **Not done**: a phone, an export through the Export dialog, whether Instagram takes the first frame as the grid's picture.
+
 ## The last slide (2026-12-27)
 
 **His ask**: a first build closed every carousel on one still wall of thumbnails, where he had chosen, on a page of seven endings (https://claude.ai/artifact/WR4pDLcvkncrv6wwaMAXCC, then the charter https://claude.ai/artifact/Xm6yEUAKwPf2zFaCEPQoag), all seven as settings, the travelling wall by default and a QR code he can put over any of them. « It is not at all what I wanted »: build the maximum, and let him compose.
@@ -33,13 +46,14 @@ Read before touching `src/lib/carousel/`, `CarouselDialog.tsx`, the `frames` con
 
 - **Wall and grid are the recap sketch moving** (`recap.md`), so a still export takes their first frame, which is whole.
 - **Replay goes through the looks the slides wore**, each once, cut from one to the next (the charter allows cut and wipe, no push). A carousel whose slides wear no look (contact sheet, panorama) has nothing to replay and is refused.
+- **« Two other sketches » can be changed after the fact**: the layer's Sketches list holds them (`picks`, `recap.md`). A code placed at the top or in the middle lies over them: not solved.
 - **« Two other sketches » are of two other families** than the piece's, the starred first, then the newest. The band NAMES them and drops the author and the address: a title and a long label overlap, the band shrinks its title only.
 - **The code says nothing under itself** (`showUrl: false`): the band carries the host, and the code's path is the live page's, so it opens the sketch being shown. Alone it is half the short side and stands lower so it clears the edge; over something it is 36 %, 28 % in a corner.
 - **A code in a corner sends the window to the opposite one**: that is the diagonal he asked for (piece and code stacked).
 - **A band at the head turns every place over** (`y → 1 − y`): « top » always means the side away from the band.
 - A sketch that cannot be a layer of itself (`canRepeat` false) keeps the endings that do not need it: no soft ground, and « small on its blur » and « replay » refused.
 
-**Which place for the code**: he answered « the middle of the wall » in the workshop and « at the top » a day later. It is a pick, off by default, and « code » alone stands at the top; which one becomes HIS default is his to say once he has seen them on a phone.
+**His default (2026-12-28, his words: « Vignette + QR en diagonale »)**: `thumbnail` with the code at `bottom-right`, the window going to the opposite corner. `defaultPicks` falls back to the wall with no code for a recap (the sheet small on itself says nothing) and for a sketch that cannot be drawn twice, which the thumbnail refuses. Before that he had answered « the middle of the wall », then « at the top »: both superseded. « code » alone still stands at the top. Which corner was not said; low right keeps the piece first in reading order.
 
 **Verified** 2026-12-27, headless Chrome on Metal, dev server, 1080 × 1350, each built through the dialog on `iridescent-v6-peaks-knot` and its last slide looked at: the seven endings, the code at the top and in the middle of the wall, in a corner beside the window, alone; the wall seen at two moments (it travels), the grid at three (full, full, filling), replay on steps and on palettes (it changes look, the blur follows); « replay » greyed out for a contact sheet. **Not done**: a phone, an export of a moving last slide as a video, whether Instagram through Postiz takes a video as a carousel's last slide, a recap carousel's ending, a band at the head looked at (tested only).
 
@@ -49,6 +63,7 @@ Read before touching `src/lib/carousel/`, `CarouselDialog.tsx`, the `frames` con
 
 - **Ticks stand under the group the inspector shows them in** (`CarouselStep.group`, the top-level field's own label), group name on the left, in the form's order. The numbers still count across groups: they are the order of the slides.
 - **A palette is ticked by its swatch**: `CarouselPalette.options[].look` carries stops, hardness and paper, the hand-made one read from where the picker's `custom` paths point. Drawn by `LookSwatch`, moved out of the picker for that. A `select` of palette names has no look and stays a name.
+- **The last slide and the QR code's place are picked by their drawing** (2026-12-28, `CarouselEndingPicker.tsx`): eight small slides and seven places, the full name of the chosen one beside the label, an ending the builder refuses greyed out as before. A list of seven names said nothing of what each looks like.
 - **A list that scrolls needs room for a focus ring** (`-m-1 p-1`): the ring is drawn outside its button and the scrolling box cut it on the first row and the first column.
 - **`picks` is memoised.** `defaultPicks()` made a new object at every render, so the carousel was built again each time; anything keyed on the built document (the preview) saw a new one at every render.
 - **Preview draws the slides through the ENGINE alone** (`src/lib/carousel/preview.ts`), as an export pushes a size: React's sync is suspended, the parsed document goes to the store under an origin of its own (`PREVIEW_ORIGIN`), each slide is shown, drawn, settled (`settleLayers`) and read at 240 px, then the store is put back. Nothing reaches the form, the undo stack, the draft or the gallery. Checked: store identical after a run, after Stop, after closing mid-run, and after a real build undone.

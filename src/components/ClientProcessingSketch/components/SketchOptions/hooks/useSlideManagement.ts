@@ -116,11 +116,15 @@ export function useSlideManagement({
       pendingSwitchTargetRef.current = switchTarget;
 
       const performSwitch = () => {
-        // A later click may have superseded this switch's bookkeeping; only
-        // the latest target clears the ref.
-        if (pendingSwitchTargetRef.current === switchTarget) {
-          pendingSwitchTargetRef.current = null;
+        // Only the latest switch lands. Each waits on its own capture of the
+        // outgoing slide, and those settle in no promised order: a superseded
+        // target landing last left the studio on a slide nobody was asking for
+        // any more (an arrow key held on the filmstrip did it every time).
+        if (pendingSwitchTargetRef.current !== switchTarget) {
+          return;
         }
+
+        pendingSwitchTargetRef.current = null;
 
         setActiveSlideIndex(index);
         notifyActiveSlideChange(index);

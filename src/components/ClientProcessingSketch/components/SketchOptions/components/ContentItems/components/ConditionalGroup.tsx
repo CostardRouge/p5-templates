@@ -75,6 +75,11 @@ export default function ConditionalGroup({ basePath, config }: ConditionalGroupP
     name: `${basePath}.${conditionalOn}`,
   });
 
+  const namedBy = useWatch({
+    control,
+    name: `${basePath}.${config.headerField ?? conditionalOn}`,
+  });
+
   const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newType = e.target.value;
     const itemPath = contentItemPathOf(basePath);
@@ -132,8 +137,10 @@ export default function ConditionalGroup({ basePath, config }: ConditionalGroupP
   const selectedLabel = typeSelector.options.find((option) => option.value === watchedValue)?.label;
   // In a list of look-alike rows (a sequence's scenes) the header names the
   // variant, so a shut row still says what it is.
+  // Its own name says more, when it has one.
+  const ownName = typeof namedBy === "string" && config.headerField ? namedBy.trim() : "";
   const headerLabel =
-    config.headerShowsValue && selectedLabel ? `${config.label ?? ""} · ${selectedLabel}` : config.label;
+    config.headerShowsValue && selectedLabel ? `${config.label ?? ""} · ${ownName || selectedLabel}` : config.label;
 
   return (
     <CollapsibleItem

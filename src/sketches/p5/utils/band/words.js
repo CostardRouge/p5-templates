@@ -66,18 +66,24 @@ export function formatNumber(value, step) {
 }
 
 /**
+ * `item.words` says whose words: the band's own, or those of the step on
+ * screen (slides/step.js), which it reads as they come.
+ *
  * @param { {
- *   item: { title?: string, label?: string, slider?: string },
+ *   item: { title?: string, label?: string, slider?: string, words?: string },
+ *   step?: { title: string, label: string } | null,
  *   slideName?: string,
  *   sketchName?: string,
  *   control?: { label: string, step: number | null } | null,
  *   value?: number | null,
  * } } input
  */
-export function bandWords({ item, slideName, sketchName, control = null, value = null }) {
-  const typed = String(item.title ?? "").trim();
+export function bandWords({ item, slideName, sketchName, control = null, value = null, step = null }) {
+  // Following, a step's words come first and the band's own fill what it leaves out.
+  const followed = item.words === "steps" ? step : null;
+  const typed = followed?.title || String(item.title ?? "").trim();
   const named = slideName && !FILMSTRIP_NAME.test(slideName) ? slideName : "";
-  const label = String(item.label ?? "").trim();
+  const label = followed?.label || String(item.label ?? "").trim();
 
   return {
     title: typed || (control?.label ?? "") || named || sketchTitle(sketchName),

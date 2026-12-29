@@ -5,6 +5,7 @@ import { ContentItem, SketchOption, ContentItemSchema } from "@/types/sketch.typ
 import { formConfig, type VisibleWhen } from "../constants/field-config";
 import FieldRenderer from "../../FieldRenderer";
 import { BandStyleTiles } from "./BandControls/BandControls";
+import { ReelTransitionPicker } from "./ReelControls/ReelControls";
 import EmbeddedSketchFields from "./SketchLayerPicker/EmbeddedSketchFields";
 
 type GenericItemFormProps = {
@@ -42,6 +43,7 @@ export default function GenericItemForm({ baseFieldName, index }: GenericItemFor
   return (
     <div className="flex flex-col gap-2">
       {itemType === "band" && <BandStyleTiles itemPath={itemPath} />}
+      {itemType === "sequence" && <ReelTransitionPicker itemPath={itemPath} label="Every transition" />}
       {fieldNames.map((fieldName) => {
         // Don't render a field for the 'type' discriminator itself
         if (fieldName === "type") {

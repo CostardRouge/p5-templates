@@ -101,7 +101,8 @@ export default function describeContentItem(item: unknown): ContentItemDescripti
         const names = scenes
           .map((scene) =>
             scene?.kind === "sketch" && typeof scene.sketch === "string" && scene.sketch
-              ? basename(scene.sketch)
+              ? // The steps of one sketch are told apart by their words.
+                (firstNonEmpty(scene.title) ?? basename(scene.sketch))
               : undefined,
           )
           .filter((name): name is string => Boolean(name));

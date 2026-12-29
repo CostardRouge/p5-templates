@@ -235,7 +235,7 @@ describe("carousels of a sketch", () => {
   it("leaves covers out and refuses sheets when the sketch cannot run as a layer", () => {
     const from = input({ canRepeat: false });
 
-    expect(build("steps", {}, from).slides[0].name).toBe("Start");
+    expect(build("palettes", {}, from).slides[0].name).not.toBe("Palette switch");
     expect(buildCarousel("sheet", defaultPicks("sheet", carouselChoices({}, {})), from).ok).toBe(false);
   });
 });
@@ -267,8 +267,8 @@ describe("carousels of the catalogue", () => {
 
     expect(layer(slides[0], "band")).toMatchObject({ title: "March", label: "25 sketches" });
     expect(slides).toHaveLength(MAX_RECAP + 1);
-    expect(slides[1].sketch).toMatchObject({ view: "one", sketch: "waves-v1-swell" });
-    expect(slides[MAX_RECAP].sketch.sketch).toBe("waves-v25-swell");
+    expect(slides[1].sketch).toMatchObject({ view: "one", picks: ["waves-v1-swell"] });
+    expect(slides[MAX_RECAP].sketch.picks).toEqual(["waves-v25-swell"]);
     // The first one plays, the others are their thumbnail.
     expect(slides.filter((slide) => layer(slide, "sketch"))).toHaveLength(1);
   });
@@ -277,6 +277,24 @@ describe("carousels of the catalogue", () => {
     const { slides } = build("year", { end: false }, from);
 
     expect(slides.map((slide) => layer(slide, "band")?.label)).toEqual(["30 sketches", "March", "April"]);
+  });
+
+  it("shows his own list, on the view he made it for", () => {
+    const own = input({
+      document: { name: "recap-v2-slices", sketch: {} },
+      configuration: {},
+      values: { view: "family", series: "waves", picks: ["waves-v3-swell", "waves-v1-swell"] },
+      catalogue,
+    });
+    const family = build("family", { end: false, series: "waves" }, own).slides;
+
+    expect(layer(family[0], "band")).toMatchObject({ label: "2 sketches" });
+    expect(family[0].sketch.picks).toEqual(["waves-v3-swell", "waves-v1-swell"]);
+    expect(family.slice(1).map((slide) => slide.sketch.picks)).toEqual([["waves-v3-swell"], ["waves-v1-swell"]]);
+    // A month asked for from there follows the month, not the family's list.
+    expect(layer(build("month", { end: false, month: 3 }, own).slides[0], "band")).toMatchObject({
+      label: "25 sketches",
+    });
   });
 
   it("refuses a family and a month that hold nothing", () => {
@@ -314,8 +332,10 @@ describe("the last slide", () => {
     tags: [],
   })) as unknown as NonNullable<CarouselInput["catalogue"]>;
   const from = (more: Partial<CarouselInput> = {}) => input({ catalogue, ...more });
+  // Each ending is looked at alone: the default one is tested by name below.
+  const plain: Partial<CarouselPicks> = { ending: "wall", qr: "none" };
   const end = (picks: Partial<CarouselPicks> = {}, kind: CarouselKind = "steps", source = from()) => {
-    const { slides, document } = build(kind, picks, source);
+    const { slides, document } = build(kind, { ...plain, ...picks }, source);
 
     expect(() => OptionsSchema.parse(document)).not.toThrow();
 
@@ -323,10 +343,28 @@ describe("the last slide", () => {
   };
   const refusal = (picks: Partial<CarouselPicks>, kind: CarouselKind = "steps", source = from()) => {
     const choices = carouselChoices(source.configuration, source.values);
-    const result = buildCarousel(kind, { ...defaultPicks(kind, choices, source), ...picks }, source);
+    const result = buildCarousel(kind, { ...defaultPicks(kind, choices, source), ...plain, ...picks }, source);
 
     return result.ok ? "" : result.reason;
   };
+
+  it("is by default the piece small on its blur, a code in the opposite corner", () => {
+    const choices = carouselChoices(from().configuration, from().values);
+    const picks = defaultPicks("steps", choices, from());
+    const { slides } = build("steps", {}, from());
+    const slide = slides[slides.length - 1];
+    const window = layer(slide, "frames") as Record<string, any>;
+    const code = layer(slide, "qrcode") as Record<string, any>;
+
+    expect(picks).toMatchObject({ ending: "thumbnail", qr: "bottom-right" });
+    expect(window.layout).toBe("inset");
+    expect(window.center.x).toBeLessThan(0.5);
+    expect(code.position.x).toBeGreaterThan(0.5);
+    expect(code.position.y).toBeGreaterThan(window.center.y);
+    // A sketch drawn once, and a recap, close on the latest sketches.
+    expect(defaultPicks("steps", choices, from({ canRepeat: false }))).toMatchObject({ ending: "wall", qr: "none" });
+    expect(defaultPicks("month", choices, from())).toMatchObject({ ending: "wall", qr: "none" });
+  });
 
   it.each(ENDINGS)("%s: one signed slide the studio accepts, the band last", (ending) => {
     const slide = end({ ending });
@@ -336,7 +374,7 @@ describe("the last slide", () => {
     expect(slide.content.filter((item) => item.type === "band")).toHaveLength(1);
   });
 
-  it("is the latest sketches travelling by default, with no code", () => {
+  it("shows the latest sketches travelling, with no code", () => {
     const slide = end();
 
     expect(layer(slide, "sketch")).toMatchObject({
@@ -379,7 +417,7 @@ describe("the last slide", () => {
 
     expect(layer(slide, "sketch")).toMatchObject({
       play: false,
-      settings: { view: "few", sketch: "braid-v3-chainmail, materials-v6-lava" },
+      settings: { view: "few", picks: ["braid-v3-chainmail", "materials-v6-lava"] },
     });
     expect(layer(slide, "band")).toMatchObject({ title: "Chainmail · Lava", label: "" });
     expect(refusal({ ending: "next" }, "steps", input({ catalogue: catalogue.slice(0, 3) }))).toMatch(/two other/);
