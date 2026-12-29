@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Download, FileUp } from "lucide-react";
 import { triggerDownload } from "@/lib/export/download";
 import { SketchOptionInput } from "@/types/sketch.types";
@@ -122,7 +123,11 @@ export default function OptionsImportExport({
       />
 
       <div className="flex gap-1">
-        <button onClick={handleDownload} className="text-xs flex items-center">
+        <button
+          onClick={handleDownload}
+          title="Export this document's settings as a JSON file"
+          className="text-xs flex items-center"
+        >
           <Download className="h-3.5" />
           <span>Export</span>
         </button>
@@ -130,6 +135,7 @@ export default function OptionsImportExport({
         <button
           onClick={handleImportClick}
           disabled={importing}
+          title="Import settings from a JSON file"
           className={clsx("disabled:opacity-50 text-xs flex items-center", {
             "animate-pulse": importing,
           })}
@@ -139,7 +145,10 @@ export default function OptionsImportExport({
         </button>
       </div>
 
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      {/* On the body: the hosts are `glass`, and a backdrop filter makes a
+          fixed child sit against the host — out of sight, from the top bar. */}
+      {toast &&
+        createPortal(<Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />, document.body)}
     </>
   );
 }

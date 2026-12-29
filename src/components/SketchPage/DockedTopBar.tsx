@@ -28,7 +28,8 @@ export default function DockedTopBar({
 }: {
   /** Portal target for the ScalableViewport's zoom controls. */
   zoomSlotRef: (el: HTMLDivElement | null) => void;
-  /** Portal target for the options form's bar actions (undo/redo). Filled by
+  /** Portal target for the options form's bar actions (undo/redo, the document's
+   *  JSON import/export). Filled by
    *  SketchOptions, which owns the form context they need. */
   actionsSlotRef?: (el: HTMLDivElement | null) => void;
   /** Sketch's target framerate, for the fps readout beside the zoom controls. */

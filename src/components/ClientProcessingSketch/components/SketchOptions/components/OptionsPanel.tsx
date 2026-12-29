@@ -219,8 +219,8 @@ export default function OptionsPanel({
   const options = watch();
 
   // Docked: the rail supplies chrome and scrolling, and undo/redo +
-  // import/export live in the top bar / export panel — render the sections
-  // bare.
+  // import/export live in the top bar (SketchOptions portals them there) —
+  // render the sections bare.
   if (docked) {
     return <OptionsPanelBody scrollable={false} {...bodyProps} />;
   }

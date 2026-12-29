@@ -30,6 +30,7 @@ import makeDefaultItem from "./components/ContentItems/components/AddItemControl
 import PausedSlidePoster from "./components/PausedSlidePoster";
 import TransportBar from "./components/TransportBar";
 import UndoRedo from "./components/UndoRedo";
+import OptionsImportExport from "./components/CaptureActions/components/OptionsImportExport";
 import InteractiveBand from "./components/InteractivePanel/InteractiveBand";
 import InteractivePanel from "./components/InteractivePanel/InteractivePanel";
 import ProbesPanel from "./components/ProbesPanel/ProbesPanel";
@@ -1014,15 +1015,26 @@ export default function SketchOptions({
                       )}
 
                       {/* Docked top bar actions — rendered through a portal because
-                    the bar belongs to SketchPage while undo/redo needs this
-                    form context. Export lives in the transport bar only, so
-                    the top bar doesn't duplicate that trigger. */}
+                    the bar belongs to SketchPage while these need this form
+                    context: undo/redo and the document's JSON, the same group
+                    that heads the floating content card. The picture and video
+                    export stays in the transport bar only. */}
                       {dockedDesktop &&
                         topBarActionsContainer &&
                         createPortal(
                           <div className="flex h-full items-stretch">
-                            <div className="flex items-center px-2">
+                            <div className="flex items-center gap-1 px-2">
                               <UndoRedo />
+
+                              <OptionsImportExport
+                                options={captureProps.options}
+                                name={name}
+                                persistedJobId={persistedJob?.id}
+                                jobStatus={lifecycle.currentStatus}
+                                onImportInMemory={(importedOptions) =>
+                                  handleImportOptions(importedOptions as SketchOption)
+                                }
+                              />
                             </div>
                           </div>,
                           topBarActionsContainer,
