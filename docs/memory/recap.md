@@ -59,7 +59,7 @@ Measured 2026-12-26 on his M1 Max, 1080 × 1350, headless Chrome on Metal: 8 to 
 
 ## The year-end reel (2026-12-31)
 
-**His ask**: « a simple cut animation with my favorites, not the ones with photos », a list he can edit, the blurry banner, nothing from `materials`, **only sketches from 2026**. Built as a DOCUMENT, not a new sketch: a sequence of live sketches in hard cuts, the Clear band with « 2026 » fixed as its title and each sketch's name as its label (`words: "steps"`, the scenes carry a `label` and no `title`, so the band's own title stays). He took out the 36 Days of Type 2023 pieces, whose catalogue date is 2026: **a catalogue date is not when a piece was made**, and ten of his picks carry the arrival days of 26 and 27 May 2026.
+**His ask**: « a simple cut animation with my favorites, not the ones with photos », a list he can edit, the blurry banner, nothing from `materials`, **only sketches from 2026**. Built as a DOCUMENT, not a new sketch: a sequence of live sketches in hard cuts, the Clear band with « 2026 » fixed as its title and each sketch's name as its label (`words: "steps"`, the scenes carry a `label` and no `title`, so the band's own title stays). He took out the 36 Days of Type 2023 pieces, whose catalogue date is 2026: **a catalogue date is not when a piece was made**, and the ten picks dated on the arrival days of 26 and 27 May 2026 (churros, torsade, flowers, trace-vectors) went the same way: older pieces, only improved this year. Leave those two days out before proposing « the best of 2026 »; their shader versions of June (rabbit hole, medusa, melted flower) stayed. **The final list is his** (32 sketches, 19.2 s): `recap-v5-strata` closes it, the year itself after its pieces.
 
 ## Traps
 
