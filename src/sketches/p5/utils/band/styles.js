@@ -9,7 +9,7 @@ export const BAND_TEXTURES = /** @type {const} */ (["smooth", "pixels"]);
 export const BAND_EDGES = /** @type {const} */ (["none", "line", "gradient", "blocks"]);
 export const BAND_INKS = /** @type {const} */ (["plain", "image"]);
 export const BAND_SLIDERS = /** @type {const} */ (["none", "knob", "notch", "fill", "line", "number"]);
-export const BAND_MOTIONS = /** @type {const} */ (["none", "curtain"]);
+export const BAND_MOTIONS = /** @type {const} */ (["none", "slide", "curtain"]);
 
 /** Whose words: typed once, or those of the step on screen. */
 export const BAND_WORDS = /** @type {const} */ (["fixed", "steps"]);

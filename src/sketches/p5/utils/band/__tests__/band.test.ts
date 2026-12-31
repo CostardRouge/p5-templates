@@ -1,6 +1,6 @@
 import { ContentItemSchema } from "@/types/sketch.types";
 import { blur, meanColor, pixelate, saturate } from "../glass.js";
-import { bandStrip, curtainTop, layoutBand, sliderPosition } from "../layout.js";
+import { SLIDE_SECONDS, bandStrip, curtainTop, layoutBand, slideTop, sliderPosition } from "../layout.js";
 import { MOMENTS, createLoopMemory } from "../loopMemory.js";
 import { contrast, histogramOf, readPalette } from "../palette.js";
 import { FLOOR_PART, FLOOR_WHOLE, chooseInk } from "../readable.js";
@@ -393,6 +393,20 @@ describe("layout", () => {
         phase: 4 / 6,
       }).hidden,
     ).toBe(true);
+  });
+
+  test("a sliding band is gone at both ends of the loop, and takes the same time in a long one", () => {
+    for (const loop of [6, 30]) {
+      const move = SLIDE_SECONDS / loop;
+
+      expect(slideTop(0, 0.7, loop)).toBe(1);
+      expect(slideTop(move / 2, 0.7, loop)).toBeCloseTo(0.85);
+      expect(slideTop(move, 0.7, loop)).toBeCloseTo(0.7);
+      expect(slideTop(0.5, 0.7, loop)).toBeCloseTo(0.7);
+      expect(slideTop(1 - move / 2, 0.7, loop)).toBeCloseTo(0.85);
+      // A capture's clock climbs past 1.
+      expect(slideTop(1.5, 0.7, loop)).toBeCloseTo(0.7);
+    }
   });
 
   test("a slider stays between its ends", () => {

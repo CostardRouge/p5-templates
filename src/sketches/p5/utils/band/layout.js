@@ -78,6 +78,22 @@ export function curtainTop(phase, bandTop) {
   return ramp(5.5, 6, 1, 0);
 }
 
+/** How long a sliding band takes to come in, and as long to leave, in seconds. */
+export const SLIDE_SECONDS = 0.4;
+
+/**
+ * The same measure for a band that slides in as the loop opens and out as it
+ * closes. Counted in seconds, not in shares of the loop: over a long reel a
+ * curtain covers the picture for seconds, this only crosses its own strip.
+ */
+export function slideTop(phase, bandTop, loopSeconds) {
+  const move = Math.min(0.25, SLIDE_SECONDS / Math.max(loopSeconds, 0.001));
+  const at = phase - Math.floor(phase);
+  const there = Math.min(1, at / move, (1 - at) / move);
+
+  return 1 - there * (1 - bandTop);
+}
+
 /** A slider value's place between its ends, 0 … 1. */
 export function sliderPosition(value, min, max) {
   if (!(max !== min) || !Number.isFinite(value)) {
@@ -105,6 +121,8 @@ export function layoutBand({
   edge = "none",
   edgeSize = 0,
   phase = null,
+  motion = "curtain",
+  loopSeconds = 0,
 }) {
   const u = unitOf(width, height);
   const w = width / u;
@@ -112,7 +130,8 @@ export function layoutBand({
   const tall = isTall(width, height);
   const band = Math.min(h, tall ? bandHeight * 2 : bandHeight);
   const rest = h - band;
-  const drawn = phase === null ? rest : curtainTop(phase, rest / h) * h;
+  const edgeAt = () => (motion === "slide" ? slideTop(phase, rest / h, loopSeconds) : curtainTop(phase, rest / h));
+  const drawn = phase === null ? rest : edgeAt() * h;
   const atTop = place === "top";
   // The glass runs from its edge to the side of the picture it stands on.
   const line = atTop ? h - drawn : drawn;

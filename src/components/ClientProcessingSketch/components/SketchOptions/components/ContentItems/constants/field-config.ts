@@ -3765,6 +3765,10 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
           label: "Stays",
         },
         {
+          value: "slide",
+          label: "Slides in, then out",
+        },
+        {
           value: "curtain",
           label: "Curtain (opens the loop, then leaves)",
         },

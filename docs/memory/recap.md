@@ -57,6 +57,10 @@ Measured 2026-12-26 on his M1 Max, 1080 × 1350, headless Chrome on Metal: 8 to 
 
 `scope: "made"` leaves arrival days out (2025-04-25, 2026-05-26, 2026-05-27 today): 2026 reads **158 sketches, 38 series, 31 started, 70 in June**, where `dated` would say 296 — a migration posted as a year of work. `dated` and `all` («everything up to that year», 340) exist because they are true under their own caption («so far»); the choice is his, the default is the claim that holds. The numbers are the catalogue's only: no commit count, no «days I showed up», no post figure — those need git or Postiz and are not in a browser.
 
+## The year-end reel (2026-12-31)
+
+**His ask**: « a simple cut animation with my favorites, not the ones with photos », a list he can edit, the blurry banner, nothing from `materials`, **only sketches from 2026**. Built as a DOCUMENT, not a new sketch: a sequence of live sketches in hard cuts, the Clear band with « 2026 » fixed as its title and each sketch's name as its label (`words: "steps"`, the scenes carry a `label` and no `title`, so the band's own title stays). He took out the 36 Days of Type 2023 pieces, whose catalogue date is 2026: **a catalogue date is not when a piece was made**, and ten of his picks carry the arrival days of 26 and 27 May 2026.
+
 ## Traps
 
 - **A still must be asked for**: the default `motion: "build"` is a loop (arrive over 0.6, hold, clear over the last 0.08), so a frame taken at a random moment is a half-built wall — which is exactly what `/api/dev/thumbnails/generate` captured. `motion: "still"` draws everything on every frame. The committed thumbnail was written from a still frame of the wall, not by the route: regenerating it through the route brings the half-built one back.

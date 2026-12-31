@@ -14,7 +14,7 @@ import time from "../../time.js";
 import { isPaused } from "../../loopControl.js";
 import { getSketchOptions } from "../../../shared/syncSketchOptions.js";
 import { withHudTransform } from "../../hud/widgets/common.js";
-import { totalFramesFor } from "@/lib/animationConfig";
+import { resolveAnimation, totalFramesFor } from "@/lib/animationConfig";
 import { notePendingLayer } from "@/lib/assets/pendingLayers";
 import { isScoutingLoop, requestLoopScout } from "@/lib/export/loopScout";
 import { isProbeSource } from "../../hud/keyPaths.js";
@@ -45,7 +45,7 @@ import { reportItemBounds } from "./itemBoundsRegistry.js";
 
 /** Width of the small copy the glass is worked out on. */
 const SMALL = 270;
-const MEMORIES = 48;
+const MEMORIES = 128;
 const NO_PALETTE = readPalette(new Float64Array(0));
 
 const memories = new Map();
@@ -61,6 +61,22 @@ function memoryOf(key) {
     memory = createLoopMemory();
     memories.set(key, memory);
   }
+
+  return memory;
+}
+
+/** address → the memory its band last used, whose picture is let go when another takes over. */
+const inUse = new Map();
+
+function useMemory(address, key) {
+  const memory = memoryOf(key);
+  const before = inUse.get(address);
+
+  if (before && before !== memory) {
+    before.still = null;
+  }
+
+  inUse.set(address, memory);
 
   return memory;
 }
@@ -272,13 +288,14 @@ export default function drawSlideBand(item, address) {
   const { width, height } = p;
   const { slide, index: slideIndex } = window.getCurrentSlide?.() ?? {};
   const { control, value, position } = sliderOf(item, slide, slideIndex);
+  const step = stepOnScreen();
   const words = bandWords({
     item,
     slideName: slide?.name,
     sketchName: options.name,
     control,
     value,
-    step: stepOnScreen(),
+    step,
   });
   const big = string.fonts.archivoExtraBold;
   const isNumber = item.slider === "number";
@@ -286,7 +303,8 @@ export default function drawSlideBand(item, address) {
   const label = isNumber
     ? lettering(big, words.label, TITLE_SPACING)
     : lettering(string.fonts.archivoBold, words.label, LABEL_SPACING);
-  const moves = item.motion === "curtain";
+  const curtain = item.motion === "curtain";
+  const moves = curtain || item.motion === "slide";
 
   if ((words.title && !title) || (words.label && !label)) {
     // Its font is still coming.
@@ -305,13 +323,18 @@ export default function drawSlideBand(item, address) {
     edge: item.edge,
     edgeSize: item.edgeSize,
     phase: moves ? time.phase() : null,
+    motion: item.motion,
+    loopSeconds: resolveAnimation(sketch.sketchOptions?.animation).duration,
   });
 
   if (layout.hidden) {
     return;
   }
 
-  const memory = memoryOf(`${address}|${slideIndex ?? "-"}|${(width / height).toFixed(2)}`);
+  // A band that follows a reel decides once per SKETCH: one ink for a white
+  // sheet and a black one can only be read through a veil that greys both.
+  const seenOn = item.words === "steps" ? (step?.sketch ?? "") : "";
+  const memory = useMemory(address, `${address}|${slideIndex ?? "-"}|${(width / height).toFixed(2)}|${seenOn}`);
   // Under a sheet held still the canvas answers the same every time, and the
   // answer is dear: reading it back waits for the GPU, blurring it is the
   // band's whole cost. Read and blurred again only when something under the
@@ -373,8 +396,8 @@ export default function drawSlideBand(item, address) {
 
   // A resting band needs only its own end of the frame, plus its knob's room.
   const over = OVERHANG * layout.u;
-  const top = moves || layout.atTop ? 0 : Math.max(0, Math.floor(layout.rest - over));
-  const bottom = moves || !layout.atTop ? height : Math.min(height, Math.ceil(layout.rest + over));
+  const top = curtain || layout.atTop ? 0 : Math.max(0, Math.floor(layout.rest - over));
+  const bottom = curtain || !layout.atTop ? height : Math.min(height, Math.ceil(layout.rest + over));
   const buffer = sceneGraphics(`${address}:band`, width, bottom - top);
 
   if (!buffer) {
