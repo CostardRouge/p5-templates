@@ -70,6 +70,10 @@ title. So `UmamiTracker` sends every view by hand:
   the referrer instead.
 
 `data-domains` keeps previews, `localhost` and repo clones out of the numbers.
+It tests **our** hostname only, so it says nothing about who frames us: a site
+in development that frames the production `/embed` was counted like a visitor.
+`isLocalReferrer` closes that — a document opened or framed by a loopback, LAN
+or `.local` page sends nothing, for its whole life.
 `data-do-not-track="true"` honours the browser setting.
 
 ## The load race, and why there is a queue
@@ -112,6 +116,9 @@ There is no site-wide settings panel today (the settings UI is per-sketch sketch
 options), so no toggle is wired up. If one is ever added, put the switch there —
 and if a "reset preferences" action is ever added, **exclude this key**:
 resetting the appearance must not turn someone back into a counted visitor.
+
+The key is per origin: opting out on steevepommier.com leaves the sketches it
+frames from here counted.
 
 ## Service worker
 
