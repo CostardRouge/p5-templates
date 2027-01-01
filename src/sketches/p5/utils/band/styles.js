@@ -4,6 +4,8 @@
 // and form data must never reach the p5 runtime.
 
 export const BAND_PLACES = /** @type {const} */ (["bottom", "top"]);
+/** Glass from side to side, or only behind the words. */
+export const BAND_SHAPES = /** @type {const} */ (["full", "pill"]);
 export const BAND_FILLS = /** @type {const} */ (["clear", "tint", "flat"]);
 export const BAND_TEXTURES = /** @type {const} */ (["smooth", "pixels"]);
 export const BAND_EDGES = /** @type {const} */ (["none", "line", "gradient", "blocks"]);

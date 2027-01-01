@@ -28,6 +28,7 @@ import {
   TITLE_SIZE,
   TITLE_SPACING,
   layoutBand,
+  layoutPill,
   sliderPosition,
 } from "../../band/layout.js";
 import { lettering } from "../../band/lettering.js";
@@ -233,6 +234,7 @@ function signatureOf(item, title, slide) {
   return JSON.stringify([
     title,
     item.place,
+    item.shape,
     item.height,
     item.blur,
     item.vivid,
@@ -277,7 +279,16 @@ function lookBack({ memory, item, title, slide, areas, picture, paused }) {
   };
 }
 
-export default function drawSlideBand(item, address) {
+/** A pill holds words and nothing else: no slider, no strip on an edge it does not have. */
+const asPill = (item) => ({
+  ...item,
+  slider: "none",
+  edge: "none",
+});
+
+export default function drawSlideBand(asked, address) {
+  const isPill = asked.shape === "pill";
+  const item = isPill ? asPill(asked) : asked;
   const p = getP5();
   const canvas = sketch.getCanvasElement?.() ?? p?.canvas;
 
@@ -303,29 +314,39 @@ export default function drawSlideBand(item, address) {
   const label = isNumber
     ? lettering(big, words.label, TITLE_SPACING)
     : lettering(string.fonts.archivoBold, words.label, LABEL_SPACING);
-  const curtain = item.motion === "curtain";
-  const moves = curtain || item.motion === "slide";
+  // A curtain is a full plate drawn back: a pill only slides.
+  const curtain = item.motion === "curtain" && !isPill;
+  const moves = item.motion === "curtain" || item.motion === "slide";
 
   if ((words.title && !title) || (words.label && !label)) {
     // Its font is still coming.
     notePendingLayer();
   }
 
-  const layout = layoutBand({
+  const stands = {
     width,
     height,
     bandHeight: item.height,
     place: item.place,
-    titleWidth: (title?.width ?? 0) * TITLE_SIZE,
-    labelWidth: (label?.width ?? 0) * (isNumber ? TITLE_SIZE : LABEL_SIZE),
-    slider: item.slider,
-    position,
-    edge: item.edge,
-    edgeSize: item.edgeSize,
     phase: moves ? time.phase() : null,
-    motion: item.motion,
     loopSeconds: resolveAnimation(sketch.sketchOptions?.animation).duration,
-  });
+  };
+  const layout = isPill
+    ? layoutPill({
+        ...stands,
+        titleWidth: title?.width ?? 0,
+        labelWidth: label?.width ?? 0,
+      })
+    : layoutBand({
+        ...stands,
+        titleWidth: (title?.width ?? 0) * TITLE_SIZE,
+        labelWidth: (label?.width ?? 0) * (isNumber ? TITLE_SIZE : LABEL_SIZE),
+        slider: item.slider,
+        position,
+        edge: item.edge,
+        edgeSize: item.edgeSize,
+        motion: item.motion,
+      });
 
   if (layout.hidden) {
     return;
@@ -347,6 +368,7 @@ export default function drawSlideBand(item, address) {
     item.texture,
     item.fill,
     item.vivid,
+    isPill,
     layout.top,
     layout.bottom,
     layout.u,
@@ -461,7 +483,7 @@ export default function drawSlideBand(item, address) {
     host.image(buffer, 0, top, width, bottom - top);
   });
 
-  reportItemBounds(0, layout.top, width, layout.bottom - layout.top);
+  reportItemBounds(layout.pill?.x ?? 0, layout.top, layout.pill?.w ?? width, layout.bottom - layout.top);
   offerBandPicture(picture, big);
   publishBandReadout(address, {
     five: palette.five,

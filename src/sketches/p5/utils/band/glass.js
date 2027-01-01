@@ -119,6 +119,15 @@ export function saturate(rgb, amount) {
   return rgb;
 }
 
+/** Mixed with a middle grey, in place: what shows a small glass on a plain ground. */
+export function frost(rgb, share) {
+  for (let i = 0; i < rgb.length; i++) {
+    rgb[i] += (128 - rgb[i]) * share;
+  }
+
+  return rgb;
+}
+
 /** Mean colour of a rectangle, in the small copy's pixels, clipped to it. */
 export function meanColor(rgb, width, height, x, y, w, h) {
   const x0 = Math.min(width - 1, Math.max(0, Math.floor(x)));

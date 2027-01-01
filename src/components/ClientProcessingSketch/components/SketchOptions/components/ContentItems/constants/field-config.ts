@@ -729,12 +729,20 @@ const bandHasGlass: VisibleWhen = {
   field: "fill",
   in: ["clear", "tint"],
 };
-const bandHasSlider: VisibleWhen = {
-  field: "slider",
-  in: ["knob", "notch", "fill", "line", "number"],
+/** A pill holds words and nothing else. */
+const bandIsFull: VisibleWhen = {
+  field: "shape",
+  in: ["full", undefined],
 };
+const bandHasSlider: readonly VisibleWhen[] = [
+  bandIsFull,
+  {
+    field: "slider",
+    in: ["knob", "notch", "fill", "line", "number"],
+  },
+];
 const bandSliderByHand: readonly VisibleWhen[] = [
-  bandHasSlider,
+  ...bandHasSlider,
   {
     field: "source",
     in: [""],
@@ -3548,6 +3556,21 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
         },
       ],
     },
+    shape: {
+      label: "Shape",
+      component: "select",
+      display: "buttons",
+      options: [
+        {
+          value: "full",
+          label: "Full width",
+        },
+        {
+          value: "pill",
+          label: "Pill",
+        },
+      ],
+    },
     fill: {
       label: "Fill",
       section: "Glass",
@@ -3647,6 +3670,7 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
           label: "Five colors",
         },
       ],
+      visibleWhen: bandIsFull,
     },
     edgeSize: {
       label: "Thickness (px)",
@@ -3654,10 +3678,13 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
       min: 2,
       max: 40,
       step: 1,
-      visibleWhen: {
-        field: "edge",
-        in: ["line", "gradient", "blocks"],
-      },
+      visibleWhen: [
+        bandIsFull,
+        {
+          field: "edge",
+          in: ["line", "gradient", "blocks"],
+        },
+      ],
     },
     words: {
       label: "Words",
@@ -3729,6 +3756,7 @@ export const formConfig: Record<ContentItem["type"], ItemFormConfig> = {
           label: "Number only",
         },
       ],
+      visibleWhen: bandIsFull,
     },
     source: {
       label: "Follows",

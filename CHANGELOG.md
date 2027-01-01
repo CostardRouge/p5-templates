@@ -32,6 +32,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   the others.
 - **A band that slides in and out**: *Over the loop › Slides in, then out*. It comes in as the loop opens and leaves as it
   closes, in less than half a second however long the loop is.
+- **A band that leaves the picture alone**: *Shape › Pill* keeps the glass only behind the words, in a small pill near the
+  bottom or the top, instead of across the whole width. It slides in from the left and out again.
 - **Pick a recap's sketches by looking at them**: *Recap slices* shows the sketches of its sheet as thumbnails. Take one
   out, drag them into another order, add others from the catalogue, and give the list back to the view with one click.
   Its view is chosen by its drawing, the family and the month from a list, and the settings a view does not use are
