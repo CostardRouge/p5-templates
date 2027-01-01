@@ -45,6 +45,17 @@ Driven in the studio on his Mac (dev server, the app's browser pane): remove, dr
 
 Measured 2026-12-26 on his M1 Max, 1080 × 1350, headless Chrome on Metal: 8 to 20 ms a frame, loops closing (frame 0 against the end under 0.0002 mean difference), `grow` mode and 9:16, 16:9 and a light background looked at. **Not done**: a phone, Safari, an export through the Export dialog. He tuned v3 (no word, a fan, a slant) and v4 (three close hearts, five knots, larger than the frame) and v5 (lower horizon, sharper crests, no haze) himself on 2026-12-27; v6 keeps an agent's defaults.
 
+## A grid and a camera: asked for, nothing built (2027-01-01)
+
+**His ask**: new recap layers for different periods, first a grid of any columns × rows whose camera starts near one tile of his choice and pulls back to the whole grid; a relative zoom 0..1, the easing, and how many tiles a loop visits (one, three, chosen ones, all). He wants the settings proposed before any code. Lab, every setting bound to one preview: https://claude.ai/artifact/1SGEcT538n8xBGeESPWpYY (private).
+
+- **His reference, measured**: 3 × 3, opens on 2 × 2 tiles of the top-left corner (1.5×), held 1.2 s, back to 1× in 0.97 s on `easeInOutExpo` (the fit is exact to a pixel or two), grid held 2.7 s, hard cut, 4.9 s in all. The corner never moves.
+- **Model proposed**: one list of stops ending (or starting) on the grid, so « reveal » is a tour of one stop. Zoom is geometric (0 the grid, 1 one tile; his video is 0.37), and the camera never leaves the grid, which is what keeps a corner tile in its corner. Position follows the zoom, not the clock, or the tile drifts while it shrinks. Holds and moves are shares of the document's loop.
+- **Trap**: on a one-column or one-row grid, « the tile seen whole » IS the whole grid: no zoom is left. Hence a second framing, « fills the picture ».
+- **Tiles**: previews are 360 × 450 (three 2026 sketches in four have one, two in three the 540 × 675), so a tile alone on 1080 × 1920 is enlarged 4.3×, 2.8× with the larger file, 2.1× for the still thumbnail. Nine live sketches mean nine runs a frame and a page gets sixteen GL contexts.
+
+**Waiting on him**: whether the second animation is the tour (my reading, he named two and described one), previews or live tiles, which periods (week, quarter and from–to do not exist in `recap.ts`), a new `recap-v7-grid` (proposed) or a view of v2.
+
 ## Series are four more views, steered by three text fields (2026-12-10)
 
 **His ask**: «commence par les vues par série», after the composer (https://claude.ai/artifact/6q33eEUhmSA53fKe6DHgo5) let him pick series, their order, a cover each and the images of each carousel. **Built**: `series-grid` (a cover per series), `series-cover` (ONE series, its cover over the whole sheet, its name, count and months, `n / N`), `series-strip` (one series, every sketch with `v3 · letter orbit` under it), `lineage` (its ancestors, itself, up to three children). **A carousel is slides, not a view**: each slide of one document carries `view: series-cover` and its own `series.index`, so «a carousel of the series» is N slides and «a series' carousel» is `series-strip` or one `series-cover` per sketch — nothing in the sketch knows it is a carousel.
