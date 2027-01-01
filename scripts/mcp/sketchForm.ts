@@ -248,7 +248,7 @@ export function formSchema(
   const properties: Record<string, unknown> = {};
 
   for (const [key, field] of Object.entries(fieldsOf(configuration))) {
-    if (field.component === "hidden" || field.component === "button") {
+    if (field.component === "hidden" || field.component === "button" || field.component === "presets") {
       continue;
     }
     properties[key] = fieldSchema(field, values[key]);
@@ -372,8 +372,9 @@ function checkField(path: string, field: Field, value: unknown, current: unknown
       checkLevel(path, fieldsOf(configs[branch]), isRecord(current) ? current : {}, rest);
       return;
     }
-    // biome-ignore lint/suspicious/noFallthroughSwitchClause: refuse() never returns
     case "button":
+    // biome-ignore lint/suspicious/noFallthroughSwitchClause: refuse() never returns
+    case "presets":
       refuse(path, "is a button, it holds no value — write the parameter it acts on");
     // refuse() never returns
     default:

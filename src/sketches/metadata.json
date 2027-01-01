@@ -8282,5 +8282,51 @@
     "createdAt": "2026-12-26",
     "mtime": "2026-12-26T21:20:47.243Z",
     "ctime": "2026-12-26T21:20:47.049Z"
+  },
+  {
+    "name": "iridescent-v9-knot-ride",
+    "engine": "p5",
+    "category": "iridescent",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": false,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "A ride along a trefoil knot of fine iridescent needles, seen from the camera travelling inside its tube: needles stream past, the knot's other strands cross overhead, and twice a loop the ride surges — the lens opens, the way ahead stretches and the needles sweep back. Colours shift with the viewing angle on a pale blue-grey ground.",
+    "tags": [
+      "3d",
+      "mesh",
+      "iridescent",
+      "geometry",
+      "drift",
+      "colourful"
+    ],
+    "createdAt": "2026-12-29",
+    "mtime": "2026-12-29T13:32:06.759Z",
+    "ctime": "2026-12-29T13:31:34.309Z"
+  },
+  {
+    "name": "recap-v7-grid",
+    "engine": "p5",
+    "category": "recap",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": true,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "A grid of sketches, all playing. The camera starts close on one tile, then pulls back until the whole grid is in view.",
+    "tags": [
+      "grid",
+      "flat"
+    ],
+    "createdAt": "2027-01-01",
+    "mtime": "2027-01-01T13:35:17.577Z",
+    "ctime": "2027-01-01T13:35:17.567Z"
   }
 ]

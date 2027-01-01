@@ -22,6 +22,7 @@ export const sketchOptionsJsonLoaders: Record<string, SketchModuleLoader> = {
   "p5:hand-capture/hand-tracking-v8-growing": () => import( "@/p5/sketches/hand-capture/hand-tracking-v8-growing/options.json" ),
   "p5:hand-capture/hand-tracking-v9-smear": () => import( "@/p5/sketches/hand-capture/hand-tracking-v9-smear/options.json" ),
   "p5:photo/photo-3d-cylinder": () => import( "@/p5/sketches/photo/photo-3d-cylinder/options.json" ),
+  "p5:recap/recap-v7-grid": () => import( "@/p5/sketches/recap/recap-v7-grid/options.json" ),
   "p5:text/text-animation-typein-typeout": () => import( "@/p5/sketches/text/text-animation-typein-typeout/options.json" ),
 };
 
@@ -140,6 +141,7 @@ export const sketchFormLoaders: Record<string, SketchModuleLoader> = {
   "p5:iridescent/iridescent-v6-peaks-knot": () => import( "@/p5/sketches/iridescent/iridescent-v6-peaks-knot/options" ),
   "p5:iridescent/iridescent-v7-peaks-shell": () => import( "@/p5/sketches/iridescent/iridescent-v7-peaks-shell/options" ),
   "p5:iridescent/iridescent-v8-peaks-fold": () => import( "@/p5/sketches/iridescent/iridescent-v8-peaks-fold/options" ),
+  "p5:iridescent/iridescent-v9-knot-ride": () => import( "@/p5/sketches/iridescent/iridescent-v9-knot-ride/options" ),
   "p5:kinetic/kinetic-grid-spheres": () => import( "@/p5/sketches/kinetic/kinetic-grid-spheres/options" ),
   "p5:kinetic/kinetic-letters": () => import( "@/p5/sketches/kinetic/kinetic-letters/options" ),
   "p5:kinetic/kinetic-plane": () => import( "@/p5/sketches/kinetic/kinetic-plane/options" ),
@@ -255,6 +257,7 @@ export const sketchFormLoaders: Record<string, SketchModuleLoader> = {
   "p5:recap/recap-v4-tree-rings": () => import( "@/p5/sketches/recap/recap-v4-tree-rings/options" ),
   "p5:recap/recap-v5-strata": () => import( "@/p5/sketches/recap/recap-v5-strata/options" ),
   "p5:recap/recap-v6-braid": () => import( "@/p5/sketches/recap/recap-v6-braid/options" ),
+  "p5:recap/recap-v7-grid": () => import( "@/p5/sketches/recap/recap-v7-grid/options" ),
   "p5:ribbons/ribbons-v1-invisible-walls-purple": () => import( "@/p5/sketches/ribbons/ribbons-v1-invisible-walls-purple/options" ),
   "p5:ribbons/ribbons-v1-invisible-walls-rainbow": () => import( "@/p5/sketches/ribbons/ribbons-v1-invisible-walls-rainbow/options" ),
   "p5:ribbons/ribbons-v10-blurry-flower": () => import( "@/p5/sketches/ribbons/ribbons-v10-blurry-flower/options" ),

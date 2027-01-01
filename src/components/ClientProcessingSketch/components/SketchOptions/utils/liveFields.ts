@@ -44,9 +44,9 @@ export function walkLiveFields(
 }
 
 /**
- * Whether a field holds no value: a button. Nothing may seed one, list it as a
- * parameter, or copy it to another slide.
+ * Whether a field holds no value: a button, or a row of ready-made settings.
+ * Nothing may seed one, list it as a parameter, or copy it to another slide.
  */
 export function isValueless(field: { component?: string } | null | undefined): boolean {
-  return field?.component === "button";
+  return field?.component === "button" || field?.component === "presets";
 }

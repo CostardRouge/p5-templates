@@ -80,9 +80,16 @@ export default function ControlledSketchList({ name, config, label }: Controlled
   });
   // The recap's rule reads these; the last is the comma-separated text older
   // documents hold in place of the list.
-  const [view, year, month, series, typed] = useWatch({
+  const [view, year, month, series, typed, quarter] = useWatch({
     control,
-    name: [sibling("view"), sibling("year"), sibling("month"), sibling("series"), sibling("sketch")],
+    name: [
+      sibling("view"),
+      sibling("year"),
+      sibling("month"),
+      sibling("series"),
+      sibling("sketch"),
+      sibling("quarter"),
+    ],
   });
 
   const byRule = config.rule === "recap";
@@ -103,11 +110,12 @@ export default function ControlledSketchList({ name, config, label }: Controlled
       view: view as RecapSlicesView,
       year: Math.round(Number(year ?? 2026)),
       month: Math.round(Number(month ?? 1)),
+      quarter: Math.round(Number(quarter ?? 1)),
       series: String(series ?? "")
         .trim()
         .toLowerCase(),
     }).sketches.map(recapKey);
-  }, [byRule, own, view, year, month, series]);
+  }, [byRule, own, view, year, month, series, quarter]);
 
   const isOwn = own.length > 0;
   const names = isOwn ? own : fromRule.slice(0, limit);

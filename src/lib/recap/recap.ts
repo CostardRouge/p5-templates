@@ -400,7 +400,7 @@ export function parseCovers(text: string | undefined): Record<string, string> {
 /*  Slices: a family, a month or a year side by side                   */
 /* ------------------------------------------------------------------ */
 
-export const RECAP_SLICES = ["family", "month", "year", "wall", "one", "few"] as const;
+export const RECAP_SLICES = ["family", "month", "quarter", "year", "favorites", "wall", "one", "few"] as const;
 
 export type RecapSlicesView = (typeof RECAP_SLICES)[number];
 
@@ -412,6 +412,8 @@ export type RecapSlicesInput = {
   year: number;
   /** 1 = January. */
   month?: number;
+  /** 1 = January to March. */
+  quarter?: number;
   /** The family's key, as `seriesOf` names it. */
   series?: string;
   /**
@@ -423,7 +425,7 @@ export type RecapSlicesInput = {
 };
 
 export type RecapSlices = {
-  /** Oldest first, a family by version, the wall newest first; the picks in their own order. */
+  /** Oldest first, a family by version, the wall and the favorites newest first; the picks in their own order. */
   sketches: RecapSketch[];
   /** What a slide says of them. */
   title: string;
@@ -438,6 +440,27 @@ export function monthName(month: number): string {
     month: "long",
     timeZone: "UTC",
   });
+}
+
+/** 0 = January to March. */
+export function quarterName(quarter: number): string {
+  return `${monthName(quarter * 3)} to ${monthName(quarter * 3 + 2)}`;
+}
+
+/** What the rule reads of a form's values: numbers that may be fractions, a family typed by hand. */
+export function recapInput(values: Record<string, unknown> | null | undefined): RecapSlicesInput {
+  const { view, year, month, quarter, series, picks } = values ?? {};
+
+  return {
+    view: RECAP_SLICES.find((name) => name === view) ?? "year",
+    year: Math.round(Number(year ?? 2026)),
+    month: Math.round(Number(month ?? 1)),
+    quarter: Math.round(Number(quarter ?? 1)),
+    series: String(series ?? "")
+      .trim()
+      .toLowerCase(),
+    picks: Array.isArray(picks) ? picks.map(String) : [],
+  };
 }
 
 /**
@@ -466,8 +489,9 @@ export function parseRecapKey(key: string): Pick<RecapSketch, "name" | "engine">
 
 /**
  * The sketches a sheet of slices shows, and its words. A family is shown
- * whole, whatever the year; a month and a year hold what was MADE in them;
- * one and a few are the latest. `picks` replaces any of them: the list is
+ * whole, whatever the year; a month, a quarter and a year hold what was MADE
+ * in them, and the favorites are the starred ones of a year; one and a few are
+ * the latest. `picks` replaces any of them: the list is
  * then his, in his order.
  */
 export function recapSlices(catalogue: readonly RecapSketch[], input: RecapSlicesInput): RecapSlices {
@@ -498,6 +522,16 @@ export function recapSlices(catalogue: readonly RecapSketch[], input: RecapSlice
 
     sketches = made().filter((sketch) => Number(sketch.createdAt.slice(5, 7)) === month);
     title = monthName(month - 1);
+  } else if (input.view === "quarter") {
+    const quarter = Math.min(4, Math.max(1, Math.round(input.quarter ?? 1)));
+
+    sketches = made().filter((sketch) => Math.ceil(Number(sketch.createdAt.slice(5, 7)) / 3) === quarter);
+    title = quarterName(quarter - 1);
+  } else if (input.view === "favorites") {
+    sketches = made()
+      .filter((sketch) => sketch.favorite)
+      .reverse();
+    title = "Favorites";
   } else if (input.view === "wall") {
     sketches = latest();
     title = "Latest";

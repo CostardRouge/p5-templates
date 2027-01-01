@@ -27,6 +27,10 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   names the step on screen, and it lasts 6 seconds; *Make a carousel* lets you change all of it.
 - The same choices stay in the slide afterwards: *First image* and *Every transition* on a sequence layer, a title and a
   label for each scene, *Words* (fixed, or follow the steps) on a band, and the slide's own duration.
+- **Recap grid**: a new sketch that plays your sketches' videos side by side while a camera starts close on one of them and
+  pulls back to the whole grid, or goes from one to the next. Eight ready-made movements to start from, a grid of up to
+  10 × 10, the tiles picked on the grid itself, and a choice of when each video plays. Show a month, a quarter, a year,
+  its favorites, the latest, a family, or your own list.
 - **A reel's sketches as thumbnails**: a sequence layer lists the sketches it plays. Take one out, drag them into another
   order, or add others from the catalogue; each keeps its own settings, and a new one takes the pace and the transition of
   the others.
@@ -62,6 +66,7 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   on the Frames layer. The sheet follows the band if you move or resize it, and a new contact sheet gets a flat band.
 - The gallery remembers the formats a piece was exported in. A day's list shows them as pills beside each piece: the type, the size, the length and the file, under the network it was posted to, or a download arrow when it was only exported. A planned post is dashed with its date, a failed one is red. The sketch's panel shows them all. Pieces exported before this version show only what was posted.
 - A new sketch, Iridescent v8 — peaks fold: a forest of tall iridescent cones whose far rows lift off the horizon and curl overhead into a dome, then settle, while the camera sways through them. The amount of fold, its reach, the lens and the camera are all controls; with streets, a ground and a higher camera the same sketch is a town folding into a star.
+- A new sketch, Iridescent v9 — knot ride: the peaks knot taken as a ride. The camera travels along the knot, inside its tube or above it, while the spikes stream past, pointing outward, inward at you, or every other one each way. Choose how many trips a loop makes, where the camera sits and looks, its lens and a fisheye, and a boost that speeds the ride up, opens the lens with a dolly zoom, stretches the way ahead and sweeps the spikes back.
 
 ### Changed
 

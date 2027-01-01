@@ -39,6 +39,8 @@ import { BandColorPicker, BandReadableSwitch } from "./ContentItems/components/B
 import EffectButton from "./ContentItems/components/EffectButton";
 import ButtonRow from "./ContentItems/components/ButtonRow";
 import TileRow from "./ContentItems/components/TileRow/TileRow";
+import PresetTiles from "./ContentItems/components/TileRow/PresetTiles";
+import ControlledCellPicker from "./ContentItems/components/ControlledCellPicker/ControlledCellPicker";
 import usePressButton from "../hooks/usePressButton";
 import { isValueless } from "../utils/liveFields";
 import { isButtonRow } from "../utils/padFields";
@@ -64,6 +66,7 @@ import ItemListRenderer from "./ItemListRenderer";
 import BreakdownStepsList from "./ContentItems/components/BreakdownStepsList/BreakdownStepsList";
 import useBreakdownExclusion from "../hooks/useBreakdownExclusion";
 import { isFieldInactive, resolveRelativePath } from "../utils/resolveRelativePath";
+import WhenVisible from "./WhenVisible";
 import { useCollapsibleContext } from "../hooks/useCollapsibleStates";
 import { getSharedCollapsibleKey } from "../utils/getSharedCollapsibleKey";
 
@@ -600,13 +603,14 @@ export default function FieldRenderer({
               )}
             >
               {Object.entries(config.fields).map(([subFieldName, subConfig]) => (
-                <FieldRenderer
-                  key={subFieldName}
-                  fieldBasePath={registeredName}
-                  fieldName={subFieldName}
-                  config={subConfig}
-                  depth={depth + 1}
-                />
+                <WhenVisible key={subFieldName} basePath={registeredName} config={subConfig}>
+                  <FieldRenderer
+                    fieldBasePath={registeredName}
+                    fieldName={subFieldName}
+                    config={subConfig}
+                    depth={depth + 1}
+                  />
+                </WhenVisible>
               ))}
             </div>
           </CollapsibleItem>
@@ -718,6 +722,20 @@ export default function FieldRenderer({
 
       case "sketch-list":
         return <ControlledSketchList name={registeredName} config={config} label={inlineLabel} />;
+
+      case "presets":
+        return <PresetTiles name={registeredName} config={config} label={inlineLabel} />;
+
+      case "cell-picker":
+        return (
+          <ControlledCellPicker
+            name={registeredName}
+            config={config}
+            label={inlineLabel}
+            isModified={isModified}
+            onReset={handleReset}
+          />
+        );
 
       // The embedded sketch's own form, for the `settings` beside a
       // `sketch-picker` (a sequence's sketch scene declares it; the sketch
