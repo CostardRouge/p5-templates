@@ -1,6 +1,6 @@
 import { ContentItemSchema } from "@/types/sketch.types";
 import { blur, meanColor, pixelate, saturate } from "../glass.js";
-import { bandStrip, curtainTop, layoutBand, sliderPosition } from "../layout.js";
+import { SLIDE_SECONDS, bandStrip, curtainTop, layoutBand, layoutPill, slideTop, sliderPosition } from "../layout.js";
 import { MOMENTS, createLoopMemory } from "../loopMemory.js";
 import { contrast, histogramOf, readPalette } from "../palette.js";
 import { FLOOR_PART, FLOOR_WHOLE, chooseInk } from "../readable.js";
@@ -393,6 +393,70 @@ describe("layout", () => {
         phase: 4 / 6,
       }).hidden,
     ).toBe(true);
+  });
+
+  test("a sliding band is gone at both ends of the loop, and takes the same time in a long one", () => {
+    for (const loop of [6, 30]) {
+      const move = SLIDE_SECONDS / loop;
+
+      expect(slideTop(0, 0.7, loop)).toBe(1);
+      expect(slideTop(move / 2, 0.7, loop)).toBeCloseTo(0.85);
+      expect(slideTop(move, 0.7, loop)).toBeCloseTo(0.7);
+      expect(slideTop(0.5, 0.7, loop)).toBeCloseTo(0.7);
+      expect(slideTop(1 - move / 2, 0.7, loop)).toBeCloseTo(0.85);
+      // A capture's clock climbs past 1.
+      expect(slideTop(1.5, 0.7, loop)).toBeCloseTo(0.7);
+    }
+  });
+
+  describe("a pill", () => {
+    const pill = (extra = {}) =>
+      layoutPill({
+        width: 1080,
+        height: 1920,
+        titleWidth: 3,
+        labelWidth: 4,
+        ...extra,
+      });
+
+    test("is as wide as its words, on the line a band writes them on", () => {
+      const laid = pill();
+
+      expect(laid.pill.w).toBeCloseTo(90 + 3 * 44 + 30 + 4 * 28);
+      expect(laid.title.middle).toBe(at(1080, 1920).title.middle);
+      expect(laid.label.right).toBeCloseTo(laid.pill.x + laid.pill.w - 45);
+      expect(pill({ place: "top" }).title.middle).toBe(at(1080, 1920, { place: "top" }).title.middle);
+      expect(pill({ width: 540, height: 960 }).pill.w).toBeCloseTo(laid.pill.w / 2);
+      // One text alone leaves no gap for the other.
+      expect(pill({ labelWidth: 0 }).pill.w).toBeCloseTo(90 + 3 * 44);
+    });
+
+    test("never leaves the picture for a long title", () => {
+      const { pill: glass } = pill({ titleWidth: 25 });
+
+      expect(glass.x + glass.w).toBeLessThanOrEqual(1080 - 56 + 0.001);
+    });
+
+    test("comes in from the left and leaves the same way, weighed where it rests", () => {
+      const loopSeconds = 13.5;
+      const move = SLIDE_SECONDS / loopSeconds;
+      const rest = pill();
+
+      expect(pill({ phase: 0, loopSeconds }).hidden).toBe(true);
+      expect(pill({ phase: 0.5, loopSeconds }).pill.x).toBeCloseTo(rest.pill.x);
+
+      for (const phase of [move / 3, 1 - move / 3]) {
+        const moving = pill({ phase, loopSeconds });
+
+        expect(moving.pill.x).toBeLessThan(0);
+        expect(moving.title.x - moving.pill.x).toBeCloseTo(rest.title.x - rest.pill.x);
+        expect(moving.parts).toEqual(rest.parts);
+      }
+    });
+
+    test("without a word there is none", () => {
+      expect(pill({ titleWidth: 0, labelWidth: 0 }).hidden).toBe(true);
+    });
   });
 
   test("a slider stays between its ends", () => {

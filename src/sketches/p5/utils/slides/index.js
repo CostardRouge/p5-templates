@@ -339,6 +339,11 @@ const slides = {
       return null;
     }
 
+    // A pill takes no strip: a sheet keeps the whole canvas under it.
+    if (band.shape === "pill") {
+      return null;
+    }
+
     return stripOf({
       width: p.width,
       height: p.height,

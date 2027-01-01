@@ -31,6 +31,13 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   pulls back to the whole grid, or goes from one to the next. Eight ready-made movements to start from, a grid of up to
   10 × 10, the tiles picked on the grid itself, and a choice of when each video plays. Show a month, a quarter, a year,
   its favorites, the latest, a family, or your own list.
+- **A reel's sketches as thumbnails**: a sequence layer lists the sketches it plays. Take one out, drag them into another
+  order, or add others from the catalogue; each keeps its own settings, and a new one takes the pace and the transition of
+  the others.
+- **A band that slides in and out**: *Over the loop › Slides in, then out*. It comes in as the loop opens and leaves as it
+  closes, in less than half a second however long the loop is.
+- **A band that leaves the picture alone**: *Shape › Pill* keeps the glass only behind the words, in a small pill near the
+  bottom or the top, instead of across the whole width. It slides in from the left and out again.
 - **Pick a recap's sketches by looking at them**: *Recap slices* shows the sketches of its sheet as thumbnails. Take one
   out, drag them into another order, add others from the catalogue, and give the list back to the view with one click.
   Its view is chosen by its drawing, the family and the month from a list, and the settings a view does not use are
@@ -70,6 +77,10 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- A reel that cuts to a sketch made of text could export its first frames empty, while the font was loading. Exports wait
+  for the font now.
+- A band that follows the steps of a reel chooses black or white text for each sketch, instead of one for the whole reel
+  behind a grey veil when light and dark sketches follow each other.
 - A mouse wheel zooms the canvas on every notch, with Shift held too. On a Mac, a notch could move the sketch instead
   of zooming it; a trackpad still pans with two fingers and zooms with a pinch.
 - A slide's thumbnail reached with the keyboard showed a square, colored frame around its rounded corners. Its focus now

@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useController, useFormContext, useWatch } from "react-hook-form";
 
-import { LABEL_SPACING, TITLE_SIZE, layoutBand } from "@/p5/utils/band/layout";
+import { LABEL_SPACING, TITLE_SIZE, layoutBand, layoutPill } from "@/p5/utils/band/layout";
 import { lettering } from "@/p5/utils/band/lettering";
 import { makeGlass, paintBand } from "@/p5/utils/band/paint";
 import { histogramOf, readPalette } from "@/p5/utils/band/palette";
@@ -49,6 +49,9 @@ function useReadout(itemPath: string): Readout | null {
   );
 }
 
+// A pill has no edge: the style that is only a line there would be Clear twice.
+const PILL_STYLES = BAND_STYLES.filter(({ values }) => values.fill !== "clear" || values.edge === "none");
+
 /** Draw one style on the picture, as the canvas would: same modules. */
 function paintTile(canvas: HTMLCanvasElement, picture: Picture, item: BandItem) {
   const { width, height } = canvas;
@@ -67,16 +70,25 @@ function paintTile(canvas: HTMLCanvasElement, picture: Picture, item: BandItem) 
   ctx.drawImage(source, 0, 0, width, height);
 
   const title = lettering(picture.font, "Aa", LABEL_SPACING);
-  const layout = layoutBand({
+  const stands = {
     width,
     height,
     bandHeight: item.height,
     place: item.place,
-    titleWidth: (title?.width ?? 0) * TITLE_SIZE,
     labelWidth: 0,
-    edge: item.edge,
-    edgeSize: item.edgeSize,
-  });
+  };
+  const layout =
+    item.shape === "pill"
+      ? layoutPill({
+          ...stands,
+          titleWidth: title?.width ?? 0,
+        })
+      : layoutBand({
+          ...stands,
+          titleWidth: (title?.width ?? 0) * TITLE_SIZE,
+          edge: item.edge,
+          edgeSize: item.edgeSize,
+        });
   const glass = makeGlass(picture, {
     width,
     item,
@@ -131,13 +143,15 @@ export function BandStyleTiles({ itemPath }: { itemPath: string }) {
   const current = bandStyleOf(item);
   const height = item?.height ?? 270;
   const place = item?.place ?? "bottom";
+  const shape = item?.shape ?? "full";
+  const styles = shape === "pill" ? PILL_STYLES : BAND_STYLES;
 
   useEffect(() => {
     if (!picture) {
       return;
     }
 
-    BAND_STYLES.forEach((style, index) => {
+    styles.forEach((style, index) => {
       const canvas = canvases.current[index];
 
       if (canvas) {
@@ -149,16 +163,17 @@ export function BandStyleTiles({ itemPath }: { itemPath: string }) {
           slider: "none",
           height,
           place,
+          shape,
         } as BandItem);
       }
     });
-  }, [picture, height, place]);
+  }, [picture, height, place, shape, styles]);
 
   return (
     <div role="group" aria-label="Style">
       <h4 className="mb-2 text-xs font-medium text-label">Style</h4>
       <div className="grid grid-cols-4 gap-1.5">
-        {BAND_STYLES.map((style, index) => (
+        {styles.map((style, index) => (
           <button
             key={style.id}
             type="button"
