@@ -45,7 +45,7 @@ Driven in the studio on his Mac (dev server, the app's browser pane): remove, dr
 
 Measured 2026-12-26 on his M1 Max, 1080 × 1350, headless Chrome on Metal: 8 to 20 ms a frame, loops closing (frame 0 against the end under 0.0002 mean difference), `grow` mode and 9:16, 16:9 and a light background looked at. **Not done**: a phone, Safari, an export through the Export dialog. He tuned v3 (no word, a fan, a slant) and v4 (three close hearts, five knots, larger than the frame) and v5 (lower horizon, sharper crests, no haze) himself on 2026-12-27; v6 keeps an agent's defaults.
 
-## A grid and a camera: asked for, nothing built (2027-01-01)
+## A grid and a camera: animations approved, nothing built (2027-01-01)
 
 **His ask**: new recap layers for different periods, first a grid of any columns × rows whose camera starts near one tile of his choice and pulls back to the whole grid; a relative zoom 0..1, the easing, and how many tiles a loop visits (one, three, chosen ones, all). He wants the settings proposed before any code. Lab, every setting bound to one preview: https://claude.ai/artifact/1SGEcT538n8xBGeESPWpYY (private).
 
@@ -54,7 +54,14 @@ Measured 2026-12-26 on his M1 Max, 1080 × 1350, headless Chrome on Metal: 8 to 
 - **Trap**: on a one-column or one-row grid, « the tile seen whole » IS the whole grid: no zoom is left. Hence a second framing, « fills the picture ».
 - **Tiles**: previews are 360 × 450 (three 2026 sketches in four have one, two in three the 540 × 675), so a tile alone on 1080 × 1920 is enlarged 4.3×, 2.8× with the larger file, 2.1× for the still thumbnail. Nine live sketches mean nine runs a frame and a page gets sixteen GL contexts.
 
-**Waiting on him**: whether the second animation is the tour (my reading, he named two and described one), previews or live tiles, which periods (week, quarter and from–to do not exist in `recap.ts`), a new `recap-v7-grid` (proposed) or a view of v2.
+**He approved every animation of the lab (2027-01-01)**, reveal and tour alike, then asked for the final interface and for variants of one more setting: when a tile's video plays. Playable mock-up of the sketch page, every control bound to one preview: https://claude.ai/artifact/3E9pYnvXiUkfqFDcix53pt (private).
+
+- **The form**: a `tiles` select of eight presets that fill the grid, the camera and the timing and nothing else, then five groups: Videos, Camera, Timing, Grid, Sketches.
+- **Playback is two values**, what plays on a tile (`all`, `tile`, `seen`, `none`) and on the grid (`all`, `seen`, `none`). Four controls for it: A one select of five drawn pairs (always, tile only, grid only, seen, never; proposed, default « always » as in his video), B the two values as rows, C one mode per stop on a drawn loop, D a threshold on the share of the frame a tile covers (the only one that is not the pair; it cannot say « grid only »).
+- **A tile's time is a pure function of the phase**: the seconds its video has played since the loop began, never a player's own clock, or a capture differs from the preview. A video that always plays takes whole turns per loop and closes; one that stops holds its frame.
+- **Trap**: a video that restarts from its beginning jumps from its held frame to its first one. Seen when the grid comes back between tiles or the loop travels back to its start; a fade through the thumbnail hides it. With a hard cut, a still tile must hold its FIRST frame before its first play, not the last one of the previous loop.
+
+**Waiting on him**: which of A to D and the default, previews or live tiles, which periods (week, quarter and from–to do not exist in `recap.ts`), a new `recap-v7-grid` (proposed) or a view of v2.
 
 ## Series are four more views, steered by three text fields (2026-12-10)
 
