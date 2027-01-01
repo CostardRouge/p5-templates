@@ -79,6 +79,8 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 
 ### Fixed
 
+- On a computer, 20 cards of the home page, the 36 days of type and the peaks among them, stayed still: the page asked for a larger
+  preview that did not exist. A card without one plays the small preview now.
 - A reel that cuts to a sketch made of text could export its first frames empty, while the font was loading. Exports wait
   for the font now.
 - A band that follows the steps of a reel chooses black or white text for each sketch, instead of one for the whole reel
