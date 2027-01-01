@@ -31,6 +31,30 @@ export const UMAMI_DOMAINS = process.env.NEXT_PUBLIC_UMAMI_DOMAINS || "p5.steeve
 export const isAnalyticsEnabled =
   Boolean(UMAMI_WEBSITE_ID) && (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_UMAMI_DEV === "true");
 
+/**
+ * True when a page served from a developer's own machine or network brought
+ * this document here.
+ *
+ * `data-domains` only looks at OUR hostname, so it cannot catch a site in
+ * development that frames the production `/embed`: the frame is served from
+ * p5.steeve.website and reports like any other. The referrer is the one thing
+ * that gives the framing page away.
+ */
+export function isLocalReferrer(referrer: string): boolean {
+  let host: string;
+
+  try {
+    host = new URL(referrer).hostname;
+  } catch {
+    return false;
+  }
+
+  return (
+    /(^|\.)localhost$|\.local$|^\[::1\]$/.test(host) ||
+    /^(127|10)(\.\d+){3}$|^192\.168(\.\d+){2}$|^172\.(1[6-9]|2\d|3[01])(\.\d+){2}$/.test(host)
+  );
+}
+
 type UmamiPayload = {
   url: string;
   referrer: string;
@@ -89,9 +113,12 @@ export function flushUmamiQueue(): void {
  * attribution honest: `document.referrer` is frozen at whatever brought the tab
  * here, so without this every internal page would be credited to the original
  * external source.
+ *
+ * Nothing is sent from a document a local page opened or framed.
+ * `document.referrer` never changes, so that holds for every later view too.
  */
 export function trackPageview(url: string, referrer?: string): void {
-  if (!isAnalyticsEnabled || typeof window === "undefined") {
+  if (!isAnalyticsEnabled || typeof window === "undefined" || isLocalReferrer(document.referrer)) {
     return;
   }
 
