@@ -238,6 +238,7 @@ export const sketchModuleLoaders: Record<string, SketchModuleLoader> = {
   "p5:recap/recap-v4-tree-rings": () => import( "@/p5/sketches/recap/recap-v4-tree-rings/index.js" ),
   "p5:recap/recap-v5-strata": () => import( "@/p5/sketches/recap/recap-v5-strata/index.js" ),
   "p5:recap/recap-v6-braid": () => import( "@/p5/sketches/recap/recap-v6-braid/index.js" ),
+  "p5:recap/recap-v7-grid": () => import( "@/p5/sketches/recap/recap-v7-grid/index.js" ),
   "p5:ribbons/ribbons-v1-invisible-walls-purple": () => import( "@/p5/sketches/ribbons/ribbons-v1-invisible-walls-purple/index.js" ),
   "p5:ribbons/ribbons-v1-invisible-walls-rainbow": () => import( "@/p5/sketches/ribbons/ribbons-v1-invisible-walls-rainbow/index.js" ),
   "p5:ribbons/ribbons-v10-blurry-flower": () => import( "@/p5/sketches/ribbons/ribbons-v10-blurry-flower/index.js" ),

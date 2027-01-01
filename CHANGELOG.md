@@ -27,6 +27,10 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   names the step on screen, and it lasts 6 seconds; *Make a carousel* lets you change all of it.
 - The same choices stay in the slide afterwards: *First image* and *Every transition* on a sequence layer, a title and a
   label for each scene, *Words* (fixed, or follow the steps) on a band, and the slide's own duration.
+- **Recap grid**: a new sketch that plays your sketches' videos side by side while a camera starts close on one of them and
+  pulls back to the whole grid, or goes from one to the next. Eight ready-made movements to start from, a grid of up to
+  10 × 10, the tiles picked on the grid itself, and a choice of when each video plays. Show a month, a quarter, a year,
+  its favorites, the latest, a family, or your own list.
 - **Pick a recap's sketches by looking at them**: *Recap slices* shows the sketches of its sheet as thumbnails. Take one
   out, drag them into another order, add others from the catalogue, and give the list back to the view with one click.
   Its view is chosen by its drawing, the family and the month from a list, and the settings a view does not use are

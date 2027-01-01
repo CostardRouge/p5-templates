@@ -8307,5 +8307,26 @@
     "createdAt": "2026-12-29",
     "mtime": "2026-12-29T13:32:06.759Z",
     "ctime": "2026-12-29T13:31:34.309Z"
+  },
+  {
+    "name": "recap-v7-grid",
+    "engine": "p5",
+    "category": "recap",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": true,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "A grid of sketches, all playing. The camera starts close on one tile, then pulls back until the whole grid is in view.",
+    "tags": [
+      "grid",
+      "flat"
+    ],
+    "createdAt": "2027-01-01",
+    "mtime": "2027-01-01T13:35:17.577Z",
+    "ctime": "2027-01-01T13:35:17.567Z"
   }
 ]

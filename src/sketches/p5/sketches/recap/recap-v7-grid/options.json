@@ -1,0 +1,10 @@
+{
+  "animation": {
+    "duration": 5,
+    "framerate": 60
+  },
+  "size": {
+    "width": 1080,
+    "height": 1920
+  }
+}

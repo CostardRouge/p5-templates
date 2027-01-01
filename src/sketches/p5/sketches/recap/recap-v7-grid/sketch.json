@@ -1,0 +1,8 @@
+{
+  "description": "A grid of sketches, all playing. The camera starts close on one tile, then pulls back until the whole grid is in view.",
+  "tags": [
+    "grid",
+    "flat"
+  ],
+  "hiddenFromHome": true
+}

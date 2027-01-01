@@ -10,6 +10,7 @@ import {
   parseRecapKey,
   recapKey,
   recapSeries,
+  recapInput,
   recapSlices,
   seriesLineage,
   seriesTitle,
@@ -293,6 +294,24 @@ describe("recapSeries", () => {
 describe("recapSlices", () => {
   const names = (input: Parameters<typeof recapSlices>[1]) =>
     recapSlices(catalogue, input).sketches.map((entry) => entry.name);
+
+  it("holds a quarter as it was made, and the favorites of a year newest first", () => {
+    expect(names({ view: "quarter", year: 2026, quarter: 3 })).toEqual(["rings-v1-flythrough", "rings-v2-letters"]);
+    expect(names({ view: "quarter", year: 2026, quarter: 1 })).toEqual([]);
+    expect(names({ view: "favorites", year: 2026 })).toEqual(["flame", "rings-v1-flythrough"]);
+    expect(recapSlices(catalogue, { view: "quarter", year: 2026, quarter: 4 }).title).toBe("October to December");
+  });
+
+  it("reads a form's values, whatever they hold", () => {
+    expect(recapInput({ view: "quarter", quarter: "2", series: " Rings " })).toMatchObject({
+      view: "quarter",
+      year: 2026,
+      quarter: 2,
+      series: "rings",
+      picks: [],
+    });
+    expect(recapInput(undefined).view).toBe("year");
+  });
 
   it("follows the view's rule while nothing is picked", () => {
     expect(

@@ -98,7 +98,7 @@ interface BaseConfig {
    * one of these values — the Vector 3D element's spin, which means something
    * only in the two views that have a camera. Hiding never clears the value,
    * so switching back finds it where it was. Read by GenericItemForm and, in
-   * a sketch's own form, by GenericObjectForm.
+   * a sketch's own form, by GenericObjectForm and inside its groups.
    */
   visibleWhen?: VisibleWhen | readonly VisibleWhen[];
   /**
@@ -204,7 +204,7 @@ export interface SelectConfig extends BaseConfig {
    * declaring `binding: { control: "pad.1" }` is driven by consecutive pads,
    * option i on pad 1+i, and the ordinary (continuous) enum binding is not
    * created for it. `"tiles"` draws each option (`picture`) with its `short`
-   * name under it, four across: for a few options that are shapes. A tile shows
+   * name under it, four across (five when there are five): for a few options that are shapes. A tile shows
    * no live binding, so it is for a content item's field, which has none.
    */
   display?: "dropdown" | "buttons" | "tiles";
@@ -372,6 +372,40 @@ export interface SketchListConfig extends BaseConfig {
   rule?: "recap";
   /** How many thumbnails at most are shown, and kept when the rule's list becomes his. */
   limit?: number;
+}
+
+// Ready-made settings, one tile each. Like a button it holds no value: a press
+// writes what the tile lists, in one undo step, and the tile whose settings are
+// the current ones is the pressed one.
+export interface PresetsConfig extends BaseConfig {
+  component: "presets";
+  options: {
+    label: string;
+    /** The name under the drawing, if `label` is too long for it. */
+    short?: string;
+    /** What it writes, by path relative to the object this field is in (`"camera.zoom"`). */
+    set: Record<string, unknown>;
+    /** The loop it is made for, in seconds: written to the slide's own loop or the document's. */
+    duration?: number;
+    picture?: {
+      /** In shares of the picture; `lit` are the ones it is about. */
+      cells: { x: number; y: number; w: number; h: number; lit: boolean }[];
+      /** The window that travels over them: left, top and size, at even steps of the loop. */
+      camera: [number, number, number][];
+    };
+  }[];
+}
+
+// One cell of a grid, or several in the order they are pressed, as
+// `"column,row"` strings. The grid is drawn with the sketches it holds.
+export interface CellPickerConfig extends BaseConfig {
+  component: "cell-picker";
+  /** Paths relative to this field's object: the grid's two sides, and the group a recap's rule reads. */
+  columns: string;
+  rows: string;
+  sketches?: string;
+  /** Several cells may be picked while these siblings hold these values; one otherwise. */
+  many?: VisibleWhen | readonly VisibleWhen[];
 }
 
 interface EasingConfig extends BaseConfig {
@@ -609,6 +643,8 @@ export type FieldConfig =
   | HiddenFieldConfig
   | SketchPickerConfig
   | SketchListConfig
+  | PresetsConfig
+  | CellPickerConfig
   | SketchSettingsConfig
   | EasingConfig
   | Vector2DConfig
