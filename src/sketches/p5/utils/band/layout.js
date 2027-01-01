@@ -16,6 +16,14 @@ export const KNOB_SIZE = 66;
 export const NOTCH_HEIGHT = 78;
 const NOTCH_HALF = 0.042;
 const LINE_LIFT = 28;
+
+/** A pill is a caption, not a title: smaller words, and no more glass than they need. */
+export const PILL_TITLE = 44;
+const PILL_TITLE_MIN = 24;
+export const PILL_LABEL = 28;
+const PILL_GAP = 30;
+const PILL_SIDE = 45;
+const PILL_HEIGHT = 98;
 /** Room past the band's edge, over the picture, for the knob and the notch. */
 export const OVERHANG = 84;
 
@@ -78,6 +86,26 @@ export function curtainTop(phase, bandTop) {
   return ramp(5.5, 6, 1, 0);
 }
 
+/** How long a sliding band takes to come in, and as long to leave, in seconds. */
+export const SLIDE_SECONDS = 0.4;
+
+/** How far in a sliding band is, 0 (gone) to 1 (at rest), at that moment of the loop. */
+function slidIn(phase, loopSeconds) {
+  const move = Math.min(0.25, SLIDE_SECONDS / Math.max(loopSeconds, 0.001));
+  const at = phase - Math.floor(phase);
+
+  return Math.min(1, at / move, (1 - at) / move);
+}
+
+/**
+ * The same measure for a band that slides in as the loop opens and out as it
+ * closes. Counted in seconds, not in shares of the loop: over a long reel a
+ * curtain covers the picture for seconds, this only crosses its own strip.
+ */
+export function slideTop(phase, bandTop, loopSeconds) {
+  return 1 - slidIn(phase, loopSeconds) * (1 - bandTop);
+}
+
 /** A slider value's place between its ends, 0 … 1. */
 export function sliderPosition(value, min, max) {
   if (!(max !== min) || !Number.isFinite(value)) {
@@ -105,6 +133,8 @@ export function layoutBand({
   edge = "none",
   edgeSize = 0,
   phase = null,
+  motion = "curtain",
+  loopSeconds = 0,
 }) {
   const u = unitOf(width, height);
   const w = width / u;
@@ -112,7 +142,8 @@ export function layoutBand({
   const tall = isTall(width, height);
   const band = Math.min(h, tall ? bandHeight * 2 : bandHeight);
   const rest = h - band;
-  const drawn = phase === null ? rest : curtainTop(phase, rest / h) * h;
+  const edgeAt = () => (motion === "slide" ? slideTop(phase, rest / h, loopSeconds) : curtainTop(phase, rest / h));
+  const drawn = phase === null ? rest : edgeAt() * h;
   const atTop = place === "top";
   // The glass runs from its edge to the side of the picture it stands on.
   const line = atTop ? h - drawn : drawn;
@@ -217,5 +248,57 @@ export function layoutBand({
         h: 13,
       }),
     },
+  };
+}
+
+/**
+ * The same words in a pill of glass no wider than they are, standing where the
+ * band's line of text would: on a phone screen, clear of what an app prints
+ * over the end of it. The widths are the texts' at size 1. Moving, it comes in
+ * from the left and leaves the same way, its words with it.
+ */
+export function layoutPill({
+  width,
+  height,
+  bandHeight = 270,
+  place = "bottom",
+  titleWidth,
+  labelWidth,
+  phase = null,
+  loopSeconds = 0,
+}) {
+  const u = unitOf(width, height);
+  const strip = layoutBand({ width, height, bandHeight, place, titleWidth: 0, labelWidth: 0 });
+  const middle = strip.title.middle;
+  const label = labelWidth * PILL_LABEL;
+  const gap = titleWidth > 0 && label > 0 ? PILL_GAP : 0;
+  const room = width / u - 2 * MARGIN - 2 * PILL_SIDE - label - gap;
+  const size = titleWidth * PILL_TITLE > room ? Math.max(PILL_TITLE_MIN, room / titleWidth) : PILL_TITLE;
+  const title = titleWidth * size;
+  const w = (2 * PILL_SIDE + title + gap + label) * u;
+  const h = PILL_HEIGHT * u;
+  const rest = MARGIN * u;
+  const there = phase === null ? 1 : slidIn(phase, loopSeconds);
+  // Out of the frame it is as fast as it gets, and it settles on its place.
+  const x = rest - (1 - there) ** 3 * (rest + w);
+  const top = middle - h / 2;
+  const inside = w - 2 * PILL_SIDE * u;
+  // Weighed where it rests: what the ink is chosen on does not slide.
+  const part = (i) => ({ x: rest + PILL_SIDE * u + (i * inside) / 6, y: top, w: inside / 6, h });
+
+  return {
+    u,
+    atTop: place === "top",
+    top,
+    bottom: top + h,
+    rest: place === "top" ? top + h : top,
+    hidden: there <= 0 || !(titleWidth + labelWidth > 0),
+    pill: { x, y: top, w, h },
+    title: { x: x + PILL_SIDE * u, middle, size: size * u },
+    label: { right: x + w - PILL_SIDE * u, middle, size: PILL_LABEL * u },
+    whole: { x: rest, y: top, w, h },
+    parts: [0, 1, 2, 3, 4, 5].map(part),
+    edge: null,
+    slider: null,
   };
 }

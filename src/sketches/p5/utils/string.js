@@ -1,12 +1,15 @@
 import cache from "./cache.js";
 import { getP5 } from "./sketch.js";
 import { loadFontAsset } from "./assetLoaders.js";
+import { notePendingLayer } from "@/lib/assets/pendingLayers";
 
 const string = {
   fonts: {
     loaded: {},
     // Per-key promises resolving with the font once it's actually parsed.
     ready: {},
+    // Keys asked for whose file has neither landed nor failed.
+    waiting: new Set(),
     loadFont: (key, path) => {
       if (!string.fonts.loaded[key]) {
         const { font, ready } = loadFontAsset(path, {
@@ -15,6 +18,15 @@ const string = {
 
         string.fonts.loaded[key] = font;
         string.fonts.ready[key] = ready;
+        string.fonts.waiting.add(key);
+        ready.then(() => string.fonts.waiting.delete(key));
+      }
+
+      if (string.fonts.waiting.has(key)) {
+        // Text drawn now has no glyphs. The preview fills in by itself; a
+        // capture that meets this font mid-file (a reel cutting to a text
+        // sketch) has to draw the frame again, or it keeps the hole.
+        notePendingLayer();
       }
 
       return string.fonts.loaded[key];

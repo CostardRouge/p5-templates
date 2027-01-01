@@ -4,7 +4,7 @@
 // by the layer's renderer and by the style tiles of its settings, so a tile
 // shows what a click gives. No p5, no clock.
 
-import { blur, meanColor, pixelate, saturate, unpack } from "./glass.js";
+import { blur, frost, meanColor, pixelate, saturate, unpack } from "./glass.js";
 import { OVERHANG } from "./layout.js";
 import { drawLettering } from "./lettering.js";
 import { groundOf } from "./readable.js";
@@ -14,6 +14,9 @@ export const cssColor = (color) => `rgb(${color.map(Math.round).join(" ")})`;
 export function readsPalette(item) {
   return item.fill !== "clear" || item.edge === "gradient" || item.edge === "blocks" || item.ink === "image";
 }
+
+/** A pill over black would be black on black: its glass is a little grey. */
+const FROST = 0.12;
 
 let pane = null;
 
@@ -53,6 +56,10 @@ export function makeGlass(picture, { width, item, layout }) {
       ? pixelate(rgb, picture.width, rows, Math.max(2, radius), atTop)
       : blur(rgb, picture.width, rows, radius);
     saturate(rgb, item.vivid / 100);
+
+    if (layout.pill) {
+      frost(rgb, FROST);
+    }
   }
 
   const under = ({ x, y, w, h }) =>
@@ -132,7 +139,14 @@ export function paintBand(ctx, { width, height, item, layout, glass, five, color
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, layout.top, width, layout.bottom - layout.top);
+
+  if (layout.pill) {
+    const { x, y, w, h } = layout.pill;
+
+    ctx.roundRect(x, y, w, h, h / 2);
+  } else {
+    ctx.rect(0, layout.top, width, layout.bottom - layout.top);
+  }
 
   if (item.slider === "notch") {
     ctx.rect(slider.notch.x, slider.notch.y, slider.notch.w, slider.notch.h);

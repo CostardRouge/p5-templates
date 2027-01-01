@@ -4,12 +4,14 @@
 // and form data must never reach the p5 runtime.
 
 export const BAND_PLACES = /** @type {const} */ (["bottom", "top"]);
+/** Glass from side to side, or only behind the words. */
+export const BAND_SHAPES = /** @type {const} */ (["full", "pill"]);
 export const BAND_FILLS = /** @type {const} */ (["clear", "tint", "flat"]);
 export const BAND_TEXTURES = /** @type {const} */ (["smooth", "pixels"]);
 export const BAND_EDGES = /** @type {const} */ (["none", "line", "gradient", "blocks"]);
 export const BAND_INKS = /** @type {const} */ (["plain", "image"]);
 export const BAND_SLIDERS = /** @type {const} */ (["none", "knob", "notch", "fill", "line", "number"]);
-export const BAND_MOTIONS = /** @type {const} */ (["none", "curtain"]);
+export const BAND_MOTIONS = /** @type {const} */ (["none", "slide", "curtain"]);
 
 /** Whose words: typed once, or those of the step on screen. */
 export const BAND_WORDS = /** @type {const} */ (["fixed", "steps"]);

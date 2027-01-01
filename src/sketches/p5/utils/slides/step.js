@@ -18,14 +18,16 @@ export function forgetStep() {
 
 /**
  * What is on screen now. Empty words are a step that has none, which leaves
- * the band its own.
+ * the band its own. `sketch`: the one a reel is showing, when its scenes are
+ * different sketches.
  *
- * @param { { title?: string, label?: string } | null | undefined } words
+ * @param { { title?: string, label?: string, sketch?: string } | null | undefined } words
  */
 export function noteStep(words) {
   step = {
     title: String(words?.title ?? "").trim(),
     label: String(words?.label ?? "").trim(),
+    sketch: String(words?.sketch ?? ""),
   };
 }
 

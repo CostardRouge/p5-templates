@@ -5,9 +5,12 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import { REEL_TRANSITION_NAMES, REEL_TRANSITIONS, reelTransition, reelTransitionOf } from "@/lib/carousel/openings";
 import type { ReelTransition } from "@/lib/carousel/openings";
+import { listEmbeddableSketches } from "@/lib/sketchLayerCatalogue";
 import { SequenceTransitionSchema } from "@/types/sketch.types";
 import { CONTROL_BAR_CLASS, CONTROL_CHEVRON_CLASS } from "../../constants/control-bar";
 import { BarLabelSegment } from "../ControlChrome";
+import { SketchThumbnailList } from "../SketchLayerPicker/ControlledSketchList";
+import { movedOpening, reelNames, reelWith, type ReelScene } from "../SketchLayerPicker/reelSketches";
 
 type ControlProps = {
   name: string;
@@ -168,6 +171,61 @@ export function ReelTransitionPicker({ itemPath, label }: Pick<ControlProps, "it
           },
         );
       }}
+    />
+  );
+}
+
+const pathOf = (name: string) => listEmbeddableSketches().find((choice) => choice.name === name)?.path ?? name;
+
+/**
+ * The sketches of a reel by their thumbnails: dragged into order, taken out,
+ * added from the catalogue. It holds nothing of its own: it writes the scenes,
+ * which keep their settings below. The loop keeps its length, so fewer
+ * sketches stay on screen longer.
+ */
+export function ReelSketchList({ itemPath, label }: Pick<ControlProps, "itemPath" | "label">) {
+  const { setValue, getValues, control } = useFormContext();
+  const scenes = useWatch({
+    control,
+    name: `${itemPath}.scenes`,
+  }) as ReelScene[] | undefined;
+  const names = reelNames(scenes ?? []);
+
+  if (!names) {
+    return null;
+  }
+
+  const write = (next: string[]) => {
+    // A reel with no sketch left has no list to add one back from.
+    if (!next.length) {
+      return;
+    }
+
+    const held = getValues(`${itemPath}.scenes`) as ReelScene[];
+    const opensOn = Number(getValues(`${itemPath}.opensOn`)) || 0;
+    const made = reelWith(held, next, pathOf);
+    const opening = movedOpening(held, made, opensOn);
+    const touched = {
+      shouldDirty: true,
+      shouldTouch: true,
+    };
+
+    setValue(`${itemPath}.scenes`, made, touched);
+
+    if (opening !== opensOn) {
+      setValue(`${itemPath}.opensOn`, opening, touched);
+    }
+  };
+
+  return (
+    <SketchThumbnailList
+      label={label}
+      names={names}
+      empty="No sketch yet."
+      onChange={write}
+      onPick={(choice) =>
+        write(names.includes(choice.name) ? names.filter((name) => name !== choice.name) : [...names, choice.name])
+      }
     />
   );
 }

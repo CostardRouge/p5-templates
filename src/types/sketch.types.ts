@@ -7,6 +7,7 @@ import {
   BAND_INKS,
   BAND_MOTIONS,
   BAND_PLACES,
+  BAND_SHAPES,
   BAND_SLIDERS,
   BAND_STYLES,
   BAND_TEXTURES,
@@ -711,6 +712,8 @@ export const BandItemSchema = z.object({
   type: z.literal("band"),
   enabled: layerEnabled,
   place: z.enum(BAND_PLACES).default("bottom"),
+  // Side to side, or a pill around the words, which takes no slider and no strip.
+  shape: z.enum(BAND_SHAPES).default("full"),
   fill: z.enum(BAND_FILLS).default("clear"),
   // Share of the colour in a tinted glass, in %.
   amount: z.number().min(10).max(100).default(bandDefaults.amount),
