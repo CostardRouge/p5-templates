@@ -27,7 +27,18 @@ export async function getSketchesData() {
     .slice()
     .reverse()
     .forEach(
-      ({ name, engine, category, hasSketchForm, hasPreview, hiddenFromHome, hiddenFromGallery, favorite, mtime }) => {
+      ({
+        name,
+        engine,
+        category,
+        hasSketchForm,
+        hasPreview,
+        hasPreviewMd,
+        hiddenFromHome,
+        hiddenFromGallery,
+        favorite,
+        mtime,
+      }) => {
         if (!sketchesByEngine[engine]) {
           sketchesByEngine[engine] = [];
         }
@@ -35,7 +46,9 @@ export async function getSketchesData() {
         sketchesByEngine[engine].push({
           thumbnail: getSketchThumbnailURL(engine, name),
           preview: hasPreview ? getSketchPreviewURL(engine, name) : null,
-          previewMd: hasPreview ? getSketchPreviewURL(engine, name, "md") : null,
+          // Not every sketch has the larger encode: asking for it blindly is a 404,
+          // and a card that never plays. Null, the card falls back on `preview`.
+          previewMd: hasPreviewMd ? getSketchPreviewURL(engine, name, "md") : null,
           href: category ? `/sketches/${engine}/${category}/${name}` : `/sketches/${engine}/${name}`,
           hasSketchForm,
           name,

@@ -76,9 +76,13 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
 - The gallery's day panel is wider on a computer, with the pills in a column of their own.
 - The site says what it is: a studio for generative art and creative coding, on the home page, in search results and on
   the cards shown when a link is shared.
+- 20 sketches, the 36 days of type and the peaks among them, play a sharper preview on the home page on a computer.
 
 ### Fixed
 
+- The card of *Peaks shaders sphere* showed the picture and the preview of another sketch, *Peaks sphere*. It shows its own.
+- On a computer, 20 cards of the home page, the 36 days of type and the peaks among them, stayed still: the page asked for a larger
+  preview that did not exist. A card without one plays the small preview now.
 - A reel that cuts to a sketch made of text could export its first frames empty, while the font was loading. Exports wait
   for the font now.
 - A band that follows the steps of a reel chooses black or white text for each sketch, instead of one for the whole reel

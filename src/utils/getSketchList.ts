@@ -6,12 +6,24 @@ async function getSketchList() {
     const meta = getMetadata();
 
     return meta.map(
-      ({ name, engine, category, hasSketchForm, hasPreview, hiddenFromHome, hiddenFromGallery, favorite, mtime }) => ({
+      ({
+        name,
+        engine,
+        category,
+        hasSketchForm,
+        hasPreview,
+        hasPreviewMd,
+        hiddenFromHome,
+        hiddenFromGallery,
+        favorite,
+        mtime,
+      }) => ({
         name,
         engine,
         category,
         hasSketchForm,
         hasPreview: hasPreview ?? false,
+        hasPreviewMd: hasPreviewMd ?? false,
         hiddenFromHome: hiddenFromHome ?? false,
         hiddenFromGallery: hiddenFromGallery ?? false,
         favorite: favorite ?? false,
