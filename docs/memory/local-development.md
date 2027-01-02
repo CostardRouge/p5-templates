@@ -4,7 +4,7 @@ Read before setting up the app, changing `setup.sh`, or debugging "it does not s
 
 ## Native app + Docker infra is the recommended shape
 
-2026-08-20 — The documented default is infra in Docker and the Next server native: `docker-compose up -d redis minio postgres` then `npm run dev`. `README.md` marks this as the Apple Silicon recommendation. Full-Docker (`make app-dev`) exists and works, but is the slower path. Ports: app 3000, MinIO console 9001, Postgres 5432, Redis 6379. **How to apply**: reproduce a bug the way the maintainer runs it — native dev server — before blaming Docker.
+2026-08-20 — The documented default is infra in Docker and the Next server native: `docker-compose up -d redis minio postgres` then `npm run dev`. `CONTRIBUTING.md` marks this as the Apple Silicon recommendation. Full-Docker (`make app-dev`) exists and works, but is the slower path. Ports: app 3000, MinIO console 9001, Postgres 5432, Redis 6379. **How to apply**: reproduce a bug the way the maintainer runs it — native dev server — before blaming Docker.
 
 ## `npm run watch` is not `npm run dev`
 

@@ -1,172 +1,96 @@
+<div align="center">
 
+<img src="public/assets/images/icon-192x192.png" width="88" alt="">
 
 # Sketchbook
 
-A studio for generative art and creative coding, at [p5.steeve.website](https://p5.steeve.website): a Next.js app for building and exporting visuals from sketches. Sketches run on multiple engines (p5.js, GSAP, Three.js); configure them through a UI, then render and export them as images or videos — either in-browser or via a headless Playwright backend.
+**A studio for generative art, in your browser.**<br>
+Pick one of more than 300 animated sketches, move its sliders until it is yours, and export it as a video or an image.
 
-## Stack
+[**Open the studio**](https://p5.steeve.website) · [**Browse the sketches**](https://p5.steeve.website/sketches) · [**Timeline**](https://p5.steeve.website/timeline) · [**Run it yourself**](#run-it-yourself)
 
-- **Next.js 16** (App Router) · **TypeScript** · **Tailwind CSS**
-- **p5.js**, **GSAP**, and **Three.js** rendering engines
-- **Prisma + PostgreSQL** for persistence
-- **BullMQ + Redis** for background job processing
-- **MinIO** for S3-compatible video/image storage
-- **Playwright** for headless recording
+<a href="https://p5.steeve.website/sketches"><img src=".github/readme/wall.webp" width="100%" alt="Twelve sketches playing side by side: an iridescent tunnel, ribbons, an ice crystal, tree rings, lava, sand, a flower of petals and a braid"></a>
 
-## Getting Started
+</div>
 
-Run the setup script to install dependencies and spin up infrastructure:
+## How does it work?
 
-```bash
-chmod +x setup.sh && ./setup.sh
-```
+A **sketch** is a small program that draws an animation. Changing one normally means changing its code.
 
-This creates `.env` from `.env.example`, starts Docker services (Redis, MinIO, PostgreSQL), installs npm packages, and runs DB migrations.
+**Sketchbook gives every sketch its own controls.** You turn the knobs, and the picture follows as you drag.
+There is nothing to install, no account to create and no code to write.
 
-### Development
+<table>
+  <tr>
+    <td width="33%"><a href="https://p5.steeve.website/sketches"><img src=".github/readme/step-pick.webp" alt="The gallery, with its rows of sketches"></a></td>
+    <td width="33%"><img src=".github/readme/step-tune.webp" alt="The controls beside a flower of iridescent petals"></td>
+    <td width="33%"><img src=".github/readme/step-export.webp" alt="The export list: a post, a reel, a square and a still image"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>1. Pick.</b> Choose a sketch in the gallery.</td>
+    <td valign="top"><b>2. Tune.</b> Move the sliders, or let chance decide.</td>
+    <td valign="top"><b>3. Export.</b> Get a video or an image, in the sizes you need.</td>
+  </tr>
+</table>
 
-**Native (recommended for Apple Silicon):**
-```bash
-docker-compose up -d redis minio postgres
-npm run dev
-```
+## See it in action
 
-**Full Docker:**
-```bash
-make app-dev
-```
+<a href="https://p5.steeve.website/sketches/p5/iridescent/iridescent-v5-spiral-bloom"><img src=".github/readme/demo.webp" width="100%" alt="Recording of the studio: sliders add petals to a flower and twist it, a button draws its shape at random, then the export list opens"></a>
 
-App runs at `http://localhost:3000`.
+<div align="center">
 
-### Production
+[**Try this flower yourself**](https://p5.steeve.website/sketches/p5/iridescent/iridescent-v5-spiral-bloom)
 
-```bash
-make app-prod
-```
+</div>
 
-## Services
+## What you can do
 
-| Service | URL |
-|---|---|
-| App | http://localhost:3000 |
-| MinIO Console | http://localhost:9001 |
-| PostgreSQL | localhost:5432 |
-| Redis | localhost:6379 |
+### Make it move with something live
 
-## Key Environment Variables
+Any slider can follow a source instead of your hand: your microphone, your webcam, a MIDI controller, your phone's
+tilt, or a simple wave. Here, a wave makes the petals grow and shrink.
 
-See `.env.example` for the full list. The main ones:
+<img src=".github/readme/react.webp" width="100%" alt="The Modulation panel: an oscillator drives the length of the petals, which fill the canvas">
 
-```bash
-APP_PORT=3000
-DATABASE_URL=postgresql://...
-REDIS_URL=redis://localhost:6379
-S3_ENDPOINT=http://localhost:9000
-S3_PUBLIC_ENDPOINT=http://localhost:9000   # must be browser-accessible
-S3_BUCKET=recordings
-BACKEND_RECORDING=true
-```
+### Turn it into a carousel
 
-> **Docker note:** `NEXT_PUBLIC_*` variables are baked in at build time. Set `BACKEND_RECORDING`, `NOTIFICATIONS`, `INTERACTION_BINDINGS`, and `NEXT_PUBLIC_*` vars as build args in CI/CD, not just runtime env vars.
+*Make a carousel* writes the slides for you, titles included: the sketch built step by step, one slider moved, its
+palettes, a contact sheet or a panorama. Everything stays editable.
 
-### Feature flags
+<img src=".github/readme/carousel.webp" width="640" alt="The Make a carousel window: five kinds to choose from, and a preview of the slides">
 
-Optional features, each gated by an env var (mapped to a `NEXT_PUBLIC_*` build
-flag in `next.config.ts`). All default **off** — set the var to `true` to enable.
+### And also
 
-| Var | Enables |
-|---|---|
-| `NOTIFICATIONS` | Push notifications |
-| `INTERACTION_BINDINGS` | **Interaction bindings plugin** — the per-field modulation pastilles + the Interaction settings panel on every sketch (webcam, mic, orbit, perlin noise, gyroscope…). Off by default because it boots interaction handlers and samples channels every frame; turn it on to bind parameters to live inputs. |
+- **Add words and pictures** over a sketch: titles, photos, a QR code, live gauges.
+- **Export several formats at once**: post, reel, square, landscape, still image.
+- **Pick up where you left off**: undo, save a piece in your gallery, or send it to someone as a file.
+- **Let Claude drive it**: connect an AI assistant to the tab you have open, and watch it work ([how](docs/mcp.md)).
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 24.
 
 ```bash
-INTERACTION_BINDINGS=true   # in .env / .env.local, then restart the dev server
+git clone https://github.com/CostardRouge/p5-templates.git
+cd p5-templates
+npm ci
+INTERACTION_BINDINGS=true npm run dev
 ```
 
-## Checks
+Then open `http://localhost:3000` (the variable turns on the live sources: microphone, webcam, MIDI…). The gallery, the studio and exports in the browser need nothing else. Recording on
+a server is optional, and needs Docker: see [Contributing](CONTRIBUTING.md#run-everything).
 
-What CI runs (the Node of `.nvmrc`, 24 — `engines` keeps the floor at 22 — in four parallel jobs), and what to run before opening a pull request:
+Sketches are written with [p5.js](https://p5js.org), [GSAP](https://gsap.com) and [Three.js](https://threejs.org).
+To add your own, follow the [sketch creation guide](docs/SKETCH_CREATION_GUIDE.md).
 
-```bash
-npm run check               # lint + typecheck + test
-npm run build               # compiles every sketch route — catches broken imports the tests cannot
-```
+## Go further
 
-`npm run lint:fix` is the formatter (Biome, which is also the linter). A new or renamed sketch needs `npm run sketch:meta:write` to regenerate the catalogue; the pre-commit hook does it for you when a sketch is staged.
-
-## Driving it from Claude (MCP)
-
-Two MCP servers, for two situations: one drives a studio **tab you have open** (any deployment, static ones included, nothing to install but one file), the other works **headless** against a server and records videos without a browser.
-
-### An open studio tab — no repository needed
-
-Every deployment serves the relay as `/mcp/sketchbook-studio-mcp.mjs`: one file, Node ≥ 18, no dependencies. Download it once and register it:
-
-```bash
-curl -fsSLo ~/.sketchbook-studio-mcp.mjs https://p5.steeve.website/mcp/sketchbook-studio-mcp.mjs
-claude mcp add sketchbook-studio -- node ~/.sketchbook-studio-mcp.mjs
-```
-
-The studio menu's **Agent setup guide** walks through all of this — per AI app, with the connection's live state and example prompts. With Claude Desktop there is nothing to type: download `https://p5.steeve.website/mcp/sketchbook-studio.mcpb` and open it — Claude Desktop installs it from a dialog.
-
-Then open any sketch, and in the studio menu choose **Connect an agent** (the menu button gets a green dot). The agent now drives that tab — what it does shows up live, lands in the undo history, and is saved with the piece like a click. The relay listens on `127.0.0.1:7982` only and answers loopback pages and the official site; for a self-hosted copy add its origin with `SKETCHBOOK_ORIGINS=https://your.host`. `--port` changes the port, `--out DIR` where exports land (default `~/Movies/Sketchbook`). Two MCP apps at once (Claude Desktop and Claude Code) share it: the second relay finds the port taken and follows the first — same tab, same output folder — and takes the port over when the first one quits.
-
-Tools: `sketchbook_studio_status`, `sketchbook_studio_commands` (every command with its JSON Schema and whether it can run now) and `sketchbook_studio_run` (`{ command, params }`). The commands:
-
-- **sketch** — `sketches.list`, `studio.open`, `studio.status`, `sketch.describe` / `sketch.set` / `sketch.reset` / `sketch.randomize`, `canvas.set` (size, framerate, duration), `document.get`, `history.undo` / `history.redo`
-- **slides** — `slides.list` / `add` / `duplicate` / `remove` / `move` / `select` / `rename`
-- **content** — `content.kinds` / `list` / `add` / `update` / `remove` / `duplicate` / `move` / `toggle` / `place` (by the item's visible centre) / `select`, and `content.hudFor` (a HUD widget bound to a sketch control)
-- **media** — `assets.add` (base64 or a URL) / `assets.list` / `assets.remove`
-- **look and export** — `playback.play` / `pause` / `seek`, `studio.snapshot` (a picture the agent sees), `export.variants` / `add` / `update` / `remove` / `run` / `status` / `cancel` (the Export dialog's own list and runner; files are written by the relay)
-
-A value outside its control's range is refused, never clamped. Decisions and traps: `docs/memory/agent-commands.md`.
-
-### Headless, against a server
-
-`scripts/mcp/sketchbook-mcp.ts` is an MCP server over stdio: Claude (or any MCP client) can list the sketches, read their parameters, compose a whole piece (text, images, sound, slides) as a draft, **render frames and look at them**, record the MP4 and fetch it. It drives a running Sketchbook over its public routes and renders single frames itself in headless Chromium, so start the app first (`npm run dev`, or point it at a deployment). Node ≥ 22.18 runs it straight from TypeScript.
-
-```bash
-claude mcp add sketchbook -- node "$PWD/scripts/mcp/sketchbook-mcp.ts"
-
-# against another server, with frames and videos written somewhere you choose
-claude mcp add \
-  --env SKETCHBOOK_URL=https://p5.steeve.website \
-  --env SKETCHBOOK_OUTPUT_DIR="$HOME/Movies/sketchbook" \
-  sketchbook -- node "$PWD/scripts/mcp/sketchbook-mcp.ts"
-```
-
-Three tools, the same three as Atelier's: `sketchbook_status`, `sketchbook_commands` (every command with its JSON Schema and whether it can run now) and `sketchbook_run` (`{ command, params }`). The commands: `sketches.list` / `sketches.describe` (a sketch's parameters as a schema), `options.schema` (the rest of a piece: size, clock, text/image/HUD content items, slides), `render.frame` and `render.stills` (pictures the agent sees, saved full size), `drafts.create` / `drafts.update` / `drafts.get` / `drafts.copy` (a whole piece with uploaded images, video and sound, stored on the server like the studio's Save draft), `render.video`, `jobs.wait` / `jobs.result` / `jobs.list` / `jobs.cancel`, `app.status`. A parameter outside its control's range is refused, never clamped. Drafts and videos need the recording infra (`docker-compose up -d redis minio postgres`); frames of a sketch do not. `PW_CHROMIUM` points it at a Chromium binary when Playwright's own is not installed. Decisions and traps: `docs/memory/agent-commands.md`.
-
-## Useful Commands
-
-```bash
-make help                   # list all make targets
-npx prisma migrate dev      # create & apply a migration
-npx prisma studio           # open Prisma Studio
-make dc-down                # stop all Docker services
-make clean                  # stop services and remove volumes
-```
-
-## Project Structure
-
-```
-src/
-├── app/              # Next.js pages, API routes, server actions
-├── components/       # React components (the studio lives in ClientProcessingSketch/)
-├── engines/          # The SketchEngine contract and the p5 / GSAP / Three.js engines
-├── sketches/         # The sketches themselves, per engine (p5/, gsap/, threejs/) + metadata.json
-├── generated/        # Generated sketch registries and Prisma client — never hand-edit
-├── lib/              # Core logic: recording, export, assets, progression, connections
-├── services/         # BullMQ queue/worker and web-push
-├── hooks/ utils/ types/
-prisma/               # DB schema & migrations
-public/assets/        # Fonts, images, libraries
-scripts/              # Build & dev scripts (sketch catalogue, bench, VAPID keys); mcp/ is the MCP server
-docs/memory/          # Maintained project memory: decisions, traps, conventions
-```
-
-Security note: no route is authenticated. Anything with `BACKEND_RECORDING=true` exposes the recording API to whoever can reach the host — see `docs/memory/security.md` before deploying it publicly.
+- [**Changelog**](CHANGELOG.md): what each release brings
+- [**Contributing**](CONTRIBUTING.md): the code, the full setup, the checks
+- [**Driving it from Claude**](docs/mcp.md): the two MCP servers and their commands
+- [**Issues**](https://github.com/CostardRouge/p5-templates/issues): a question, a bug or an idea
+- [**Generative art, 2021–2025**](https://art.steeve.website): the archive of the sketches made before Sketchbook
 
 ## License
 
-Private project
+[MIT](LICENSE) © [Steeve Pommier](https://steevepommier.com)

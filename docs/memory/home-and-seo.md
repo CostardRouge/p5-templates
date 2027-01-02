@@ -70,6 +70,14 @@ Traps hit while producing them, all still true:
 
 Conversion is `sharp` (already a dependency) → WebP quality 84; the whole set is ~330 KB.
 
+## The README is a shop window (2027-01-02)
+
+His ask: put the active project forward, in pictures, for someone who does not code. **Decision**: `README.md` says what it is for, shows three steps, a recording and two features; the setup, the variables and the checks live in `CONTRIBUTING.md`, the MCP servers in `docs/mcp.md`. **How to apply**: a technical detail goes to one of those two, never back into the README. `scripts/readme-pictures.mjs` redraws `.github/readme/` from the published site.
+
+- GitHub plays no repository video in a README: the two recordings are animated WebPs, about 3 to 4 MB each.
+- On a Mac, a real Chrome in headless with `--use-angle=metal` runs a WEBGL sketch at 60 fps, and `page.screenshot()` does not hang there: the traps above are SwiftShader's.
+- `img.decode()` never settles on a lazy image the browser has not asked for: filter on `complete`, and bound the wait.
+
 ## The legal notice, `/legal` (2026-10-19)
 
 C17 of the portfolio standard, in the shape of versus's notice (`src/i18n/legal-en.ts` there) and facts only: publisher Steeve Pommier (a private individual, non-commercial), the site on a server he operates himself and reached through Cloudflare (measured on the live headers — `server: cloudflare` — not assumed; the address printed is Cloudflare's own, copied from versus), what the browser keeps, what a recording handed to the queue uploads (the settings and the dropped media, listed on `/recordings` for anyone — no account, so no protection: the notice says it), notifications, the audience measurement.
