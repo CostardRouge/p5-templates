@@ -40,6 +40,7 @@ import EffectButton from "./ContentItems/components/EffectButton";
 import ButtonRow from "./ContentItems/components/ButtonRow";
 import TileRow from "./ContentItems/components/TileRow/TileRow";
 import PresetTiles from "./ContentItems/components/TileRow/PresetTiles";
+import ControlledCloseUps from "./ContentItems/components/ControlledCloseUps/ControlledCloseUps";
 import ControlledCellPicker from "./ContentItems/components/ControlledCellPicker/ControlledCellPicker";
 import usePressButton from "../hooks/usePressButton";
 import { isValueless } from "../utils/liveFields";
@@ -737,11 +738,26 @@ export default function FieldRenderer({
           />
         );
 
+      case "close-ups":
+        return (
+          <ControlledCloseUps
+            name={registeredName}
+            config={config}
+            label={inlineLabel}
+            isModified={isModified}
+            onReset={handleReset}
+          />
+        );
+
       // The embedded sketch's own form, for the `settings` beside a
       // `sketch-picker` (a sequence's sketch scene declares it; the sketch
       // layer renders it by name in GenericItemForm).
       case "sketch-settings":
-        return <EmbeddedSketchFields itemPath={fieldBasePath} />;
+        return (
+          <EmbeddedSketchFields
+            itemPath={(config.of && resolveRelativePath(registeredName, config.of)) || fieldBasePath}
+          />
+        );
 
       case "json":
         return (

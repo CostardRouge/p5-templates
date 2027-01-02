@@ -31,6 +31,10 @@ to the history's turning points; until 0.8.0 the project was called p5 templates
   pulls back to the whole grid, or goes from one to the next. Eight ready-made movements to start from, a grid of up to
   10 × 10, the tiles picked on the grid itself, and a choice of when each video plays. Show a month, a quarter, a year,
   its favorites, the latest, a family, or your own list.
+- **Close-up**: a new sketch that films any of the others from close, live, then shows it whole. Frame each close-up on the
+  sketch itself, by dragging an outline and its corner, in the order you want. Between two of them, and on the way to the
+  whole sketch, choose a cut, a camera that travels, a slide or a fade. Eight ready-made movements to start from, a slow
+  zoom while a picture is held, and a choice of what stands around the sketch.
 - **A reel's sketches as thumbnails**: a sequence layer lists the sketches it plays. Take one out, drag them into another
   order, or add others from the catalogue; each keeps its own settings, and a new one takes the pace and the transition of
   the others.
