@@ -8328,5 +8328,25 @@
     "createdAt": "2027-01-01",
     "mtime": "2027-01-01T13:35:17.577Z",
     "ctime": "2027-01-01T13:35:17.567Z"
+  },
+  {
+    "name": "close-up-v1",
+    "engine": "p5",
+    "category": "camera",
+    "hasSketchForm": true,
+    "hasThumbnail": true,
+    "hasPreview": true,
+    "hasPreviewMd": true,
+    "hiddenFromHome": true,
+    "hiddenFromGallery": false,
+    "favorite": false,
+    "asyncDraw": false,
+    "description": "One of the sketches, live, seen from close: the camera goes from detail to detail, by cuts or in one move, then shows it whole.",
+    "tags": [
+      "flat"
+    ],
+    "createdAt": "2027-01-02",
+    "mtime": "2027-01-02T00:19:36.057Z",
+    "ctime": "2027-01-02T00:19:36.038Z"
   }
 ]

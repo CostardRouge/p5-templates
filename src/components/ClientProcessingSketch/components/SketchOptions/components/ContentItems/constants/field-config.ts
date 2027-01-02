@@ -356,6 +356,8 @@ interface SketchPickerConfig extends BaseConfig {
 // controls the layer's does.
 interface SketchSettingsConfig extends BaseConfig {
   component: "sketch-settings";
+  /** The object that holds the `sketch` and its `settings`, relative to this field's; this field's own otherwise. */
+  of?: string;
 }
 
 // Sketches picked by their thumbnails, as a list of names: each can be taken
@@ -406,6 +408,16 @@ export interface CellPickerConfig extends BaseConfig {
   sketches?: string;
   /** Several cells may be picked while these siblings hold these values; one otherwise. */
   many?: VisibleWhen | readonly VisibleWhen[];
+}
+
+// The close-ups of a camera on a sketch, framed on the sketch itself: a list of
+// `{ point, zoom, hold }` (`lib/closeUp/framing.ts`).
+export interface CloseUpsConfig extends BaseConfig {
+  component: "close-ups";
+  /** Paths relative to this field's object: the sketch, its format ("4:5"), whether close-ups stay on it. */
+  sketch: string;
+  format: string;
+  inside: string;
 }
 
 interface EasingConfig extends BaseConfig {
@@ -645,6 +657,7 @@ export type FieldConfig =
   | SketchListConfig
   | PresetsConfig
   | CellPickerConfig
+  | CloseUpsConfig
   | SketchSettingsConfig
   | EasingConfig
   | Vector2DConfig

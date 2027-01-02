@@ -37,6 +37,11 @@ export type SketchChoice = {
 
 export const ASYNC_DRAW_REASON = "Draws asynchronously — it can't run as a layer yet";
 
+/** A sketch of this category runs another one, and a run inside a run is refused (`nestedSketch.js`). */
+const RUNS_ANOTHER = "camera";
+
+export const RUNS_ANOTHER_REASON = "Runs another sketch itself — it can't run inside one";
+
 export type SketchForm = {
   formValues: Record<string, unknown>;
   formConfiguration: Record<string, FieldConfig>;
@@ -64,7 +69,7 @@ export function listEmbeddableSketches(): SketchChoice[] {
       category: meta.category ?? null,
       favorite: Boolean(meta.favorite),
       thumbnail: getSketchThumbnailURL(EMBEDDABLE_ENGINE, meta.name),
-      unavailable: meta.asyncDraw ? ASYNC_DRAW_REASON : null,
+      unavailable: meta.asyncDraw ? ASYNC_DRAW_REASON : meta.category === RUNS_ANOTHER ? RUNS_ANOTHER_REASON : null,
     }));
 
   return catalogue;

@@ -11,6 +11,7 @@ export type SketchModuleLoader = () => Promise<any>;
 
 /** `<engine>:<sketchPath>` → loads the sketch's `options.json`. */
 export const sketchOptionsJsonLoaders: Record<string, SketchModuleLoader> = {
+  "p5:camera/close-up-v1": () => import( "@/p5/sketches/camera/close-up-v1/options.json" ),
   "p5:hand-capture/hand-tracking-v0-move": () => import( "@/p5/sketches/hand-capture/hand-tracking-v0-move/options.json" ),
   "p5:hand-capture/hand-tracking-v1-attract": () => import( "@/p5/sketches/hand-capture/hand-tracking-v1-attract/options.json" ),
   "p5:hand-capture/hand-tracking-v2-repulse": () => import( "@/p5/sketches/hand-capture/hand-tracking-v2-repulse/options.json" ),
@@ -81,6 +82,7 @@ export const sketchFormLoaders: Record<string, SketchModuleLoader> = {
   "p5:braid/braid-v4-torus-knot": () => import( "@/p5/sketches/braid/braid-v4-torus-knot/options" ),
   "p5:braid/braid-v5-turks-head": () => import( "@/p5/sketches/braid/braid-v5-turks-head/options" ),
   "p5:braid/braid-v6-interactive-ring": () => import( "@/p5/sketches/braid/braid-v6-interactive-ring/options" ),
+  "p5:camera/close-up-v1": () => import( "@/p5/sketches/camera/close-up-v1/options" ),
   "p5:censored-v9-wave": () => import( "@/p5/sketches/censored-v9-wave/options" ),
   "p5:churros/churros-v1-circle": () => import( "@/p5/sketches/churros/churros-v1-circle/options" ),
   "p5:churros/churros-v10-tracer": () => import( "@/p5/sketches/churros/churros-v10-tracer/options" ),

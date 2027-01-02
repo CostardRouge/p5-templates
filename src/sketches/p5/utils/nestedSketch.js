@@ -366,7 +366,14 @@ function makeSurfaceProxy(buffer, host, state) {
   // goes into the host's element registry (`_elements`) and stays there until
   // removed. A layer rebuilt on every resize would otherwise leave one buffer
   // behind per rebuild; disposeInstance removes what is recorded here.
-  const trackGraphics = (created) => {
+  const trackGraphics = (created, [, , type]) => {
+    // A shader draws into a buffer of its own, one pixel per point of the
+    // layout, and is then stretched over a denser layer: soft where the lines
+    // around it are sharp. Same layout, as many pixels as the layer has.
+    if (state.sharpness > 1 && type === host.WEBGL) {
+      created.pixelDensity(state.sharpness);
+    }
+
     if (created && typeof created.remove === "function") {
       state.ownedGraphics.push(created);
     }
@@ -384,7 +391,7 @@ function makeSurfaceProxy(buffer, host, state) {
         let tracked = boundHostMethods.get(prop);
 
         if (!tracked) {
-          tracked = (...args) => trackGraphics(host.createGraphics(...args));
+          tracked = (...args) => trackGraphics(host.createGraphics(...args), args);
           boundHostMethods.set(prop, tracked);
         }
 
@@ -466,7 +473,7 @@ function disposeInstance(instance) {
   instance.sample = null;
 }
 
-function createBuffer(instance, host, width, height, pixelWidth, pixelHeight, type) {
+function createBuffer(instance, host, width, height, pixelWidth, pixelHeight, type, sharp) {
   disposeInstance(instance);
 
   const buffer = host.createGraphics(pixelWidth, pixelHeight, type === "webgl" ? host.WEBGL : host.P2D);
@@ -479,6 +486,8 @@ function createBuffer(instance, host, width, height, pixelWidth, pixelHeight, ty
     height,
     // Graphics the sketch created through the proxy, freed with the instance.
     ownedGraphics: [],
+    // The density of the WebGL buffers the sketch asks for (`sharp`, below).
+    sharpness: sharp ? pixelWidth / width : 1,
   };
   instance.proxy = makeSurfaceProxy(buffer, host, instance.state);
   instance.width = width;
@@ -659,6 +668,9 @@ export function bufferPixels(width, height, resolution) {
  *
  * `key` addresses the layer the way the item-bounds registry does
  * ("<scope>:<index>"), so each layer keeps its own buffer and its own setup.
+ *
+ * `item.sharp` draws the sketch's own shaders at `resolution` too, not only
+ * what it draws straight into the buffer: for a layer looked at from close.
  */
 export function renderNestedSketchLayer(key, item, width, height, resolution = 1) {
   const host = getHostP5();
@@ -758,7 +770,7 @@ export function renderNestedSketchLayer(key, item, width, height, resolution = 1
   ) {
     instance.sketchPath = sketchPath;
     instance.error = null;
-    createBuffer(instance, host, width, height, pixelWidth, pixelHeight, type);
+    createBuffer(instance, host, width, height, pixelWidth, pixelHeight, type, item.sharp === true);
   }
 
   if (!instance.buffer) {

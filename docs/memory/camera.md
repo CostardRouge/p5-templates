@@ -6,6 +6,8 @@ Read before touching `src/sketches/p5/utils/cameraRig.js`, a sketch's own view m
 
 His ask, after `iridescent-v9-knot-ride`: a camera he can reuse on other sketches — a travelling path he draws and previews, a move recorded from his phone, his hand or another capture source, several cameras and a switch between them. **Nothing is built.** He chose to see a lab first. It is one page where three ways of writing a shot's move edit the same value, read by a camera view and a director's view: https://claude.ai/artifact/NL9ZZhBVLxhTMCicD28oev. Waiting on his answers (the page's « Tes choix » block copies them as text).
 
+**A first piece exists since 2027-01-02, for flat pictures**: `camera/close-up-v1` films any sketch from close, with cuts and moves (`close-up.md`). Its camera is a pure function that knows nothing of the sketch, on purpose.
+
 ## What exists today
 
 - `cameraRig.js` is an orbit and nothing else: tilt, spin, roll, fov, distance, eye offset and target as bindable sliders, `fit` per aspect, whole-cycle motion. 14 raymarched sketches take it (rings v6–v10, sculpt v1–v9).
